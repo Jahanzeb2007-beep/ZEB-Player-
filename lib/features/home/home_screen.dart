@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
+import '../library/library_screen.dart';
 import '../settings/settings_screen.dart';
 
 /// App shell. The Library and Network tabs are placeholders in this build
@@ -23,7 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final pages = <Widget>[
-      _ComingSoon(message: strings.comingSoon),
+      const LibraryScreen(),
       _ComingSoon(message: strings.comingSoon),
       SettingsScreen(settings: widget.settings),
     ];

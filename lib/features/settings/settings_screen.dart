@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
+import 'engine_tile.dart';
 
 /// Appearance and language settings. More sections (player engine, audio,
 /// subtitles, security) are added in later build stages.
@@ -21,6 +22,7 @@ class SettingsScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            const EngineSettings(),
             Text(strings.appearance, style: headline),
             const SizedBox(height: 8),
             Text(strings.theme),

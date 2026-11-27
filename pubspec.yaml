@@ -13,6 +13,11 @@ dependencies:
     sdk: flutter
   # Local-only settings storage (theme, language). No network.
   shared_preferences: ^2.2.3
+  video_player: ^2.9.2          # Media3
+  flutter_vlc_player: ^7.4.3    # libVLC
+  media_kit: ^1.1.11            # FFmpeg
+  media_kit_video: ^1.2.5
+  media_kit_libs_video: ^1.0.5
 
 dev_dependencies:
   flutter_test:
