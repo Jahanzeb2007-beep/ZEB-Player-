@@ -1,0 +1,37 @@
+name: Extract ZEB Player Project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract
+        run: |
+          test -f zeb_player_part1.zip || { echo "ZIP not found"; exit 1; }
+          unzip -q zeb_player_part1.zip
+          test -d zeb_player || { echo "folder not found"; exit 1; }
+          rm -rf zeb_player/.github
+          cp -a zeb_player/. .
+          rm -rf zeb_player
+          rm -f zeb_player_part1.zip
+
+      - name: Verify
+        run: |
+          test -f pubspec.yaml
+          test -f README.md
+          echo "Extraction successful"
+
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract ZEB Player project"
+          git push
