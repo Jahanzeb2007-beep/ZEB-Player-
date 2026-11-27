@@ -1,0 +1,31 @@
+name: Auto Unzip
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip and merge
+        run: |
+          find . -name "*.zip" -not -path "./.git/*" -print0 | while IFS= read -r -d '' z; do
+            unzip -o "$z" -d .
+            rm "$z"
+          done
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Auto unzip" || exit 0
+          git push
