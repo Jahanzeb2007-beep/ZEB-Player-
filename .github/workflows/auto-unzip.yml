@@ -18,9 +18,25 @@ jobs:
       - name: Unzip and merge
         run: |
           find . -name "*.zip" -not -path "./.git/*" -print0 | while IFS= read -r -d '' z; do
-            unzip -o "$z" -d .
-            rm "$z"
+            tmp=$(mktemp -d)
+            unzip -o -q "$z" -d "$tmp"
+            if [ "$(ls -A "$tmp" | wc -l)" -eq 1 ] && [ -d "$tmp/$(ls -A "$tmp")" ]; then
+              cp -a "$tmp"/*/. .
+            else
+              cp -a "$tmp"/. .
+            fi
+            rm -rf "$tmp" "$z"
           done
+
+      - name: Move files out of zeb_player folder
+        run: |
+          if [ -f zeb_player/pubspec.yaml ]; then
+            cp -a zeb_player/. .
+            rm -rf zeb_player
+          fi
+
+      - name: Keep workflow files untouched
+        run: git restore .github/workflows || true
 
       - name: Commit changes
         run: |
