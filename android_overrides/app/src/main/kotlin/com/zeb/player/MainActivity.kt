@@ -52,7 +52,7 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "create" -> {
-                        release()
+                        releasePlayer()
                         val entry = engine.renderer.createSurfaceTexture()
                         texture = entry
                         surface = Surface(entry.surfaceTexture())
@@ -81,7 +81,7 @@ class MainActivity : FlutterActivity() {
                     "play" -> { if (ready) player?.start(); result.success(null) }
                     "pause" -> { if (ready) player?.pause(); result.success(null) }
                     "seek" -> { if (ready) player?.seekTo(call.argument<Int>("ms") ?: 0); result.success(null) }
-                    "dispose" -> { release(); result.success(null) }
+                    "dispose" -> { releasePlayer(); result.success(null) }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -122,10 +122,10 @@ class MainActivity : FlutterActivity() {
         pendingSubtitle = null
     }
 
-    private fun release() {
+    private fun releasePlayer() {
         player?.release(); player = null
         surface?.release(); surface = null
         texture?.release(); texture = null
         ready = false; error = false
     }
-}
+} 
