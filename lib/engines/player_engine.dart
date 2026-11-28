@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,12 +6,13 @@ import 'package:flutter_vlc_player/flutter_vlc_player.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 import 'package:video_player/video_player.dart';
+import '../core/power/power_tuner.dart';
 import 'audio_fx.dart';
 
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
 /// zebff = ZEB's own Media3 + FFmpeg engine (hardware video, FFmpeg audio for AC3/E-AC3/DTS/TrueHD).
-enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, ijk, system, vitamio, gstreamer }
+enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system, gstreamer }
 
 class Video {
   Video(Map m) : name = m['name'] ?? '', uri = m['uri'], path = m['path'] ?? '';
@@ -27,8 +29,6 @@ abstract class PlayerEngine {
         EngineKind.mpv => _MediaKit(v, software: true, fx: fx),
         EngineKind.zebff => _Native('zebff', v),
         EngineKind.system => _Native('system', v),
-        EngineKind.ijk => _Native('ijk', v),
-        EngineKind.vitamio => _Native('vitamio', v),
         EngineKind.gstreamer => _Native('gstreamer', v),
       };
 
@@ -88,7 +88,20 @@ class _Media3 extends PlayerEngine {
 }
 
 class _Vlc extends PlayerEngine {
-  _Vlc(Video v) : c = VlcPlayerController.file(File(v.path), autoPlay: true);
+  // Caching + relaxed clock settings keep audio from cutting out on old cinema-print
+  // files with broken timestamps. Values come from PowerTuner (RAM / battery / heat).
+  _Vlc(Video v)
+      : c = VlcPlayerController.file(File(v.path),
+            autoPlay: true,
+            options: VlcPlayerOptions(
+              advanced: VlcAdvancedOptions([
+                ':file-caching=${PowerTuner.last.vlcCachingMs}',
+                ':clock-jitter=0',
+                ':clock-synchro=0',
+                if (PowerTuner.last.fastDecode) ':avcodec-skiploopfilter=4',
+                if (PowerTuner.last.decoderThreads > 0) ':avcodec-threads=${PowerTuner.last.decoderThreads}',
+              ]),
+            ));
   final VlcPlayerController c;
   @override
   Widget get view => VlcPlayer(controller: c, aspectRatio: 16 / 9);
@@ -136,16 +149,43 @@ class _MediaKit extends PlayerEngine {
 
   mk.NativePlayer? get _native => p.platform is mk.NativePlayer ? p.platform as mk.NativePlayer : null;
 
+  Timer? _tuneTimer;
+
+  Future<void> _set(String k, String v) async {
+    try { await _native?.setProperty(k, v); } catch (_) {}
+  }
+
+  /// One property at a time: a property this mpv build does not know must not stop the rest.
+  Future<void> _tune(PlaybackTuning t) async {
+    await _set('cache', 'yes');
+    await _set('demuxer-max-bytes', '${t.demuxerMaxMb}MiB');
+    await _set('demuxer-readahead-secs', '${t.readaheadSecs}');
+    await _set('vd-lavc-threads', '${t.decoderThreads}');
+    await _set('vd-lavc-skiploopfilter', t.fastDecode ? 'all' : 'default');
+    await _set('vd-lavc-fast', t.fastDecode ? 'yes' : 'no');
+  }
+
   Future<void> _setup(AudioFx fx) async {
-    try {
-      final n = _native;
-      if (n == null) return;
-      await n.setProperty('volume-max', '200');
+    if (_native != null) {
+      await _set('volume-max', '200');
       if (software) {
-        await n.setProperty('hwdec', 'no');
-        await n.setProperty('profile', 'gpu-hq');
+        await _set('hwdec', 'no');
+        await _set('profile', 'gpu-hq');
       }
-    } catch (_) {}
+      // Old cinema prints (CAM/TS/AVI): bigger audio buffer, gradual A/V sync and
+      // regenerated timestamps stop the sound cutting out and the picture stalling.
+      final t = await PowerTuner.refresh(force: true);
+      await _set('audio-buffer', '${t.audioBufferSecs}');
+      await _set('autosync', '30');
+      await _set('video-sync', 'audio');
+      await _set('framedrop', 'vo');
+      await _set('demuxer-lavf-o', 'fflags=+genpts+discardcorrupt');
+      await _tune(t);
+      // Adaptive scaling: re-check heat / battery / memory every 30 s while playing.
+      _tuneTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
+        _tune(await PowerTuner.refresh(force: true));
+      });
+    }
     await applyAudio(fx);
   }
 
@@ -183,10 +223,10 @@ class _MediaKit extends PlayerEngine {
     try { await _native?.setProperty('sub-visibility', on ? 'yes' : 'no'); } catch (_) {}
   }
   @override
-  Future<void> dispose() => p.dispose();
+  Future<void> dispose() { _tuneTimer?.cancel(); return p.dispose(); }
 }
 
-/// Engines implemented in Kotlin (Android MediaPlayer, IjkPlayer, Vitamio, zebff,
+/// Engines implemented in Kotlin (Android MediaPlayer, zebff,
 /// GStreamer). One native player at a time; video arrives as a Flutter texture.
 class _Native extends PlayerEngine {
   _Native(this.name, Video v) { _open(v.uri); }

@@ -7,7 +7,6 @@ import '../../engines/audio_fx.dart';
 import '../../engines/auto_engine.dart' show VideoProfile;
 import '../../engines/player_engine.dart';
 import '../../engines/zeb_engine.dart';
-import '../clips/clip_sheet.dart';
 import 'subtitles.dart';
 
 enum AspectMode { fit, fill, r16x9, stretch, reel }
@@ -53,11 +52,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _remembered = false, _applied = false;
   DateTime _touched = DateTime.now();
   Duration resume = Duration.zero;
-  Duration? _lastPos, a, b, seekPreview, recStart;
+  Duration? _lastPos, a, b, seekPreview;
   int _waited = 0, _stall = 0, _tickN = 0, sdk = 21;
   String? hud;
   double brightness = .5, volume = .5;
-  final clips = <Clip>[];
 
   // gesture scratch
   String? _g;
@@ -444,27 +442,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
         ]);
       });
 
-  void _clipSheet() => showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => ClipSheet(video: widget.video, clips: clips),
-      );
-
-  void _toggleRecord() {
-    final e = engine;
-    if (e == null || !e.ready) return;
-    if (recStart == null) {
-      setState(() => recStart = e.position);
-      _showHud('Recording clip... tap again to stop');
-    } else {
-      final s = recStart!, end = e.position;
-      setState(() => recStart = null);
-      if (end - s < const Duration(seconds: 1)) { _showHud('Clip too short'); return; }
-      clips.add(Clip(s, end));
-      _clipSheet();
-    }
-  }
-
   Future<void> _pip() async {
     try { await _sys.invokeMethod('pip', {'w': prof.displayAspect >= 1 ? 16 : 9, 'h': prof.displayAspect >= 1 ? 9 : 16}); } catch (_) {}
   }
@@ -593,15 +570,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
             IconButton(icon: const Icon(Icons.aspect_ratio), onPressed: _aspectSheet),
-            IconButton(
-              tooltip: recStart == null ? 'Start recording clip' : 'Stop recording clip',
-              icon: Icon(
-                recStart == null ? Icons.fiber_manual_record : Icons.stop_circle,
-                color: Colors.redAccent,
-                size: recStart == null ? 22 : 26,
-              ),
-              onPressed: _toggleRecord,
-            ),
             PopupMenuButton<String>(
               onSelected: (v) {
                 switch (v) {
@@ -615,7 +583,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     });
                   case 'lock': setState(() { locked = true; controls = false; });
                   case 'info': _infoSheet();
-                  case 'clips': _clipSheet();
                   case 'pip': _pip();
                 }
               },
@@ -626,7 +593,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 const PopupMenuItem(value: 'sleep', child: Text('Sleep timer')),
                 PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B repeat: set A' : b == null ? 'A-B repeat: set B' : 'A-B repeat: clear')),
                 const PopupMenuItem(value: 'lock', child: Text('Child lock')),
-                const PopupMenuItem(value: 'clips', child: Text('Recording / clips')),
                 const PopupMenuItem(value: 'info', child: Text('Media info')),
                 if (sdk >= 26) const PopupMenuItem(value: 'pip', child: Text('Picture-in-picture')),
               ],
@@ -634,17 +600,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ]),
         ),
       ),
-      // Recording indicator: small chip under the top bar, only while a clip is being recorded.
-      // The record toggle itself now lives in the top bar as a small icon (no large overlay on the video).
-      if (recStart != null && e != null)
-        Positioned(
-          top: 58, right: 14,
-          child: Chip(
-            avatar: const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 14),
-            label: Text(fmtDur(e.position - recStart!)),
-            backgroundColor: Colors.black54,
-          ),
-        ),
       Positioned(
         left: 0, right: 0, bottom: 0,
         child: Container(

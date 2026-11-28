@@ -74,13 +74,13 @@ class AutoEngine {
     if (fx.active) {
       pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3];
     } else if (needsSoftAudio(p.audioMime)) {
-      pref = [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.ijk];
+      pref = [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.system];
     } else if (legacy) {
-      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.ijk];
+      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.system];
     } else if (p.known && !p.hwDecoder) {
-      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.zebff, EngineKind.media3, EngineKind.ijk];
+      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.zebff, EngineKind.media3, EngineKind.system];
     } else {
-      pref = [EngineKind.media3, EngineKind.zebff, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.ijk];
+      pref = [EngineKind.media3, EngineKind.zebff, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.system];
     }
     for (final k in EngineKind.values) {
       if (!pref.contains(k)) pref.add(k);

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
 import '../../engines/zeb_engine.dart';
-import '../clips/clip_sheet.dart';
 
 /// Player settings. There is deliberately no engine picker: the app chooses
 /// and remembers the best engine for every video by itself.
@@ -85,18 +84,6 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         min: 100, max: 200, divisions: 20, value: fx.boost.toDouble(),
         onChanged: (v) => setState(() => fx = fx.copyWith(boost: v.round())),
         onChangeEnd: (_) => fx.save(),
-      ),
-      const SizedBox(height: 16),
-      Text('Recording', style: h),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.folder),
-        title: const Text('Clip save folder'),
-        subtitle: Text(p!.getString('clip_tree') == null ? 'Not chosen yet' : 'Chosen'),
-        trailing: TextButton(
-          onPressed: () async { await chooseClipFolder(); p = await SharedPreferences.getInstance(); if (mounted) setState(() {}); },
-          child: const Text('Change'),
-        ),
       ),
       const SizedBox(height: 16),
       Text('Playback', style: h),

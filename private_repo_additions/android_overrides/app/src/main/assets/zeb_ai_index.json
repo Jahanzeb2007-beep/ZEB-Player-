@@ -81,21 +81,6 @@
     {
       "subject": "ZEB Player",
       "predicate": "provides",
-      "object": "Vertical clip export"
-    },
-    {
-      "subject": "Vertical clip export",
-      "predicate": "delivers",
-      "object": "Short clips ready for social media with balanced loudness, saved to a folder you pick."
-    },
-    {
-      "subject": "Vertical clip export",
-      "predicate": "hasStatus",
-      "object": "In development"
-    },
-    {
-      "subject": "ZEB Player",
-      "predicate": "provides",
       "object": "Touch gestures"
     },
     {
@@ -169,14 +154,6 @@
       "name": "Audio Studio",
       "summary": "Sound effects and tuning for your videos and music.",
       "benefit": "Make dialogue clearer or music richer to suit your headphones or speaker.",
-      "status": "in_development",
-      "added": "2026-11-22"
-    },
-    {
-      "id": "clip-export",
-      "name": "Vertical clip export",
-      "summary": "Cut a part of a video and save it as a vertical 1080x1920 clip.",
-      "benefit": "Short clips ready for social media with balanced loudness, saved to a folder you pick.",
       "status": "in_development",
       "added": "2026-11-22"
     },

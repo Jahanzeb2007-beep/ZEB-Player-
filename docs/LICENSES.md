@@ -11,11 +11,10 @@ publishing the app) is removed.
 | FFmpeg (own build, no GPL, no non-free) | LGPL-2.1+ | OK, keep notices |
 | media_kit + libmpv (default build: `-Dgpl=false`, FFmpeg `--disable-gpl`) | MIT wrapper, LGPL libs | OK, keep notices |
 | libVLC (flutter_vlc_player) | MIT wrapper, LGPL-2.1 libVLC | OK, keep notices |
-| IjkPlayer (Maven build) | LGPL | Check build flags in Part 4 audit |
-| Vitamio | Owner-supplied licensed AAR | Owner's responsibility; not for Play Store |
+| IjkPlayer, Vitamio | - | REMOVED in Part 4A (owner decision) |
+| Android system MediaPlayer | Part of Android | OK |
 | NextLib / NextPlayer | GPL-3.0 | REMOVED - never use |
 | mpv-android AAR, libmpv GPL builds, MPVKit-GPL | GPL | REMOVED - never use |
 
-LGPL means: keep the licence texts and credits inside the app (an "Open source licenses"
-screen, Part 4), keep the libraries as separate .so files, and never forbid reverse engineering
+LGPL means: keep the licence texts and credits inside the app (Settings > "Open source licenses", added in Part 4A), keep the libraries as separate .so files, and never forbid reverse engineering
 of those libraries. This file is a technical summary, not legal advice.

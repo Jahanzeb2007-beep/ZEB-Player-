@@ -1,3 +1,4 @@
+import 'core/legal/third_party_notices.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ import 'core/settings/settings_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerNativeNotices();
   MediaKit.ensureInitialized();
   // Offline-first: only local settings are read at startup. No network calls.
   final settings = SettingsController();

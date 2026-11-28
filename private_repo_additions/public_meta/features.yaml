@@ -75,13 +75,6 @@ features:
     added: 2026-11-22
     public: true
 
-  - id: clip-export
-    name: Vertical clip export
-    summary: Cut a part of a video and save it as a vertical 1080x1920 clip.
-    benefit: Short clips ready for social media with balanced loudness, saved to a folder you pick.
-    status: in_development
-    added: 2026-11-22
-    public: true
 
   - id: private-by-design
     name: No ads, no accounts, no analytics

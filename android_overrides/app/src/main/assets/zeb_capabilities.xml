@@ -16,10 +16,6 @@
     <name>Audio Studio</name>
     <benefit>Make dialogue clearer or music richer to suit your headphones or speaker.</benefit>
   </capability>
-  <capability id="clip-export" status="in_development">
-    <name>Vertical clip export</name>
-    <benefit>Short clips ready for social media with balanced loudness, saved to a folder you pick.</benefit>
-  </capability>
   <capability id="gestures" status="in_development">
     <name>Touch gestures</name>
     <benefit>One-handed control without hunting for buttons.</benefit>

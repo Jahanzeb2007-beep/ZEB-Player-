@@ -8,8 +8,9 @@ Prepares the Android side of ZEB Player.
 3. Patches android/app/build.gradle.kts: application id, minSdk, ABIs,
    release signing from environment variables, R8 shrinking.
 4. Tunes android/gradle.properties for large native libraries.
-5. Adds Media3 Transformer (clip export) and, with --extras on (default), the
-   optional IjkPlayer / Vitamio engines. Use `--extras off` for a safe fallback.
+5. Adds the Media3 playback modules. (IjkPlayer, Vitamio and the clip-export
+   Transformer were removed in Part 4A. `--extras` is still accepted but does
+   nothing, so older workflow files keep working.)
 
 6. With --ffext on (default) and a built third_party/zebffmpeg (see
    tool/build_ffmpeg_ext.sh), adds ZEB's own FFmpeg audio decoders (AC3, E-AC3,
@@ -149,32 +150,21 @@ def patch_gradle():
 
 
 def patch_dependencies(extras: bool, ff: bool = False):
-    """(Re)writes the dependency block. `extras` adds the optional engines:
-    IjkPlayer from Maven and Vitamio from third_party/vitamio/vitamio.aar.
-    If a build with extras fails, CI calls this with --extras off and rebuilds;
-    the app then runs with the other engines and the Auto engine skips the missing ones."""
+    """(Re)writes the dependency block: Media3 playback modules and, when ff is on,
+    ZEB's own FFmpeg audio-decoder module (zebff engine). `extras` is ignored (kept
+    only so old command lines still work)."""
     kts = ANDROID / "app" / "build.gradle.kts"
     text = kts.read_text(encoding="utf-8")
     text = re.sub(re.escape(DEPS_BEGIN) + r".*?" + re.escape(DEPS_END) + r"\n?", "", text, flags=re.S)
-    block = [DEPS_BEGIN]
-    vit = ROOT / "third_party" / "vitamio" / "vitamio.aar"
-    if extras and vit.exists():
-        block.append("repositories { flatDir { dirs(\"" + str(vit.parent).replace("\\", "/") + "\") } }")
-    block.append("dependencies {")
-    for m in ("common", "transformer", "effect", "exoplayer"):
+    block = [DEPS_BEGIN, "dependencies {"]
+    for m in ("common", "exoplayer"):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
     if ff:
         block.append('    implementation(project(":zebffmpeg"))')
-    if extras:
-        for a in ("java", "armv7a", "arm64"):
-            block.append(f'    implementation("tv.danmaku.ijk.media:ijkplayer-{a}:0.8.8")')
-        if vit.exists():
-            block.append('    implementation(mapOf("name" to "vitamio", "ext" to "aar"))')
     block.append("}")
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
-    print(f"dependencies written (optional engines: {'ON' if extras else 'OFF'}, own FFmpeg: {'ON' if ff else 'OFF'}"
-          f"{', Vitamio found' if extras and vit.exists() else ''}).")
+    print(f"dependencies written (own FFmpeg: {'ON' if ff else 'OFF'}).")
 
 
 def patch_settings(ff: bool):
@@ -214,14 +204,39 @@ def patch_gradle_properties():
     print("gradle.properties tuned.")
 
 
+# Part 4A: zip uploads only ever ADD or overwrite files, they never delete. These files were
+# removed from the project (clip export, loudness, Ijk/Vitamio), so the build deletes any
+# leftovers itself, before anything is copied. Safe to run repeatedly.
+OBSOLETE = [
+    "android_overrides/app/src/main/kotlin/com/zeb/player/ClipExporter.kt",
+    "android_overrides/app/src/main/kotlin/com/zeb/player/Loudness.kt",
+    "android/app/src/main/kotlin/com/zeb/player/ClipExporter.kt",
+    "android/app/src/main/kotlin/com/zeb/player/Loudness.kt",
+    "lib/features/clips",
+    "third_party/vitamio",
+]
+
+
+def remove_obsolete():
+    for rel in OBSOLETE:
+        f = ROOT / rel
+        if f.is_dir():
+            shutil.rmtree(f, ignore_errors=True)
+            print(f"removed obsolete folder {rel}")
+        elif f.exists():
+            f.unlink()
+            print(f"removed obsolete file {rel}")
+
+
 def main():
+    remove_obsolete()
     extras = True
     if "--extras" in sys.argv:
         extras = sys.argv[sys.argv.index("--extras") + 1].lower() not in ("off", "0", "no")
     ffext = True
     if "--ffext" in sys.argv:
         ffext = sys.argv[sys.argv.index("--ffext") + 1].lower() not in ("off", "0", "no")
-    ff = extras and ffext and (FFMPEG_DIR / "READY").exists()
+    ff = ffext and (FFMPEG_DIR / "READY").exists()
     ensure_scaffold()
     copy_overrides()
     patch_gradle()

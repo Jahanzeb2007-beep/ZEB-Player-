@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/legal/third_party_notices.dart';
 import '../../core/settings/settings_controller.dart';
 import 'player_settings.dart';
 
@@ -62,6 +63,8 @@ class SettingsScreen extends StatelessWidget {
                 selected: settings.locale?.languageCode == l.languageCode,
                 onTap: () => settings.setLocale(l),
               ),
+            const SizedBox(height: 28),
+            const LicensesTile(),
           ],
         );
       },

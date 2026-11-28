@@ -87,12 +87,6 @@
     </application>
 
     <queries>
-        <!-- One-tap share targets for exported clips (visibility only, no permission). -->
-        <package android:name="com.google.android.youtube" />
-        <package android:name="com.zhiliaoapp.musically" />
-        <package android:name="com.instagram.android" />
-        <package android:name="com.facebook.katana" />
-        <package android:name="com.snapchat.android" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />

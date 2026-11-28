@@ -5,11 +5,16 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Rational
@@ -27,10 +32,8 @@ import kotlin.math.roundToInt
 class MainActivity : FlutterActivity() {
     private var pendingVideos: MethodChannel.Result? = null
     private var pendingSubtitle: MethodChannel.Result? = null
-    private var pendingFolder: MethodChannel.Result? = null
     private var autoPip = false
     private var natives: NativeEngines? = null
-    private var exporter: ClipExporter? = null
     private var remoteChannel: MethodChannel? = null
 
     private val mediaPermission
@@ -41,12 +44,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(engine)
         val m = engine.dartExecutor.binaryMessenger
         natives = NativeEngines(this, engine)
-        exporter = ClipExporter(applicationContext)
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         MethodChannel(m, "zeb/system").setMethodCallHandler { call, result -> system(call, result) }
         MethodChannel(m, "zeb/native_engine").setMethodCallHandler { call, result -> nativeEngine(call, result) }
-        MethodChannel(m, "zeb/clips").setMethodCallHandler { call, result -> clips(call, result) }
 
         // Lets the notification's Play/Pause/Stop buttons reach the Dart player
         // screen while PlaybackService is running (see PlaybackService.onAction).
@@ -165,6 +166,7 @@ class MainActivity : FlutterActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     result.success(null)
                 }
+                "deviceState" -> result.success(deviceState())
                 "autoPip" -> { autoPip = call.argument<Boolean>("on") == true; result.success(null) }
                 "pip" -> {
                     if (Build.VERSION.SDK_INT >= 26) {
@@ -221,41 +223,32 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // ---------- clips ----------
-    private fun clips(call: MethodCall, result: MethodChannel.Result) {
+    /** RAM, battery, battery-saver and thermal state for PowerTuner (no permission needed). */
+    private fun deviceState(): Map<String, Any?> {
+        val out = HashMap<String, Any?>()
         try {
-            when (call.method) {
-                "pickFolder" -> {
-                    pendingFolder = result
-                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), 3)
-                }
-                "exportStart" -> result.success(exporter!!.start(
-                    Uri.parse(call.argument<String>("uri")),
-                    (call.argument<Number>("startMs") ?: 0).toLong(),
-                    (call.argument<Number>("endMs") ?: 0).toLong(),
-                    call.argument<String>("name") ?: "zeb_clip",
-                    call.argument<Boolean>("fill") ?: true,
-                    Uri.parse(call.argument<String>("tree"))))
-                "exportStatus" -> result.success(exporter!!.status(call.argument<String>("job") ?: ""))
-                "share" -> {
-                    val uri = Uri.parse(call.argument<String>("uri"))
-                    val pkg = call.argument<String>("package")
-                    val send = Intent(Intent.ACTION_SEND).setType("video/mp4")
-                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    try {
-                        if (pkg != null) startActivity(send.setPackage(pkg)) else startActivity(Intent.createChooser(send, "Share clip"))
-                        result.success(null)
-                    } catch (e: ActivityNotFoundException) {
-                        result.error("notfound", "App not installed", null)
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        } catch (e: Exception) {
-            result.error("clips", e.message, null)
-        }
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            out["totalRamMb"] = mi.totalMem / (1024 * 1024)
+            out["availRamMb"] = mi.availMem / (1024 * 1024)
+            out["lowMemory"] = mi.lowMemory
+            out["lowRamDevice"] = am.isLowRamDevice
+        } catch (e: Exception) {}
+        try {
+            val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = b?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            if (level >= 0 && scale > 0) out["batteryPct"] = level * 100 / scale
+            val st = b?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            out["charging"] = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+        } catch (e: Exception) {}
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            out["powerSave"] = pm.isPowerSaveMode
+            out["thermal"] = if (Build.VERSION.SDK_INT >= 29) pm.currentThermalStatus else 0
+        } catch (e: Exception) {}
+        return out
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, grants: IntArray) {
@@ -274,17 +267,6 @@ class MainActivity : FlutterActivity() {
                 val text = try { uri?.let { u -> contentResolver.openInputStream(u)?.use { decode(it.readBytes()) } } } catch (e: Exception) { null }
                 pendingSubtitle?.success(text)
                 pendingSubtitle = null
-            }
-            3 -> {
-                val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
-                if (uri != null) {
-                    try {
-                        contentResolver.takePersistableUriPermission(uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    } catch (e: Exception) {}
-                }
-                pendingFolder?.success(uri?.toString())
-                pendingFolder = null
             }
         }
     }
