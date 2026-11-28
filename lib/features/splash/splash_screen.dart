@@ -7,6 +7,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/zeb_theme.dart';
 import '../home/home_screen.dart';
+import '../onboarding/language_onboarding_screen.dart';
 
 /// Short branded intro that continues the native launch screen
 /// (same background colour), then opens the app. Works fully offline.
@@ -44,10 +45,15 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _openHome() {
     if (!mounted) return;
+    // First launch ever: language picker comes before the home screen,
+    // never again after that (SettingsController remembers it on-device).
+    final next = widget.settings.languageOnboarded
+        ? HomeScreen(settings: widget.settings)
+        : LanguageOnboardingScreen(settings: widget.settings);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (_, __, ___) => HomeScreen(settings: widget.settings),
+        pageBuilder: (_, __, ___) => next,
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

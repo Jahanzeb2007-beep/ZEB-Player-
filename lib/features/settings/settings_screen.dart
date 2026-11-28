@@ -56,21 +56,12 @@ class SettingsScreen extends StatelessWidget {
               selected: settings.locale == null,
               onTap: () => settings.setLocale(null),
             ),
-            _LanguageTile(
-              title: 'English',
-              selected: settings.locale?.languageCode == 'en',
-              onTap: () => settings.setLocale(const Locale('en')),
-            ),
-            _LanguageTile(
-              title: 'اردو',
-              selected: settings.locale?.languageCode == 'ur',
-              onTap: () => settings.setLocale(const Locale('ur')),
-            ),
-            _LanguageTile(
-              title: 'हिन्दी',
-              selected: settings.locale?.languageCode == 'hi',
-              onTap: () => settings.setLocale(const Locale('hi')),
-            ),
+            for (final l in AppStrings.supportedLocales)
+              _LanguageTile(
+                title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
+                selected: settings.locale?.languageCode == l.languageCode,
+                onTap: () => settings.setLocale(l),
+              ),
           ],
         );
       },

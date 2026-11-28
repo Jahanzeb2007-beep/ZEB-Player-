@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
     private var autoPip = false
     private var natives: NativeEngines? = null
     private var exporter: ClipExporter? = null
+    private var remoteChannel: MethodChannel? = null
 
     private val mediaPermission
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
@@ -46,9 +47,15 @@ class MainActivity : FlutterActivity() {
         MethodChannel(m, "zeb/system").setMethodCallHandler { call, result -> system(call, result) }
         MethodChannel(m, "zeb/native_engine").setMethodCallHandler { call, result -> nativeEngine(call, result) }
         MethodChannel(m, "zeb/clips").setMethodCallHandler { call, result -> clips(call, result) }
+
+        // Lets the notification's Play/Pause/Stop buttons reach the Dart player
+        // screen while PlaybackService is running (see PlaybackService.onAction).
+        remoteChannel = MethodChannel(m, "zeb/remote")
+        PlaybackService.onAction = { action -> remoteChannel?.invokeMethod(action, null) }
     }
 
     override fun onDestroy() {
+        PlaybackService.onAction = null
         natives?.release()
         super.onDestroy()
     }
@@ -125,6 +132,12 @@ class MainActivity : FlutterActivity() {
         try {
             when (call.method) {
                 "sdk" -> result.success(Build.VERSION.SDK_INT)
+                "totalRamMb" -> {
+                    val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val info = android.app.ActivityManager.MemoryInfo()
+                    am.getMemoryInfo(info)
+                    result.success((info.totalMem / (1024 * 1024)).toInt())
+                }
                 "getBrightness" -> {
                     val cur = window.attributes.screenBrightness
                     result.success(if (cur >= 0) cur.toDouble() else try {

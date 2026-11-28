@@ -7,7 +7,8 @@ import 'package:media_kit_video/media_kit_video.dart' as mkv;
 import 'package:video_player/video_player.dart';
 import 'audio_fx.dart';
 
-/// All playback engines. Users never see this list: [AutoEngine] picks one.
+/// All playback engines. Users never see this list: ZebEngine (see
+/// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
 /// zebff = ZEB's own Media3 + FFmpeg engine (hardware video, FFmpeg audio for AC3/E-AC3/DTS/TrueHD).
 enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, ijk, system, vitamio, gstreamer }
 

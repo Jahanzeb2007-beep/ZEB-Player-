@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
-import '../../engines/auto_engine.dart';
+import '../../engines/auto_engine.dart' show VideoProfile;
 import '../../engines/player_engine.dart';
+import '../../engines/zeb_engine.dart';
 import '../clips/clip_sheet.dart';
 import 'subtitles.dart';
 
@@ -21,6 +22,7 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   static const _sys = MethodChannel('zeb/system');
   static const _media = MethodChannel('zeb/media');
+  static const _remote = MethodChannel('zeb/remote');
 
   PlayerEngine? engine;
   EngineKind? kind;
@@ -35,6 +37,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool subsOn = true, subBg = true;
   double subSize = 20;
   int subColor = 0xFFFFFFFF, subDelayMs = 0;
+
+  // Dual subtitles: an optional second track (e.g. a translation) shown
+  // above the primary line at the same time. Off by default; the user loads
+  // a second file explicitly from the Subtitles sheet.
+  List<Cue> cues2 = [];
+  bool subs2On = false;
 
   // Gestures and options (all switchable in Settings)
   bool gSeek = true, gBright = true, gVol = true, gDtap = true, gZoom = true, bgPlay = false, autoPip = false;
@@ -91,8 +99,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await _sys.invokeMethod('autoPip', {'on': autoPip});
       if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
     } catch (_) {}
-    prof = await AutoEngine.analyze(widget.video);
-    queue = await AutoEngine.plan(widget.video, prof, fx);
+    // Notification Play/Pause/Stop buttons (only relevant while bg_play is on;
+    // harmless no-op otherwise since nothing calls this channel then).
+    _remote.setMethodCallHandler((call) async {
+      final e = engine;
+      if (e == null) return;
+      switch (call.method) {
+        case 'toggle':
+          e.setPlaying(!e.playing);
+        case 'stop':
+          if (mounted) Navigator.of(context).maybePop();
+      }
+    });
+    prof = await ZebEngine.analyze(widget.video);
+    queue = await ZebEngine.plan(widget.video, prof, fx);
     _autoSubtitle();
     if (!mounted) return;
     await _next();
@@ -122,13 +142,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await old?.dispose();
     if (!mounted) return;
     _waited = 0; _stall = 0; _lastPos = null; _remembered = false; _applied = false;
-    setState(() { kind = k; engine = PlayerEngine.create(k, widget.video, fx); });
+    setState(() { kind = k; engine = ZebEngine.open(k, widget.video, fx); });
     switching = false;
   }
 
   void _fail() {
     final k = kind;
-    if (k != null) AutoEngine.markBad(widget.video, k);
+    if (k != null) ZebEngine.markBad(widget.video, k);
     _next();
   }
 
@@ -152,7 +172,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
           _remembered = true;
-          if (kind != null) AutoEngine.remember(widget.video, kind!);
+          if (kind != null) ZebEngine.remember(widget.video, kind!);
         }
         if (a != null && b != null && pos >= b!) e.seek(a!);
       }
@@ -166,6 +186,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    _remote.setMethodCallHandler(null);
     timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel();
     final pos = engine?.ready == true ? engine!.position : null;
     if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
@@ -209,7 +230,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await e.applyAudio(fx);
     } else {
       // The current engine cannot apply audio filters: silently move to one that can.
-      queue = await AutoEngine.plan(widget.video, prof, fx);
+      queue = await ZebEngine.plan(widget.video, prof, fx);
       await _next();
     }
   }
@@ -322,6 +343,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
           onPressed: () async {
             final text = await _media.invokeMethod<String>('pickSubtitle');
             if (text != null && mounted) { setState(() { cues = parseSubtitles(text); subsOn = true; }); set(() {}); }
+          },
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          const Expanded(child: Text('Dual subtitles (second language)')),
+          Switch(
+            value: subs2On,
+            onChanged: cues2.isEmpty ? null : (v) { setState(() => subs2On = v); set(() {}); },
+          ),
+        ]),
+        Text(cues2.isEmpty ? 'No second subtitle track loaded.' : '${cues2.length} lines loaded.', style: const TextStyle(fontSize: 12)),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.library_add),
+          label: const Text('Load second subtitle track'),
+          onPressed: () async {
+            final text = await _media.invokeMethod<String>('pickSubtitle');
+            if (text != null && mounted) { setState(() { cues2 = parseSubtitles(text); subs2On = true; }); set(() {}); }
           },
         ),
         Text('Size ${subSize.round()}'),
@@ -450,6 +488,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final max = dur.inMilliseconds.toDouble();
     final shifted = pos - Duration(milliseconds: subDelayMs);
     final sub = subsOn ? cues.where((c) => shifted >= c.start && shifted <= c.end).map((c) => c.text).join('\n') : '';
+    final sub2 = subs2On ? cues2.where((c) => shifted >= c.start && shifted <= c.end).map((c) => c.text).join('\n') : '';
     final isPip = MediaQuery.of(context).size.height < 260;
 
     return Theme(
@@ -477,20 +516,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   onScaleEnd: _onScaleEnd,
                 ),
               ),
-            if (sub.isNotEmpty && !isPip)
+            if ((sub.isNotEmpty || sub2.isNotEmpty) && !isPip)
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: EdgeInsets.only(bottom: controls ? 96 : 28, left: 16, right: 16),
-                  child: Text(
-                    sub,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: subSize, color: Color(subColor), fontWeight: FontWeight.w600,
-                      backgroundColor: subBg ? Colors.black54 : null,
-                      shadows: const [Shadow(blurRadius: 4, color: Colors.black)],
-                    ),
-                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    // Second (dual) track shown smaller, above the main line.
+                    if (sub2.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          sub2,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: subSize * 0.8, color: Color(subColor).withOpacity(0.85), fontWeight: FontWeight.w500,
+                            backgroundColor: subBg ? Colors.black45 : null,
+                            shadows: const [Shadow(blurRadius: 4, color: Colors.black)],
+                          ),
+                        ),
+                      ),
+                    if (sub.isNotEmpty)
+                      Text(
+                        sub,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: subSize, color: Color(subColor), fontWeight: FontWeight.w600,
+                          backgroundColor: subBg ? Colors.black54 : null,
+                          shadows: const [Shadow(blurRadius: 4, color: Colors.black)],
+                        ),
+                      ),
+                  ]),
                 ),
               ),
             if (hud != null || seekPreview != null)

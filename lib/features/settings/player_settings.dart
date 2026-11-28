@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
-import '../../engines/auto_engine.dart';
+import '../../engines/zeb_engine.dart';
 import '../clips/clip_sheet.dart';
 
 /// Player settings. There is deliberately no engine picker: the app chooses
@@ -107,7 +107,7 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         subtitle: const Text('ZEB picks and remembers the best way to play each video.'),
         trailing: TextButton(
           onPressed: () async {
-            await AutoEngine.forgetAll();
+            await ZebEngine.forgetAll();
             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learned playback choices cleared.')));
           },
           child: const Text('Reset'),
