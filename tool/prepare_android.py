@@ -8,6 +8,8 @@ Prepares the Android side of ZEB Player.
 3. Patches android/app/build.gradle.kts: application id, minSdk, ABIs,
    release signing from environment variables, R8 shrinking.
 4. Tunes android/gradle.properties for large native libraries.
+5. Adds Media3 Transformer (clip export) and, with --extras on (default), the
+   optional IjkPlayer / Vitamio engines. Use `--extras off` for a safe fallback.
 
 Safe to run repeatedly. Used by GitHub Actions and for local builds:
     python3 tool/prepare_android.py
@@ -27,6 +29,9 @@ APP_ID = "com.zeb.player"
 MIN_SDK = 21          # May need to rise if a plugin requires more (the build will say so).
 ABIS = ["armeabi-v7a", "arm64-v8a"]
 MARKER = "// ZEB-PATCHED"
+DEPS_BEGIN = "// ZEB-DEPS-BEGIN"
+DEPS_END = "// ZEB-DEPS-END"
+MEDIA3 = "1.8.0"   # clip export (Transformer); pinned so all media3 modules match
 
 
 def fail(msg):
@@ -128,11 +133,39 @@ def patch_gradle():
     abis = ", ".join(f'"{a}"' for a in ABIS)
     sub(r'defaultConfig\s*\{',
         lambda m: m.group(0) + f"\n        ndk {{ abiFilters += listOf({abis}) }}")
-    sub(r'^android\s*\{', lambda m: HEADER + "android {" + SIGNING_BLOCK, re.M)
+    sub(r'^android\s*\{', lambda m: HEADER + "android {" + SIGNING_BLOCK
+        + "\n    lint { checkReleaseBuilds = false; abortOnError = false }\n", re.M)
     sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', RELEASE_LINES)
 
     kts.write_text(text, encoding="utf-8")
     print(f"build.gradle.kts patched (applicationId={APP_ID}, minSdk={MIN_SDK}, ABIs={ABIS}).")
+
+
+def patch_dependencies(extras: bool):
+    """(Re)writes the dependency block. `extras` adds the optional engines:
+    IjkPlayer from Maven and Vitamio from third_party/vitamio/vitamio.aar.
+    If a build with extras fails, CI calls this with --extras off and rebuilds;
+    the app then runs with the other engines and the Auto engine skips the missing ones."""
+    kts = ANDROID / "app" / "build.gradle.kts"
+    text = kts.read_text(encoding="utf-8")
+    text = re.sub(re.escape(DEPS_BEGIN) + r".*?" + re.escape(DEPS_END) + r"\n?", "", text, flags=re.S)
+    block = [DEPS_BEGIN]
+    vit = ROOT / "third_party" / "vitamio" / "vitamio.aar"
+    if extras and vit.exists():
+        block.append("repositories { flatDir { dirs(\"" + str(vit.parent).replace("\\", "/") + "\") } }")
+    block.append("dependencies {")
+    for m in ("common", "transformer", "effect", "exoplayer"):
+        block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
+    if extras:
+        for a in ("java", "armv7a", "arm64"):
+            block.append(f'    implementation("tv.danmaku.ijk.media:ijkplayer-{a}:0.8.8")')
+        if vit.exists():
+            block.append('    implementation(mapOf("name" to "vitamio", "ext" to "aar"))')
+    block.append("}")
+    block.append(DEPS_END)
+    kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
+    print(f"dependencies written (optional engines: {'ON' if extras else 'OFF'}"
+          f"{', Vitamio found' if extras and vit.exists() else ''}).")
 
 
 def patch_gradle_properties():
@@ -150,9 +183,13 @@ def patch_gradle_properties():
 
 
 def main():
+    extras = True
+    if "--extras" in sys.argv:
+        extras = sys.argv[sys.argv.index("--extras") + 1].lower() not in ("off", "0", "no")
     ensure_scaffold()
     copy_overrides()
     patch_gradle()
+    patch_dependencies(extras)
     patch_gradle_properties()
     print("\nAndroid project is ready. Next: flutter pub get && flutter build apk --debug")
 

@@ -1,15 +1,11 @@
-# ZEB Player - build stages
+# ZEB Player roadmap
 
-| Stage | Contents | Status |
-|------|----------|--------|
-| 1 | Project structure, logo, launcher icons, splash, themes, languages (EN/UR/HI), GitHub Actions build | **Done (this ZIP)** |
-| 2 | Library (scan device videos, folders), permissions flow, Media3 player screen, gestures, resume position (Room/DataStore equivalent, local only) | Next |
-| 3 | media_kit (FFmpeg) and libVLC engines, engine selection and automatic switching, 16 KB check | |
-| 4 | Local subtitles (SRT/VTT/ASS), delay/size/colour/position, audio equalizer, bass boost, volume boost, lightweight Video Enhance, background play, PiP, notification controls | |
-| 5 | Network streams (URL, M3U/IPTV, HLS, DASH, RTSP), Chromecast (local + online) | |
-| 6 | PIN + fingerprint App Lock, Child Lock, Hidden Folders, Recovery Key, protected Owner Info (7-tap), encrypted backup/restore | |
-| 7 | Privacy Policy (HTML for GitHub Pages + in-app), YouTube channel placement, final documentation | |
-
-Rules for every stage: offline-first (everything local works with no internet),
-no ads, no analytics, no tracking, no extra permissions without a reason,
-and nothing is called "tested" unless it has actually been built and run.
+| Part | Content | Status |
+|------|---------|--------|
+| 1 | Structure, logo, icon, splash, CI, 16 KB check | done, tested |
+| 2 | Library, player, 4 engines, fallback, resume, basic subtitles | done, tested |
+| 3 | Auto engine, 6 engines + slots, gestures, subtitles, Audio Studio, analyzer, screen modes, PiP, clip export | this ZIP, needs a build + device test |
+| 3b | GStreamer native module, FFmpeg exact-CFR export (if a maintained plugin is chosen) | planned |
+| 4 | Secure Vault, PIN, fingerprint, Recovery Key, Owner Info (Keystore), encrypted backup, Privacy page | planned |
+| 5 | Streaming, M3U, YouTube channel, Chromecast | planned |
+| 6 | Remaining Advanced Systems (Smart Library, Media Server, Gesture Studio, Themes, ...) | planned |

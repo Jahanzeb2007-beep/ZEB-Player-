@@ -1,0 +1,106 @@
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'audio_fx.dart';
+import 'player_engine.dart';
+
+/// What the analyzer learned about a video (all read on-device, offline).
+class VideoProfile {
+  VideoProfile(this.m);
+  final Map m;
+  static VideoProfile empty() => VideoProfile({});
+
+  String get videoMime => (m['videoMime'] as String?) ?? '';
+  String get audioMime => (m['audioMime'] as String?) ?? '';
+  String get container => (m['container'] as String?) ?? '';
+  String get hdr => (m['hdr'] as String?) ?? 'SDR';
+  int get width => (m['width'] as num?)?.toInt() ?? 0;
+  int get height => (m['height'] as num?)?.toInt() ?? 0;
+  int get rotation => (m['rotation'] as num?)?.toInt() ?? 0;
+  double get fps => (m['fps'] as num?)?.toDouble() ?? 0;
+  int get bitrate => (m['bitrate'] as num?)?.toInt() ?? 0;
+  int get durationMs => (m['durationMs'] as num?)?.toInt() ?? 0;
+  int get subtitleTracks => (m['subtitleTracks'] as num?)?.toInt() ?? 0;
+  int get audioTracks => (m['audioTracks'] as num?)?.toInt() ?? 0;
+  bool get hwDecoder => m['hwDecoder'] == true;
+  bool get known => videoMime.isNotEmpty;
+
+  /// Shown size after rotation.
+  double get displayAspect {
+    if (width <= 0 || height <= 0) return 16 / 9;
+    final swap = rotation == 90 || rotation == 270;
+    return swap ? height / width : width / height;
+  }
+}
+
+/// Picks the playback engine by itself. The user never chooses or sees it.
+/// 1. Analyze the file (codec, size, bitrate, HDR, hardware decoder).
+/// 2. Build an ordered list of engines; the engine that worked last time
+///    for this exact video goes first.
+/// 3. If an engine fails or stalls, the player moves to the next one and
+///    the result is remembered, so the next play starts on a working engine.
+class AutoEngine {
+  static const _legacyMime = ['mp4v', 'wmv', 'vc1', 'rv', 'h263', 'flv', 'msmpeg', 'divx', 'xvid'];
+  static const _legacyExt = ['avi', 'flv', 'wmv', 'asf', 'rm', 'rmvb', 'mpg', 'mpeg', 'vob', 'divx', '3gp'];
+
+  static Future<VideoProfile> analyze(Video v) async {
+    try {
+      final r = await const MethodChannel('zeb/media')
+          .invokeMethod<Map>('analyze', {'uri': v.uri, 'name': v.name})
+          .timeout(const Duration(seconds: 4));
+      return VideoProfile(r ?? {});
+    } catch (_) {
+      return VideoProfile.empty();
+    }
+  }
+
+  static Future<List<EngineKind>> plan(Video v, VideoProfile p, AudioFx fx) async {
+    final prefs = await SharedPreferences.getInstance();
+    final avail = await PlayerEngine.available();
+    final learned = prefs.getString('auto:${v.uri}');
+    final bad = prefs.getStringList('autobad:${v.uri}') ?? const <String>[];
+
+    final legacy = _legacyMime.any(p.videoMime.toLowerCase().contains) || _legacyExt.contains(p.container.toLowerCase());
+    final List<EngineKind> pref;
+    if (fx.active) {
+      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3];
+    } else if (legacy) {
+      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.media3, EngineKind.ijk];
+    } else if (p.known && !p.hwDecoder) {
+      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.ijk];
+    } else {
+      pref = [EngineKind.media3, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.ijk];
+    }
+    for (final k in EngineKind.values) {
+      if (!pref.contains(k)) pref.add(k);
+    }
+
+    final order = <EngineKind>[];
+    final learnedKind = EngineKind.values.where((k) => k.name == learned).firstOrNull;
+    if (learnedKind != null && !bad.contains(learnedKind.name) && !(fx.active && learnedKind != EngineKind.ffmpeg && learnedKind != EngineKind.mpv)) {
+      order.add(learnedKind);
+    }
+    order.addAll(pref.where((k) => !order.contains(k) && !bad.contains(k.name)));
+    order.addAll(pref.where((k) => !order.contains(k)));
+    return order.where(avail.contains).toList();
+  }
+
+  static Future<void> remember(Video v, EngineKind k) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auto:${v.uri}', k.name);
+  }
+
+  static Future<void> markBad(Video v, EngineKind k) async {
+    final prefs = await SharedPreferences.getInstance();
+    final bad = {...(prefs.getStringList('autobad:${v.uri}') ?? const <String>[]), k.name};
+    await prefs.setStringList('autobad:${v.uri}', bad.toList());
+    if (prefs.getString('auto:${v.uri}') == k.name) await prefs.remove('auto:${v.uri}');
+  }
+
+  /// Forget everything learned (Settings > Player > Reset).
+  static Future<void> forgetAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in prefs.getKeys().where((k) => k.startsWith('auto:') || k.startsWith('autobad:')).toList()) {
+      await prefs.remove(k);
+    }
+  }
+}
