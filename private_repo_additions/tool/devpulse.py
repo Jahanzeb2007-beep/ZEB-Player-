@@ -32,6 +32,8 @@ SRC = ROOT / "public_meta" / "features.yaml"
 ASSETS = ROOT / "android_overrides" / "app" / "src" / "main" / "assets"
 BRANDING = ROOT / "assets" / "branding"
 
+GOOGLE_VERIFY = "iZokFSeLkXep3hsDR8Z9NY0PjLaIzQ0Dvcyw87UxgGo"
+
 STATUS_LABEL = {"planned": "Planned", "in_development": "In development", "available": "Available"}
 
 FORBIDDEN = re.compile(
@@ -192,8 +194,9 @@ def page(site, key, title, desc, body, pub, extra_head="", path=""):
     e = html.escape
     img = site + "og.png" if (BRANDING / "play_store_feature_graphic_1024x500.png").exists() else ""
     metas = []
-    if pub.get("google_site_verification"):
-        metas.append(f'<meta name="google-site-verification" content="{e(pub["google_site_verification"])}">')
+    gv = pub.get("google_site_verification") or GOOGLE_VERIFY
+    if gv:
+        metas.append(f'<meta name="google-site-verification" content="{e(gv)}">')
     if pub.get("bing_site_verification"):
         metas.append(f'<meta name="msvalidate.01" content="{e(pub["bing_site_verification"])}">')
     og = [("og:type", "website"), ("og:title", title), ("og:description", desc), ("og:url", site + path),
@@ -336,4 +339,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main() 
