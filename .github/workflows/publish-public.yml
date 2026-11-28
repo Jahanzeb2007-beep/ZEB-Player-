@@ -1,7 +1,5 @@
 name: ZEB - Publish public discovery files
 
-# Runs when the feature list changes. Source code is never copied: only files generated
-# from public_meta/features.yaml (public: true features) go to the public repo.
 on:
   push:
     branches: [main]
@@ -33,6 +31,12 @@ jobs:
           python-version: "3.12"
 
       - run: pip install pyyaml
+
+      - name: Copy additions to repo root
+        run: |
+          if [ -d private_repo_additions ]; then
+            cp -r private_repo_additions/. .
+          fi
 
       - name: Generate discovery files
         run: python3 tool/devpulse.py --embedded --public-out "$RUNNER_TEMP/public"
@@ -81,4 +85,3 @@ jobs:
         run: |
           sleep 120
           python3 tool/devpulse_ping.py
-          
