@@ -1,0 +1,133 @@
+# ZEB Player - public feature registry (the ONLY source for public announcements)
+#
+# How to use:
+#   * Add a feature here, set public: true, push to main. Everything else is automatic.
+#   * public: false  -> the feature is never written to any public or embedded file.
+#   * status: planned | in_development | available
+#   * Write short, plain descriptions of WHAT the app does and the benefit.
+#     Never write file names, code names, keys or how it works inside.
+#     The build stops with an error if a forbidden word or path is found.
+#   * added: the date you added the feature (YYYY-MM-DD). It builds the "Updates" page.
+
+app:
+  name: ZEB Player
+  tagline: Play everything. Privately.
+  description: >-
+    ZEB Player is a free, private, offline-first media player for Android.
+    No ads, no accounts, no analytics. Made in Pakistan and currently in
+    active development, not yet released.
+  release_notes: In active development. Not yet released on any app store.
+  status: pre_release
+  android_package: com.zeb.player
+  country: Pakistan
+  # Optional. Leave empty if you do not want a publisher name shown.
+  publisher_name: ""
+
+publishing:
+  github_owner: Jahanzeb2007-beep
+  public_repo: zeb-player-info
+  # Pages address (GitHub makes it lowercase). Change it only if you move to your own domain.
+  site_url: https://jahanzeb2007-beep.github.io/zeb-player-info/
+  # IndexNow key (public by design, it is meant to be visible on the site).
+  indexnow_key: 463c7dab54b7f4a19b132c4c4803f8f1
+  # Paste the "content" value from Google Search Console / Bing Webmaster (HTML tag method).
+  google_site_verification: ""
+  bing_site_verification: ""
+
+features:
+  - id: auto-playback
+    name: Automatic playback
+    summary: Every video plays without you choosing anything technical.
+    benefit: The app picks the best way to play each video and switches quietly if one way fails.
+    status: in_development
+    added: 2026-11-20
+    public: true
+
+  - id: audio-formats
+    name: Wide audio format support
+    summary: Films with DTS, AC3, E-AC3 and TrueHD sound.
+    benefit: Movies that stay silent in other players are meant to play with sound.
+    status: in_development
+    added: 2026-11-24
+    public: true
+
+  - id: gestures
+    name: Touch gestures
+    summary: Control playback with simple swipes and taps.
+    benefit: One-handed control without hunting for buttons.
+    status: in_development
+    added: 2026-11-22
+    public: true
+
+  - id: subtitles
+    name: Subtitles
+    summary: Load and show subtitle files while you watch.
+    benefit: Watch foreign films with subtitles you choose.
+    status: in_development
+    added: 2026-11-22
+    public: true
+
+  - id: audio-studio
+    name: Audio Studio
+    summary: Sound effects and tuning for your videos and music.
+    benefit: Make dialogue clearer or music richer to suit your headphones or speaker.
+    status: in_development
+    added: 2026-11-22
+    public: true
+
+  - id: clip-export
+    name: Vertical clip export
+    summary: Cut a part of a video and save it as a vertical 1080x1920 clip.
+    benefit: Short clips ready for social media with balanced loudness, saved to a folder you pick.
+    status: in_development
+    added: 2026-11-22
+    public: true
+
+  - id: private-by-design
+    name: No ads, no accounts, no analytics
+    summary: A player that does not track you.
+    benefit: Your viewing stays on your phone. Internet is used only for streams you start yourself.
+    status: in_development
+    added: 2026-11-20
+    public: true
+
+  - id: languages
+    name: English, Urdu and Hindi
+    summary: The app speaks your language.
+    benefit: Menus in English, Urdu and Hindi, working fully offline.
+    status: in_development
+    added: 2026-11-20
+    public: true
+
+  # ----- Not announced (public: false). Change to true only when you decide. -----
+  - id: secure-vault
+    name: Secure Vault
+    summary: Private storage for videos.
+    benefit: Hidden behind a PIN or fingerprint.
+    status: planned
+    added: 2026-11-28
+    public: false
+
+  - id: owner-info
+    name: Owner info
+    summary: Owner details screen.
+    benefit: Shows owner contact on a lost phone.
+    status: planned
+    added: 2026-11-28
+    public: false
+
+  - id: extra-engines
+    name: Extra playback engines
+    summary: Additional compatibility engines.
+    benefit: More films play.
+    status: planned
+    added: 2026-11-28
+    public: false
+
+  - id: chromecast-streaming
+    name: Streaming and Chromecast
+    summary: Network streams and casting.
+    benefit: Watch on a TV.
+    status: planned
+    added: 2026-11-28
+    public: false

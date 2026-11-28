@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>ZEB Player updates</title>
+  <id>https://jahanzeb2007-beep.github.io/zeb-player-info/</id>
+  <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/"/>
+  <link rel="self" href="https://jahanzeb2007-beep.github.io/zeb-player-info/feed.xml"/>
+  <updated>2026-11-28T06:47:30+00:00</updated>
+  <entry>
+    <title>Wide audio format support added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-formats</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-formats"/>
+    <updated>2026-11-24T00:00:00Z</updated>
+    <summary>Movies that stay silent in other players are meant to play with sound.</summary>
+  </entry>
+  <entry>
+    <title>Subtitles added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#subtitles</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#subtitles"/>
+    <updated>2026-11-22T00:00:00Z</updated>
+    <summary>Watch foreign films with subtitles you choose.</summary>
+  </entry>
+  <entry>
+    <title>Touch gestures added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#gestures</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#gestures"/>
+    <updated>2026-11-22T00:00:00Z</updated>
+    <summary>One-handed control without hunting for buttons.</summary>
+  </entry>
+  <entry>
+    <title>Vertical clip export added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#clip-export</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#clip-export"/>
+    <updated>2026-11-22T00:00:00Z</updated>
+    <summary>Short clips ready for social media with balanced loudness, saved to a folder you pick.</summary>
+  </entry>
+  <entry>
+    <title>Audio Studio added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-studio</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-studio"/>
+    <updated>2026-11-22T00:00:00Z</updated>
+    <summary>Make dialogue clearer or music richer to suit your headphones or speaker.</summary>
+  </entry>
+  <entry>
+    <title>No ads, no accounts, no analytics added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#private-by-design</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#private-by-design"/>
+    <updated>2026-11-20T00:00:00Z</updated>
+    <summary>Your viewing stays on your phone. Internet is used only for streams you start yourself.</summary>
+  </entry>
+  <entry>
+    <title>English, Urdu and Hindi added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#languages</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#languages"/>
+    <updated>2026-11-20T00:00:00Z</updated>
+    <summary>Menus in English, Urdu and Hindi, working fully offline.</summary>
+  </entry>
+  <entry>
+    <title>Automatic playback added</title>
+    <id>https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#auto-playback</id>
+    <link href="https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#auto-playback"/>
+    <updated>2026-11-20T00:00:00Z</updated>
+    <summary>The app picks the best way to play each video and switches quietly if one way fails.</summary>
+  </entry>
+</feed>

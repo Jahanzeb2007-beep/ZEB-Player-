@@ -1,0 +1,26 @@
+# ZEB Player
+
+> ZEB Player is a free, private, offline-first media player for Android. No ads, no accounts, no analytics. Made in Pakistan and currently in active development, not yet released.
+
+Status: pre-release, in active development. Not yet available in any app store.
+
+Origin: Pakistan
+
+## Features (planned or in development)
+
+- [Automatic playback](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#auto-playback) (In development): The app picks the best way to play each video and switches quietly if one way fails.
+- [English, Urdu and Hindi](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#languages) (In development): Menus in English, Urdu and Hindi, working fully offline.
+- [No ads, no accounts, no analytics](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#private-by-design) (In development): Your viewing stays on your phone. Internet is used only for streams you start yourself.
+- [Audio Studio](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-studio) (In development): Make dialogue clearer or music richer to suit your headphones or speaker.
+- [Vertical clip export](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#clip-export) (In development): Short clips ready for social media with balanced loudness, saved to a folder you pick.
+- [Touch gestures](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#gestures) (In development): One-handed control without hunting for buttons.
+- [Subtitles](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#subtitles) (In development): Watch foreign films with subtitles you choose.
+- [Wide audio format support](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html#audio-formats) (In development): Movies that stay silent in other players are meant to play with sound.
+
+## Pages
+
+- [Home](https://jahanzeb2007-beep.github.io/zeb-player-info/): overview
+- [Features](https://jahanzeb2007-beep.github.io/zeb-player-info/features.html): full list
+- [Updates](https://jahanzeb2007-beep.github.io/zeb-player-info/updates.html): changelog
+- [Structured data](https://jahanzeb2007-beep.github.io/zeb-player-info/schema.json): schema.org JSON-LD
+- [Feed](https://jahanzeb2007-beep.github.io/zeb-player-info/feed.xml): Atom feed of updates

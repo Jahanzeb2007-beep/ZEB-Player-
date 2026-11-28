@@ -1,0 +1,216 @@
+{
+  "registry_hash": "6e026e0a76277a8e235270aa99c5552f3665dff171db3b58b2f561c8ed81cd7e",
+  "last_modified": "2026-11-28T06:47:30+00:00",
+  "app": {
+    "name": "ZEB Player",
+    "tagline": "Play everything. Privately.",
+    "description": "ZEB Player is a free, private, offline-first media player for Android. No ads, no accounts, no analytics. Made in Pakistan and currently in active development, not yet released.",
+    "release_notes": "In active development. Not yet released on any app store.",
+    "android_package": "com.zeb.player",
+    "country": "Pakistan",
+    "publisher_name": ""
+  },
+  "features": [
+    {
+      "id": "auto-playback",
+      "name": "Automatic playback",
+      "summary": "Every video plays without you choosing anything technical.",
+      "benefit": "The app picks the best way to play each video and switches quietly if one way fails.",
+      "status": "in_development",
+      "added": "2026-11-20"
+    },
+    {
+      "id": "languages",
+      "name": "English, Urdu and Hindi",
+      "summary": "The app speaks your language.",
+      "benefit": "Menus in English, Urdu and Hindi, working fully offline.",
+      "status": "in_development",
+      "added": "2026-11-20"
+    },
+    {
+      "id": "private-by-design",
+      "name": "No ads, no accounts, no analytics",
+      "summary": "A player that does not track you.",
+      "benefit": "Your viewing stays on your phone. Internet is used only for streams you start yourself.",
+      "status": "in_development",
+      "added": "2026-11-20"
+    },
+    {
+      "id": "audio-studio",
+      "name": "Audio Studio",
+      "summary": "Sound effects and tuning for your videos and music.",
+      "benefit": "Make dialogue clearer or music richer to suit your headphones or speaker.",
+      "status": "in_development",
+      "added": "2026-11-22"
+    },
+    {
+      "id": "clip-export",
+      "name": "Vertical clip export",
+      "summary": "Cut a part of a video and save it as a vertical 1080x1920 clip.",
+      "benefit": "Short clips ready for social media with balanced loudness, saved to a folder you pick.",
+      "status": "in_development",
+      "added": "2026-11-22"
+    },
+    {
+      "id": "gestures",
+      "name": "Touch gestures",
+      "summary": "Control playback with simple swipes and taps.",
+      "benefit": "One-handed control without hunting for buttons.",
+      "status": "in_development",
+      "added": "2026-11-22"
+    },
+    {
+      "id": "subtitles",
+      "name": "Subtitles",
+      "summary": "Load and show subtitle files while you watch.",
+      "benefit": "Watch foreign films with subtitles you choose.",
+      "status": "in_development",
+      "added": "2026-11-22"
+    },
+    {
+      "id": "audio-formats",
+      "name": "Wide audio format support",
+      "summary": "Films with DTS, AC3, E-AC3 and TrueHD sound.",
+      "benefit": "Movies that stay silent in other players are meant to play with sound.",
+      "status": "in_development",
+      "added": "2026-11-24"
+    }
+  ],
+  "triplets": [
+    {
+      "subject": "ZEB Player",
+      "predicate": "isA",
+      "object": "Android media player"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "hasStatus",
+      "object": "Pre-release, in active development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "originCountry",
+      "object": "Pakistan"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Automatic playback"
+    },
+    {
+      "subject": "Automatic playback",
+      "predicate": "delivers",
+      "object": "The app picks the best way to play each video and switches quietly if one way fails."
+    },
+    {
+      "subject": "Automatic playback",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "English, Urdu and Hindi"
+    },
+    {
+      "subject": "English, Urdu and Hindi",
+      "predicate": "delivers",
+      "object": "Menus in English, Urdu and Hindi, working fully offline."
+    },
+    {
+      "subject": "English, Urdu and Hindi",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "No ads, no accounts, no analytics"
+    },
+    {
+      "subject": "No ads, no accounts, no analytics",
+      "predicate": "delivers",
+      "object": "Your viewing stays on your phone. Internet is used only for streams you start yourself."
+    },
+    {
+      "subject": "No ads, no accounts, no analytics",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Audio Studio"
+    },
+    {
+      "subject": "Audio Studio",
+      "predicate": "delivers",
+      "object": "Make dialogue clearer or music richer to suit your headphones or speaker."
+    },
+    {
+      "subject": "Audio Studio",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Vertical clip export"
+    },
+    {
+      "subject": "Vertical clip export",
+      "predicate": "delivers",
+      "object": "Short clips ready for social media with balanced loudness, saved to a folder you pick."
+    },
+    {
+      "subject": "Vertical clip export",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Touch gestures"
+    },
+    {
+      "subject": "Touch gestures",
+      "predicate": "delivers",
+      "object": "One-handed control without hunting for buttons."
+    },
+    {
+      "subject": "Touch gestures",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Subtitles"
+    },
+    {
+      "subject": "Subtitles",
+      "predicate": "delivers",
+      "object": "Watch foreign films with subtitles you choose."
+    },
+    {
+      "subject": "Subtitles",
+      "predicate": "hasStatus",
+      "object": "In development"
+    },
+    {
+      "subject": "ZEB Player",
+      "predicate": "provides",
+      "object": "Wide audio format support"
+    },
+    {
+      "subject": "Wide audio format support",
+      "predicate": "delivers",
+      "object": "Movies that stay silent in other players are meant to play with sound."
+    },
+    {
+      "subject": "Wide audio format support",
+      "predicate": "hasStatus",
+      "object": "In development"
+    }
+  ]
+}

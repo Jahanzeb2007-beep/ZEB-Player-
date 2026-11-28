@@ -1,0 +1,12 @@
+Optional (add AFTER the first successful run of "ZEB - Publish public discovery files"):
+
+In .github/workflows/android-build.yml, add this step just BEFORE the step named
+"Prepare Android project" (it appears twice: once in debug-apk, once in release).
+Keep the same indentation as the steps around it:
+
+      - name: Discovery files gate
+        run: |
+          pip install pyyaml
+          python3 tool/check_discovery.py
+
+It stops the build if the files inside the app are older than public_meta/features.yaml.

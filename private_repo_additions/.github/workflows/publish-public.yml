@@ -1,0 +1,83 @@
+name: ZEB - Publish public discovery files
+
+# Runs when the feature list changes. Source code is never copied: only files generated
+# from public_meta/features.yaml (public: true features) go to the public repo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public_meta/**"
+      - "tool/devpulse.py"
+      - "tool/devpulse_ping.py"
+      - ".github/workflows/publish-public.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zeb-publish-public
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pyyaml
+
+      - name: Generate discovery files
+        run: python3 tool/devpulse.py --embedded --public-out "$RUNNER_TEMP/public"
+
+      - name: Save embedded files in the private repo
+        run: |
+          git config user.name "zeb-devpulse"
+          git config user.email "zeb-devpulse@users.noreply.github.com"
+          git add android_overrides/app/src/main/assets
+          if git diff --cached --quiet; then
+            echo "Embedded files already current."
+          else
+            git commit -m "Update embedded discovery files [skip ci]"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Publish to the public repo
+        id: pub
+        env:
+          PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          if [ -z "$PUBLIC_REPO_TOKEN" ]; then
+            echo "::error::Secret PUBLIC_REPO_TOKEN is missing (see HOW_TO_PLACE.md, step 3)."
+            exit 1
+          fi
+          OWNER=$(python3 -c "import yaml;print(yaml.safe_load(open('public_meta/features.yaml'))['publishing']['github_owner'])")
+          REPO=$(python3 -c "import yaml;print(yaml.safe_load(open('public_meta/features.yaml'))['publishing']['public_repo'])")
+          git clone "https://x-access-token:${PUBLIC_REPO_TOKEN}@github.com/${OWNER}/${REPO}.git" "$RUNNER_TEMP/pub"
+          rsync -a --delete --exclude .git "$RUNNER_TEMP/public/" "$RUNNER_TEMP/pub/"
+          cd "$RUNNER_TEMP/pub"
+          git config user.name "zeb-devpulse"
+          git config user.email "zeb-devpulse@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Public repo already current."
+          else
+            git commit -m "Update public information pages"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ping IndexNow (after GitHub Pages has time to deploy)
+        if: steps.pub.outputs.changed == 'true'
+        run: |
+          sleep 120
+          python3 tool/devpulse_ping.py
