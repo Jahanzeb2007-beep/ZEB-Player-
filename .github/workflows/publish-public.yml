@@ -50,7 +50,7 @@ jobs:
             echo "Embedded files already current."
           else
             git commit -m "Update embedded discovery files [skip ci]"
-            git pull --rebase
+                        git pull --rebase --autostash
             git push
           fi
 
