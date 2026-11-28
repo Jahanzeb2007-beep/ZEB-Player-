@@ -23,8 +23,6 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,10 +38,6 @@ DEPS_END = "// ZEB-DEPS-END"
 FF_BEGIN = "// ZEB-FF-BEGIN"
 FF_END = "// ZEB-FF-END"
 FFMPEG_DIR = ROOT / "third_party" / "zebffmpeg"
-COMPILE_SDK = 36          # media_kit / screen_brightness plugins need SDK 36
-NDK_VERSION = "27.0.12077973"   # plugins (media_kit, vlc, video_player ...) need NDK 27
-IJK_VERSION = "0.8.8"
-VITAMIO_ON = "--vitamio" in sys.argv and sys.argv[sys.argv.index("--vitamio") + 1].lower() in ("on", "1", "yes")
 MEDIA3 = "1.8.0"   # clip export (Transformer); pinned so all media3 modules match
 
 
@@ -154,48 +148,6 @@ def patch_gradle():
     print(f"build.gradle.kts patched (applicationId={APP_ID}, minSdk={MIN_SDK}, ABIs={ABIS}).")
 
 
-def maven_has(group_path: str, artifact: str, version: str) -> bool:
-    """True if this artifact can be downloaded from Google Maven or Maven Central.
-    IjkPlayer 0.8.8 lived on JCenter, which is closed, so it is usually NOT there.
-    A missing optional library must never break the whole build."""
-    rel = f"{group_path}/{artifact}/{version}/{artifact}-{version}.pom"
-    for base in ("https://repo.maven.apache.org/maven2/", "https://dl.google.com/dl/android/maven2/"):
-        try:
-            req = urllib.request.Request(base + rel, method="HEAD")
-            with urllib.request.urlopen(req, timeout=15) as r:
-                if r.status == 200:
-                    return True
-        except (urllib.error.URLError, OSError, ValueError):
-            continue
-    return False
-
-
-def ijk_mode():
-    """'local' = .aar files in third_party/ijk/, 'maven' = downloadable, 'off' = not available."""
-    local = ROOT / "third_party" / "ijk"
-    if local.exists() and list(local.glob("*.aar")):
-        return "local"
-    if maven_has("tv/danmaku/ijk/media", "ijkplayer-java", IJK_VERSION):
-        return "maven"
-    return "off"
-
-
-def patch_sdk_ndk():
-    """Always runs (even when build.gradle.kts was patched before). Raises compileSdk and
-    the NDK version to what the plugins ask for. Both are backward compatible."""
-    kts = ANDROID / "app" / "build.gradle.kts"
-    text = kts.read_text(encoding="utf-8")
-    orig = text
-    text = re.sub(r'compileSdk\s*=\s*[^\n]+', f'compileSdk = {COMPILE_SDK}', text, count=1)
-    if re.search(r'ndkVersion\s*=', text):
-        text = re.sub(r'ndkVersion\s*=\s*[^\n]+', f'ndkVersion = "{NDK_VERSION}"', text, count=1)
-    else:
-        text = re.sub(r'(compileSdk\s*=\s*[^\n]+)', lambda m: m.group(1) + f'\n    ndkVersion = "{NDK_VERSION}"', text, count=1)
-    if text != orig:
-        kts.write_text(text, encoding="utf-8")
-    print(f"compileSdk = {COMPILE_SDK}, ndkVersion = {NDK_VERSION}.")
-
-
 def patch_dependencies(extras: bool, ff: bool = False):
     """(Re)writes the dependency block. `extras` adds the optional engines:
     IjkPlayer from Maven and Vitamio from third_party/vitamio/vitamio.aar.
@@ -206,40 +158,23 @@ def patch_dependencies(extras: bool, ff: bool = False):
     text = re.sub(re.escape(DEPS_BEGIN) + r".*?" + re.escape(DEPS_END) + r"\n?", "", text, flags=re.S)
     block = [DEPS_BEGIN]
     vit = ROOT / "third_party" / "vitamio" / "vitamio.aar"
-    # Vitamio stays OFF unless you pass `--vitamio on` (and have the .aar file).
-    if not VITAMIO_ON:
-        vit = ROOT / "third_party" / "vitamio" / "_disabled_"
-    ijk = ijk_mode() if extras else "off"
-    flat = []
     if extras and vit.exists():
-        flat.append(vit.parent)
-    if ijk == "local":
-        flat.append(ROOT / "third_party" / "ijk")
-    if flat:
-        dirs = ", ".join('"' + str(d).replace("\\", "/") + '"' for d in flat)
-        block.append("repositories { flatDir { dirs(" + dirs + ") } }")
+        block.append("repositories { flatDir { dirs(\"" + str(vit.parent).replace("\\", "/") + "\") } }")
     block.append("dependencies {")
     for m in ("common", "transformer", "effect", "exoplayer"):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
     if ff:
         block.append('    implementation(project(":zebffmpeg"))')
     if extras:
-        if ijk == "maven":
-            for a in ("java", "armv7a", "arm64"):
-                block.append(f'    implementation("tv.danmaku.ijk.media:ijkplayer-{a}:{IJK_VERSION}")')
-        elif ijk == "local":
-            for f in sorted((ROOT / "third_party" / "ijk").glob("*.aar")):
-                block.append(f'    implementation(mapOf("name" to "{f.stem}", "ext" to "aar"))')
-        else:
-            print("::warning::IjkPlayer is not on Maven Central any more - skipped. "
-                  "Put its .aar files in third_party/ijk/ to enable it. Everything else is built normally.")
+        for a in ("java", "armv7a", "arm64"):
+            block.append(f'    implementation("tv.danmaku.ijk.media:ijkplayer-{a}:0.8.8")')
         if vit.exists():
             block.append('    implementation(mapOf("name" to "vitamio", "ext" to "aar"))')
     block.append("}")
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
     print(f"dependencies written (optional engines: {'ON' if extras else 'OFF'}, own FFmpeg: {'ON' if ff else 'OFF'}"
-          f"{', Vitamio found' if extras and vit.exists() else ''}, IjkPlayer: {ijk.upper()}).")
+          f"{', Vitamio found' if extras and vit.exists() else ''}).")
 
 
 def patch_settings(ff: bool):
@@ -290,7 +225,6 @@ def main():
     ensure_scaffold()
     copy_overrides()
     patch_gradle()
-    patch_sdk_ndk()
     patch_settings(ff)
     patch_dependencies(extras, ff)
     patch_gradle_properties()

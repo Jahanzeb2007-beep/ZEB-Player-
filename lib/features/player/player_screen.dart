@@ -537,6 +537,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
             IconButton(icon: const Icon(Icons.aspect_ratio), onPressed: _aspectSheet),
+            IconButton(
+              tooltip: recStart == null ? 'Start recording clip' : 'Stop recording clip',
+              icon: Icon(
+                recStart == null ? Icons.fiber_manual_record : Icons.stop_circle,
+                color: Colors.redAccent,
+                size: recStart == null ? 22 : 26,
+              ),
+              onPressed: _toggleRecord,
+            ),
             PopupMenuButton<String>(
               onSelected: (v) {
                 switch (v) {
@@ -569,28 +578,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ]),
         ),
       ),
-      // Record button (clip start / stop)
-      Positioned(
-        right: 14, top: 0, bottom: 0,
-        child: Center(
-          child: GestureDetector(
-            onTap: _toggleRecord,
-            child: Container(
-              width: 52, height: 52,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black54, border: Border.all(color: Colors.white, width: 2)),
-              child: Center(
-                child: recStart == null
-                    ? const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 30)
-                    : const Icon(Icons.stop, color: Colors.redAccent, size: 28),
-              ),
-            ),
-          ),
-        ),
-      ),
+      // Recording indicator: small chip under the top bar, only while a clip is being recorded.
+      // The record toggle itself now lives in the top bar as a small icon (no large overlay on the video).
       if (recStart != null && e != null)
         Positioned(
-          top: 84, right: 14,
-          child: Chip(avatar: const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 14), label: Text(fmtDur(e.position - recStart!))),
+          top: 58, right: 14,
+          child: Chip(
+            avatar: const Icon(Icons.fiber_manual_record, color: Colors.redAccent, size: 14),
+            label: Text(fmtDur(e.position - recStart!)),
+            backgroundColor: Colors.black54,
+          ),
         ),
       Positioned(
         left: 0, right: 0, bottom: 0,
