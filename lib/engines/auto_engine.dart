@@ -42,6 +42,16 @@ class AutoEngine {
   static const _legacyMime = ['mp4v', 'wmv', 'vc1', 'rv', 'h263', 'flv', 'msmpeg', 'divx', 'xvid'];
   static const _legacyExt = ['avi', 'flv', 'wmv', 'asf', 'rm', 'rmvb', 'mpg', 'mpeg', 'vob', 'divx', '3gp'];
 
+  /// Audio formats that many phones cannot decode (no licence for AC3/DTS in Android).
+  /// Plain Media3/ExoPlayer would play such a film WITHOUT SOUND, so these videos
+  /// start on an engine that can decode the audio (zebff = our FFmpeg, then media_kit, libVLC).
+  static const _softAudio = ['ac3', 'eac3', 'e-ac3', 'dts', 'truehd', 'true-hd', 'mlp'];
+
+  static bool needsSoftAudio(String audioMime) {
+    final m = audioMime.toLowerCase();
+    return _softAudio.any(m.contains);
+  }
+
   static Future<VideoProfile> analyze(Video v) async {
     try {
       final r = await const MethodChannel('zeb/media')
@@ -63,12 +73,14 @@ class AutoEngine {
     final List<EngineKind> pref;
     if (fx.active) {
       pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3];
+    } else if (needsSoftAudio(p.audioMime)) {
+      pref = [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.ijk];
     } else if (legacy) {
-      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.media3, EngineKind.ijk];
+      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.ijk];
     } else if (p.known && !p.hwDecoder) {
-      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.ijk];
+      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.zebff, EngineKind.media3, EngineKind.ijk];
     } else {
-      pref = [EngineKind.media3, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.ijk];
+      pref = [EngineKind.media3, EngineKind.zebff, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.ijk];
     }
     for (final k in EngineKind.values) {
       if (!pref.contains(k)) pref.add(k);

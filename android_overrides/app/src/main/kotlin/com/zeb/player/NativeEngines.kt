@@ -22,7 +22,8 @@ interface ZebNativePlayer {
 }
 
 /**
- * Kotlin-side engines: Android MediaPlayer, IjkPlayer, Vitamio. GStreamer is
+ * Kotlin-side engines: Android MediaPlayer, IjkPlayer, Vitamio, ZEB's own Media3+FFmpeg
+ * engine ("zebff", see ZebFfPlayer.kt). GStreamer is
  * reserved (see native/gstreamer/README.md) and reports "not available".
  * Ijk and Vitamio are reached by reflection, so the app compiles and runs even
  * when their libraries are not in the build; they simply report unavailable.
@@ -39,6 +40,8 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
 
     fun available(): List<String> {
         val l = mutableListOf("system")
+        // Own Media3 + FFmpeg engine: only when its native library really loaded (16 KB aligned build).
+        if (ZebFfPlayer.ffmpegLoaded()) l += "zebff"
         if (pageSize4k()) {
             if (hasClass(IJK)) l += "ijk"
             if (hasClass(VITAMIO)) l += "vitamio"
@@ -55,6 +58,7 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
         player = when (engine) {
             "ijk" -> ReflectivePlayer(ctx, IJK, false, uri, s, e)
             "vitamio" -> ReflectivePlayer(ctx, VITAMIO, true, uri, s, e)
+            "zebff" -> ZebFfPlayer(ctx, uri, s, e)
             else -> SystemPlayer(ctx, uri, s, e)
         }
         return e.id()

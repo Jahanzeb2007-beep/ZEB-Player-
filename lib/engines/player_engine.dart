@@ -8,7 +8,8 @@ import 'package:video_player/video_player.dart';
 import 'audio_fx.dart';
 
 /// All playback engines. Users never see this list: [AutoEngine] picks one.
-enum EngineKind { media3, libvlc, ffmpeg, mpv, ijk, system, vitamio, gstreamer }
+/// zebff = ZEB's own Media3 + FFmpeg engine (hardware video, FFmpeg audio for AC3/E-AC3/DTS/TrueHD).
+enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, ijk, system, vitamio, gstreamer }
 
 class Video {
   Video(Map m) : name = m['name'] ?? '', uri = m['uri'], path = m['path'] ?? '';
@@ -23,6 +24,7 @@ abstract class PlayerEngine {
         EngineKind.libvlc => _Vlc(v),
         EngineKind.ffmpeg => _MediaKit(v, software: false, fx: fx),
         EngineKind.mpv => _MediaKit(v, software: true, fx: fx),
+        EngineKind.zebff => _Native('zebff', v),
         EngineKind.system => _Native('system', v),
         EngineKind.ijk => _Native('ijk', v),
         EngineKind.vitamio => _Native('vitamio', v),
@@ -183,7 +185,7 @@ class _MediaKit extends PlayerEngine {
   Future<void> dispose() => p.dispose();
 }
 
-/// Engines implemented in Kotlin (Android MediaPlayer, IjkPlayer, Vitamio,
+/// Engines implemented in Kotlin (Android MediaPlayer, IjkPlayer, Vitamio, zebff,
 /// GStreamer). One native player at a time; video arrives as a Flutter texture.
 class _Native extends PlayerEngine {
   _Native(this.name, Video v) { _open(v.uri); }

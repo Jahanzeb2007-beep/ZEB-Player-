@@ -20,3 +20,6 @@ local.properties
 key.properties
 *.p12
 .env
+
+# Built in CI by tool/build_ffmpeg_ext.sh (own FFmpeg decoders) - never commit
+/third_party/zebffmpeg/

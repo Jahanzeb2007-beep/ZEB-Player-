@@ -11,6 +11,10 @@ Prepares the Android side of ZEB Player.
 5. Adds Media3 Transformer (clip export) and, with --extras on (default), the
    optional IjkPlayer / Vitamio engines. Use `--extras off` for a safe fallback.
 
+6. With --ffext on (default) and a built third_party/zebffmpeg (see
+   tool/build_ffmpeg_ext.sh), adds ZEB's own FFmpeg audio decoders (AC3, E-AC3,
+   DTS, TrueHD ...) as a Gradle module. `--ffext off` skips just that module.
+
 Safe to run repeatedly. Used by GitHub Actions and for local builds:
     python3 tool/prepare_android.py
 Never edit android/ by hand; edit android_overrides/ or this script.
@@ -31,6 +35,9 @@ ABIS = ["armeabi-v7a", "arm64-v8a"]
 MARKER = "// ZEB-PATCHED"
 DEPS_BEGIN = "// ZEB-DEPS-BEGIN"
 DEPS_END = "// ZEB-DEPS-END"
+FF_BEGIN = "// ZEB-FF-BEGIN"
+FF_END = "// ZEB-FF-END"
+FFMPEG_DIR = ROOT / "third_party" / "zebffmpeg"
 MEDIA3 = "1.8.0"   # clip export (Transformer); pinned so all media3 modules match
 
 
@@ -141,7 +148,7 @@ def patch_gradle():
     print(f"build.gradle.kts patched (applicationId={APP_ID}, minSdk={MIN_SDK}, ABIs={ABIS}).")
 
 
-def patch_dependencies(extras: bool):
+def patch_dependencies(extras: bool, ff: bool = False):
     """(Re)writes the dependency block. `extras` adds the optional engines:
     IjkPlayer from Maven and Vitamio from third_party/vitamio/vitamio.aar.
     If a build with extras fails, CI calls this with --extras off and rebuilds;
@@ -156,6 +163,8 @@ def patch_dependencies(extras: bool):
     block.append("dependencies {")
     for m in ("common", "transformer", "effect", "exoplayer"):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
+    if ff:
+        block.append('    implementation(project(":zebffmpeg"))')
     if extras:
         for a in ("java", "armv7a", "arm64"):
             block.append(f'    implementation("tv.danmaku.ijk.media:ijkplayer-{a}:0.8.8")')
@@ -164,8 +173,31 @@ def patch_dependencies(extras: bool):
     block.append("}")
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
-    print(f"dependencies written (optional engines: {'ON' if extras else 'OFF'}"
+    print(f"dependencies written (optional engines: {'ON' if extras else 'OFF'}, own FFmpeg: {'ON' if ff else 'OFF'}"
           f"{', Vitamio found' if extras and vit.exists() else ''}).")
+
+
+def patch_settings(ff: bool):
+    """Includes (or removes) the own-FFmpeg module in android/settings.gradle(.kts)."""
+    for name in ("settings.gradle.kts", "settings.gradle"):
+        f = ANDROID / name
+        if not f.exists():
+            continue
+        text = f.read_text(encoding="utf-8")
+        text = re.sub(re.escape(FF_BEGIN) + r".*?" + re.escape(FF_END) + r"\n?", "", text, flags=re.S)
+        if ff:
+            if name.endswith(".kts"):
+                block = (f'{FF_BEGIN}\ninclude(":zebffmpeg")\n'
+                         'project(":zebffmpeg").projectDir = file("../third_party/zebffmpeg")\n' + FF_END)
+            else:
+                block = (f"{FF_BEGIN}\ninclude ':zebffmpeg'\n"
+                         "project(':zebffmpeg').projectDir = file('../third_party/zebffmpeg')\n" + FF_END)
+            text = text.rstrip() + "\n\n" + block + "\n"
+        f.write_text(text, encoding="utf-8")
+        print(f"{name}: own FFmpeg module {'included' if ff else 'not included'}.")
+        return
+    if ff:
+        fail("android/settings.gradle(.kts) not found - cannot add the FFmpeg module.")
 
 
 def patch_gradle_properties():
@@ -186,10 +218,15 @@ def main():
     extras = True
     if "--extras" in sys.argv:
         extras = sys.argv[sys.argv.index("--extras") + 1].lower() not in ("off", "0", "no")
+    ffext = True
+    if "--ffext" in sys.argv:
+        ffext = sys.argv[sys.argv.index("--ffext") + 1].lower() not in ("off", "0", "no")
+    ff = extras and ffext and (FFMPEG_DIR / "READY").exists()
     ensure_scaffold()
     copy_overrides()
     patch_gradle()
-    patch_dependencies(extras)
+    patch_settings(ff)
+    patch_dependencies(extras, ff)
     patch_gradle_properties()
     print("\nAndroid project is ready. Next: flutter pub get && flutter build apk --debug")
 
