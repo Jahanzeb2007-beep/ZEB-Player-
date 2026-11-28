@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+
   pull_request:
+
   workflow_dispatch:
     inputs:
       build_release:
@@ -17,14 +19,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
   # ---------------------------------------------------------------
   # Debug APK: no signing secrets required. Runs on every push.
   # ---------------------------------------------------------------
+
   debug-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+
     steps:
       - uses: actions/checkout@v5
+
+      - name: Free disk space (runner disk was full)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
 
       - uses: actions/setup-java@v5
         with:
@@ -45,6 +62,11 @@ jobs:
         continue-on-error: true
         run: bash tool/build_ffmpeg_ext.sh
 
+      - name: Free FFmpeg build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
 
@@ -59,29 +81,35 @@ jobs:
         run: flutter test
         continue-on-error: true
 
-      # Tries the full engine set first (IjkPlayer / Vitamio included). If a
-      # optional engine library cannot be downloaded or linked, it rebuilds
-      # without just those extras so you still get a working APK.
+      # Tries the full engine set first (IjkPlayer / Vitamio included).
+      # If an optional engine library cannot be downloaded or linked,
+      # it rebuilds without just those extras so you still get a working APK.
+
       - name: Build debug APK (all engines)
         id: full
         continue-on-error: true
         run: flutter build apk --debug --target-platform android-arm,android-arm64
 
-      # Fallback 1: drop only our own FFmpeg module (keeps IjkPlayer/Vitamio).
+      # Fallback 1: drop only our own FFmpeg module.
+      # Keeps IjkPlayer/Vitamio.
+
       - name: Fallback build without own FFmpeg decoders
         id: fb1
         if: steps.full.outcome == 'failure'
         continue-on-error: true
         run: |
           echo "::warning::Full build failed. Rebuilding WITHOUT the own FFmpeg decoders (zebff engine)."
+          rm -rf build android/app/build android/build; df -h /
           python3 tool/prepare_android.py --ffext off
           flutter build apk --debug --target-platform android-arm,android-arm64
 
       # Fallback 2: drop every optional engine.
+
       - name: Fallback build without optional engines
         if: steps.full.outcome == 'failure' && steps.fb1.outcome == 'failure'
         run: |
           echo "::warning::Rebuilding WITHOUT the optional IjkPlayer/Vitamio/FFmpeg extras."
+          rm -rf build android/app/build android/build; df -h /
           python3 tool/prepare_android.py --extras off
           flutter build apk --debug --target-platform android-arm,android-arm64
 
@@ -97,17 +125,33 @@ jobs:
           retention-days: 30
 
   # ---------------------------------------------------------------
-  # Release AAB (Google Play) + release APK. Needs GitHub Secrets.
+  # Release AAB (Google Play) + release APK.
+  # Needs GitHub Secrets.
   # Runs for version tags (v1.0.0) and manual runs.
   # ---------------------------------------------------------------
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.build_release)
     runs-on: ubuntu-latest
     timeout-minutes: 75
+
     env:
       HAS_KEYSTORE: ${{ secrets.ZEB_KEYSTORE_BASE64 != '' }}
+
     steps:
       - uses: actions/checkout@v5
+
+      - name: Free disk space (runner disk was full)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
 
       - name: Check signing secrets
         run: |
@@ -139,6 +183,11 @@ jobs:
         continue-on-error: true
         run: bash tool/build_ffmpeg_ext.sh
 
+      - name: Free FFmpeg build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
 
@@ -154,6 +203,7 @@ jobs:
           build() { flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }}; }
           if ! build; then
             echo "::warning::AAB build failed. Retrying without the own FFmpeg decoders."
+            rm -rf build android/app/build android/build
             python3 tool/prepare_android.py --ffext off
             build
           fi
@@ -170,6 +220,7 @@ jobs:
             python3 tool/prepare_android.py --ffext off
             if ! build; then
               echo "::warning::Rebuilding WITHOUT the optional IjkPlayer/Vitamio/FFmpeg extras."
+              rm -rf build android/app/build android/build
               python3 tool/prepare_android.py --extras off
               build
             fi
