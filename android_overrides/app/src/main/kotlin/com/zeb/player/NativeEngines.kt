@@ -18,9 +18,10 @@ interface ZebNativePlayer {
 }
 
 /**
- * Kotlin-side engines: Android system MediaPlayer and ZEB's own Media3+FFmpeg
- * engine ("zebff", see ZebFfPlayer.kt). GStreamer is reserved for later
- * (see native/gstreamer/README.md) and reports "not available".
+ * Kotlin-side engines: Android system MediaPlayer, ZEB's own Media3+FFmpeg engine
+ * ("zebff", see ZebFfPlayer.kt) and the GStreamer engine ("gstreamer", see GstPlayer.kt and
+ * native/gstreamer/README.md). zebff and gstreamer are offered only when their native
+ * libraries are really part of this build.
  */
 class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine) {
     private var player: ZebNativePlayer? = null
@@ -31,6 +32,8 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
         val l = mutableListOf("system")
         // Own Media3 + FFmpeg engine: only when its native library really loaded (16 KB aligned build).
         if (ZebFfPlayer.ffmpegLoaded()) l += "zebff"
+        // GStreamer: only when its module is in this build (libraries load on first use).
+        if (GstPlayer.present()) l += "gstreamer"
         return l
     }
 
@@ -42,6 +45,7 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
         surface = s
         player = when (engine) {
             "zebff" -> ZebFfPlayer(ctx, uri, s, e)
+            "gstreamer" -> GstPlayer(ctx, uri, s, e)
             else -> SystemPlayer(ctx, uri, s, e)
         }
         return e.id()

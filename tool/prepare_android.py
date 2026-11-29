@@ -16,6 +16,10 @@ Prepares the Android side of ZEB Player.
    tool/build_ffmpeg_ext.sh), adds ZEB's own FFmpeg audio decoders (AC3, E-AC3,
    DTS, TrueHD ...) as a Gradle module. `--ffext off` skips just that module.
 
+7. With --gst on (default) and a built third_party/zebgst (see tool/build_gstreamer_ext.sh),
+   adds the GStreamer engine (prebuilt native libraries) as a Gradle module. `--gst off`
+   skips just that module. Without the module the app still builds; Auto never offers it.
+
 Safe to run repeatedly. Used by GitHub Actions and for local builds:
     python3 tool/prepare_android.py
 Never edit android/ by hand; edit android_overrides/ or this script.
@@ -39,6 +43,9 @@ DEPS_END = "// ZEB-DEPS-END"
 FF_BEGIN = "// ZEB-FF-BEGIN"
 FF_END = "// ZEB-FF-END"
 FFMPEG_DIR = ROOT / "third_party" / "zebffmpeg"
+GST_BEGIN = "// ZEB-GST-BEGIN"
+GST_END = "// ZEB-GST-END"
+GST_DIR = ROOT / "third_party" / "zebgst"
 MEDIA3 = "1.8.0"   # clip export (Transformer); pinned so all media3 modules match
 
 
@@ -151,7 +158,7 @@ def patch_gradle():
     print(f"build.gradle.kts patched (applicationId={APP_ID}, minSdk={MIN_SDK}, ABIs={ABIS}).")
 
 
-def patch_dependencies(extras: bool, ff: bool = False):
+def patch_dependencies(extras: bool, ff: bool = False, gst: bool = False):
     """(Re)writes the dependency block: Media3 playback modules and, when ff is on,
     ZEB's own FFmpeg audio-decoder module (zebff engine). `extras` is ignored (kept
     only so old command lines still work)."""
@@ -163,33 +170,45 @@ def patch_dependencies(extras: bool, ff: bool = False):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
     if ff:
         block.append('    implementation(project(":zebffmpeg"))')
+    if gst:
+        block.append('    implementation(project(":zebgst"))')
     block.append("}")
+    if gst:
+        # GStreamer and other native plugins each ship libc++_shared.so: keep one copy.
+        block += ["android {", "    packaging {", "        jniLibs {",
+                  '            pickFirsts.add("**/libc++_shared.so")', "        }", "    }", "}"]
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
-    print(f"dependencies written (own FFmpeg: {'ON' if ff else 'OFF'}).")
+    print(f"dependencies written (own FFmpeg: {'ON' if ff else 'OFF'}, GStreamer: {'ON' if gst else 'OFF'}).")
 
 
-def patch_settings(ff: bool):
-    """Includes (or removes) the own-FFmpeg module in android/settings.gradle(.kts)."""
+def patch_settings(ff: bool, gst: bool = False):
+    """Includes (or removes) the own-FFmpeg and GStreamer modules in android/settings.gradle(.kts)."""
     for name in ("settings.gradle.kts", "settings.gradle"):
         f = ANDROID / name
         if not f.exists():
             continue
+        kts = name.endswith(".kts")
         text = f.read_text(encoding="utf-8")
-        text = re.sub(re.escape(FF_BEGIN) + r".*?" + re.escape(FF_END) + r"\n?", "", text, flags=re.S)
-        if ff:
-            if name.endswith(".kts"):
-                block = (f'{FF_BEGIN}\ninclude(":zebffmpeg")\n'
-                         'project(":zebffmpeg").projectDir = file("../third_party/zebffmpeg")\n' + FF_END)
+        for begin, end in ((FF_BEGIN, FF_END), (GST_BEGIN, GST_END)):
+            text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
+        for on, begin, end, mod, folder in ((ff, FF_BEGIN, FF_END, "zebffmpeg", "zebffmpeg"),
+                                            (gst, GST_BEGIN, GST_END, "zebgst", "zebgst")):
+            if not on:
+                continue
+            if kts:
+                block = (f'{begin}\ninclude(":{mod}")\n'
+                         f'project(":{mod}").projectDir = file("../third_party/{folder}")\n' + end)
             else:
-                block = (f"{FF_BEGIN}\ninclude ':zebffmpeg'\n"
-                         "project(':zebffmpeg').projectDir = file('../third_party/zebffmpeg')\n" + FF_END)
+                block = (f"{begin}\ninclude ':{mod}'\n"
+                         f"project(':{mod}').projectDir = file('../third_party/{folder}')\n" + end)
             text = text.rstrip() + "\n\n" + block + "\n"
         f.write_text(text, encoding="utf-8")
-        print(f"{name}: own FFmpeg module {'included' if ff else 'not included'}.")
+        print(f"{name}: own FFmpeg module {'included' if ff else 'not included'}, "
+              f"GStreamer module {'included' if gst else 'not included'}.")
         return
-    if ff:
-        fail("android/settings.gradle(.kts) not found - cannot add the FFmpeg module.")
+    if ff or gst:
+        fail("android/settings.gradle(.kts) not found - cannot add the native modules.")
 
 
 def patch_gradle_properties():
@@ -267,6 +286,10 @@ def main():
     if "--ffext" in sys.argv:
         ffext = sys.argv[sys.argv.index("--ffext") + 1].lower() not in ("off", "0", "no")
     ff = ffext and (FFMPEG_DIR / "READY").exists()
+    gst_opt = True
+    if "--gst" in sys.argv:
+        gst_opt = sys.argv[sys.argv.index("--gst") + 1].lower() not in ("off", "0", "no")
+    gst = gst_opt and (GST_DIR / "READY").exists()
     ensure_scaffold()
     # `flutter create` adds a counter-app test that does not belong to this project.
     wt = ROOT / "test" / "widget_test.dart"
@@ -274,8 +297,8 @@ def main():
         wt.unlink()
     copy_overrides()
     patch_gradle()
-    patch_settings(ff)
-    patch_dependencies(extras, ff)
+    patch_settings(ff, gst)
+    patch_dependencies(extras, ff, gst)
     patch_gradle_properties()
     run_codegen()
     print("\nAndroid project is ready. Next: flutter pub get && flutter build apk --debug")

@@ -14,3 +14,7 @@
 -dontwarn org.videolan.**
 
 -keep class com.zeb.player.** { *; }
+
+# GStreamer engine: Java classes are called from native code by name.
+-keep class org.freedesktop.gstreamer.** { *; }
+-dontwarn org.freedesktop.gstreamer.**

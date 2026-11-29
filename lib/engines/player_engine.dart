@@ -12,6 +12,9 @@ import 'audio_fx.dart';
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
 /// zebff = ZEB's own Media3 + FFmpeg engine (hardware video, FFmpeg audio for AC3/E-AC3/DTS/TrueHD).
+/// gstreamer = GStreamer playbin pipeline (live/network streams RTSP/RTMP/UDP/SRT/HLS/DASH,
+/// odd files, independent last-resort engine; offline and online). Present only when the
+/// GStreamer module was built into the app (see tool/build_gstreamer_ext.sh).
 enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system, gstreamer }
 
 class Video {
@@ -226,7 +229,7 @@ class _MediaKit extends PlayerEngine {
   Future<void> dispose() { _tuneTimer?.cancel(); return p.dispose(); }
 }
 
-/// Engines implemented in Kotlin (Android MediaPlayer, zebff,
+/// Engines implemented in Kotlin / native code (Android MediaPlayer, zebff,
 /// GStreamer). One native player at a time; video arrives as a Flutter texture.
 class _Native extends PlayerEngine {
   _Native(this.name, Video v) { _open(v.uri); }

@@ -1,6 +1,13 @@
-# GStreamer engine - not included in Part 3
+# GStreamer engine (engine name: `gstreamer`)
 
-The engine slot exists (EngineKind.gstreamer, channel name "gstreamer") and the Auto
-engine already knows to try it last, but it reports "not available" until the native
-module is added. Part 3b adds: the GStreamer Android SDK download in CI, a CMake/JNI
-bridge using playbin + a Surface, and 16 KB-aligned .so files. Nothing else changes.
+Built into the app by CI. Nothing to download by hand.
+
+| File | Role |
+|------|------|
+| `jni/zebgst.c` | JNI bridge: one `playbin` pipeline per player, draws into a Flutter texture (glimagesink + Surface) |
+| `jni/Android.mk`, `jni/Application.mk` | ndk-build: plugin list (LGPL only), 16 KB page alignment |
+| `module/` | Gradle library module template (prebuilt .so + generated GStreamer Java + assets) |
+| `../../tool/build_gstreamer_ext.sh` | Downloads the official GStreamer Android SDK, checks licence + checksum, runs ndk-build, creates `third_party/zebgst` |
+| `../../android_overrides/.../ZebGstNative.java`, `GstPlayer.kt` | App side (compiles even when the module is absent) |
+
+See `docs/GSTREAMER_NOTES.md` for the purpose, the Auto-engine rules, size and limits.

@@ -36,7 +36,7 @@ class ZebEngine {
     // decoding (Media3) goes first unless the file needs a software engine.
     final tuning = await PowerTuner.refresh(force: true);
     if (tuning.preferLightEngine && order.contains(EngineKind.media3)) {
-      final forcesHeavy = fx.active || AutoEngine.needsSoftAudio(p.audioMime);
+      final forcesHeavy = fx.active || AutoEngine.needsSoftAudio(p.audioMime) || AutoEngine.isLiveStream(v.uri);
       if (!forcesHeavy) {
         order = [EngineKind.media3, ...order.where((k) => k != EngineKind.media3)];
       }

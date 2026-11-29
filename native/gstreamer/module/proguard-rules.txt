@@ -1,0 +1,3 @@
+# GStreamer's Java side is called from native code (JNI) by name. Never rename or strip it.
+-keep class org.freedesktop.gstreamer.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }

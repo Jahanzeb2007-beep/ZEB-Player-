@@ -14,7 +14,7 @@ Recovery / PIN / hidden-folder system, Media Analyzer, dual subtitles, gestures.
 ## Engines now
 Media3, libVLC, media_kit (FFmpeg), mpv (software profile of media_kit), zebff (own Media3 + FFmpeg
 audio decoders, needs the FFmpeg module to build), Android system MediaPlayer.
-GStreamer: NOT added yet (owner: later). The enum slot stays reserved and reports "not available".
+GStreamer: added later (see docs/GSTREAMER_NOTES.md).
 
 ## Added
 1. Power tuning (`lib/core/power/power_tuner.dart` + native `deviceState`): reads RAM, free RAM,
