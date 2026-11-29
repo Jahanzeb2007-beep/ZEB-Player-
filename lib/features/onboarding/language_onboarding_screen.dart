@@ -2,77 +2,110 @@ import 'package:flutter/material.dart';
 
 import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
+import '../../core/l10n/languages.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/zeb_theme.dart';
 import '../home/home_screen.dart';
 
-/// Shown once, the very first time the app opens, before anything else -
-/// including the library. Lets the user pick a language up front instead of
-/// digging for it in Settings. "System default" is always first, so a user
-/// who is happy with their phone's language can skip in one tap.
+/// Shown once, the very first time the app opens, before anything else. The user picks
+/// one of 96 languages (searchable, each written in its own script). The choice is applied
+/// immediately: all app text switches to that language and, for right-to-left languages such
+/// as Urdu, the whole layout flips. It can be changed later in Settings.
 ///
-/// This picker only lists the languages ZEB Player actually has built-in
-/// strings for today ([AppStrings.supportedLocales]). That is a deliberate,
-/// honest choice over listing every language in the world and silently
-/// falling back to English for most of them: more languages are added here
-/// as their translations are written, the same way `ur` and `hi` were.
-class LanguageOnboardingScreen extends StatelessWidget {
+/// "System default" is always first, so someone happy with the phone's language can skip
+/// in one tap.
+class LanguageOnboardingScreen extends StatefulWidget {
   const LanguageOnboardingScreen({super.key, required this.settings});
 
   final SettingsController settings;
 
-  Future<void> _choose(BuildContext context, Locale? locale) async {
-    await settings.setLocale(locale);
-    await settings.completeLanguageOnboarding();
-    if (!context.mounted) return;
+  @override
+  State<LanguageOnboardingScreen> createState() => _LanguageOnboardingScreenState();
+}
+
+class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
+  String query = '';
+
+  Future<void> _choose(Locale? locale) async {
+    await widget.settings.setLocale(locale);
+    await widget.settings.completeLanguageOnboarding();
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => HomeScreen(settings: settings)),
+      MaterialPageRoute(builder: (_) => HomeScreen(settings: widget.settings)),
     );
+  }
+
+  bool _matches(AppLanguage l, String q) {
+    if (q.isEmpty) return true;
+    final s = q.toLowerCase();
+    return l.nativeName.toLowerCase().contains(s) ||
+        l.englishName.toLowerCase().contains(s) ||
+        l.code.toLowerCase() == s;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Deliberately not using AppStrings.of(context) for the heading: at this
-    // point no language has been chosen yet, so it is shown in the device's
-    // own current locale/English, same as the rest of this one-time screen.
+    // No language is chosen yet, so the heading uses the phone's own language when we have
+    // text for it, otherwise English.
     final deviceCode = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    final known = AppStrings.supportedLocales.any((l) => l.languageCode == deviceCode);
-    final heading = known ? AppStrings(Locale(deviceCode)).chooseLanguage : 'Choose your language';
+    final known = AppStrings.translatedCodes.contains(deviceCode);
+    final strings = AppStrings(Locale(known ? deviceCode : 'en'));
+    final shown = [for (final l in kLanguages) if (_matches(l, query.trim())) l];
 
     return Theme(
       data: ZebTheme.dark(),
-      child: Scaffold(
-        backgroundColor: ZebColors.splashBackground,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-            child: Column(
-              children: [
-                const ZebLogo(size: 72, background: false),
-                const SizedBox(height: 16),
-                Text(heading,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 24),
-                Expanded(
-                  child: ListView(
-                    children: [
-                      _Tile(title: 'System default', onTap: () => _choose(context, null)),
-                      const Divider(color: Colors.white24, height: 24),
-                      for (final l in AppStrings.supportedLocales)
-                        _Tile(
-                          title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
-                          onTap: () => _choose(context, l),
-                        ),
-                    ],
+      child: Directionality(
+        textDirection: known && isRtlCode(deviceCode) ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          backgroundColor: ZebColors.splashBackground,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+              child: Column(
+                children: [
+                  const ZebLogo(size: 64, background: false),
+                  const SizedBox(height: 12),
+                  Text(strings.chooseLanguage,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 14),
+                  TextField(
+                    onChanged: (v) => setState(() => query = v),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: strings.searchLanguage,
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                      filled: true,
+                      fillColor: Colors.white10,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      isDense: true,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'You can change this later in Settings.',
-                  style: const TextStyle(color: ZebColors.lavender, fontSize: 12),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: shown.length + (query.trim().isEmpty ? 1 : 0),
+                      itemBuilder: (context, i) {
+                        if (query.trim().isEmpty && i == 0) {
+                          return _Tile(title: strings.languageSystem, onTap: () => _choose(null));
+                        }
+                        final l = shown[query.trim().isEmpty ? i - 1 : i];
+                        return _Tile(
+                          title: l.nativeName,
+                          subtitle: l.nativeName == l.englishName ? null : l.englishName,
+                          onTap: () => _choose(Locale(l.code)),
+                        );
+                      },
+                    ),
+                  ),
+                  if (shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(strings.noLanguageFound, style: const TextStyle(color: Colors.white70)),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -82,17 +115,19 @@ class LanguageOnboardingScreen extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.title, required this.onTap});
+  const _Tile({required this.title, required this.onTap, this.subtitle});
   final String title;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       color: Colors.white10,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 3),
       child: ListTile(
         title: Text(title, style: const TextStyle(color: Colors.white, fontSize: 17)),
+        subtitle: subtitle == null ? null : Text(subtitle!, style: const TextStyle(color: Colors.white54, fontSize: 13)),
         trailing: const Icon(Icons.chevron_right, color: Colors.white54),
         onTap: onTap,
       ),

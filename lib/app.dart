@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/l10n/app_strings.dart';
+import 'core/l10n/fallback_delegates.dart';
+import 'core/l10n/languages.dart';
 import 'core/settings/settings_controller.dart';
 import 'core/theme/zeb_theme.dart';
 import 'features/splash/splash_screen.dart';
@@ -25,12 +26,20 @@ class ZebApp extends StatelessWidget {
           // null = follow the device language (falls back to English).
           locale: settings.locale,
           supportedLocales: AppStrings.supportedLocales,
-          localizationsDelegates: const [
+          localizationsDelegates: [
             AppStrings.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            ...kFlutterFallbackDelegates,
           ],
+          // The chosen language decides the layout direction for the WHOLE app, including
+          // languages Flutter itself has no right-to-left data for (Sorani Kurdish, Uyghur,
+          // Dhivehi, ...). Urdu, Arabic, Persian, Pashto, Sindhi and Hebrew are mirrored.
+          builder: (context, child) {
+            final code = Localizations.localeOf(context).languageCode;
+            return Directionality(
+              textDirection: isRtlCode(code) ? TextDirection.rtl : TextDirection.ltr,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: SplashScreen(settings: settings),
         );
       },

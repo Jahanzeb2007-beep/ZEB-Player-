@@ -19,10 +19,23 @@ dependencies:
   media_kit_video: ^1.2.5
   media_kit_libs_video: ^1.0.5
 
+  # Databases (Part 4B). All free and local. Versions are held below drift 2.32 on purpose:
+  # drift 2.32+ needs newer Dart/Flutter than the Android 5/6-compatible Flutter 3.32 used here.
+  drift: ">=2.26.0 <2.32.0"
+  sqlite3: ">=2.7.0 <3.0.0"
+  sqlcipher_flutter_libs: ^0.6.5   # SQLCipher for the vault (do NOT add sqlite3_flutter_libs)
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  crypto: ^3.0.6
+  cryptography: ^2.7.0              # PBKDF2 + AES-GCM for PIN checks and backups
+  flutter_secure_storage: ^9.2.4    # vault key in Android Keystore (v9 still supports old Android)
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  drift_dev: ">=2.26.0 <2.32.0"
+  build_runner: ^2.4.15
 
 flutter:
   uses-material-design: true

@@ -1,4 +1,6 @@
 import '../core/power/power_tuner.dart';
+import '../data/app_databases.dart';
+import '../data/db/media_key.dart';
 import 'audio_fx.dart';
 import 'auto_engine.dart';
 import 'player_engine.dart';
@@ -29,19 +31,45 @@ class ZebEngine {
   /// decoding (soft audio codecs, Audio Studio effects, legacy formats) -
   /// AutoEngine's own reasons for that still come first.
   static Future<List<EngineKind>> plan(Video v, VideoProfile p, AudioFx fx) async {
-    final order = await AutoEngine.plan(v, p, fx);
+    var order = await AutoEngine.plan(v, p, fx);
     // Power tuning: on a weak, hot, low-battery or battery-saver phone, hardware
     // decoding (Media3) goes first unless the file needs a software engine.
     final tuning = await PowerTuner.refresh(force: true);
     if (tuning.preferLightEngine && order.contains(EngineKind.media3)) {
       final forcesHeavy = fx.active || AutoEngine.needsSoftAudio(p.audioMime);
       if (!forcesHeavy) {
-        final copy = [...order]..remove(EngineKind.media3);
-        copy.insert(0, EngineKind.media3);
-        return copy;
+        order = [EngineKind.media3, ...order.where((k) => k != EngineKind.media3)];
       }
     }
-    return order;
+    return _applyEngineMemory(order, v, p);
+  }
+
+  /// Engine memory (User Data database): engines that worked for this file or this codec mix
+  /// go first, engines that failed more often than they worked go last. It only reorders the
+  /// list AutoEngine already approved, and it never throws.
+  static Future<List<EngineKind>> _applyEngineMemory(List<EngineKind> order, Video v, VideoProfile p) async {
+    try {
+      final user = AppDatabases.instance.user;
+      final key = await MediaKey.forFile(v.path.isNotEmpty ? v.path : v.uri);
+      final sig = '${p.videoMime}|${p.audioMime}|${p.container}';
+      final good = <String>[
+        ...await user.goodEngines('file', key),
+        ...await user.goodEngines('codec', sig),
+      ];
+      final bad = {...await user.badEngines('file', key), ...await user.badEngines('codec', sig)};
+      if (good.isEmpty && bad.isEmpty) return order;
+      final first = <EngineKind>[];
+      for (final name in good) {
+        for (final k in order) {
+          if (k.name == name && !first.contains(k) && !bad.contains(name)) first.add(k);
+        }
+      }
+      final last = order.where((k) => !first.contains(k) && bad.contains(k.name)).toList();
+      final middle = order.where((k) => !first.contains(k) && !last.contains(k)).toList();
+      return [...first, ...middle, ...last];
+    } catch (_) {
+      return order;
+    }
   }
 
   static Future<void> remember(Video v, EngineKind k) => AutoEngine.remember(v, k);

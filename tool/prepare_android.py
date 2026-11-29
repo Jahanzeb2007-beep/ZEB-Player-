@@ -228,6 +228,34 @@ def remove_obsolete():
             print(f"removed obsolete file {rel}")
 
 
+GENERATED = [
+    "lib/data/db/library_database.g.dart",
+    "lib/data/db/user_database.g.dart",
+    "lib/data/db/vault_database.g.dart",
+]
+
+
+def run_codegen():
+    """Drift generates its table/query code with build_runner. The workflow only runs
+    `flutter pub get`, so this step does the generation itself (once; skipped when the
+    .g.dart files already exist). Needs flutter on PATH, which the CI has."""
+    if all((ROOT / g).exists() for g in GENERATED):
+        print("Drift code already generated.")
+        return
+    flutter = shutil.which("flutter")
+    if not flutter:
+        print("WARNING: flutter not found, cannot generate Drift code. Run:\n"
+              "  flutter pub get && dart run build_runner build --delete-conflicting-outputs")
+        return
+    for cmd in ([flutter, "pub", "get"],
+                [flutter, "pub", "run", "build_runner", "build", "--delete-conflicting-outputs"]):
+        print("running:", " ".join(cmd))
+        r = subprocess.run(cmd, cwd=ROOT)
+        if r.returncode != 0:
+            sys.exit(f"ERROR: '{' '.join(cmd)}' failed (see the log above). "
+                     "This is the Drift database code generator; send me this error.")
+
+
 def main():
     remove_obsolete()
     extras = True
@@ -243,6 +271,7 @@ def main():
     patch_settings(ff)
     patch_dependencies(extras, ff)
     patch_gradle_properties()
+    run_codegen()
     print("\nAndroid project is ready. Next: flutter pub get && flutter build apk --debug")
 
 

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
 import '../../engines/auto_engine.dart' show VideoProfile;
 import '../../engines/player_engine.dart';
+import '../../data/services/playback_recorder.dart';
 import '../../engines/zeb_engine.dart';
 import 'subtitles.dart';
 
@@ -65,6 +66,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Offset _tapAt = Offset.zero;
 
   String get key => 'pos:${widget.video.uri}';
+  late final PlaybackRecorder rec = PlaybackRecorder(uriOrPath: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri);
+  bool _recBegun = false;
 
   @override
   void initState() {
@@ -76,6 +79,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _init() async {
     final p = prefs = await SharedPreferences.getInstance();
     resume = Duration(milliseconds: p.getInt(key) ?? 0);
+    final dbResume = await rec.resumeMs(); // User Data database (rename-proof)
+    if (dbResume != null) resume = Duration(milliseconds: dbResume);
     subsOn = p.getBool('subs_on') ?? true;
     subBg = p.getBool('sub_bg') ?? true;
     subSize = p.getDouble('sub_size') ?? 20;
@@ -144,9 +149,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     switching = false;
   }
 
+  String _codecSig() => '${prof.videoMime}|${prof.audioMime}|${prof.container}';
+
   void _fail() {
     final k = kind;
-    if (k != null) ZebEngine.markBad(widget.video, k);
+    if (k != null) {
+      ZebEngine.markBad(widget.video, k);
+      rec.engineResult(k.name, false, codecSignature: _codecSig());
+    }
     _next();
   }
 
@@ -162,6 +172,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       } else {
         final pos = e.position;
         if (++_tickN % 4 == 0) prefs?.setInt(key, pos.inMilliseconds);
+        if (_tickN % 20 == 0) rec.tick(pos, e.duration, playing: e.playing);
         if (e.playing && seekPreview == null) {
           if (_lastPos != null && pos == _lastPos) {
             if (++_stall >= 10) { _fail(); return; } // silent switch to the next engine
@@ -170,7 +181,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
           _remembered = true;
-          if (kind != null) ZebEngine.remember(widget.video, kind!);
+          if (kind != null) {
+            ZebEngine.remember(widget.video, kind!);
+            rec.engineResult(kind!.name, true, codecSignature: _codecSig());
+            if (!_recBegun) { _recBegun = true; rec.begin(engine: kind!.name); }
+          }
         }
         if (a != null && b != null && pos >= b!) e.seek(a!);
       }
@@ -188,6 +203,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel();
     final pos = engine?.ready == true ? engine!.position : null;
     if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
+    if (pos != null) rec.end(pos);
     engine?.dispose();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

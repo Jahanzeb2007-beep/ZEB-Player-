@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeb_player/core/l10n/app_strings.dart';
+import 'package:zeb_player/core/l10n/languages.dart';
 
 void main() {
   test('English strings are returned for English', () {
@@ -14,18 +15,35 @@ void main() {
   });
 
   test('Unknown languages fall back to English', () {
-    expect(AppStrings(const Locale('fr')).settings, 'Settings');
+    // 'xh' (isiXhosa) has no translation yet, so it shows English text.
+    expect(AppStrings(const Locale('xh')).settings, 'Settings');
   });
 
-  test('Every supported locale has a non-empty, non-fallback tagline', () {
+  test('Every translated locale has a real, non-fallback tagline', () {
     final en = AppStrings(const Locale('en')).tagline;
-    for (final l in AppStrings.supportedLocales) {
-      final t = AppStrings(l).tagline;
-      expect(t, isNotEmpty, reason: '${l.languageCode} tagline is empty');
-      if (l.languageCode != 'en') {
-        expect(t, isNot(en), reason: '${l.languageCode} tagline falls back to English');
-      }
+    for (final code in AppStrings.translatedCodes) {
+      final t = AppStrings(Locale(code)).tagline;
+      expect(t, isNotEmpty, reason: '$code tagline is empty');
+      if (code != 'en') expect(t, isNot(en), reason: '$code tagline falls back to English');
     }
+  });
+
+  test('There are exactly 96 unique languages', () {
+    expect(kLanguages.length, 96);
+    expect(kLanguages.map((l) => l.code).toSet().length, 96);
+  });
+
+  test('Urdu, Arabic, Persian, Pashto, Sindhi and Hebrew are right-to-left; Hindi and English are not', () {
+    for (final c in ['ur', 'ar', 'fa', 'ps', 'sd', 'he', 'ckb', 'ug', 'dv']) {
+      expect(isRtlCode(c), isTrue, reason: c);
+    }
+    for (final c in ['en', 'hi', 'fr', 'zh']) {
+      expect(isRtlCode(c), isFalse, reason: c);
+    }
+  });
+
+  test('At least 40 languages have translated interface text', () {
+    expect(AppStrings.translatedCodes.length, greaterThanOrEqualTo(40));
   });
 
   test('RTL language codes are a subset of supported locales', () {

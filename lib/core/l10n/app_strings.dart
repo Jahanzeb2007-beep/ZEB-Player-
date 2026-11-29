@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'languages.dart';
+import 'translations_extra.dart';
+
 /// Lightweight built-in translations. Works fully offline: nothing is
 /// downloaded, no XML/JSON parsing at startup, just a map already compiled
 /// into the app. New strings are added to [_values] in each language.
@@ -9,38 +12,18 @@ class AppStrings {
 
   final Locale locale;
 
-  static const supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('ur'),
-    Locale('hi'),
-    Locale('ar'),
-    Locale('fa'),
-    Locale('ps'),
-    Locale('pa'),
-    Locale('bn'),
-    Locale('sd'),
-  ];
+  /// All 96 languages offered to the user (see languages.dart).
+  static final List<Locale> supportedLocales = [for (final l in kLanguages) Locale(l.code)];
 
-  /// Right-to-left languages among [supportedLocales]. Flutter's own
-  /// GlobalMaterialLocalizations already treats these codes as RTL for
-  /// built-in widgets; this list is kept here too for the language
-  /// onboarding screen and any custom text widgets that need it directly.
-  static const rtlLanguageCodes = <String>{'ur', 'ar', 'fa', 'ps', 'sd'};
+  /// Right-to-left languages. The whole app layout is mirrored for these.
+  static final Set<String> rtlLanguageCodes = {for (final l in kLanguages) if (l.rtl) l.code};
 
-  /// Display name shown on the language picker, written in each language's
-  /// own script so a reader looking for their language can recognize it
-  /// without first switching the whole UI to find out.
-  static const nativeNames = <String, String>{
-    'en': 'English',
-    'ur': 'اردو',
-    'hi': 'हिन्दी',
-    'ar': 'العربية',
-    'fa': 'فارسی',
-    'ps': 'پښتو',
-    'pa': 'ਪੰਜਾਬੀ',
-    'bn': 'বাংলা',
-    'sd': 'سنڌي',
-  };
+  /// Display name shown on the language picker, written in each language's own script.
+  static final Map<String, String> nativeNames = {for (final l in kLanguages) l.code: l.nativeName};
+
+  /// Languages that have translated interface text (the rest show English text but
+  /// already get the right layout direction).
+  static Set<String> get translatedCodes => {..._values.keys, ...kExtraTranslations.keys};
 
   static const LocalizationsDelegate<AppStrings> delegate =
       _AppStringsDelegate();
@@ -50,7 +33,11 @@ class AppStrings {
       AppStrings(const Locale('en'));
 
   String _t(String key) =>
-      _values[locale.languageCode]?[key] ?? _values['en']![key] ?? key;
+      _values[locale.languageCode]?[key] ??
+      kExtraTranslations[locale.languageCode]?[key] ??
+      _values['en']![key] ??
+      kExtraTranslations['en']?[key] ??
+      key;
 
   String get tagline => _t('tagline');
   String get library => _t('library');
@@ -66,6 +53,8 @@ class AppStrings {
   String get languageSystem => _t('languageSystem');
   String get chooseLanguage => _t('chooseLanguage');
   String get continueLabel => _t('continueLabel');
+  String get searchLanguage => _t('searchLanguage');
+  String get noLanguageFound => _t('noLanguageFound');
 
   static const Map<String, Map<String, String>> _values = {
     'en': {
