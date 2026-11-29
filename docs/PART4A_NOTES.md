@@ -1,11 +1,8 @@
 # Part 4A notes
 
 ## Removed (owner decision, 28 Nov 2026)
-- Whole recording / clip-export system: record button, clip sheet, "Recording / clips" menu item,
-  clip save folder setting, ClipExporter.kt, Loudness.kt (LUFS), Media3 Transformer and effect modules.
-- Social share-app package list in the manifest `<queries>` block (it only served clip sharing).
+- Social share-app package list in the manifest `<queries>` block.
 - IjkPlayer and Vitamio engines (Dart, Kotlin, gradle lines, third_party/vitamio).
-- Clip-export entries in zeb_manifest.json, zeb_ai_index.json, zeb_capabilities.xml and features.yaml.
 
 ## Kept
 Audio Studio (Dialogue Enhancement, Audio Profiles, EQ, boost), the custom audio/video pipeline,

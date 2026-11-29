@@ -93,6 +93,11 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         done: 'مکمل',
         forgotPin: 'پن بھول گئے؟',
         genericError: 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
+        biometricUnlock: 'بائیومیٹرک سے کھولیں',
+        enableBiometricTitle: 'بائیومیٹرک ان لاک فعال کریں؟',
+        enableBiometricMessage: 'Vault کھولنے کے لیے فون کا فنگر پرنٹ یا چہرہ استعمال کریں۔ PIN متبادل کے طور پر دستیاب رہے گا۔',
+        enableBiometric: 'فعال کریں',
+        notNow: 'ابھی نہیں',
       );
     case 'hi':
       return const PinGateLabels(
@@ -116,6 +121,11 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         done: 'पूरा हुआ',
         forgotPin: 'पिन भूल गए?',
         genericError: 'कुछ गड़बड़ हो गई। फिर से कोशिश करें।',
+        biometricUnlock: 'बायोमेट्रिक से खोलें',
+        enableBiometricTitle: 'बायोमेट्रिक अनलॉक चालू करें?',
+        enableBiometricMessage: 'Vault खोलने के लिए फ़ोन का फ़िंगरप्रिंट या चेहरा इस्तेमाल करें। PIN विकल्प के रूप में उपलब्ध रहेगा।',
+        enableBiometric: 'चालू करें',
+        notNow: 'अभी नहीं',
       );
     default:
       return const PinGateLabels();

@@ -11,14 +11,20 @@ class VaultDatabase extends _$VaultDatabase {
   VaultDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
           // Add only. Hidden files and their records must never be deleted by a migration.
-          if (from < 2) await m.createTable(pinAttempts);
+          if (from < 2) {
+            await m.createTable(pinAttempts);
+          } else if (from < 3) {
+            await m.addColumn(pinAttempts, pinAttempts.lockStartedElapsedMs);
+            await m.addColumn(pinAttempts, pinAttempts.lockDurationMs);
+            await m.addColumn(pinAttempts, pinAttempts.lockBootId);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -63,17 +69,24 @@ class VaultDatabase extends _$VaultDatabase {
             ..orderBy([(i) => OrderingTerm.desc(i.hiddenAt)]))
           .watch();
 
+  Future<void> updateHiddenPath(int id, String path) =>
+      (update(vaultItems)..where((i) => i.id.equals(id)))
+          .write(VaultItemsCompanion(hiddenPath: Value(path)));
+
   /// Only removes the database record. The hidden file itself is never deleted here.
   Future<void> forgetItemRecord(int id) => (delete(vaultItems)..where((i) => i.id.equals(id))).go();
 
   Future<PinAttemptRow?> pinAttempt() =>
       (select(pinAttempts)..where((t) => t.id.equals(1))).getSingleOrNull();
 
-  Future<void> savePinAttempt(int failedCount, int? lockedUntilMs) =>
+  Future<void> savePinAttempt(int failedCount, int? lockedUntilMs, {int? lockStartedElapsedMs, int? lockDurationMs, String? lockBootId}) =>
       into(pinAttempts).insertOnConflictUpdate(PinAttemptsCompanion(
         id: const Value(1),
         failedCount: Value(failedCount),
         lockedUntilMs: Value(lockedUntilMs),
+        lockStartedElapsedMs: Value(lockStartedElapsedMs),
+        lockDurationMs: Value(lockDurationMs),
+        lockBootId: Value(lockBootId),
       ));
 
   Future<RecoveryMetaRow?> recoveryMetaFor(String kind) =>

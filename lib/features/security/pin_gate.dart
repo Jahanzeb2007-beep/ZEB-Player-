@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 
 import '../../core/security/secure_screen.dart';
 import '../../data/services/vault_auth.dart';
+import 'biometric_vault_auth.dart';
 import 'pin_rules.dart';
+import 'db_pin_attempt_store.dart';
 
 class PinGateLabels {
   const PinGateLabels({
@@ -29,6 +31,11 @@ class PinGateLabels {
     this.done = 'Done',
     this.forgotPin = 'Forgot PIN?',
     this.genericError = 'Something went wrong. Please try again.',
+    this.biometricUnlock = 'Unlock with biometrics',
+    this.enableBiometricTitle = 'Enable biometric unlock?',
+    this.enableBiometricMessage = 'Use your device fingerprint or face to unlock this Vault. Your PIN remains available as a fallback.',
+    this.enableBiometric = 'Enable',
+    this.notNow = 'Not now',
   });
 
   final String createPinTitle;
@@ -55,6 +62,11 @@ class PinGateLabels {
 
   final String forgotPin;
   final String genericError;
+  final String biometricUnlock;
+  final String enableBiometricTitle;
+  final String enableBiometricMessage;
+  final String enableBiometric;
+  final String notNow;
 }
 
 Future<bool> showPinGate(
@@ -108,6 +120,7 @@ class _PinGatePageState extends State<_PinGatePage> {
   final TextEditingController _pinController = TextEditingController();
 
   late final PinAttemptLimiter _limiter;
+  final BiometricVaultAuth _biometricAuth = BiometricVaultAuth();
 
   _PinGateStage _stage = _PinGateStage.loading;
 
@@ -121,6 +134,8 @@ class _PinGatePageState extends State<_PinGatePage> {
 
   bool _busy = false;
   bool _recoverySaved = false;
+  bool _biometricEnabled = false;
+  bool _biometricAvailable = false;
 
   /// While the Recovery Key is on screen the owner must not be able to leave
   /// without ticking "I have saved it" (the key is shown only once).
@@ -131,7 +146,7 @@ class _PinGatePageState extends State<_PinGatePage> {
   void initState() {
     super.initState();
 
-    _limiter = PinAttemptLimiter(widget.attemptStore);
+    _limiter = PinAttemptLimiter(widget.attemptStore, clock: NativePinSecurityClock());
 
     SecureScreen.acquire();
     _initialize();
@@ -154,8 +169,12 @@ class _PinGatePageState extends State<_PinGatePage> {
   Future<void> _initialize() async {
     try {
       final hasPin = await widget.auth.hasPin();
+      final biometricEnabled = await _biometricAuth.isEnabled;
+      final biometricAvailable = await _biometricAuth.isAvailable;
 
       if (!mounted) return;
+      _biometricEnabled = biometricEnabled;
+      _biometricAvailable = biometricAvailable;
 
       if (!hasPin) {
         setState(() {
@@ -180,8 +199,8 @@ class _PinGatePageState extends State<_PinGatePage> {
       if (!mounted) return;
 
       setState(() {
-        _stage = _PinGateStage.enter;
-        _errorMessage = widget.labels.genericError;
+        _stage = _PinGateStage.loading;
+        _errorMessage = 'Could not check whether a PIN exists. Retry to continue.';
       });
     }
   }
@@ -285,6 +304,53 @@ class _PinGatePageState extends State<_PinGatePage> {
 
     setState(() {
       _errorMessage = message;
+    });
+  }
+
+  Future<void> _offerBiometricEnrollment() async {
+    if (!_biometricAvailable || _biometricEnabled || !mounted) return;
+    final enable = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.labels.enableBiometricTitle),
+        content: Text(widget.labels.enableBiometricMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(widget.labels.notNow),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(widget.labels.enableBiometric),
+          ),
+        ],
+      ),
+    );
+    if (enable != true || !mounted) return;
+    final enabled = await _biometricAuth.enable();
+    if (!mounted) return;
+    if (enabled) {
+      setState(() => _biometricEnabled = true);
+    }
+  }
+
+  Future<void> _unlockWithBiometrics() async {
+    if (_busy || _remainingLock != null || !_biometricEnabled) return;
+    setState(() {
+      _busy = true;
+      _errorMessage = null;
+    });
+    final authenticated = await _biometricAuth.authenticate();
+    if (!mounted) return;
+    if (authenticated) {
+      await _limiter.registerSuccess();
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _errorMessage = widget.labels.wrongPin;
     });
   }
 
@@ -407,6 +473,8 @@ class _PinGatePageState extends State<_PinGatePage> {
 
           if (!mounted) return;
 
+          await _offerBiometricEnrollment();
+          if (!mounted) return;
           Navigator.of(context).pop(true);
           return;
         }
@@ -460,32 +528,6 @@ class _PinGatePageState extends State<_PinGatePage> {
     }
   }
 
-  Future<void> _copyRecoveryKey() async {
-    final key = _recoveryKey;
-
-    if (key == null || _busy) return;
-
-    try {
-      await Clipboard.setData(
-        ClipboardData(text: key),
-      );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(widget.labels.copied),
-          ),
-        );
-    } catch (_) {
-      if (!mounted) return;
-
-      _showError(widget.labels.genericError);
-    }
-  }
-
   Future<void> _forgotPin() async {
     final callback = widget.onForgotPin;
 
@@ -502,6 +544,8 @@ class _PinGatePageState extends State<_PinGatePage> {
       if (!mounted) return;
 
       if (recovered) {
+        await _limiter.registerSuccess();
+        if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
       }
@@ -519,13 +563,14 @@ class _PinGatePageState extends State<_PinGatePage> {
     }
   }
 
-  void _finishRecovery() {
+  Future<void> _finishRecovery() async {
     if (!_recoverySaved || _recoveryKey == null || _busy) {
       return;
     }
 
     _recoveryKey = null;
-
+    await _offerBiometricEnrollment();
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
@@ -599,6 +644,14 @@ class _PinGatePageState extends State<_PinGatePage> {
                       : widget.labels.continueLabel,
                 ),
         ),
+        if (_stage == _PinGateStage.enter && _biometricEnabled) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy || locked ? null : _unlockWithBiometrics,
+            icon: const Icon(Icons.fingerprint),
+            label: Text(widget.labels.biometricUnlock),
+          ),
+        ],
         if (_stage == _PinGateStage.enter &&
             widget.onForgotPin != null) ...[
           const SizedBox(height: 12),
@@ -646,14 +699,6 @@ class _PinGatePageState extends State<_PinGatePage> {
               ),
             ),
           ),
-        if (key != null) ...[
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _copyRecoveryKey,
-            icon: const Icon(Icons.copy),
-            label: Text(widget.labels.copy),
-          ),
-        ],
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -707,9 +752,13 @@ class _PinGatePageState extends State<_PinGatePage> {
   Widget _buildContent() {
     switch (_stage) {
       case _PinGateStage.loading:
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_errorMessage == null) const CircularProgressIndicator() else ...[
+            Text(_errorMessage!, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(onPressed: _busy ? null : () { setState(() { _errorMessage = null; }); _initialize(); }, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+          ],
+        ]));
 
       case _PinGateStage.create:
       case _PinGateStage.confirm:

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../stability/playback_tuning_constants.dart';
 
 /// Raw device state as reported by the native `zeb/system` -> `deviceState` call.
 /// Every field has a safe default, so an older native build (or a failed call)
@@ -38,7 +39,7 @@ class DeviceState {
       availRamMb: i('availRamMb'),
       lowMemory: m['lowMemory'] == true,
       lowRamDevice: m['lowRamDevice'] == true,
-      batteryPct: (i('batteryPct') ?? 100).clamp(0, 100),
+      batteryPct: (i('batteryPct') ?? 100).clamp(0, 100).toInt(),
       charging: m['charging'] == true,
       powerSave: m['powerSave'] == true,
       thermal: i('thermal') ?? 0,
@@ -57,6 +58,7 @@ class PlaybackTuning {
     required this.decoderThreads,
     required this.fastDecode,
     required this.preferLightEngine,
+    required this.framePacingFps,
   });
 
   /// mpv `demuxer-max-bytes` (MiB) and `demuxer-readahead-secs`.
@@ -80,36 +82,41 @@ class PlaybackTuning {
   /// Put the hardware-decoding engine (Media3) first when the file allows it.
   final bool preferLightEngine;
 
+  /// Conservative frame pacing target under heat or severe power pressure.
+  final int framePacingFps;
+
   static const normal = PlaybackTuning(
-    demuxerMaxMb: 64, readaheadSecs: 20, audioBufferSecs: 0.5,
-    vlcCachingMs: 1500, decoderThreads: 0, fastDecode: false, preferLightEngine: false,
+    demuxerMaxMb: PlaybackTuningConstants.normalDemuxMb, readaheadSecs: PlaybackTuningConstants.normalReadaheadSeconds,
+    audioBufferSecs: PlaybackTuningConstants.normalAudioBufferSeconds,
+    vlcCachingMs: PlaybackTuningConstants.normalVlcCachingMs, decoderThreads: 0, fastDecode: false, preferLightEngine: false, framePacingFps: 60,
   );
 
   factory PlaybackTuning.from(DeviceState d) {
     final ram = d.totalRamMb;
-    final lowTier = d.lowRamDevice || (ram != null && ram <= 2048);
-    final highTier = !lowTier && ram != null && ram >= 6144;
-    final lowBattery = d.batteryPct <= 15 && !d.charging;
-    final hot = d.thermal >= 2;
-    final veryHot = d.thermal >= 3;
+    final lowTier = d.lowRamDevice || (ram != null && ram <= PlaybackTuningConstants.lowRamDeviceMb);
+    final highTier = !lowTier && ram != null && ram >= PlaybackTuningConstants.highRamDeviceMb;
+    final lowBattery = d.batteryPct <= PlaybackTuningConstants.lowBatteryPercent && !d.charging;
+    final hot = d.thermal >= PlaybackTuningConstants.moderateThermalStatus;
+    final veryHot = d.thermal >= PlaybackTuningConstants.severeThermalStatus;
     final constrained = d.powerSave || lowBattery || hot;
-    final tightMemory = d.lowMemory || (d.availRamMb != null && d.availRamMb! < 300);
+    final tightMemory = d.lowMemory || (d.availRamMb != null && d.availRamMb! < PlaybackTuningConstants.tightAvailableRamMb);
 
-    var maxMb = lowTier ? 24 : highTier ? 128 : 64;
-    var ahead = lowTier ? 10 : highTier ? 30 : 20;
-    if (constrained) { maxMb = (maxMb / 2).round(); ahead = (ahead * 0.6).round(); }
-    if (tightMemory) { maxMb = 16; ahead = 8; }
-    maxMb = maxMb.clamp(16, 128);
-    ahead = ahead.clamp(8, 30);
+    var maxMb = lowTier ? PlaybackTuningConstants.lowRamDemuxMb : highTier ? PlaybackTuningConstants.highRamDemuxMb : PlaybackTuningConstants.normalDemuxMb;
+    var ahead = lowTier ? PlaybackTuningConstants.lowRamReadaheadSeconds : highTier ? PlaybackTuningConstants.highRamReadaheadSeconds : PlaybackTuningConstants.normalReadaheadSeconds;
+    if (constrained) { maxMb = (maxMb * PlaybackTuningConstants.constrainedBufferMultiplier).round(); ahead = (ahead * PlaybackTuningConstants.constrainedReadaheadMultiplier).round(); }
+    if (_memoryPressure || tightMemory) { maxMb = PlaybackTuningConstants.pressureDemuxMb; ahead = PlaybackTuningConstants.pressureReadaheadSeconds; }
+    maxMb = maxMb.clamp(PlaybackTuningConstants.minDemuxMb, PlaybackTuningConstants.maxDemuxMb).toInt();
+    ahead = ahead.clamp(PlaybackTuningConstants.pressureReadaheadSeconds, PlaybackTuningConstants.highRamReadaheadSeconds).toInt();
 
     return PlaybackTuning(
       demuxerMaxMb: maxMb,
       readaheadSecs: ahead,
-      audioBufferSecs: 0.5,
-      vlcCachingMs: tightMemory ? 800 : lowTier ? 1000 : highTier ? 2000 : 1500,
-      decoderThreads: (lowTier || constrained) ? 2 : 0,
+      audioBufferSecs: PlaybackTuningConstants.normalAudioBufferSeconds,
+      vlcCachingMs: (_memoryPressure || tightMemory) ? PlaybackTuningConstants.pressureVlcCachingMs : lowTier ? PlaybackTuningConstants.lowRamVlcCachingMs : highTier ? PlaybackTuningConstants.highRamVlcCachingMs : PlaybackTuningConstants.normalVlcCachingMs,
+      decoderThreads: (lowTier || constrained) ? PlaybackTuningConstants.constrainedDecoderThreads : 0,
       fastDecode: veryHot || (constrained && lowTier),
-      preferLightEngine: lowTier || constrained || tightMemory,
+      preferLightEngine: lowTier || constrained || tightMemory || _memoryPressure,
+      framePacingFps: veryHot || d.powerSave || lowBattery || lowTier || tightMemory || _memoryPressure ? 30 : 60,
     );
   }
 }
@@ -124,6 +131,15 @@ class PowerTuner {
   static PlaybackTuning last = PlaybackTuning.normal;
   static DeviceState lastState = const DeviceState();
   static DateTime? _at;
+  static bool _memoryPressure = false;
+
+  static void reportMemoryPressure() {
+    _memoryPressure = true;
+    last = PlaybackTuning.from(lastState);
+    _at = DateTime.now();
+  }
+
+  static void clearMemoryPressureForTesting() { _memoryPressure = false; }
 
   static Future<PlaybackTuning> refresh({bool force = false}) async {
     final now = DateTime.now();
@@ -131,6 +147,10 @@ class PowerTuner {
     try {
       final m = await _ch.invokeMethod<Map>('deviceState');
       lastState = DeviceState.fromMap(m);
+      if (_memoryPressure && !lastState.lowMemory &&
+          (lastState.availRamMb ?? 0) > PlaybackTuningConstants.tightAvailableRamMb * 2) {
+        _memoryPressure = false;
+      }
       last = PlaybackTuning.from(lastState);
     } catch (_) {
       // Old native build or a platform hiccup: keep the previous values.

@@ -6,6 +6,7 @@ import 'core/l10n/languages.dart';
 import 'core/settings/settings_controller.dart';
 import 'core/theme/zeb_theme.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/security/app_lock.dart';
 
 class ZebApp extends StatelessWidget {
   const ZebApp({super.key, required this.settings});
@@ -40,7 +41,7 @@ class ZebApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: SplashScreen(settings: settings),
+          home: AppLockGuard(child: SplashScreen(settings: settings)),
         );
       },
     );

@@ -99,6 +99,16 @@ class BackupService {
 
     await AppDatabases.instance.closeAll();
     final dir = await DbOpen.dir();
+    // Keep an untouched pre-restore copy of every live database and sidecar.
+    // The explicit UI confirmation is required before this method is called.
+    final preserved = Directory(p.join(dir.path, 'pre_restore_${DateTime.now().microsecondsSinceEpoch}'));
+    await preserved.create(recursive: true);
+    for (final name in [DbOpen.userFile, DbOpen.vaultFile]) {
+      for (final suffix in ['', '-wal', '-shm']) {
+        final f = File(p.join(dir.path, '$name$suffix'));
+        if (await f.exists()) await f.copy(p.join(preserved.path, '$name$suffix'));
+      }
+    }
     for (final name in [DbOpen.userFile, DbOpen.vaultFile]) {
       for (final suffix in ['-wal', '-shm']) {
         final f = File(p.join(dir.path, '$name$suffix'));

@@ -50,6 +50,9 @@ class PinAttempts extends Table {
 
   /// Milliseconds since epoch; null = not locked.
   IntColumn get lockedUntilMs => integer().nullable()();
+  IntColumn get lockStartedElapsedMs => integer().nullable()();
+  IntColumn get lockDurationMs => integer().nullable()();
+  TextColumn get lockBootId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

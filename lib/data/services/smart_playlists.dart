@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 
 import '../db/library_database.dart';
@@ -31,16 +32,24 @@ class SmartPlaylistService {
               ..where((m) => m.addedAt.isBiggerOrEqualValue(since) & m.isMissing.equals(false))
               ..limit(500))
             .get();
-        return rows.map((r) => r.mediaKey).toList();
+        return compute(_copyMediaKeys, rows.map((r) => r.mediaKey).toList());
       case 'never_played':
         final played = await user.playedKeys();
         final rows = await (library.select(library.mediaItems)
               ..where((m) => m.isMissing.equals(false))
               ..limit(2000))
             .get();
-        return rows.map((r) => r.mediaKey).where((k) => !played.contains(k)).take(500).toList();
+        return compute(_filterUnplayedKeys, <List<String>>[rows.map((r) => r.mediaKey).toList(), played.toList()]);
       default:
         return [];
     }
   }
+}
+
+List<String> _copyMediaKeys(List<String> keys) => List<String>.unmodifiable(keys);
+
+List<String> _filterUnplayedKeys(List<List<String>> input) {
+  final all = input.isNotEmpty ? input.first : const <String>[];
+  final played = input.length > 1 ? input[1].toSet() : <String>{};
+  return all.where((key) => !played.contains(key)).take(500).toList();
 }

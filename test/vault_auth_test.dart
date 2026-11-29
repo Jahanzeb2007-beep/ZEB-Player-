@@ -5,6 +5,12 @@ import 'package:zeb_player/data/services/vault_auth.dart';
 import 'package:zeb_player/features/security/db_pin_attempt_store.dart';
 import 'package:zeb_player/features/security/pin_rules.dart';
 
+class TestPinClock implements PinSecurityClock {
+  int elapsed = 1000;
+  @override
+  Future<PinSecurityClockReading> read() async => PinSecurityClockReading(elapsed, 'test-boot');
+}
+
 void main() {
   late VaultDatabase vault;
   late VaultAuth auth;
@@ -32,14 +38,15 @@ void main() {
 
   test('wrong-PIN lock is kept in the database (survives a new limiter)', () async {
     var now = DateTime(2026, 11, 29, 12);
-    final first = PinAttemptLimiter(DbPinAttemptStore(vault), now: () => now);
+    final clock = TestPinClock();
+    final first = PinAttemptLimiter(DbPinAttemptStore(vault), now: () => now, clock: clock);
     for (var i = 0; i < 5; i++) {
       await first.registerFailure();
     }
     // A brand-new limiter and store, like after the app was closed and reopened.
-    final second = PinAttemptLimiter(DbPinAttemptStore(vault), now: () => now);
-    expect(await second.remainingLock(), const Duration(seconds: 30));
-    now = now.add(const Duration(seconds: 31));
+    final second = PinAttemptLimiter(DbPinAttemptStore(vault), now: () => now, clock: clock);
+    expect(await second.remainingLock(), const Duration(minutes: 5));
+    clock.elapsed += const Duration(minutes: 5, seconds: 1).inMilliseconds;
     expect(await second.remainingLock(), isNull);
     await second.registerSuccess();
     expect((await DbPinAttemptStore(vault).load()).failedCount, 0);

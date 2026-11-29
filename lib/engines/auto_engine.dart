@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'audio_fx.dart';
 import 'player_engine.dart';
+import '../core/stability/stability_runtime.dart';
 
 /// What the analyzer learned about a video (all read on-device, offline).
 class VideoProfile {
@@ -39,8 +40,9 @@ class VideoProfile {
 /// 3. If an engine fails or stalls, the player moves to the next one and
 ///    the result is remembered, so the next play starts on a working engine.
 class AutoEngine {
-  static const _legacyMime = ['mp4v', 'wmv', 'vc1', 'rv', 'h263', 'flv', 'msmpeg', 'divx', 'xvid'];
-  static const _legacyExt = ['avi', 'flv', 'wmv', 'asf', 'rm', 'rmvb', 'mpg', 'mpeg', 'vob', 'divx', '3gp'];
+  static const int _maxRememberedFiles = 128;
+  static const _legacyMime = ['mp4v', 'wmv', 'vc1', 'rv', 'h263', 'flv', 'msmpeg', 'divx', 'xvid', 'mpeg2video', 'mpegts', 'mp2t'];
+  static const _legacyExt = ['avi', 'flv', 'wmv', 'asf', 'rm', 'rmvb', 'mpg', 'mpeg', 'vob', 'divx', '3gp', 'ts', 'm2ts', 'mts'];
 
   /// Audio formats that many phones cannot decode (no licence for AC3/DTS in Android).
   /// Plain Media3/ExoPlayer would play such a film WITHOUT SOUND, so these videos
@@ -94,11 +96,15 @@ class AutoEngine {
   }
 
   static Future<VideoProfile> analyze(Video v) async {
+    final cached = StabilityCaches.metadata.get(v.uri);
+    if (cached is Map) return VideoProfile(cached);
     try {
       final r = await const MethodChannel('zeb/media')
           .invokeMethod<Map>('analyze', {'uri': v.uri, 'name': v.name})
           .timeout(const Duration(seconds: 4));
-      return VideoProfile(r ?? {});
+      final metadata = Map.from(r ?? {});
+      StabilityCaches.metadata.put(v.uri, metadata);
+      return VideoProfile(metadata);
     } catch (_) {
       return VideoProfile.empty();
     }
@@ -109,8 +115,12 @@ class AutoEngine {
     final avail = await PlayerEngine.available();
     final learned = prefs.getString('auto:${v.uri}');
     final bad = prefs.getStringList('autobad:${v.uri}') ?? const <String>[];
+    await _touchRememberedFile(prefs, v.uri);
 
-    final legacy = _legacyMime.any(p.videoMime.toLowerCase().contains) || _legacyExt.contains(p.container.toLowerCase());
+    final container = p.container.toLowerCase();
+    final sourcePath = (Uri.tryParse(v.uri)?.path ?? v.uri).toLowerCase();
+    final legacy = _legacyMime.any(p.videoMime.toLowerCase().contains) ||
+        _legacyExt.any((ext) => container.contains(ext) || sourcePath.endsWith('.$ext'));
     final pref = preference(
       fxActive: fx.active,
       softAudio: needsSoftAudio(p.audioMime),
@@ -136,6 +146,7 @@ class AutoEngine {
   static Future<void> remember(Video v, EngineKind k) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auto:${v.uri}', k.name);
+    await _touchRememberedFile(prefs, v.uri);
     // An engine that works now is no longer "bad" (the earlier failure may have been temporary).
     final bad = prefs.getStringList('autobad:${v.uri}');
     if (bad != null && bad.contains(k.name)) {
@@ -147,13 +158,28 @@ class AutoEngine {
     final prefs = await SharedPreferences.getInstance();
     final bad = {...(prefs.getStringList('autobad:${v.uri}') ?? const <String>[]), k.name};
     await prefs.setStringList('autobad:${v.uri}', bad.toList());
+    await _touchRememberedFile(prefs, v.uri);
     if (prefs.getString('auto:${v.uri}') == k.name) await prefs.remove('auto:${v.uri}');
+  }
+
+  static Future<void> _touchRememberedFile(SharedPreferences prefs, String uri) async {
+    final key = 'autotime:$uri';
+    await prefs.setInt(key, DateTime.now().millisecondsSinceEpoch);
+    final tracked = prefs.getKeys().where((k) => k.startsWith('autotime:')).toList();
+    if (tracked.length <= _maxRememberedFiles) return;
+    tracked.sort((a, b) => (prefs.getInt(a) ?? 0).compareTo(prefs.getInt(b) ?? 0));
+    for (final stale in tracked.take(tracked.length - _maxRememberedFiles)) {
+      final oldUri = stale.substring('autotime:'.length);
+      await prefs.remove(stale);
+      await prefs.remove('auto:$oldUri');
+      await prefs.remove('autobad:$oldUri');
+    }
   }
 
   /// Forget everything learned (Settings > Player > Reset).
   static Future<void> forgetAll() async {
     final prefs = await SharedPreferences.getInstance();
-    for (final k in prefs.getKeys().where((k) => k.startsWith('auto:') || k.startsWith('autobad:')).toList()) {
+    for (final k in prefs.getKeys().where((k) => k.startsWith('auto:') || k.startsWith('autobad:') || k.startsWith('autotime:')).toList()) {
       await prefs.remove(k);
     }
   }

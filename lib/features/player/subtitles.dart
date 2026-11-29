@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 typedef Cue = ({Duration start, Duration end, String text});
 
 /// Parses SRT, WebVTT and ASS/SSA text. Offline, no packages.
 List<Cue> parseSubtitles(String raw) {
+  try {
   raw = raw.replaceFirst('\uFEFF', '').replaceAll('\r', '');
   if (raw.contains('[Events]')) return _ass(raw);
   final time = RegExp(r'(?:(\d+):)?(\d\d):(\d\d)[,.](\d{3})');
@@ -19,7 +22,12 @@ List<Cue> parseSubtitles(String raw) {
     if (text.isNotEmpty) cues.add((start: d(t[0]), end: d(t[1]), text: text));
   }
   return cues;
+  } catch (_) {
+    return <Cue>[];
+  }
 }
+
+Future<List<Cue>> parseSubtitlesOffThread(String raw) => compute(parseSubtitles, raw);
 
 List<Cue> _ass(String raw) {
   final cues = <Cue>[];

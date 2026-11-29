@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
@@ -56,7 +57,14 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
       data: ZebTheme.dark(),
       child: Directionality(
         textDirection: known && isRtlCode(deviceCode) ? TextDirection.rtl : TextDirection.ltr,
-        child: Scaffold(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            systemNavigationBarColor: ZebColors.splashBackground,
+            systemNavigationBarIconBrightness: Brightness.light,
+          ),
+          child: Scaffold(
           backgroundColor: ZebColors.splashBackground,
           body: SafeArea(
             child: Padding(
@@ -108,6 +116,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

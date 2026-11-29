@@ -9,6 +9,10 @@ import '../../engines/player_engine.dart';
 import '../../data/services/playback_recorder.dart';
 import '../../engines/zeb_engine.dart';
 import 'subtitles.dart';
+import '../../core/l10n/ui_strings.dart';
+import '../../core/stability/stability_runtime.dart';
+import '../../core/stability/engine_guard.dart';
+import '../../core/stability/playback_tuning_constants.dart';
 
 enum AspectMode { fit, fill, r16x9, stretch, reel }
 
@@ -51,7 +55,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   double zoom = 1, _baseZoom = 1, speed = 1;
   bool menuOpen = false;
   bool controls = true, locked = false, switching = false, failedAll = false;
-  bool _remembered = false, _applied = false;
+  // While the screen is locked nothing is drawn. One tap shows only a lock icon for a moment;
+  // tapping that icon unlocks.
+  bool _lockIconShown = false;
+  Timer? _lockIconTimer;
+  bool _remembered = false, _applied = false, _fallbackInProgress = false;
+  final EngineAttemptTracker _attemptedEngines = EngineAttemptTracker();
   DateTime _touched = DateTime.now();
   Duration resume = Duration.zero;
   Duration? _lastPos, a, b, seekPreview;
@@ -73,14 +82,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    StabilityRuntime.onMemoryPressure = _onMemoryPressure;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _init();
   }
 
   Future<void> _init() async {
     final p = prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     resume = Duration(milliseconds: p.getInt(key) ?? 0);
     final dbResume = await rec.resumeMs(); // User Data database (rename-proof)
+    if (!mounted) return;
     if (dbResume != null) resume = Duration(milliseconds: dbResume);
     subsOn = p.getBool('subs_on') ?? true;
     subBg = p.getBool('sub_bg') ?? true;
@@ -95,6 +107,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     bgPlay = p.getBool('bg_play') ?? false;
     autoPip = p.getBool('auto_pip') ?? false;
     fx = await AudioFx.load();
+    if (!mounted) return;
     try {
       sdk = await _sys.invokeMethod<int>('sdk') ?? 21;
       brightness = (await _sys.invokeMethod<double>('getBrightness')) ?? .5;
@@ -103,6 +116,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await _sys.invokeMethod('autoPip', {'on': autoPip});
       if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
     } catch (_) {}
+    if (!mounted) return;
     // Notification Play/Pause/Stop buttons (only relevant while bg_play is on;
     // harmless no-op otherwise since nothing calls this channel then).
     _remote.setMethodCallHandler((call) async {
@@ -110,73 +124,104 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (e == null) return;
       switch (call.method) {
         case 'toggle':
-          e.setPlaying(!e.playing);
+          EngineGuard.run(e.runtimeType.toString(), 'remote-toggle', () => e.setPlaying(!e.playing));
         case 'stop':
           if (mounted) Navigator.of(context).maybePop();
       }
     });
     prof = await ZebEngine.analyze(widget.video);
+    if (!mounted) return;
     queue = await ZebEngine.plan(widget.video, prof, fx);
+    if (!mounted) return;
     _autoSubtitle();
     if (!mounted) return;
     await _next();
-    timer = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+    if (!mounted) return;
+    timer = Timer.periodic(Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
+  }
+
+  Future<List<Cue>> _parseSubtitleCached(String raw) async {
+    final key = '${raw.length}:${raw.hashCode}';
+    final cached = StabilityCaches.subtitles.get(key);
+    if (cached is List<Cue>) return cached;
+    final parsed = raw.length > 64 * 1024 ? await parseSubtitlesOffThread(raw) : parseSubtitles(raw);
+    StabilityCaches.subtitles.put(key, parsed);
+    return parsed;
   }
 
   Future<void> _autoSubtitle() async {
     try {
       final t = await _media.invokeMethod<String>('findSubtitle', {'path': widget.video.path});
-      if (t != null && t.isNotEmpty && mounted) setState(() => cues = parseSubtitles(t));
-    } catch (_) {}
+      if (t != null && t.isNotEmpty && mounted) {
+        final parsed = await _parseSubtitleCached(t);
+        if (mounted) setState(() => cues = parsed);
+      }
+    } catch (e) { debugPrint('Subtitle load failed: $e'); }
   }
 
   Future<void> _next() async {
-    if (queue.isEmpty) {
-      if (mounted) setState(() { engine = null; failedAll = true; });
+    while (queue.isNotEmpty) {
+      final candidate = queue.removeAt(0);
+      if (_attemptedEngines.contains(candidate.name)) continue;
+      await _use(candidate);
       return;
     }
-    await _use(queue.removeAt(0));
+    if (mounted) setState(() { engine = null; failedAll = true; });
+  }
+
+  void _onMemoryPressure() {
+    final current = engine;
+    if (current != null) {
+      EngineGuard.run(current.runtimeType.toString(), 'memory-pressure-tune', current.applyPowerTuning);
+    }
   }
 
   Future<void> _use(EngineKind k) async {
+    if (!_attemptedEngines.begin(k.name)) return;
     switching = true;
     final old = engine;
-    if (old != null && old.ready) resume = old.position;
+    try { if (old != null && old.ready) resume = old.position; } catch (_) {}
     setState(() => engine = null);
-    await old?.dispose();
+    if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
     _waited = 0; _stall = 0; _lastPos = null; _remembered = false; _applied = false;
-    setState(() { kind = k; engine = ZebEngine.open(k, widget.video, fx); });
+    final opened = await EngineGuard.capture<PlayerEngine>(k.name, 'open', () async => ZebEngine.open(k, widget.video, fx));
+    if (!mounted) { if (opened != null) await EngineGuard.run(opened.runtimeType.toString(), 'late-dispose', opened.dispose); return; }
+    if (opened == null) { switching = false; await _next(); return; }
+    setState(() { kind = k; engine = opened; });
     switching = false;
   }
 
   String _codecSig() => '${prof.videoMime}|${prof.audioMime}|${prof.container}';
 
   void _fail() {
+    if (_fallbackInProgress || switching || !mounted) return;
+    _fallbackInProgress = true;
     final k = kind;
     if (k != null) {
       ZebEngine.markBad(widget.video, k);
       rec.engineResult(k.name, false, codecSignature: _codecSig());
     }
-    _next();
+    _next().whenComplete(() { _fallbackInProgress = false; });
   }
 
   void _tick() {
     final e = engine;
     if (e == null || switching || !mounted) return;
+    try {
     if (e.ready) {
       if (!_applied) {
         _applied = true;
-        if (resume > Duration.zero) { e.seek(resume); resume = Duration.zero; }
-        if (speed != 1) e.setSpeed(speed);
-        e.setEmbeddedSubtitles(subsOn);
+        if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); resume = Duration.zero; }
+        if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
+        EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(subsOn));
       } else {
         final pos = e.position;
         if (++_tickN % 4 == 0) prefs?.setInt(key, pos.inMilliseconds);
         if (_tickN % 20 == 0) rec.tick(pos, e.duration, playing: e.playing);
         if (e.playing && seekPreview == null) {
           if (_lastPos != null && pos == _lastPos) {
-            if (++_stall >= 10) { _fail(); return; } // silent switch to the next engine
+            if (++_stall >= PlaybackTuningConstants.repeatedStallTicks) { _fail(); return; } // silent switch to the next engine
           } else { _stall = 0; }
         }
         _lastPos = pos;
@@ -188,24 +233,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (!_recBegun) { _recBegun = true; rec.begin(engine: kind!.name); }
           }
         }
-        if (a != null && b != null && pos >= b!) e.seek(a!);
+        if (a != null && b != null && pos >= b!) EngineGuard.run(e.runtimeType.toString(), 'loop-seek', () => e.seek(a!));
       }
-    } else if (e.failed || ++_waited > 24) {
+    } else if (e.failed || ++_waited > PlaybackTuningConstants.startupWaitTicks) {
       _fail();
       return;
     }
     if (controls && !menuOpen && DateTime.now().difference(_touched).inSeconds >= 4 && e.playing) controls = false;
     setState(() {});
+    } catch (error) {
+      debugPrint('ZEB player engine tick failed: $error');
+      _fail();
+    }
   }
 
   @override
   void dispose() {
     _remote.setMethodCallHandler(null);
-    timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel();
-    final pos = engine?.ready == true ? engine!.position : null;
+    StabilityRuntime.onMemoryPressure = null;
+    timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
+    Duration? pos;
+    try { if (engine?.ready == true) pos = engine!.position; } catch (_) { pos = null; }
     if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
     if (pos != null) rec.end(pos);
-    engine?.dispose();
+    final closingEngine = engine;
+    engine = null;
+    if (closingEngine != null) EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose', closingEngine.dispose);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _sys.invokeMethod('keepOn', {'on': false}).catchError((_) {});
@@ -227,13 +280,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e == null || !e.ready) return;
     final t = e.position + Duration(seconds: sec);
     final clamped = Duration(milliseconds: t.inMilliseconds.clamp(0, math.max(0, e.duration.inMilliseconds)));
-    e.seek(clamped);
+    EngineGuard.run(e.runtimeType.toString(), 'gesture-seek', () => e.seek(clamped));
     _showHud('${sec > 0 ? '+' : ''}$sec s');
   }
 
   Future<void> _setSpeed(double s) async {
     speed = s;
-    await engine?.setSpeed(s);
+    final current = engine;
+    if (current != null) await EngineGuard.run(current.runtimeType.toString(), 'set-speed', () => current.setSpeed(s));
     setState(() {});
   }
 
@@ -242,7 +296,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null) return;
     if (!fx.active || e.supportsAudioFx) {
-      await e.applyAudio(fx);
+      await EngineGuard.run(e.runtimeType.toString(), 'apply-audio', () => e.applyAudio(fx));
     } else {
       // The current engine cannot apply audio filters: silently move to one that can.
       queue = await ZebEngine.plan(widget.video, prof, fx);
@@ -289,7 +343,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _onScaleEnd(ScaleEndDetails d) {
     final p = seekPreview;
-    if (p != null) { engine?.seek(p); seekPreview = null; }
+    if (p != null) { final current = engine; if (current != null) EngineGuard.run(current.runtimeType.toString(), 'preview-seek', () => current.seek(p)); seekPreview = null; }
     _g = null;
     setState(() {});
   }
@@ -300,7 +354,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final x = _tapAt.dx;
     if (x < w / 3) { _seekRel(-10); }
     else if (x > 2 * w / 3) { _seekRel(10); }
-    else { e.setPlaying(!e.playing); }
+    else { EngineGuard.run(e.runtimeType.toString(), 'toggle', () => e.setPlaying(!e.playing)); }
+  }
+
+  // ---------- screen size (one tap) ----------
+  /// One tap on the screen button: enlarge the picture to fill the whole screen; tap again and
+  /// it goes back to its original (normal) shape. No menu. Long-press opens the old options.
+  void _toggleEnlarge() {
+    _touch();
+    final t = UiStrings.of(context);
+    final wasReel = mode == AspectMode.reel;
+    final enlarge = mode == AspectMode.fit;
+    setState(() { mode = enlarge ? AspectMode.fill : AspectMode.fit; zoom = 1; });
+    if (wasReel) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    _showHud(enlarge ? t.enlarged : t.original);
+  }
+
+  // ---------- lock ----------
+  void _lock() => setState(() { locked = true; controls = false; _lockIconShown = false; });
+
+  void _unlock() {
+    _lockIconTimer?.cancel();
+    setState(() { locked = false; _lockIconShown = false; controls = true; });
+    _touch();
+  }
+
+  void _peekLockIcon() {
+    _lockIconTimer?.cancel();
+    setState(() => _lockIconShown = true);
+    _lockIconTimer = Timer(const Duration(seconds: 3), () { if (mounted) setState(() => _lockIconShown = false); });
   }
 
   // ---------- sheets ----------
@@ -311,7 +393,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
 
   void _speedSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Speed'),
+        Text(UiStrings.of(context).speed),
         Wrap(spacing: 8, children: [
           for (final s in const [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0])
             ChoiceChip(label: Text('${s}x'), selected: speed == s, onSelected: (_) { _setSpeed(s); set(() {}); }),
@@ -348,7 +430,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _subSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Expanded(child: Text('Subtitles')),
+          Expanded(child: Text(UiStrings.of(context).subtitles)),
           Switch(value: subsOn, onChanged: (v) { _toggleSubs(v); set(() {}); }),
         ]),
         Text(cues.isEmpty ? 'No subtitle file loaded.' : '${cues.length} lines loaded.', style: const TextStyle(fontSize: 12)),
@@ -357,7 +439,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           label: const Text('Load subtitle file (SRT, VTT, ASS)'),
           onPressed: () async {
             final text = await _media.invokeMethod<String>('pickSubtitle');
-            if (text != null && mounted) { setState(() { cues = parseSubtitles(text); subsOn = true; }); set(() {}); }
+            if (text != null && mounted) { final parsed = await _parseSubtitleCached(text); if (!mounted) return; setState(() { cues = parsed; subsOn = true; }); set(() {}); }
           },
         ),
         const SizedBox(height: 12),
@@ -374,7 +456,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           label: const Text('Load second subtitle track'),
           onPressed: () async {
             final text = await _media.invokeMethod<String>('pickSubtitle');
-            if (text != null && mounted) { setState(() { cues2 = parseSubtitles(text); subs2On = true; }); set(() {}); }
+            if (text != null && mounted) { final parsed = await _parseSubtitleCached(text); if (!mounted) return; setState(() { cues2 = parsed; subs2On = true; }); set(() {}); }
           },
         ),
         Text('Size ${subSize.round()}'),
@@ -398,7 +480,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _toggleSubs(bool v) {
     setState(() => subsOn = v);
     prefs?.setBool('subs_on', v);
-    engine?.setEmbeddedSubtitles(v);
+    final current = engine;
+    if (current != null) EngineGuard.run(current.runtimeType.toString(), 'toggle-subtitles', () => current.setEmbeddedSubtitles(v));
   }
 
   void _audioSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -426,13 +509,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _sleepSheet() => _sheet((set) => Wrap(spacing: 8, children: [
         for (final m in const [0, 15, 30, 45, 60])
           ActionChip(
-            label: Text(m == 0 ? 'Timer off' : '$m min'),
+            label: Text(m == 0 ? UiStrings.of(context).timerOff : '$m ${UiStrings.of(context).minShort}'),
             onPressed: () {
               sleepTimer?.cancel();
               if (m > 0) {
                 sleepTimer = Timer(Duration(minutes: m), () {
-                  engine?.setPlaying(false);
-                  if (mounted) _showHud('Sleep timer: paused');
+                  final current = engine;
+                  if (current != null) EngineGuard.run(current.runtimeType.toString(), 'pause', () => current.setPlaying(false));
+                  if (mounted) _showHud(UiStrings.of(context).sleepPaused);
                 });
               }
               Navigator.pop(context);
@@ -496,7 +580,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // Offscreen but alive: lets the engine create its surface while loading.
             if (e != null && !e.ready) Opacity(opacity: 0, child: SizedBox(width: 2, height: 2, child: e.view)),
             if (e == null || !e.ready)
-              Center(child: failedAll ? const Text('Cannot play this video') : const CircularProgressIndicator()),
+              Center(child: failedAll ? Text(UiStrings.of(context).cannotPlay) : const CircularProgressIndicator()),
             // Gesture layer
             if (!locked)
               Positioned.fill(
@@ -553,11 +637,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
             if (locked)
-              Positioned(
-                right: 12, top: 40,
+              Positioned.fill(
                 child: GestureDetector(
-                  onLongPress: () => setState(() => locked = false),
-                  child: const Chip(avatar: Icon(Icons.lock, size: 16), label: Text('Locked - hold to unlock')),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _peekLockIcon,
+                  child: AnimatedOpacity(
+                    opacity: _lockIconShown ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Center(
+                      child: IgnorePointer(
+                        ignoring: !_lockIconShown,
+                        child: Material(
+                          color: Colors.black54,
+                          shape: const CircleBorder(),
+                          child: InkResponse(
+                            onTap: _unlock,
+                            radius: 40,
+                            child: const Padding(padding: EdgeInsets.all(18), child: Icon(Icons.lock, size: 34, color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             if (controls && !locked && !isPip) ..._controls(pos, dur, max),
@@ -577,16 +678,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
           padding: const EdgeInsets.only(top: 28, left: 4, right: 4, bottom: 12),
           child: Row(children: [
             IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
-            Expanded(child: Text(widget.video.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text(widget.video.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
             // One tap = subtitles ON/OFF (never opens a file picker). Long-press = subtitle options.
             GestureDetector(
               onLongPress: _subSheet,
               child: IconButton(
                 icon: Icon(subsOn ? Icons.subtitles : Icons.subtitles_off),
-                onPressed: () { _toggleSubs(!subsOn); _showHud(subsOn ? 'Subtitles on' : 'Subtitles off'); },
+                onPressed: () { _toggleSubs(!subsOn); _showHud(subsOn ? UiStrings.of(context).subsOn : UiStrings.of(context).subsOff); },
               ),
             ),
-            IconButton(icon: const Icon(Icons.aspect_ratio), onPressed: _aspectSheet),
+            GestureDetector(
+              onLongPress: _aspectSheet,
+              child: IconButton(
+                icon: Icon(mode == AspectMode.fit ? Icons.fullscreen : Icons.fullscreen_exit),
+                onPressed: _toggleEnlarge,
+              ),
+            ),
             PopupMenuButton<String>(
               // Keep the controls mounted while the menu is open, or the choice is lost.
               onOpened: () { menuOpen = true; _touch(); },
@@ -603,21 +710,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       final p = engine?.position;
                       if (a == null) { a = p; } else if (b == null) { b = p; } else { a = null; b = null; }
                     });
-                  case 'lock': setState(() { locked = true; controls = false; });
+                  case 'lock': _lock();
                   case 'info': _infoSheet();
                   case 'pip': _pip();
                 }
               },
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: 'sub', child: Text('Subtitles')),
-                const PopupMenuItem(value: 'audio', child: Text('Audio Studio')),
-                const PopupMenuItem(value: 'speed', child: Text('Speed')),
-                const PopupMenuItem(value: 'sleep', child: Text('Sleep timer')),
-                PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B repeat: set A' : b == null ? 'A-B repeat: set B' : 'A-B repeat: clear')),
-                const PopupMenuItem(value: 'lock', child: Text('Child lock')),
-                const PopupMenuItem(value: 'info', child: Text('Media info')),
-                if (sdk >= 26) const PopupMenuItem(value: 'pip', child: Text('Picture-in-picture')),
-              ],
+              itemBuilder: (_) {
+                final t = UiStrings.of(context);
+                return [
+                  PopupMenuItem(value: 'sub', child: Text(t.subtitles)),
+                  PopupMenuItem(value: 'audio', child: Text(t.audioStudio)),
+                  PopupMenuItem(value: 'speed', child: Text(t.speed)),
+                  PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
+                  PopupMenuItem(value: 'ab', child: Text(a == null ? t.abSetA : b == null ? t.abSetB : t.abClear)),
+                  PopupMenuItem(value: 'lock', child: Text(t.childLock)),
+                  PopupMenuItem(value: 'info', child: Text(t.mediaInfo)),
+                  if (sdk >= 26) PopupMenuItem(value: 'pip', child: Text(t.pip)),
+                ];
+              },
             ),
           ]),
         ),
@@ -640,12 +750,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
               Text(fmtDur(dur)),
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              IconButton(icon: const Icon(Icons.lock_outline), onPressed: () => setState(() { locked = true; controls = false; })),
+              IconButton(icon: const Icon(Icons.lock_outline), onPressed: _lock),
               IconButton(icon: const Icon(Icons.replay_10), onPressed: () => _seekRel(-10)),
               IconButton(
                 iconSize: 40,
                 icon: Icon(e?.playing == true ? Icons.pause_circle : Icons.play_circle),
-                onPressed: e == null ? null : () { _touch(); e.setPlaying(!e.playing); },
+                onPressed: e == null ? null : () { _touch(); EngineGuard.run(e.runtimeType.toString(), 'button-toggle', () => e.setPlaying(!e.playing)); },
               ),
               IconButton(icon: const Icon(Icons.forward_10), onPressed: () => _seekRel(10)),
               TextButton(onPressed: _speedSheet, child: Text('${speed}x')),

@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 import 'package:video_player/video_player.dart';
 import '../core/power/power_tuner.dart';
+import '../core/stability/playback_tuning_constants.dart';
 import 'audio_fx.dart';
 
 /// All playback engines. Users never see this list: ZebEngine (see
@@ -18,8 +19,46 @@ import 'audio_fx.dart';
 enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system, gstreamer }
 
 class Video {
-  Video(Map m) : name = m['name'] ?? '', uri = m['uri'], path = m['path'] ?? '';
+  Video(Map m)
+      : name = m['name'] ?? '',
+        uri = m['uri'],
+        path = m['path'] ?? '',
+        durationMs = int.tryParse('${m['duration'] ?? ''}') ?? 0,
+        size = int.tryParse('${m['size'] ?? ''}') ?? 0,
+        bucket = '${m['bucket'] ?? ''}';
   final String name, uri, path;
+
+  /// Length in milliseconds and size in bytes (0 when Android does not know).
+  final int durationMs, size;
+
+  /// Folder name as MediaStore reports it (used when the path is hidden).
+  final String bucket;
+
+  /// Folder this video lives in: the real directory when the path is known.
+  String get folderKey {
+    final i = path.lastIndexOf('/');
+    if (i > 0) return path.substring(0, i);
+    return bucket.isNotEmpty ? 'bucket:$bucket' : 'other';
+  }
+
+  /// Short folder name for the list (last part of the directory).
+  String get folderName {
+    final k = folderKey;
+    if (k.startsWith('bucket:')) return k.substring(7);
+    if (k == 'other') return bucket;
+    final i = k.lastIndexOf('/');
+    return i >= 0 ? k.substring(i + 1) : k;
+  }
+
+  /// Name without the file extension(s), underscores shown as spaces:
+  /// "Movie_720p.mkv.mp4" -> "Movie 720p".
+  String get title {
+    var t = name;
+    final ext = RegExp(r'\.(mp4|mkv|avi|mov|webm|3gp|flv|ts|m4v|mpg|mpeg|wmv)$', caseSensitive: false);
+    while (ext.hasMatch(t)) { t = t.replaceFirst(ext, ''); }
+    t = t.replaceAll('_', ' ').replaceAll(RegExp(r' {2,}'), ' ').trim();
+    return t.isEmpty ? name : t;
+  }
 }
 
 /// Every engine draws into the box it is given (it fills its constraints);
@@ -59,15 +98,16 @@ abstract class PlayerEngine {
   Future<void> setSpeed(double speed) async {}
   Future<void> applyAudio(AudioFx fx) async {}
   Future<void> setEmbeddedSubtitles(bool on) async {}
+  Future<void> applyPowerTuning() async {}
   Future<void> dispose();
 }
 
 class _Media3 extends PlayerEngine {
   _Media3(Video v) : c = VideoPlayerController.contentUri(Uri.parse(v.uri)) {
-    c.initialize().then((_) => c.play()).catchError((_) { _error = true; });
+    c.initialize().then((_) async { if (!_disposed) await c.play(); }).catchError((Object _) { if (!_disposed) _error = true; });
   }
   final VideoPlayerController c;
-  bool _error = false;
+  bool _error = false, _disposed = false;
   @override
   Widget get view => c.value.isInitialized ? VideoPlayer(c) : const SizedBox();
   @override
@@ -87,7 +127,7 @@ class _Media3 extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) => c.setPlaybackSpeed(s);
   @override
-  Future<void> dispose() => c.dispose();
+  Future<void> dispose() async { if (_disposed) return; _disposed = true; await c.dispose(); }
 }
 
 class _Vlc extends PlayerEngine {
@@ -99,13 +139,14 @@ class _Vlc extends PlayerEngine {
             options: VlcPlayerOptions(
               advanced: VlcAdvancedOptions([
                 ':file-caching=${PowerTuner.last.vlcCachingMs}',
-                ':clock-jitter=0',
-                ':clock-synchro=0',
-                if (PowerTuner.last.fastDecode) ':avcodec-skiploopfilter=4',
+                ':clock-jitter=${PlaybackTuningConstants.legacyVlcClockJitterMs}',
+                ':clock-synchro=${PlaybackTuningConstants.legacyVlcClockSyncMode}',
+                if (PowerTuner.last.fastDecode) ':avcodec-skiploopfilter=${PlaybackTuningConstants.legacySkipLoopFilter}',
                 if (PowerTuner.last.decoderThreads > 0) ':avcodec-threads=${PowerTuner.last.decoderThreads}',
               ]),
             ));
   final VlcPlayerController c;
+  bool _disposed = false;
   @override
   Widget get view => VlcPlayer(controller: c, aspectRatio: 16 / 9);
   @override
@@ -130,7 +171,9 @@ class _Vlc extends PlayerEngine {
   }
   @override
   Future<void> dispose() async {
-    if (c.value.isInitialized) await c.stop();
+    if (_disposed) return;
+    _disposed = true;
+    if (c.value.isInitialized) { try { await c.stop(); } catch (_) {} }
     await c.dispose();
   }
 }
@@ -142,19 +185,21 @@ class _MediaKit extends PlayerEngine {
     p = mk.Player();
     _vc = mkv.VideoController(p,
         configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !software));
-    p.stream.error.listen((_) { if (!ready) _error = true; });
-    _setup(fx).then((_) => p.open(mk.Media(v.uri)));
+    _errorSubscription = p.stream.error.listen((_) { if (!ready && !_disposed) _error = true; });
+    _setup(fx).then((_) async { if (!_disposed) await p.open(mk.Media(v.uri)); }).catchError((Object _) { if (!_disposed) _error = true; });
   }
   final bool software;
   late final mk.Player p;
   late final mkv.VideoController _vc;
-  bool _error = false;
+  bool _error = false, _disposed = false;
+  late final StreamSubscription<dynamic> _errorSubscription;
 
   mk.NativePlayer? get _native => p.platform is mk.NativePlayer ? p.platform as mk.NativePlayer : null;
 
   Timer? _tuneTimer;
 
   Future<void> _set(String k, String v) async {
+    if (_disposed) return;
     try { await _native?.setProperty(k, v); } catch (_) {}
   }
 
@@ -166,9 +211,11 @@ class _MediaKit extends PlayerEngine {
     await _set('vd-lavc-threads', '${t.decoderThreads}');
     await _set('vd-lavc-skiploopfilter', t.fastDecode ? 'all' : 'default');
     await _set('vd-lavc-fast', t.fastDecode ? 'yes' : 'no');
+    await _set('framedrop', t.framePacingFps <= 30 ? 'decoder' : 'vo');
   }
 
   Future<void> _setup(AudioFx fx) async {
+    if (_disposed) return;
     if (_native != null) {
       await _set('volume-max', '200');
       if (software) {
@@ -178,15 +225,18 @@ class _MediaKit extends PlayerEngine {
       // Old cinema prints (CAM/TS/AVI): bigger audio buffer, gradual A/V sync and
       // regenerated timestamps stop the sound cutting out and the picture stalling.
       final t = await PowerTuner.refresh(force: true);
+      if (_disposed) return;
       await _set('audio-buffer', '${t.audioBufferSecs}');
-      await _set('autosync', '30');
+      await _set('autosync', '${PlaybackTuningConstants.mpvAutoSyncMs}');
       await _set('video-sync', 'audio');
       await _set('framedrop', 'vo');
       await _set('demuxer-lavf-o', 'fflags=+genpts+discardcorrupt');
       await _tune(t);
+      if (_disposed) return;
       // Adaptive scaling: re-check heat / battery / memory every 30 s while playing.
-      _tuneTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
-        _tune(await PowerTuner.refresh(force: true));
+      _tuneTimer = Timer.periodic(Duration(seconds: PlaybackTuningConstants.mpvRetuneSeconds), (_) async {
+        if (_disposed) return;
+        await _tune(await PowerTuner.refresh(force: true));
       });
     }
     await applyAudio(fx);
@@ -214,6 +264,7 @@ class _MediaKit extends PlayerEngine {
   Future<void> setSpeed(double s) => p.setRate(s);
   @override
   Future<void> applyAudio(AudioFx fx) async {
+    if (_disposed) return;
     try {
       final n = _native;
       if (n == null) return;
@@ -223,10 +274,22 @@ class _MediaKit extends PlayerEngine {
   }
   @override
   Future<void> setEmbeddedSubtitles(bool on) async {
+    if (_disposed) return;
     try { await _native?.setProperty('sub-visibility', on ? 'yes' : 'no'); } catch (_) {}
   }
   @override
-  Future<void> dispose() { _tuneTimer?.cancel(); return p.dispose(); }
+  Future<void> applyPowerTuning() async {
+    if (_disposed) return;
+    await _tune(PowerTuner.last);
+  }
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _tuneTimer?.cancel();
+    await _errorSubscription.cancel();
+    await p.dispose();
+  }
 }
 
 /// Engines implemented in Kotlin / native code (Android MediaPlayer, zebff,
@@ -237,14 +300,15 @@ class _Native extends PlayerEngine {
   final String name;
   int? _id;
   Map _s = {};
-  bool _error = false, _closed = false;
+  bool _error = false, _closed = false, _disposed = false, _nativeDisposed = false;
 
   Future<void> _open(String uri) async {
     try {
       _id = await _ch.invokeMethod<int>('create', {'engine': name, 'uri': uri});
+      if (_closed) { await _disposeNativeOnce(); return; }
       while (!_closed) {
         _s = await _ch.invokeMethod<Map>('state') ?? {};
-        await Future.delayed(const Duration(milliseconds: 400));
+        await Future.delayed(Duration(milliseconds: PlaybackTuningConstants.nativeStatePollMs));
       }
     } catch (_) { _error = true; }
   }
@@ -267,6 +331,17 @@ class _Native extends PlayerEngine {
   Future<void> seek(Duration to) => _ch.invokeMethod('seek', {'ms': to.inMilliseconds});
   @override
   Future<void> setSpeed(double s) => _ch.invokeMethod('speed', {'speed': s});
+  Future<void> _disposeNativeOnce() async {
+    if (_nativeDisposed || _id == null) return;
+    _nativeDisposed = true;
+    try { await _ch.invokeMethod('dispose'); } catch (_) {}
+  }
+
   @override
-  Future<void> dispose() { _closed = true; return _ch.invokeMethod('dispose'); }
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _closed = true;
+    await _disposeNativeOnce();
+  }
 }

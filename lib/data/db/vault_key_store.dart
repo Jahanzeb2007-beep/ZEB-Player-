@@ -36,6 +36,15 @@ class VaultKeyStore {
 
   Future<String?> read() => _s.read(key: _k);
 
+  Future<void> installIfAbsentOrMatches(String hexKey) async {
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey)) throw ArgumentError('Invalid SQLCipher key.');
+    final current = await _s.read(key: _k);
+    if (current != null && current.toLowerCase() != hexKey.toLowerCase()) {
+      throw StateError('A different SQLCipher key is already installed.');
+    }
+    if (current == null) await _s.write(key: _k, value: hexKey);
+  }
+
   /// Used by restore-from-backup on a new phone.
   Future<void> replace(String hexKey) => _s.write(key: _k, value: hexKey);
 }

@@ -4,7 +4,7 @@ A free, private, offline-first Android media player (Flutter).
 No ads, no accounts, no analytics. Package name: `com.zeb.player`.
 
 **Status: Part 4B** (3 Drift databases, 96 languages, on top of 4A) (ZebEngine router, auto engine, own FFmpeg engine, power tuning,
-Audio Studio, subtitles, gestures). Clip export, IjkPlayer and Vitamio were removed in 4A.
+Audio Studio, subtitles, gestures). IjkPlayer and Vitamio were removed in 4A.
 See `docs/PART4B_NOTES.md`, `docs/PART4A_NOTES.md` and `docs/ROADMAP.md`.
 
 ## Build on GitHub (no Android Studio needed)

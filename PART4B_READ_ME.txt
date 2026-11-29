@@ -6,7 +6,4 @@ The build now runs Drift's code generator by itself (tool/prepare_android.py), s
 is needed. Read docs/PART4B_NOTES.md first.
 
 Zip uploads cannot delete files. Optional clean-up by hand on GitHub (the build also removes them):
-  android_overrides/app/src/main/kotlin/com/zeb/player/ClipExporter.kt
-  android_overrides/app/src/main/kotlin/com/zeb/player/Loudness.kt
-  lib/features/clips/   (folder)
   third_party/vitamio/  (folder)

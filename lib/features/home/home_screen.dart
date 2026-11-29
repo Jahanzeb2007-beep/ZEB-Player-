@@ -50,14 +50,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = <Widget>[
       const LibraryScreen(),
       _ComingSoon(message: strings.comingSoon),
-      SettingsScreen(settings: widget.settings),
+      // Built only while open: Settings asks for the PIN when it is created.
+      if (_index == 2) SettingsScreen(settings: widget.settings) else const SizedBox.shrink(),
     ];
 
     return Scaffold(
       appBar: AppBar(
         title: ZebBrand(onSevenTaps: _openOwnerInfo),
       ),
-      body: SafeArea(child: pages[_index]),
+      body: SafeArea(child: IndexedStack(index: _index, children: pages)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

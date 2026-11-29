@@ -6,6 +6,7 @@ import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/zeb_theme.dart';
+import '../home/home_screen.dart';
 import '../onboarding/language_onboarding_screen.dart';
 
 /// Short branded intro that continues the native launch screen
@@ -44,8 +45,11 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _openHome() {
     if (!mounted) return;
-    // The language picker is the first screen on every app start.
-    final next = LanguageOnboardingScreen(settings: widget.settings);
+    // The language picker is shown only until a language has been chosen once;
+    // after that the app opens straight to Home (change it later in Settings).
+    final Widget next = widget.settings.languageOnboarded
+        ? HomeScreen(settings: widget.settings)
+        : LanguageOnboardingScreen(settings: widget.settings);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 350),

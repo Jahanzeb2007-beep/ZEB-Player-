@@ -6,18 +6,47 @@ import android.app.PictureInPictureParams
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.app.ActivityManager
+import android.app.AlertDialog
+import android.app.Dialog
+import android.content.DialogInterface
+import android.app.RecoverableSecurityException
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.DocumentsContract
+import android.database.Cursor
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.CipherInputStream
+import javax.crypto.CipherOutputStream
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import android.util.Base64
+import java.util.UUID
 import android.content.Context
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.PowerManager
-import android.provider.MediaStore
 import android.provider.Settings
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.hardware.fingerprint.FingerprintManager
+import android.webkit.MimeTypeMap
 import android.util.Rational
+import android.util.Size
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import java.io.ByteArrayOutputStream
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,9 +61,23 @@ import kotlin.math.roundToInt
 class MainActivity : FlutterActivity() {
     private var pendingVideos: MethodChannel.Result? = null
     private var pendingSubtitle: MethodChannel.Result? = null
+    private var pendingSafResult: MethodChannel.Result? = null
+    private var pendingSafMode: String? = null
+    private var pendingSafLocalPath: String? = null
+    private var pendingVaultResult: MethodChannel.Result? = null
+    private var pendingVaultFile: File? = null
+    private var pendingVaultUri: Uri? = null
+    private var pendingVaultMode: String? = null
+    private var pendingVaultName: String? = null
+    private var pendingVaultSize: Long = 0L
+    private var pendingVaultHash: String? = null
+    private var pendingBiometricResult: MethodChannel.Result? = null
+    private var biometricCancellation: CancellationSignal? = null
+    private var legacyFingerprintDialog: Dialog? = null
     private var autoPip = false
     private var natives: NativeEngines? = null
     private var remoteChannel: MethodChannel? = null
+    private var systemChannel: MethodChannel? = null
 
     private val mediaPermission
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
@@ -46,8 +89,16 @@ class MainActivity : FlutterActivity() {
         natives = NativeEngines(this, engine)
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
-        MethodChannel(m, "zeb/system").setMethodCallHandler { call, result -> system(call, result) }
+        systemChannel = MethodChannel(m, "zeb/system")
+        systemChannel?.setMethodCallHandler { call, result -> system(call, result) }
         MethodChannel(m, "zeb/native_engine").setMethodCallHandler { call, result -> nativeEngine(call, result) }
+        MethodChannel(m, "zeb/biometric").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isAvailable" -> result.success(isBiometricAvailable())
+                "authenticate" -> authenticateBiometric(result)
+                else -> result.notImplemented()
+            }
+        }
 
         // Lets the notification's Play/Pause/Stop buttons reach the Dart player
         // screen while PlaybackService is running (see PlaybackService.onAction).
@@ -55,10 +106,185 @@ class MainActivity : FlutterActivity() {
         PlaybackService.onAction = { action -> remoteChannel?.invokeMethod(action, null) }
     }
 
+
+    // Forward Android memory pressure to the existing Dart system channel.
+    // These callbacks exist on API 21+, so the implementation is safe on Android 5.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        try { systemChannel?.invokeMethod("memoryPressure", level) } catch (_: Throwable) {}
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        try { systemChannel?.invokeMethod("memoryPressure", ComponentCallbacks2.TRIM_MEMORY_COMPLETE) } catch (_: Throwable) {}
+    }
+
+    override fun onPause() {
+        cancelBiometricAuthentication()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        cancelBiometricAuthentication()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        cancelBiometricAuthentication()
         PlaybackService.onAction = null
         natives?.release()
         super.onDestroy()
+    }
+
+    // ---------- system biometric shortcut for the Vault PIN ----------
+    private fun isBiometricAvailable(): Boolean {
+        return try {
+            when {
+                Build.VERSION.SDK_INT < 23 -> false
+                Build.VERSION.SDK_INT >= 29 -> {
+                    val manager = getSystemService(BIOMETRIC_SERVICE) as? BiometricManager
+                    manager?.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
+                }
+                else -> {
+                    @Suppress("DEPRECATION")
+                    val manager = getSystemService(FINGERPRINT_SERVICE) as? FingerprintManager
+                    @Suppress("DEPRECATION")
+                    manager != null && manager.isHardwareDetected && manager.hasEnrolledFingerprints()
+                }
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun authenticateBiometric(result: MethodChannel.Result) {
+        if (pendingBiometricResult != null) {
+            result.success(false)
+            return
+        }
+        if (!isBiometricAvailable()) {
+            result.success(false)
+            return
+        }
+        pendingBiometricResult = result
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                authenticateWithBiometricPrompt()
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                authenticateWithFingerprintManager()
+            } else {
+                finishBiometricAuthentication(false)
+            }
+        } catch (_: Throwable) {
+            finishBiometricAuthentication(false)
+        }
+    }
+
+    @android.annotation.TargetApi(28)
+    private fun authenticateWithBiometricPrompt() {
+        val executor = java.util.concurrent.Executor { command -> runOnUiThread(command) }
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle("Unlock Private Vault")
+            .setDescription("Confirm your identity to continue.")
+            .setNegativeButton(
+                "Use PIN instead",
+                executor,
+                DialogInterface.OnClickListener { _, _ ->
+                    finishBiometricAuthentication(false)
+                }
+            )
+            .build()
+        val cancellation = CancellationSignal()
+        biometricCancellation = cancellation
+        prompt.authenticate(
+            cancellation,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(
+                    authenticationResult: BiometricPrompt.AuthenticationResult
+                ) {
+                    finishBiometricAuthentication(true)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    finishBiometricAuthentication(false)
+                }
+            }
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun authenticateWithFingerprintManager() {
+        val manager = getSystemService(FINGERPRINT_SERVICE) as? FingerprintManager
+        if (manager == null || !manager.isHardwareDetected || !manager.hasEnrolledFingerprints()) {
+            finishBiometricAuthentication(false)
+            return
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Unlock Private Vault")
+            .setMessage("Touch the fingerprint sensor to continue.")
+            .setNegativeButton("Use PIN instead") { _, _ ->
+                finishBiometricAuthentication(false)
+            }
+            .create()
+        legacyFingerprintDialog = dialog
+        dialog.setOnCancelListener { finishBiometricAuthentication(false) }
+        dialog.setOnDismissListener {
+            if (pendingBiometricResult != null) finishBiometricAuthentication(false)
+        }
+        dialog.show()
+
+        val cancellation = CancellationSignal()
+        biometricCancellation = cancellation
+        manager.authenticate(
+            null,
+            cancellation,
+            0,
+            object : FingerprintManager.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(
+                    authenticationResult: FingerprintManager.AuthenticationResult
+                ) {
+                    finishBiometricAuthentication(true)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    finishBiometricAuthentication(false)
+                }
+
+                override fun onAuthenticationFailed() {
+                    // Keep the prompt open so the user can retry or choose PIN.
+                }
+            },
+            Handler(Looper.getMainLooper())
+        )
+    }
+
+    private fun finishBiometricAuthentication(success: Boolean) {
+        val result = pendingBiometricResult ?: return
+        pendingBiometricResult = null
+
+        val cancellation = biometricCancellation
+        biometricCancellation = null
+        if (cancellation != null && !cancellation.isCanceled) {
+            cancellation.cancel()
+        }
+
+        val dialog = legacyFingerprintDialog
+        legacyFingerprintDialog = null
+        if (dialog != null) {
+            dialog.setOnCancelListener(null)
+            dialog.setOnDismissListener(null)
+            if (dialog.isShowing) dialog.dismiss()
+        }
+
+        result.success(success)
+    }
+
+    private fun cancelBiometricAuthentication() {
+        if (pendingBiometricResult != null) {
+            finishBiometricAuthentication(false)
+        }
     }
 
     // ---------- library, subtitles, analysis ----------
@@ -71,6 +297,28 @@ class MainActivity : FlutterActivity() {
                     pendingVideos = result
                     requestPermissions(arrayOf(mediaPermission), 1)
                 }
+            "thumb" -> {
+                val u = call.argument<String>("uri") ?: ""
+                val w = call.argument<Int>("w") ?: 320
+                val h = call.argument<Int>("h") ?: 180
+                Thread {
+                    val bytes = try { thumbBytes(Uri.parse(u), w, h) } catch (e: Throwable) { null }
+                    runOnUiThread { result.success(bytes) }
+                }.start()
+            }
+            "hideMedia" -> hideMedia(call, result)
+            "unhideMedia" -> unhideMedia(call, result)
+            "scanVaultOrphans" -> scanVaultOrphans(call, result)
+            "verifyVaultFile" -> verifyVaultFile(call, result)
+            "pickSafFolder" -> {
+                if (pendingSafResult != null) return result.error("busy", "A folder selection is already pending", null)
+                pendingSafResult = result; pendingSafMode = call.argument<String>("mode") ?: "export"
+                pendingSafLocalPath = call.argument<String>("localPath")
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                startActivityForResult(intent, 7)
+            }
+            "exportFolderToSaf" -> exportFolderToSaf(call, result)
+            "importSafFolder" -> importSafFolder(call, result)
             "pickSubtitle" -> {
                 pendingSubtitle = result
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 2)
@@ -94,17 +342,310 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun exportFolderToSaf(call: MethodCall, result: MethodChannel.Result) {
+        val treeText = call.argument<String>("treeUri") ?: return result.error("argument", "Missing SAF folder URI", null)
+        val localPath = call.argument<String>("localPath") ?: return result.error("argument", "Missing local folder", null)
+        Thread {
+            try {
+                val tree = Uri.parse(treeText)
+                val rootId = DocumentsContract.getTreeDocumentId(tree)
+                val rootUri = DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
+                val source = File(localPath)
+                if (!source.isDirectory) throw IllegalArgumentException("Backup folder does not exist")
+                copyDirectoryToSaf(source, rootUri)
+                runOnUiThread { result.success(true) }
+            } catch (e: Throwable) { runOnUiThread { result.error("saf_export", e.message, null) } }
+        }.start()
+    }
+
+    private fun copyDirectoryToSaf(source: File, parentUri: Uri) {
+        source.listFiles()?.forEach { child ->
+            if (child.isDirectory) {
+                val dirUri = DocumentsContract.createDocument(contentResolver, parentUri, DocumentsContract.Document.MIME_TYPE_DIR, child.name)
+                    ?: throw IllegalStateException("Cannot create folder ${child.name}")
+                copyDirectoryToSaf(child, dirUri)
+            } else {
+                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(child.extension) ?: "application/octet-stream"
+                val outUri = DocumentsContract.createDocument(contentResolver, parentUri, mime, child.name)
+                    ?: throw IllegalStateException("Cannot create file ${child.name}")
+                contentResolver.openOutputStream(outUri, "w")?.use { out -> child.inputStream().use { input -> input.copyTo(out, 1024 * 1024) } }
+                    ?: throw IllegalStateException("Cannot write ${child.name}")
+            }
+        }
+    }
+
+    private fun importSafFolder(call: MethodCall, result: MethodChannel.Result) {
+        val treeText = call.argument<String>("treeUri") ?: return result.error("argument", "Missing SAF folder URI", null)
+        val localPath = call.argument<String>("localPath") ?: return result.error("argument", "Missing destination", null)
+        Thread {
+            try {
+                val target = File(localPath); if (target.exists()) target.deleteRecursively(); target.mkdirs()
+                val tree = Uri.parse(treeText); val id = DocumentsContract.getTreeDocumentId(tree)
+                val root = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                copySafDirectoryToLocal(root, target)
+                runOnUiThread { result.success(target.absolutePath) }
+            } catch (e: Throwable) { runOnUiThread { result.error("saf_import", e.message, null) } }
+        }.start()
+    }
+
+    private fun copySafDirectoryToLocal(parentUri: Uri, target: File) {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(parentUri, DocumentsContract.getDocumentId(parentUri))
+        contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0); val name = cursor.getString(1) ?: "unnamed"; val mime = cursor.getString(2)
+                val childUri = DocumentsContract.buildDocumentUriUsingTree(parentUri, id)
+                val safe = File(target, name)
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) { safe.mkdirs(); copySafDirectoryToLocal(childUri, safe) }
+                else contentResolver.openInputStream(childUri)?.use { input -> safe.outputStream().use { output -> input.copyTo(output, 1024 * 1024) } }
+                    ?: throw IllegalStateException("Cannot read $name")
+            }
+        } ?: throw IllegalStateException("Cannot list selected folder")
+    }
+
+    private fun hideMedia(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingVaultResult != null) return result.error("busy", "A media operation is already running", null)
+        val uriText = call.argument<String>("uri") ?: return result.error("argument", "Missing media URI", null)
+        val uri = Uri.parse(uriText)
+        val name = call.argument<String>("name")?.takeIf { it.isNotBlank() } ?: "hidden_video"
+        val mediaKey = call.argument<String>("mediaKey") ?: return result.error("key_missing", "Media encryption key is unavailable", null)
+        if (try { Base64.decode(mediaKey, Base64.NO_WRAP).size != 32 } catch (_: Throwable) { true }) return result.error("key_invalid", "Media encryption key is invalid", null)
+        Thread {
+            var privateFile: File? = null
+            try {
+                val dir = File(filesDir, "hidden_media").apply { if (!exists() && !mkdirs()) error("Cannot create private vault directory") }
+                val copied = File(dir, "${UUID.randomUUID()}.vault")
+                privateFile = copied
+                val digest = MessageDigest.getInstance("SHA-256")
+                var bytes = 0L
+                contentResolver.openInputStream(uri)?.use { input ->
+                    copied.outputStream().buffered().use { output ->
+                        val buf = ByteArray(128 * 1024)
+                        while (true) {
+                            val n = input.read(buf); if (n < 0) break
+                            output.write(buf, 0, n); digest.update(buf, 0, n); bytes += n
+                        }
+                    }
+                } ?: error("Cannot read original media")
+                val expected = digest.digest().joinToString("") { "%02x".format(it) }
+                val verifyDigest = MessageDigest.getInstance("SHA-256")
+                var verifyBytes = 0L
+                copied.inputStream().buffered().use { input ->
+                    val buf = ByteArray(128 * 1024)
+                    while (true) { val n = input.read(buf); if (n < 0) break; verifyDigest.update(buf, 0, n); verifyBytes += n }
+                }
+                val actual = verifyDigest.digest().joinToString("") { "%02x".format(it) }
+                if (bytes != verifyBytes || expected != actual || bytes <= 0L) error("Private copy verification failed")
+                // Encrypt and authenticate the private copy BEFORE asking Android to delete the source.
+                val encryptedFile = sealPrivateFile(copied, mediaKey, actual, bytes)
+                val copiedFile = encryptedFile
+                runOnUiThread {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        pendingVaultResult = result; pendingVaultFile = copiedFile; pendingVaultUri = uri; pendingVaultMode = "hide"; pendingVaultName = name; pendingVaultSize = bytes; pendingVaultHash = actual
+                        try {
+                            val request = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+                            startIntentSenderForResult(request.intentSender, 5, null, 0, 0, 0)
+                        } catch (e: Throwable) { rollbackVault("delete_request", e.message ?: "Could not request deletion") }
+                    } else if (Build.VERSION.SDK_INT == 29) {
+                        try {
+                            val deleted = contentResolver.delete(uri, null, null)
+                            if (deleted > 0) result.success(mapOf("hiddenPath" to copiedFile.absolutePath, "size" to bytes, "sha256" to actual, "name" to name, "encrypted" to true))
+                            else { copiedFile.delete(); result.error("delete_failed", "Original media was not removed; encrypted copy rolled back", null) }
+                        } catch (e: RecoverableSecurityException) {
+                            pendingVaultResult = result; pendingVaultFile = copiedFile; pendingVaultUri = uri; pendingVaultMode = "hide"; pendingVaultName = name; pendingVaultSize = bytes; pendingVaultHash = actual
+                            try { startIntentSenderForResult(e.userAction.actionIntent.intentSender, 5, null, 0, 0, 0) }
+                            catch (x: Throwable) { rollbackVault("consent", x.message ?: "Could not request consent") }
+                        } catch (e: Throwable) { copiedFile.delete(); result.error("delete_failed", e.message, null) }
+                    } else {
+                        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                            pendingVaultResult = result; pendingVaultFile = copiedFile; pendingVaultUri = uri; pendingVaultMode = "permission"; pendingVaultSize = bytes; pendingVaultHash = actual
+                            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 6)
+                        } else finishLegacyHide(uri, copiedFile, bytes, actual, name, result)
+                    }
+                }
+            } catch (e: Throwable) {
+                privateFile?.delete()
+                runOnUiThread { result.error("hide_failed", e.message ?: "Could not hide media", null) }
+            }
+        }.start()
+    }
+
+    private fun finishLegacyHide(uri: Uri, file: File, bytes: Long, hash: String, name: String, result: MethodChannel.Result) {
+        try {
+            if (contentResolver.delete(uri, null, null) > 0) {
+                result.success(mapOf("hiddenPath" to file.absolutePath, "size" to bytes, "sha256" to hash, "name" to name, "encrypted" to true))
+            } else { file.delete(); result.error("delete_failed", "Original media was not removed; encrypted copy rolled back", null) }
+        } catch (e: Throwable) { file.delete(); result.error("delete_failed", e.message ?: "Could not remove original media", null) }
+    }
+
+    private fun unhideMedia(call: MethodCall, result: MethodChannel.Result) {
+        val source = call.argument<String>("hiddenPath")?.let { File(it) } ?: return result.error("argument", "Missing private media path", null)
+        val name = call.argument<String>("name")?.takeIf { it.isNotBlank() } ?: "restored_video.mp4"
+        val expectedHash = call.argument<String>("sha256") ?: return result.error("argument", "Missing vault checksum", null)
+        val expectedSize = call.argument<Number>("size")?.toLong() ?: return result.error("argument", "Missing vault size", null)
+        val mediaKey = call.argument<String>("mediaKey") ?: return result.error("key_missing", "Media encryption key is unavailable", null)
+        if (!source.isFile || !source.canonicalPath.startsWith(File(filesDir, "hidden_media").canonicalPath + File.separator))
+            return result.error("not_found", "Private media file is missing or outside the vault", null)
+        Thread {
+            var uri: Uri? = null
+            var clearFile: File? = null
+            try {
+                ensureEncryptedInPlace(source, mediaKey, expectedHash, expectedSize)
+                clearFile = File(cacheDir, "restore-${UUID.randomUUID()}.tmp")
+                openDecrypted(source, mediaKey).use { input -> clearFile!!.outputStream().buffered().use { output -> input.copyTo(output) } }
+                val plain = clearFile!!
+                if (plain.length() != expectedSize || sha256(plain) != expectedHash) error("Private media integrity check failed")
+                val ext = name.substringAfterLast('.', "mp4").lowercase()
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "video/mp4"
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Video.Media.MIME_TYPE, mime)
+                    if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ZEB Player")
+                }
+                uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("Could not create Gallery entry")
+                contentResolver.openOutputStream(uri!!, "w")?.use { out -> plain.inputStream().buffered().use { it.copyTo(out) } } ?: error("Could not write restored media")
+                val restoredUri = uri.toString()
+                if (!source.delete()) error("Restored media, but could not remove encrypted private copy; keep vault record")
+                runOnUiThread { result.success(mapOf("uri" to restoredUri, "name" to name)) }
+            } catch (e: Throwable) {
+                uri?.let { try { contentResolver.delete(it, null, null) } catch (_: Throwable) {} }
+                runOnUiThread { result.error("unhide_failed", e.message ?: "Could not restore media", null) }
+            } finally { clearFile?.delete() }
+        }.start()
+    }
+
+    /** Finds encrypted media files whose database rows were lost (for example after an interrupted index write).
+     * Each candidate is authenticated/decrypted to a temporary file before it is reported to Flutter.
+     */
+    private fun scanVaultOrphans(call: MethodCall, result: MethodChannel.Result) {
+        val keyBase64 = call.argument<String>("mediaKey")
+            ?: return result.error("key_missing", "Media encryption key is unavailable", null)
+        val known = (call.argument<List<String>>("knownPaths") ?: emptyList()).toSet()
+        if (try { Base64.decode(keyBase64, Base64.NO_WRAP).size != 32 } catch (_: Throwable) { true })
+            return result.error("key_invalid", "Media encryption key is invalid", null)
+        Thread {
+            try {
+                val dir = File(filesDir, "hidden_media")
+                val found = mutableListOf<Map<String, Any>>()
+                if (dir.exists()) dir.listFiles()?.filter { it.isFile && it.name.endsWith(".zebenc") && it.absolutePath !in known }?.forEach { encrypted ->
+                    val temp = File(cacheDir, "orphan-check-${UUID.randomUUID()}.tmp")
+                    try {
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var size = 0L
+                        openDecrypted(encrypted, keyBase64).use { input ->
+                            temp.outputStream().buffered().use { output ->
+                                val buffer = ByteArray(128 * 1024)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                    digest.update(buffer, 0, count)
+                                    size += count
+                                }
+                            }
+                        }
+                        if (size > 0L) {
+                            val hash = digest.digest().joinToString("") { "%02x".format(it) }
+                            found.add(mapOf("path" to encrypted.absolutePath, "size" to size, "sha256" to hash))
+                        }
+                    } catch (_: Throwable) {
+                        // Authentication failures are never offered as recoverable files.
+                    } finally { temp.delete() }
+                }
+                runOnUiThread { result.success(found) }
+            } catch (e: Throwable) {
+                runOnUiThread { result.error("orphan_scan_failed", e.message ?: "Could not scan Vault storage", null) }
+            }
+        }.start()
+    }
+
+    /** Authenticates an encrypted media payload and verifies its plaintext size/hash. */
+    private fun verifyVaultFile(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path") ?: return result.error("argument", "Missing encrypted file path", null)
+        val key = call.argument<String>("mediaKey") ?: return result.error("key_missing", "Media encryption key is unavailable", null)
+        val expectedSize = call.argument<Number>("size")?.toLong() ?: return result.error("argument", "Missing expected size", null)
+        val expectedHash = call.argument<String>("sha256") ?: return result.error("argument", "Missing expected hash", null)
+        Thread {
+            val temp = File(cacheDir, "vault-backup-check-${UUID.randomUUID()}.tmp")
+            try {
+                val source = File(path)
+                if (!source.isFile || !source.name.endsWith(".zebenc")) throw IllegalArgumentException("Not an encrypted Vault media file")
+                val digest = MessageDigest.getInstance("SHA-256")
+                var count = 0L
+                openDecrypted(source, key).use { input ->
+                    temp.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(128 * 1024)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            count += n
+                        }
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                if (count != expectedSize || !actual.equals(expectedHash, ignoreCase = true))
+                    throw SecurityException("Encrypted media integrity check failed")
+                runOnUiThread { result.success(true) }
+            } catch (e: Throwable) {
+                runOnUiThread { result.error("vault_verify_failed", e.message ?: "Could not authenticate encrypted media", null) }
+            } finally { temp.delete() }
+        }.start()
+    }
+
+    private fun rollbackVault(code: String, message: String) {
+        pendingVaultFile?.delete()
+        pendingVaultFile = null; pendingVaultUri = null; pendingVaultMode = null; pendingVaultName = null; pendingVaultSize = 0L; pendingVaultHash = null
+        pendingVaultResult?.error(code, "$message; private copy rolled back", null)
+        pendingVaultResult = null
+    }
+
     private fun videos(): List<Map<String, String>> {
-        val base = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        // "external" covers the phone storage and every SD card / USB volume; the URI form is
+        // identical to EXTERNAL_CONTENT_URI, so saved resume positions keep working.
+        val base = if (Build.VERSION.SDK_INT >= 29) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         val out = mutableListOf<Map<String, String>>()
-        val cols = arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA)
+        val cols = arrayOf(
+            MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA,
+            MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
         contentResolver.query(base, cols, null, null, "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use {
             while (it.moveToNext()) out.add(mapOf(
                 "uri" to ContentUris.withAppendedId(base, it.getLong(0)).toString(),
                 "name" to (it.getString(1) ?: ""),
-                "path" to (it.getString(2) ?: "")))
+                "path" to (it.getString(2) ?: ""),
+                "duration" to it.getLong(3).toString(),
+                "size" to it.getLong(4).toString(),
+                "bucket" to (it.getString(5) ?: "")))
         }
         return out
+    }
+
+    /** A small JPEG picture from inside the video (list thumbnails). Null when none can be made. */
+    private fun thumbBytes(uri: Uri, w: Int, h: Int): ByteArray? {
+        var bmp: Bitmap? = null
+        if (Build.VERSION.SDK_INT >= 29) {
+            try { bmp = contentResolver.loadThumbnail(uri, Size(w, h), null) } catch (_: Throwable) { bmp = null }
+        }
+        if (bmp == null) {
+            // Older Android, or no stored thumbnail: grab one frame from inside the video.
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(this, uri)
+                val ms = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L)
+                val at = if (ms > 20000) 10_000_000L else (ms * 1000 / 3)
+                bmp = r.getFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            } catch (_: Throwable) {
+                bmp = null
+            } finally {
+                try { r.release() } catch (_: Throwable) {}
+            }
+        }
+        val b = bmp ?: return null
+        val scaled = if (b.width > w) Bitmap.createScaledBitmap(b, w, maxOf(1, b.height * w / b.width), true) else b
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        return out.toByteArray()
     }
 
     /** Looks for movie.srt / .vtt / .ass / .ssa next to movie.mp4 (when Android lets us read it). */
@@ -133,6 +674,19 @@ class MainActivity : FlutterActivity() {
         try {
             when (call.method) {
                 "sdk" -> result.success(Build.VERSION.SDK_INT)
+                "securityClock" -> {
+                    val bootId = try {
+                        if (Build.VERSION.SDK_INT >= 24) {
+                            Settings.Global.getInt(contentResolver, "boot_count").toString()
+                        } else {
+                            File("/proc/sys/kernel/random/boot_id").readText().trim()
+                        }
+                    } catch (_: Exception) {
+                        try { File("/proc/sys/kernel/random/boot_id").readText().trim() }
+                        catch (_: Exception) { "boot-unknown" }
+                    }
+                    result.success(mapOf("elapsedRealtimeMs" to android.os.SystemClock.elapsedRealtime(), "bootId" to bootId))
+                }
                 "totalRamMb" -> {
                     val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
                     val info = android.app.ActivityManager.MemoryInfo()
@@ -229,6 +783,72 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private val mediaMagic = byteArrayOf(0x5A, 0x45, 0x42, 0x56, 0x31) // ZEBV1
+
+    /** AES-256-GCM streaming container. The raw key is held by Flutter secure storage. */
+    private fun sealPrivateFile(clear: File, keyBase64: String, expectedHash: String, expectedSize: Long): File {
+        val key = Base64.decode(keyBase64, Base64.NO_WRAP)
+        require(key.size == 32) { "Invalid AES-256 media key" }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val encrypted = File(clear.parentFile, clear.nameWithoutExtension + ".zebenc")
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+        try {
+            encrypted.outputStream().buffered().use { raw ->
+                raw.write(mediaMagic); raw.write(iv)
+                CipherOutputStream(raw, cipher).use { out -> clear.inputStream().buffered().use { it.copyTo(out) } }
+            }
+            val verifyFile = File(cacheDir, "verify-${UUID.randomUUID()}.tmp")
+            try {
+                openDecrypted(encrypted, keyBase64).use { input -> verifyFile.outputStream().buffered().use { input.copyTo(it) } }
+                kotlin.check(verifyFile.length() == expectedSize && sha256(verifyFile) == expectedHash) { "Encrypted media verification failed" }
+            } finally { verifyFile.delete() }
+            check(clear.delete()) { "Could not remove temporary plaintext copy" }
+            return encrypted
+        } catch (e: Throwable) { encrypted.delete(); throw e }
+    }
+
+    /** Upgrade PV6 plaintext vault entries in place on first restore, without changing DB paths. */
+    private fun ensureEncryptedInPlace(file: File, keyBase64: String, hash: String, size: Long) {
+        val header = ByteArray(mediaMagic.size)
+        val read = file.inputStream().use { it.read(header) }
+        if (read == mediaMagic.size && header.contentEquals(mediaMagic)) return
+        require(file.length() == size && sha256(file) == hash) { "Legacy private media failed its integrity check" }
+        val encrypted = sealPrivateFile(file, keyBase64, hash, size)
+        // The original plaintext is removed only after the encrypted replacement is fully verified.
+        try {
+            if (!encrypted.renameTo(file)) {
+                encrypted.copyTo(file, overwrite = true)
+                encrypted.delete()
+            }
+        } catch (e: Throwable) {
+            // Keep the verified encrypted sibling rather than deleting the only remaining copy.
+            throw IllegalStateException("Legacy media was encrypted at ${encrypted.name}, but could not be moved into its original vault path", e)
+        }
+    }
+
+    private fun openDecrypted(encrypted: File, keyBase64: String): java.io.InputStream {
+        val raw = encrypted.inputStream().buffered()
+        try {
+            val header = ByteArray(mediaMagic.size + 12)
+            var offset = 0
+            while (offset < header.size) { val n = raw.read(header, offset, header.size - offset); if (n < 0) error("Encrypted vault file is truncated"); offset += n }
+            require(header.copyOfRange(0, mediaMagic.size).contentEquals(mediaMagic)) { "Unknown encrypted vault format" }
+            val iv = header.copyOfRange(mediaMagic.size, header.size)
+            val key = Base64.decode(keyBase64, Base64.NO_WRAP)
+            require(key.size == 32) { "Invalid AES-256 media key" }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+            return CipherInputStream(raw, cipher)
+        } catch (e: Throwable) { raw.close(); throw e }
+    }
+
+    private fun sha256(file: File): String {
+        val d = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input -> val b = ByteArray(128 * 1024); while (true) { val n = input.read(b); if (n < 0) break; d.update(b, 0, n) } }
+        return d.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** RAM, battery, battery-saver and thermal state for PowerTuner (no permission needed). */
     private fun deviceState(): Map<String, Any?> {
         val out = HashMap<String, Any?>()
@@ -259,6 +879,14 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, perms, grants)
+        if (code == 6) {
+            val r = pendingVaultResult; val f = pendingVaultFile; val u = pendingVaultUri
+            if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED && r != null && f != null && u != null) {
+                finishLegacyHide(u, f, pendingVaultSize, pendingVaultHash ?: "", pendingVaultName ?: "hidden_video", r)
+            } else rollbackVault("permission_denied", "Storage permission denied")
+            pendingVaultResult = null; pendingVaultFile = null; pendingVaultUri = null; pendingVaultMode = null; pendingVaultName = null; pendingVaultSize = 0L; pendingVaultHash = null
+            return
+        }
         if (code != 1) return
         if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) pendingVideos?.success(videos())
         else pendingVideos?.error("denied", "Permission denied", null)
@@ -268,6 +896,28 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(code: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(code, resultCode, data)
         when (code) {
+            7 -> {
+                val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+                if (uri != null) {
+                    try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Throwable) { }
+                    pendingSafResult?.success(uri.toString())
+                } else pendingSafResult?.error("cancelled", "Folder selection cancelled", null)
+                pendingSafResult = null; pendingSafMode = null; pendingSafLocalPath = null
+            }
+            5 -> {
+                val r = pendingVaultResult; val f = pendingVaultFile; val u = pendingVaultUri
+                if (resultCode == Activity.RESULT_OK && r != null && f != null && u != null) {
+                    val stillPresent = try { contentResolver.query(u, arrayOf(MediaStore.Video.Media._ID), null, null, null)?.use { it.moveToFirst() } ?: false } catch (_: Throwable) { false }
+                    if (stillPresent) {
+                        rollbackVault("delete_not_confirmed", "Android did not remove the original media")
+                    } else {
+                        val name = pendingVaultName ?: "hidden_video"
+                        val size = pendingVaultSize; val hash = pendingVaultHash ?: error("Media checksum was lost")
+                        r.success(mapOf("hiddenPath" to f.absolutePath, "size" to size, "sha256" to hash, "name" to name, "encrypted" to true))
+                    }
+                } else rollbackVault("consent_denied", "System deletion confirmation was denied")
+                pendingVaultResult = null; pendingVaultFile = null; pendingVaultUri = null; pendingVaultMode = null; pendingVaultName = null; pendingVaultSize = 0L; pendingVaultHash = null
+            }
             2 -> {
                 val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
                 val text = try { uri?.let { u -> contentResolver.openInputStream(u)?.use { decode(it.readBytes()) } } } catch (e: Exception) { null }

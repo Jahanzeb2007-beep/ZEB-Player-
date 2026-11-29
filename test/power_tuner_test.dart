@@ -44,6 +44,12 @@ void main() {
     expect(t.vlcCachingMs, 800);
   });
 
+  test('thermal and battery pressure lower frame pacing target', () {
+    expect(PlaybackTuning.from(const DeviceState(totalRamMb: 4096, thermal: 3)).framePacingFps, 30);
+    expect(PlaybackTuning.from(const DeviceState(totalRamMb: 4096, powerSave: true)).framePacingFps, 30);
+    expect(PlaybackTuning.from(const DeviceState(totalRamMb: 4096)).framePacingFps, 60);
+  });
+
   test('malformed native data never throws', () {
     final d = DeviceState.fromMap({'batteryPct': 500, 'thermal': 'x', 'totalRamMb': null});
     expect(d.batteryPct, 100);
