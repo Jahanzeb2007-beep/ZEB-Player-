@@ -81,7 +81,7 @@ class SubtitleCues extends Table {
       integer().references(SubtitleFiles, #id, onDelete: KeyAction.cascade)();
   IntColumn get startMs => integer()();
   IntColumn get endMs => integer()();
-  TextColumn get text => text()();
+  TextColumn get cueText => text().named('text')();
 }
 
 @DataClassName('SceneMarkerRow')

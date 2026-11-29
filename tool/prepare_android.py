@@ -268,6 +268,10 @@ def main():
         ffext = sys.argv[sys.argv.index("--ffext") + 1].lower() not in ("off", "0", "no")
     ff = ffext and (FFMPEG_DIR / "READY").exists()
     ensure_scaffold()
+    # `flutter create` adds a counter-app test that does not belong to this project.
+    wt = ROOT / "test" / "widget_test.dart"
+    if wt.exists() and "MyApp" in wt.read_text(encoding="utf-8"):
+        wt.unlink()
     copy_overrides()
     patch_gradle()
     patch_settings(ff)

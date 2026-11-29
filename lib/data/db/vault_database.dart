@@ -65,7 +65,7 @@ class VaultDatabase extends _$VaultDatabase {
   /// Only removes the database record. The hidden file itself is never deleted here.
   Future<void> forgetItemRecord(int id) => (delete(vaultItems)..where((i) => i.id.equals(id))).go();
 
-  Future<RecoveryMetaRow?> recoveryMeta(String kind) =>
+  Future<RecoveryMetaRow?> recoveryMetaFor(String kind) =>
       (select(recoveryMeta)..where((r) => r.kind.equals(kind))).getSingleOrNull();
 
   Future<void> saveRecoveryMeta(String kind, List<int> salt, List<int> verifier, int iterations) =>

@@ -197,7 +197,7 @@ class UserDatabase extends _$UserDatabase {
         await delete(playbackQueue).go();
         await batch((b) {
           b.insertAll(playbackQueue, [
-            for (var i = 0; i < mediaKeys.length; i++) PlaybackQueueCompanion.insert(position: i, mediaKey: mediaKeys[i]),
+            for (var i = 0; i < mediaKeys.length; i++) PlaybackQueueCompanion.insert(position: Value(i), mediaKey: mediaKeys[i]),
           ]);
         });
       });

@@ -337,7 +337,7 @@ class LibraryDatabase extends _$LibraryDatabase {
         b.insertAll(subtitleCues, [
           for (final c in cues)
             SubtitleCuesCompanion.insert(
-              subtitleFileId: subtitleFileId, startMs: c.startMs, endMs: c.endMs, text: c.text,
+              subtitleFileId: subtitleFileId, startMs: c.startMs, endMs: c.endMs, cueText: c.text,
             ),
         ]);
       });

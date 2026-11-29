@@ -20,7 +20,7 @@ class _EngineSettingsState extends State<EngineSettings> {
   Widget build(BuildContext context) => Column(children: [
         for (final k in EngineKind.values)
           RadioListTile<int>(
-            title: Text(k.label),
+            title: Text(k.name),
             value: k.index,
             groupValue: selected,
             onChanged: (v) async {

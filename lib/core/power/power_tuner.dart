@@ -29,7 +29,10 @@ class DeviceState {
 
   factory DeviceState.fromMap(Map? m) {
     if (m == null) return const DeviceState();
-    int? i(String k) => (m[k] as num?)?.toInt();
+    int? i(String k) {
+      final v = m[k];
+      return v is num ? v.toInt() : null;
+    }
     return DeviceState(
       totalRamMb: i('totalRamMb'),
       availRamMb: i('availRamMb'),

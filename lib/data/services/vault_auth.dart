@@ -43,13 +43,13 @@ class VaultAuth {
   }
 
   Future<bool> _check(String kind, String secret) async {
-    final m = await db.recoveryMeta(kind);
+    final m = await db.recoveryMetaFor(kind);
     if (m == null) return false;
     final v = await _derive(secret, m.salt, m.iterations);
     return _same(v, m.verifier);
   }
 
-  Future<bool> hasPin() async => (await db.recoveryMeta('pin')) != null;
+  Future<bool> hasPin() async => (await db.recoveryMetaFor('pin')) != null;
 
   Future<void> setPin(String pin) => _store('pin', pin);
   Future<bool> verifyPin(String pin) => _check('pin', pin);
