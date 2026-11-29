@@ -137,6 +137,8 @@ def patch_gradle():
 
     sub(r'namespace\s*=\s*"[^"]*"', f'namespace = "{APP_ID}"')
     sub(r'applicationId\s*=\s*"[^"]*"', f'applicationId = "{APP_ID}"')
+    sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36')
+    sub(r'ndkVersion\s*=\s*[^\n]+', 'ndkVersion = "27.0.12077973"')
     sub(r'minSdk\s*=\s*[^\n]+', f'minSdk = {MIN_SDK}')
     abis = ", ".join(f'"{a}"' for a in ABIS)
     sub(r'defaultConfig\s*\{',

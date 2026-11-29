@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "androidx.media3.decoder.ffmpeg"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21

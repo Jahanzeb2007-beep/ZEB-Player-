@@ -652,3 +652,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ];
   }
 }
+
+/// 75 s -> 01:15, 3675 s -> 1:01:15.
+String fmtDur(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = d.inHours;
+  return '${h > 0 ? '$h:' : ''}${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+}
