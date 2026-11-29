@@ -6,18 +6,19 @@ import 'vault_tables.dart';
 
 part 'vault_database.g.dart';
 
-@DriftDatabase(tables: [OwnerProfile, VaultFolders, VaultItems, RecoveryMeta])
+@DriftDatabase(tables: [OwnerProfile, VaultFolders, VaultItems, RecoveryMeta, PinAttempts])
 class VaultDatabase extends _$VaultDatabase {
   VaultDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
           // Add only. Hidden files and their records must never be deleted by a migration.
+          if (from < 2) await m.createTable(pinAttempts);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -64,6 +65,16 @@ class VaultDatabase extends _$VaultDatabase {
 
   /// Only removes the database record. The hidden file itself is never deleted here.
   Future<void> forgetItemRecord(int id) => (delete(vaultItems)..where((i) => i.id.equals(id))).go();
+
+  Future<PinAttemptRow?> pinAttempt() =>
+      (select(pinAttempts)..where((t) => t.id.equals(1))).getSingleOrNull();
+
+  Future<void> savePinAttempt(int failedCount, int? lockedUntilMs) =>
+      into(pinAttempts).insertOnConflictUpdate(PinAttemptsCompanion(
+        id: const Value(1),
+        failedCount: Value(failedCount),
+        lockedUntilMs: Value(lockedUntilMs),
+      ));
 
   Future<RecoveryMetaRow?> recoveryMetaFor(String kind) =>
       (select(recoveryMeta)..where((r) => r.kind.equals(kind))).getSingleOrNull();

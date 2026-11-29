@@ -51,7 +51,17 @@ class VaultAuth {
 
   Future<bool> hasPin() async => (await db.recoveryMetaFor('pin')) != null;
 
+  Future<bool> hasRecoveryKey() async => (await db.recoveryMetaFor('recovery')) != null;
+
   Future<void> setPin(String pin) => _store('pin', pin);
+
+  /// Changes the PIN. Needs the current PIN; returns false if it is wrong.
+  Future<bool> changePin(String oldPin, String newPin) async {
+    if (!await verifyPin(oldPin)) return false;
+    await setPin(newPin);
+    return true;
+  }
+
   Future<bool> verifyPin(String pin) => _check('pin', pin);
 
   /// Makes a new Recovery Key, shown to the owner once, like ABCD-EFGH-JKMN-PQRS-TUVW.

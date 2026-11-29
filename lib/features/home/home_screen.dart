@@ -4,6 +4,9 @@ import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../library/library_screen.dart';
+import '../owner_info/owner_info_page.dart';
+import '../security/security_labels.dart';
+import '../security/vault_access.dart';
 import '../settings/settings_screen.dart';
 
 /// App shell. The Library and Network tabs are placeholders in this build
@@ -20,6 +23,27 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
 
+  /// Seven taps on the ZEB brand: PIN screen first, then the hidden Owner Info page.
+  Future<void> _openOwnerInfo() async {
+    try {
+      final db = await VaultAccess.unlock(context);
+      if (db == null || !mounted) return;
+
+      final code = Localizations.localeOf(context).languageCode;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => OwnerInfoPage(db: db, labels: ownerInfoLabelsFor(code)),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      final code = Localizations.localeOf(context).languageCode;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(pinGateLabelsFor(code).genericError)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -31,9 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const ZebBrand(),
-        // Seven taps on the brand will open the protected Owner Info page
-        // (security stage). Intentionally not wired yet.
+        title: ZebBrand(onSevenTaps: _openOwnerInfo),
       ),
       body: SafeArea(child: pages[_index]),
       bottomNavigationBar: NavigationBar(

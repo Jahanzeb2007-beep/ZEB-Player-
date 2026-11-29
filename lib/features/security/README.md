@@ -1,1 +1,1 @@
-Planned module - implemented in a later build stage (see docs/ROADMAP.md).
+Security: PIN screens (pin_gate.dart), PIN rules and lockout (pin_rules.dart), the one door to the vault (vault_access.dart), UI text in en/ur/hi (security_labels.dart). Vault database and PIN logic are in lib/data.

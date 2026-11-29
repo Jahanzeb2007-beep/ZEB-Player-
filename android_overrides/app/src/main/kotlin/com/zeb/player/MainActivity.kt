@@ -166,6 +166,12 @@ class MainActivity : FlutterActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     result.success(null)
                 }
+                "secure" -> {
+                    // Blocks screenshots, screen recording and the recent-apps preview.
+                    if (call.argument<Boolean>("on") == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    result.success(null)
+                }
                 "deviceState" -> result.success(deviceState())
                 "autoPip" -> { autoPip = call.argument<Boolean>("on") == true; result.success(null) }
                 "pip" -> {

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 
 import 'db/db_open.dart';
 import 'db/library_database.dart';
@@ -46,10 +49,17 @@ class AppDatabases {
     final existing = _vault;
     if (existing != null) return Future.value(existing);
     return _vaultOpening ??= () async {
-      final hex = await (keys ?? VaultKeyStore()).getOrCreate();
-      final db = VaultDatabase(DbOpen.encrypted(DbOpen.vaultFile, hex));
-      _vault = db;
-      return db;
+      try {
+        final dir = await DbOpen.dir();
+        final fileExists = await File(p.join(dir.path, DbOpen.vaultFile)).exists();
+        final hex = await (keys ?? VaultKeyStore()).getOrCreate(vaultFileExists: fileExists);
+        final db = VaultDatabase(DbOpen.encrypted(DbOpen.vaultFile, hex));
+        _vault = db;
+        return db;
+      } catch (_) {
+        _vaultOpening = null; // a failed open must not be remembered for ever
+        rethrow;
+      }
     }();
   }
 

@@ -1,1 +1,1 @@
-Planned module - implemented in a later build stage (see docs/ROADMAP.md).
+Owner Info: private page behind a PIN. Opened by seven taps on the ZEB brand (home_screen.dart -> VaultAccess.unlock -> OwnerInfoPage). Data is typed by the owner on the device and stored in the encrypted vault database. Copyright line: lib/features/owner_info/owner_info_config.dart (empty until the owner supplies it).

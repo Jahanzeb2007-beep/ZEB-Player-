@@ -42,6 +42,19 @@ class VaultItems extends Table {
   IntColumn get folderId => integer().nullable().references(VaultFolders, #id)();
 }
 
+/// One row (id = 1): wrong-PIN counter and lock time, so a lock survives closing the app.
+@DataClassName('PinAttemptRow')
+class PinAttempts extends Table {
+  IntColumn get id => integer()();
+  IntColumn get failedCount => integer().withDefault(const Constant(0))();
+
+  /// Milliseconds since epoch; null = not locked.
+  IntColumn get lockedUntilMs => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Salt and verifier for the PIN and the Recovery Key. Never the PIN or the key itself.
 @DataClassName('RecoveryMetaRow')
 class RecoveryMeta extends Table {

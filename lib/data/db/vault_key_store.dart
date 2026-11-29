@@ -2,6 +2,13 @@ import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// Thrown when the vault file exists but its key is gone (app data cleared, Keystore reset).
+/// A new key would make the old vault unreadable for ever, so we stop and ask for a backup restore.
+class VaultKeyMissingException implements Exception {
+  @override
+  String toString() => 'The vault key is missing. Restore from a backup.';
+}
+
 /// Creates and keeps the vault database key. The key is random, generated on this
 /// device, and stored with flutter_secure_storage (Android Keystore backed).
 /// It is never written to the database folder, logs or preferences.
@@ -18,9 +25,10 @@ class VaultKeyStore {
     return b.map((e) => e.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  Future<String> getOrCreate() async {
+  Future<String> getOrCreate({bool vaultFileExists = false}) async {
     final existing = await _s.read(key: _k);
     if (existing != null && RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(existing)) return existing;
+    if (vaultFileExists) throw VaultKeyMissingException();
     final fresh = generateHexKey();
     await _s.write(key: _k, value: fresh);
     return fresh;
