@@ -81,8 +81,8 @@ jobs:
         run: flutter test
         continue-on-error: true
 
-      # Tries the full engine set first (IjkPlayer / Vitamio included).
-      # If an optional engine library cannot be downloaded or linked,
+      # Tries the full engine set first.
+      # If our own FFmpeg module cannot be linked,
       # it rebuilds without just those extras so you still get a working APK.
 
       - name: Build debug APK (all engines)
@@ -91,26 +91,14 @@ jobs:
         run: flutter build apk --debug --target-platform android-arm,android-arm64
 
       # Fallback 1: drop only our own FFmpeg module.
-      # Keeps IjkPlayer/Vitamio.
 
       - name: Fallback build without own FFmpeg decoders
         id: fb1
         if: steps.full.outcome == 'failure'
-        continue-on-error: true
         run: |
           echo "::warning::Full build failed. Rebuilding WITHOUT the own FFmpeg decoders (zebff engine)."
           rm -rf build android/app/build android/build; df -h /
           python3 tool/prepare_android.py --ffext off
-          flutter build apk --debug --target-platform android-arm,android-arm64
-
-      # Fallback 2: drop every optional engine.
-
-      - name: Fallback build without optional engines
-        if: steps.full.outcome == 'failure' && steps.fb1.outcome == 'failure'
-        run: |
-          echo "::warning::Rebuilding WITHOUT the optional IjkPlayer/Vitamio/FFmpeg extras."
-          rm -rf build android/app/build android/build; df -h /
-          python3 tool/prepare_android.py --extras off
           flutter build apk --debug --target-platform android-arm,android-arm64
 
       - name: 16 KB page-size check (informational)
@@ -218,12 +206,7 @@ jobs:
           if ! build; then
             echo "::warning::Full build failed. Retrying without the own FFmpeg decoders."
             python3 tool/prepare_android.py --ffext off
-            if ! build; then
-              echo "::warning::Rebuilding WITHOUT the optional IjkPlayer/Vitamio/FFmpeg extras."
-              rm -rf build android/app/build android/build
-              python3 tool/prepare_android.py --extras off
-              build
-            fi
+            build
           fi
 
       - name: 16 KB page-size check (informational)
@@ -247,3 +230,4 @@ jobs:
       - name: Remove keystore from runner
         if: always()
         run: rm -f "$RUNNER_TEMP/zeb-release.jks"
+        
