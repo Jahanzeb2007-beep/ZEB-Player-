@@ -230,4 +230,3 @@ jobs:
       - name: Remove keystore from runner
         if: always()
         run: rm -f "$RUNNER_TEMP/zeb-release.jks"
-        
