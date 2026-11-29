@@ -99,6 +99,11 @@ class AutoEngine {
   static Future<void> remember(Video v, EngineKind k) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auto:${v.uri}', k.name);
+    // An engine that works now is no longer "bad" (the earlier failure may have been temporary).
+    final bad = prefs.getStringList('autobad:${v.uri}');
+    if (bad != null && bad.contains(k.name)) {
+      await prefs.setStringList('autobad:${v.uri}', bad.where((n) => n != k.name).toList());
+    }
   }
 
   static Future<void> markBad(Video v, EngineKind k) async {

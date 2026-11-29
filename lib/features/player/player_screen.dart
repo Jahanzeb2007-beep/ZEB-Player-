@@ -49,6 +49,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   AspectMode mode = AspectMode.fit;
   double zoom = 1, _baseZoom = 1, speed = 1;
+  bool menuOpen = false;
   bool controls = true, locked = false, switching = false, failedAll = false;
   bool _remembered = false, _applied = false;
   DateTime _touched = DateTime.now();
@@ -193,7 +194,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _fail();
       return;
     }
-    if (controls && DateTime.now().difference(_touched).inSeconds >= 4 && e.playing) controls = false;
+    if (controls && !menuOpen && DateTime.now().difference(_touched).inSeconds >= 4 && e.playing) controls = false;
     setState(() {});
   }
 
@@ -587,7 +588,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
             IconButton(icon: const Icon(Icons.aspect_ratio), onPressed: _aspectSheet),
             PopupMenuButton<String>(
+              // Keep the controls mounted while the menu is open, or the choice is lost.
+              onOpened: () { menuOpen = true; _touch(); },
+              onCanceled: () { menuOpen = false; _touch(); },
               onSelected: (v) {
+                menuOpen = false;
+                _touch();
                 switch (v) {
                   case 'sub': _subSheet();
                   case 'audio': _audioSheet();
