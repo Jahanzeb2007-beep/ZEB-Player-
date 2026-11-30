@@ -9,44 +9,49 @@ See `docs/PART4B_NOTES.md`, `docs/PART4A_NOTES.md` and `docs/ROADMAP.md`.
 
 ## Build on GitHub (no Android Studio needed)
 
-1. Create a new repository on GitHub, for example `zeb-player`.
-2. Upload **all** files from this project, including the hidden `.github` folder
-   (it holds the build workflow). The `android/` folder does not exist on purpose;
-   the build creates it.
-3. Open the repository, tab **Actions**. The workflow **ZEB Player - Android build**
-   starts by itself on every upload to `main`.
-4. When it finishes, open the run and download **ZEB-Player-debug-apk** under
-   *Artifacts*. Unzip it and install `app-debug.apk` on your phone.
+1. Upload the project (or a zip of it) to the repository. The **Auto Unzip** workflow
+   unpacks any `.zip` into the right folders by itself.
+2. The workflow **ZEB Player - Android build** starts on every push to `main`.
+3. When it finishes, open the run in **Actions** and download from *Artifacts*:
+   - **ZEB-Player-debug-apk** (debug build)
+   - **ZEB-Player-FAST-apk** (release mode, opens quickly, installs directly)
+   - **ZEB-Player-release-aab** (signed, upload this to Play Console)
+   - **ZEB-Player-release-apk** (signed, direct install)
 
 If the run fails, open the failed step, copy the red error text and send it to me.
 
-## Signed release for Google Play
+## Signing keys (already created and saved)
 
-Google Play needs an AAB signed with your own key. The key never goes into the
-repository.
+The release keystore `zeb-release.jks` (alias `zeb`) is already created and its four
+secrets are saved in the repository under
+**Settings > Secrets and variables > Actions > Secrets**:
 
-1. Create a keystore (needs a computer, or Termux on Android with `pkg install openjdk-17`):
-   ```
-   keytool -genkeypair -v -keystore zeb-release.jks -alias zeb \
-     -keyalg RSA -keysize 2048 -validity 10000
-   ```
-   Choose strong passwords and **back up the .jks file and passwords** somewhere safe
-   (not in the repository). Without them you cannot update the app.
-2. Convert it to text: `base64 -w0 zeb-release.jks` (Windows PowerShell:
-   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("zeb-release.jks"))`).
-3. In the repository: **Settings > Secrets and variables > Actions > New repository secret**.
-   Add four secrets:
-   - `ZEB_KEYSTORE_BASE64` = the long text from step 2
-   - `ZEB_KEYSTORE_PASSWORD` = keystore password
-   - `ZEB_KEY_ALIAS` = `zeb` (the alias you used)
-   - `ZEB_KEY_PASSWORD` = key password
-4. Run it: **Actions > ZEB Player - Android build > Run workflow**, or push a tag
-   such as `v1.0.0`. Download **ZEB-Player-release-aab** (upload to Play Console)
-   and **ZEB-Player-release-apk** (direct install).
+| Secret name | What it holds |
+|-------------|---------------|
+| `KEYSTORE_BASE64` | the Base64 text of `zeb-release.jks` |
+| `KEYSTORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | `zeb` |
+| `KEY_PASSWORD` | key password |
 
-Each release uses the GitHub run number as the Android versionCode, so every new
+The older names with a `ZEB_` prefix (`ZEB_KEYSTORE_BASE64`, `ZEB_KEYSTORE_PASSWORD`,
+`ZEB_KEY_ALIAS`, `ZEB_KEY_PASSWORD`) also work. Nothing else needs to be set up.
+
+Rules:
+- Never commit `zeb-release.jks` or the passwords to the repository.
+- Keep a backup of the `.jks` file and the passwords somewhere safe. If they are lost,
+  Google Play will not accept updates of this app.
+- If you ever need to recreate the keys:
+  `keytool -genkeypair -v -keystore zeb-release.jks -alias zeb -keyalg RSA -keysize 2048 -validity 10000`
+  then `base64 -w0 zeb-release.jks` and save the result in `KEYSTORE_BASE64`.
+
+Every release uses the GitHub run number as the Android versionCode, so each new
 build is accepted by Play as an update. Change the visible version in `pubspec.yaml`
 (`version: 1.0.1+1`).
+
+## Workflow file note
+
+Auto Unzip never touches `.github/workflows/`. To change `android-build.yml`, edit it
+directly on GitHub (pencil icon) and commit.
 
 ## Build on your own computer
 
