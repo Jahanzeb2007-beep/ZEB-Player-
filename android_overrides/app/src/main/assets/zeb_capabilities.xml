@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<capabilities registryHash="6e026e0a76277a8e235270aa99c5552f3665dff171db3b58b2f561c8ed81cd7e" app="ZEB Player" status="pre_release">
+<capabilities registryHash="540403f8fb572588fce5c53a88aeca972d8a1c0282536a05371bb4e322db2f93" app="ZEB Player" status="pre_release">
   <capability id="auto-playback" status="in_development">
     <name>Automatic playback</name>
     <benefit>The app picks the best way to play each video and switches quietly if one way fails.</benefit>
