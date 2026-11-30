@@ -168,6 +168,8 @@ def patch_dependencies(extras: bool, ff: bool = False, gst: bool = False):
     block = [DEPS_BEGIN, "dependencies {"]
     for m in ("common", "exoplayer"):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
+    # On-device subtitle translation (no API key).
+    block.append('    implementation("com.google.mlkit:translate:17.0.3")')
     if ff:
         block.append('    implementation(project(":zebffmpeg"))')
     if gst:

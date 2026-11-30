@@ -6,6 +6,7 @@ import '../../data/services/video_library_service.dart';
 import '../../engines/player_engine.dart';
 import '../player/player_screen.dart';
 import 'video_thumb.dart';
+import '../player/player_text.dart';
 
 class VideoLibraryHubScreen extends StatefulWidget {
   const VideoLibraryHubScreen({super.key});
@@ -52,21 +53,21 @@ class _VideoLibraryHubScreenState extends State<VideoLibraryHubScreen> with Sing
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Video Collections'),
+          title: Text(PlayerText.of(context, 'collections')),
           bottom: TabBar(
             controller: _tabs,
             isScrollable: true,
-            tabs: const [
-              Tab(icon: Icon(Icons.queue_play_next), text: 'Playlists'),
-              Tab(icon: Icon(Icons.bookmark), text: 'Bookmarks'),
-              Tab(icon: Icon(Icons.favorite), text: 'Favorites'),
-              Tab(icon: Icon(Icons.play_circle_outline), text: 'Continue'),
-              Tab(icon: Icon(Icons.check_circle), text: 'Watched'),
-              Tab(icon: Icon(Icons.history), text: 'History'),
+            tabs: [
+              Tab(icon: Icon(Icons.queue_play_next), text: PlayerText.of(context, 'playlists')),
+              Tab(icon: Icon(Icons.bookmark), text: PlayerText.of(context, 'bookmarks')),
+              Tab(icon: Icon(Icons.favorite), text: PlayerText.of(context, 'favorites')),
+              Tab(icon: Icon(Icons.play_circle_outline), text: PlayerText.of(context, 'continue')),
+              Tab(icon: Icon(Icons.check_circle), text: PlayerText.of(context, 'watched')),
+              Tab(icon: Icon(Icons.history), text: PlayerText.of(context, 'history')),
             ],
           ),
           actions: [
-            IconButton(tooltip: 'Refresh', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+            IconButton(tooltip: PlayerText.of(context, 'refresh'), onPressed: _refresh, icon: const Icon(Icons.refresh)),
           ],
         ),
         body: FutureBuilder<_HubData>(
@@ -142,7 +143,7 @@ class _PlaylistTab extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         Align(alignment: Alignment.centerRight, child: Padding(
           padding: const EdgeInsets.all(8),
-          child: FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: const Text('New playlist')),
+          child: FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add), label: Text(PlayerText.of(context, 'newPlaylist'))),
         )),
         Expanded(child: data.playlists.isEmpty
             ? const Center(child: Text('Create a playlist to organize your movies.'))
@@ -209,7 +210,7 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
         if (videos.isEmpty) return const Center(child: Text('This playlist is empty or some files are unavailable.'));
         return _VideoRows(videos: videos, onTap: (i) => Navigator.push(context, MaterialPageRoute(
           builder: (_) => PlayerScreen(video: videos[i], playQueue: videos, queueIndex: i),
-        )), empty: 'Empty'),
+        )), empty: 'Empty');
       },
     ),
   );

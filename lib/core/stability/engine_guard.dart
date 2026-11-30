@@ -38,4 +38,6 @@ class EngineAttemptTracker {
   final Set<String> _attempted = <String>{};
   bool begin(String engine) => _attempted.add(engine);
   bool contains(String engine) => _attempted.contains(engine);
+  void forget(String engine) => _attempted.remove(engine);
+  void clear() => _attempted.clear();
 }

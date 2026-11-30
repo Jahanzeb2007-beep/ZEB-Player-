@@ -99,6 +99,7 @@ class MainActivity : FlutterActivity() {
         natives = NativeEngines(this, engine)
         castNative = CastNative(this, engine)
         autoSubtitleExtractor = AutoSubtitleWavExtractor(this, m)
+        ZebTranslate(m)
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         systemChannel = MethodChannel(m, "zeb/system")
@@ -370,7 +371,12 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "videos" ->
                 if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED) {
-                    result.success(videos())
+                    Thread {
+                        val rows = try { videos() } catch (e: Throwable) { null }
+                        runOnUiThread {
+                            if (rows != null) result.success(rows) else result.error("query", "Could not read videos", null)
+                        }
+                    }.start()
                 } else {
                     pendingVideos = result
                     requestPermissions(arrayOf(mediaPermission), 1)
@@ -687,7 +693,8 @@ class MainActivity : FlutterActivity() {
         val cols = arrayOf(
             MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA,
             MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
-            MediaStore.Video.Media.DATE_MODIFIED)
+            MediaStore.Video.Media.DATE_MODIFIED,
+            MediaStore.Video.Media.WIDTH, MediaStore.Video.Media.HEIGHT)
         contentResolver.query(base, cols, null, null, "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use {
             while (it.moveToNext()) out.add(mapOf(
                 "uri" to ContentUris.withAppendedId(base, it.getLong(0)).toString(),
@@ -696,7 +703,9 @@ class MainActivity : FlutterActivity() {
                 "duration" to it.getLong(3).toString(),
                 "size" to it.getLong(4).toString(),
                 "bucket" to (it.getString(5) ?: ""),
-                "modifiedAt" to it.getLong(6).toString()))
+                "modifiedAt" to it.getLong(6).toString(),
+                "width" to it.getInt(7).toString(),
+                "height" to it.getInt(8).toString()))
         }
         return out
     }

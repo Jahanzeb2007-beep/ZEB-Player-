@@ -1,5 +1,7 @@
 import '../onboarding/storage_choices.dart';
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +12,8 @@ import '../security/vault_access.dart';
 import '../player/player_screen.dart';
 import 'video_thumb.dart';
 import 'video_library_hub.dart';
+import 'stats_screen.dart';
+import '../player/player_text.dart';
 
 /// Library: folders first (like a file-manager style player), then the videos of a folder
 /// with a wide picture, the name, the length and the size. Typing in the search box
@@ -24,43 +28,93 @@ class LibraryScreen extends StatefulWidget {
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends State<LibraryScreen> with AutomaticKeepAliveClientMixin {
-  late Future<List<Video>> videos = load();
+class _LibraryScreenState extends State<LibraryScreen>
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
+  List<Video>? videos;
+  bool failed = false;
   String query = '';
+  String _shown = '';
+  bool _loading = false, _again = false;
 
   @override
   bool get wantKeepAlive => true;
 
-  Future<List<Video>> load() async {
-    final rows = await const MethodChannel('zeb/media').invokeListMethod<Map>('videos');
-    final raw = (rows ?? <Map>[]).map((row) => Map<String, Object?>.from(row)).toList();
-    final normalized = await compute(_normalizeVideoRows, raw);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // A newly downloaded movie appears when the user comes back to the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<File> _cacheFile() async =>
+      File('${(await getApplicationSupportDirectory()).path}/zeb_library_cache.json');
+
+  /// Last saved list first (instant), then Android's own index in the background.
+  Future<void> _start() async {
+    try {
+      final saved = jsonDecode(await (await _cacheFile()).readAsString()) as List;
+      await _show([for (final r in saved) Map<String, Object?>.from(r as Map)]);
+    } catch (_) {}
+    await _refresh();
+  }
+
+  Future<void> _show(List<Map<String, Object?>> rows) async {
     // Videos on an SD card the user said NO to are left out of the library.
     final excluded = await ExternalStorageChoices.excludedRoots();
-    return [
-      for (final row in normalized)
+    final list = [
+      for (final row in rows)
         if (excluded.isEmpty || !isInExcludedRoot('${row['path'] ?? ''}', excluded)) Video(row)
     ];
+    if (mounted) setState(() { videos = list; failed = false; });
   }
 
   Future<void> _refresh() async {
-    final next = load();
-    setState(() => videos = next);
-    try { await next; } catch (_) {}
+    if (_loading) {
+      _again = true;
+      return;
+    }
+    _loading = true;
+    try {
+      final result = await const MethodChannel('zeb/media').invokeListMethod<Map>('videos');
+      final rows = [for (final r in result ?? <Map>[]) Map<String, Object?>.from(r)];
+      final text = jsonEncode(rows);
+      final changed = text != _shown;
+      _shown = text;
+      await _show(rows);
+      if (changed) {
+        try { await (await _cacheFile()).writeAsString(text); } catch (_) {}
+      }
+    } catch (_) {
+      _shown = '';
+      if (mounted) setState(() { videos = null; failed = true; });
+    } finally {
+      _loading = false;
+    }
+    if (_again && mounted) {
+      _again = false;
+      await _refresh();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final t = UiStrings.of(context);
-    return FutureBuilder<List<Video>>(
-      future: videos,
-      builder: (context, s) {
-        if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (s.hasError) {
-          return Center(child: FilledButton(onPressed: _refresh, child: Text(t.allowAccess)));
-        }
-        final all = s.data!;
+    if (failed) return Center(child: FilledButton(onPressed: _refresh, child: Text(t.allowAccess)));
+    final all = videos;
+    if (all == null) return const Center(child: CircularProgressIndicator());
         final q = query.trim().toLowerCase();
         return Column(children: [
           Padding(
@@ -76,9 +130,14 @@ class _LibraryScreenState extends State<LibraryScreen> with AutomaticKeepAliveCl
               onChanged: (v) => setState(() => query = v),
             )),
               IconButton(
-                tooltip: 'Playlists, bookmarks and history',
+                tooltip: PlayerText.of(context, 'collections'),
                 icon: const Icon(Icons.video_collection_outlined),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VideoLibraryHubScreen())),
+              ),
+              IconButton(
+                tooltip: PlayerText.of(context, 'statsTip'),
+                icon: const Icon(Icons.bar_chart_outlined),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatsScreen())),
               ),
             ]),
           ),
@@ -93,8 +152,6 @@ class _LibraryScreenState extends State<LibraryScreen> with AutomaticKeepAliveCl
             ),
           ),
         ]);
-      },
-    );
   }
 }
 
@@ -245,7 +302,7 @@ class VideoList extends StatelessWidget {
         final v = videos[i];
         final size = sizeText(v.size);
         final duration = v.durationMs > 0 ? _formatVideoDuration(v.durationMs) : '';
-        final details = [if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
+        final details = [if (v.quality.isNotEmpty) v.quality, if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
         return InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
             PlayerScreen(video: v, playQueue: videos, queueIndex: i))),
@@ -276,9 +333,6 @@ class VideoList extends StatelessWidget {
     );
   }
 }
-
-List<Map<String, Object?>> _normalizeVideoRows(List<Map<String, Object?>> rows) =>
-    rows.map((row) => Map<String, Object?>.from(row)).toList(growable: false);
 
 String _formatVideoDuration(int ms) {
   final d = Duration(milliseconds: ms);

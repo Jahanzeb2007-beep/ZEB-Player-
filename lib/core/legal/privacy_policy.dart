@@ -47,6 +47,8 @@ class _Policy {
 
 const Map<String, _Policy> _policies = <String, _Policy>{
   'en': _Policy('Privacy Policy', 'Last updated', [
+    ('About ZEB Player',
+        'ZEB Player is a free, offline-first media player for Android. It plays the videos stored on your phone, shows subtitle files, lets you hide private videos in a PIN-protected Vault, and can play online links and cast to a TV when you choose to. It uses several playback engines so that more video files can be played.'),
     ('In short',
         'ZEB Player is a free media player. It has no ads, no account, no sign-in and no analytics or tracking. Your videos, settings and private files stay on your phone. Nothing is uploaded to the developer.'),
     ('What the app stores on your phone',

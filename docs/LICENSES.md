@@ -22,3 +22,7 @@ of those libraries. This file is a technical summary, not legal advice.
 
 ## Audio Studio (task 4)
 No new library and no new licence. The volume boost (up to 400 %), peak limiter, bass boost, virtualizer, smart level and hiss reduction are all built from libavfilter filters that are already inside the LGPL libmpv / FFmpeg build (`volume`, `alimiter`, `bass`, `equalizer`, `stereowiden`, `dynaudnorm`, `afftdn`, `acompressor`). They are LGPL, so the app code can stay private. Do NOT add GPL-only filters (e.g. `rubberband`) or GPL audio engines.
+
+## Owner decision (30 Nov 2026): no GPL, repository stays private for ever
+- Nothing GPL may be added or shipped. The libVLC component list/screen from v5 was removed again; the app shows no per-library "what it does" text. About text is only in the English Privacy Policy ("About ZEB Player").
+- OPEN RISK: the libVLC that flutter_vlc_player pulls in may contain GPL parts (libmpeg2, liba52, libdca, libpostproc, x264, x265). Check the built APK's libvlc .so before any release. If it is GPL, libVLC must be replaced by an LGPL-only build or removed (owner approval needed - libVLC is one of the three mandatory engines).

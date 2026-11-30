@@ -11,8 +11,10 @@ import '../../data/app_databases.dart';
 import '../../data/services/video_library_service.dart';
 import '../../engines/zeb_engine.dart';
 import 'subtitles.dart';
+import 'player_text.dart';
 import 'zeb_auto_rotate.dart';
 import 'auto_subtitle_generator.dart';
+import 'subtitle_translator.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
@@ -72,6 +74,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // track inside the video. Text size / background still come from Settings.
   bool subsOn = true, subBg = true;
   double subSize = 20;
+  // Subtitle style (Subtitle settings sheet): delay in ms, ARGB colour, extra lift in pixels.
+  int subDelayMs = 0, subColor = 0xFFFFFFFF;
+  double subLift = 0;
 
   // Gestures and options (all switchable in Settings)
   // What each swipe / double-tap does is chosen by the user (Settings > Player > Gesture Studio).
@@ -91,6 +96,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   final EngineAttemptTracker _attemptedEngines = EngineAttemptTracker();
   DateTime _touched = DateTime.now();
   Duration resume = Duration.zero;
+  // Mid-movie recovery: last good position, pending resume seek and retry counters.
+  Duration _goodPos = Duration.zero;
+  Duration? _seekTarget;
+  int _seekChecks = 0, _recoveries = 0, _healthy = 0;
+  bool _replanned = false;
+  LiveSubtitles? _live;
   Duration? _lastPos, a, b, seekPreview;
   int _waited = 0, _stall = 0, _tickN = 0, sdk = 21;
   String? hud;
@@ -132,6 +143,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     subsOn = p.getBool('subs_on') ?? true;
     subBg = p.getBool('sub_bg') ?? true;
     subSize = p.getDouble('sub_size') ?? 20;
+    subDelayMs = p.getInt('sub_delay_${key}') ?? 0;
+    subColor = p.getInt('sub_color') ?? 0xFFFFFFFF;
+    subLift = p.getDouble('sub_lift') ?? 0;
     gmap = GestureMap.load(p);
     gZoom = p.getBool('g_zoom') ?? true;
     bgPlay = p.getBool('bg_play') ?? false;
@@ -204,11 +218,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _generateAutoSubtitles() async {
     if (sdk < 30) {
-      _showHud('Automatic subtitles require Android 11 or newer');
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Not supported on this phone'),
+          content: const Text('Auto subtitles need Android 11 or newer. Subtitles that come with a movie still work with the subtitle ON/OFF button.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+        ),
+      );
       return;
     }
     if (!await AutoSubtitleGenerator.isSupported()) {
       _showHud('Offline subtitle audio decoder is unavailable on this device');
+      return;
+    }
+
+    // CC again while running = stop.
+    if (_live != null) {
+      _live!.stop();
+      _live = null;
+      _showHud('Live subtitles stopped');
       return;
     }
 
@@ -242,11 +271,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       'fa': 'Persian',
     };
     var selectedLanguage = 'auto';
+    var translateTo = '';
     final chosenLanguage = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) => AlertDialog(
           title: const Text('Smart Offline Subtitles'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,10 +300,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 },
               ),
               const SizedBox(height: 8),
+              const Text('Translate subtitles to'),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: translateTo,
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('No translation (original)')),
+                  ...SubtitleTranslator.languages.entries.map((e) =>
+                      DropdownMenuItem(value: e.key, child: Text(e.value))),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialog(() => translateTo = value);
+                },
+              ),
+              const SizedBox(height: 8),
               Text(
                 installed
-                    ? 'The offline model is installed. No internet is needed.'
-                    : 'First use downloads about 104 MB once. Later recognition works offline.',
+                    ? 'The speech model is installed. A new translation language needs internet once.'
+                    : 'First use needs a one-time download of about 90 MB.',
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
             ],
@@ -284,7 +329,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, selectedLanguage),
-              child: Text(installed ? 'Generate' : 'Download & generate'),
+              child: const Text('Turn on subtitles'),
             ),
           ],
         ),
@@ -292,69 +337,93 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
     if (chosenLanguage == null || !mounted) return;
 
-    var stage = installed ? 'Preparing local audio…' : 'Downloading multilingual model…';
+    // Nothing is downloaded without this permission.
+    if (!installed || translateTo.isNotEmpty) {
+      final allow = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Allow download?'),
+          content: Text([
+            if (!installed)
+              'ZEB Player will download the speech model (about 90 MB) from the internet. This happens only once.',
+            if (translateTo.isNotEmpty)
+              'Translation language packs (about 30 MB each) are downloaded if they are not on this phone yet.',
+          ].join('\n\n')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow')),
+          ],
+        ),
+      );
+      if (allow != true || !mounted) return;
+    }
+
+    var stage = 'Downloading multilingual model…';
     var progress = 0.0;
     StateSetter? updateDialog;
     BuildContext? progressDialogContext;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => PopScope(canPop: false, child: StatefulBuilder(builder: (ctx, setDialog) {
-        progressDialogContext = ctx;
-        updateDialog = setDialog;
-        return AlertDialog(
-          title: const Text('Smart Offline Subtitles'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(stage),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(value: progress <= 0 ? null : progress),
-            const SizedBox(height: 6),
-            Text('${(progress * 100).round()}%'),
-          ]),
-        );
-      })),
-    );
-
-    try {
-      if (!installed) {
+    if (!installed) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => PopScope(canPop: false, child: StatefulBuilder(builder: (ctx, setDialog) {
+          progressDialogContext = ctx;
+          updateDialog = setDialog;
+          return AlertDialog(
+            title: const Text('Smart Offline Subtitles'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(stage),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(value: progress <= 0 ? null : progress),
+              const SizedBox(height: 6),
+              Text('${(progress * 100).round()}%'),
+            ]),
+            actions: [
+              if (stage.startsWith('Downloading speech model'))
+                TextButton(
+                  onPressed: AutoSubtitleGenerator.cancelDownload,
+                  child: const Text('Cancel download'),
+                ),
+            ],
+          );
+        })),
+      );
+      var ok = false;
+      try {
         await AutoSubtitleGenerator.installMultilingualModel(onProgress: (s, p) {
           stage = s;
           progress = p;
           updateDialog?.call(() {});
         });
+        ok = true;
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
+        }
+      } finally {
+        final dialogCtx = progressDialogContext;
+        if (dialogCtx != null && dialogCtx.mounted) Navigator.of(dialogCtx).pop();
       }
-      stage = 'Extracting audio with Android decoder…';
-      progress = 0.05;
-      updateDialog?.call(() {});
-      final source = widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri;
-      final generated = await AutoSubtitleGenerator.generate(
-        videoUri: source,
-        language: chosenLanguage,
-        onProgress: (s, p) {
-          stage = s;
-          progress = p;
-          updateDialog?.call(() {});
-        },
-      );
-      if (generated.isEmpty) {
-        throw StateError('No clear speech was detected. Try another audio track or a clearer source.');
-      }
-      await AutoSubtitleGenerator.saveSrt(widget.video.uri, generated);
-      if (mounted) {
-        setState(() { cues = generated; subsOn = true; });
-        prefs?.setBool('subs_on', true);
-        _showHud('Offline subtitles ready (${generated.length} cues)');
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Auto subtitles failed: $e'), duration: const Duration(seconds: 6)),
-        );
-      }
-    } finally {
-      final dialogCtx = progressDialogContext;
-      if (dialogCtx != null && dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+      if (!ok || !mounted) return;
     }
+
+    final live = LiveSubtitles(
+      videoUri: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri,
+      language: chosenLanguage,
+      translateTo: translateTo,
+      position: () => engine?.ready == true ? engine!.position : Duration.zero,
+      duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
+      onCues: (list) { if (mounted) setState(() => cues = list); },
+      onMessage: (m) { if (mounted) _showHud(m); },
+      onComplete: (list) {
+        if (list.isNotEmpty) unawaited(AutoSubtitleGenerator.saveSrt(widget.video.uri, list));
+      },
+    );
+    _live = live;
+    setState(() { cues = []; subsOn = true; });
+    prefs?.setBool('subs_on', true);
+    _showHud('Live subtitles starting… tap CC again to stop');
+    unawaited(live.run().whenComplete(() { if (identical(_live, live)) _live = null; }));
   }
 
   Future<void> _next() async {
@@ -363,6 +432,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (_attemptedEngines.contains(candidate.name)) continue;
       await _use(candidate);
       return;
+    }
+    // The movie was playing before: start one fresh round instead of giving up.
+    if (mounted && !_replanned && _goodPos > Duration.zero) {
+      _replanned = true;
+      _attemptedEngines.clear();
+      queue = await ZebEngine.plan(widget.video, prof, fx);
+      if (mounted && queue.isNotEmpty) { await _next(); return; }
     }
     if (mounted) setState(() { engine = null; failedAll = true; });
   }
@@ -378,7 +454,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!_attemptedEngines.begin(k.name)) return;
     switching = true;
     final old = engine;
-    try { if (old != null && old.ready) resume = old.position; } catch (_) {}
+    // A broken engine can report 0, so use the last position that really played.
+    if (_goodPos > Duration.zero) resume = _goodPos;
+    _seekTarget = null;
     setState(() => engine = null);
     if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
@@ -403,6 +481,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _next().whenComplete(() { _fallbackInProgress = false; });
   }
 
+  /// Reopens the same engine at the last position (twice), then tries another one.
+  void _recover() {
+    final k = kind;
+    _healthy = 0;
+    _stall = 0;
+    if (k == null || _goodPos == Duration.zero || _recoveries >= 2) {
+      _recoveries = 0;
+      _fail();
+      return;
+    }
+    _recoveries++;
+    _attemptedEngines.forget(k.name);
+    _use(k);
+  }
+
   void _tick() {
     final e = engine;
     if (e == null || switching || !mounted) return;
@@ -413,11 +506,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (advAllowed && (sharpenSettings.enabled || enhanceSettings.enabled || denoiseSettings.enabled || debandingSettings.enabled || videoColorSettings.enabled || compareOriginal)) {
           _applySavedVideoFilters(e);
         }
-        if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); resume = Duration.zero; }
+        if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
         if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
         EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(subsOn));
       } else {
         final pos = e.position;
+        if (e.failed) { _recover(); return; } // error in the middle of the movie
+        final target = _seekTarget;
+        if (target != null) {
+          // Some engines ignore an early seek and start from 0: ask again.
+          if (pos >= target - const Duration(seconds: 10) || _seekChecks >= 12) {
+            _seekTarget = null;
+          } else if (++_seekChecks % 4 == 0) {
+            EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(target));
+          }
+        } else if (pos > Duration.zero) {
+          _goodPos = pos;
+        }
         final atEnd = e.duration > Duration.zero &&
             pos.inMilliseconds >= e.duration.inMilliseconds - 650;
         final naturallyReachedEnd = e.playing ||
@@ -428,12 +533,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _autoAdvanced = true;
           if (_hasNext) { _moveInQueue(1); return; }
         }
-        if (++_tickN % 4 == 0) prefs?.setInt(key, pos.inMilliseconds);
-        if (_tickN % 20 == 0) rec.tick(pos, e.duration, playing: e.playing);
+        if (++_tickN % 4 == 0 && _seekTarget == null && pos > Duration.zero) prefs?.setInt(key, pos.inMilliseconds);
+        if (_tickN % 20 == 0 && _seekTarget == null) rec.tick(pos, e.duration, playing: e.playing);
         if (e.playing && seekPreview == null) {
           if (_lastPos != null && pos == _lastPos) {
-            if (++_stall >= PlaybackTuningConstants.repeatedStallTicks) { _fail(); return; } // silent switch to the next engine
-          } else { _stall = 0; }
+            ++_stall;
+            // 5 s frozen: gentle nudge. 15 s frozen: reopen at the same place.
+            if (_stall == PlaybackTuningConstants.repeatedStallTicks) {
+              EngineGuard.run(e.runtimeType.toString(), 'stall-nudge', () async { await e.seek(pos); await e.setPlaying(true); });
+            }
+            if (_stall >= PlaybackTuningConstants.repeatedStallTicks * 3) { _recover(); return; }
+          } else {
+            _stall = 0;
+            if (++_healthy >= 120) { _healthy = 0; _recoveries = 0; _replanned = false; } // 1 good minute
+          }
         }
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
@@ -462,6 +575,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void dispose() {
     _remote.setMethodCallHandler(null);
     StabilityRuntime.onMemoryPressure = null;
+    _live?.stop();
     timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
     Duration? pos;
     try { if (engine?.ready == true) pos = engine!.position; } catch (_) { pos = null; }
@@ -735,6 +849,57 @@ class _PlayerScreenState extends State<PlayerScreen> {
         isScrollControlled: true,
         builder: (_) => StatefulBuilder(builder: (c, set) => SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: SingleChildScrollView(child: body(set))))),
       );
+
+  // Subtitle settings: delay (per video), colour and position (for all videos).
+  void _subStyleSheet() => _sheet((set) {
+        String t(String k) => PlayerText.of(context, k);
+        void delay(int d) {
+          setState(() => subDelayMs = (subDelayMs + d).clamp(-30000, 30000));
+          prefs?.setInt('sub_delay_${key}', subDelayMs);
+          set(() {});
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(t('subDelay'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton(onPressed: () => delay(-1000), child: const Text('-1s')),
+            TextButton(onPressed: () => delay(-100), child: const Text('-0.1s')),
+            Text('${(subDelayMs / 1000).toStringAsFixed(1)}s', style: const TextStyle(fontSize: 18)),
+            TextButton(onPressed: () => delay(100), child: const Text('+0.1s')),
+            TextButton(onPressed: () => delay(1000), child: const Text('+1s')),
+          ]),
+          Text(t('subDelayHint'), style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 12),
+          Text(t('subColor'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Wrap(spacing: 10, children: [
+            for (final c in const [0xFFFFFFFF, 0xFFFFEB3B, 0xFF80DEEA, 0xFFA5D6A7, 0xFFFFAB91])
+              GestureDetector(
+                onTap: () { setState(() => subColor = c); prefs?.setInt('sub_color', c); set(() {}); },
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: BoxDecoration(
+                    color: Color(c), shape: BoxShape.circle,
+                    border: Border.all(color: subColor == c ? Colors.white : Colors.white24, width: subColor == c ? 3 : 1),
+                  ),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Text(t('subPos'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Slider(
+            min: 0, max: 200, value: subLift.clamp(0, 200),
+            onChanged: (v) { setState(() => subLift = v); set(() {}); },
+            onChangeEnd: (v) => prefs?.setDouble('sub_lift', v),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() { subDelayMs = 0; subColor = 0xFFFFFFFF; subLift = 0; });
+              prefs?.setInt('sub_delay_${key}', 0); prefs?.setInt('sub_color', 0xFFFFFFFF); prefs?.setDouble('sub_lift', 0);
+              set(() {});
+            },
+            child: Text(t('reset')),
+          ),
+        ]);
+      });
 
   void _speedSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
         Text(UiStrings.of(context).speed),
@@ -1020,7 +1185,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final pos = seekPreview ?? e?.position ?? Duration.zero;
     final dur = e?.duration ?? Duration.zero;
     final max = dur.inMilliseconds.toDouble();
-    final sub = activeSubtitleText(cues, pos, on: subsOn);
+    final sub = activeSubtitleText(cues, pos - Duration(milliseconds: subDelayMs), on: subsOn);
     final isPip = MediaQuery.of(context).size.height < 260;
 
     return Theme(
@@ -1052,14 +1217,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: controls ? 96 : 28, left: 16, right: 16),
+                  padding: EdgeInsets.only(bottom: (controls ? 96 : 28) + subLift, left: 16, right: 16),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     if (sub.isNotEmpty)
                       Text(
                         sub,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: subSize, color: Colors.white, fontWeight: FontWeight.w600,
+                          fontSize: subSize, color: Color(subColor), fontWeight: FontWeight.w600,
                           backgroundColor: subBg ? Colors.black54 : null,
                           shadows: const [Shadow(blurRadius: 4, color: Colors.black)],
                         ),
@@ -1128,6 +1293,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
               onCastStarted: () { engine?.setPlaying(false); },
               onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
             ),
+            // CC: generate / translate subtitles.
+            IconButton(
+              tooltip: PlayerText.of(context, 'autoSubsTip'),
+              color: Colors.white,
+              icon: const Icon(Icons.closed_caption),
+              onPressed: _generateAutoSubtitles,
+            ),
             // Subtitles: one tap = ON / OFF. No file picker, no sheet, no other options.
             IconButton(
               icon: Icon(subsOn ? Icons.subtitles : Icons.subtitles_off),
@@ -1150,6 +1322,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 switch (v) {
                   case 'app_auto_rotate': _toggleAppAutoRotate();
                   case 'autosubs': _generateAutoSubtitles();
+                  case 'substyle': _subStyleSheet();
                   case 'audio': _audioSheet();
                   case 'speed': _speedSheet();
                   case 'sleep': _sleepSheet();
@@ -1177,24 +1350,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       children: [
                         Icon(appAutoRotateOn ? Icons.screen_rotation : Icons.screen_lock_rotation, size: 20),
                         const SizedBox(width: 10),
-                        Text(appAutoRotateOn ? 'App Auto Rotate: ON' : 'App Auto Rotate: OFF'),
+                        Text(PlayerText.of(context, appAutoRotateOn ? 'rotOn' : 'rotOff')),
                       ],
                     ),
                   ),
-                  const PopupMenuItem(value: 'autosubs', child: Text('Generate AI subtitles (offline)')),
+                  PopupMenuItem(value: 'autosubs', child: Text(PlayerText.of(context, 'genAi'))),
+                  PopupMenuItem(value: 'substyle', child: Text(PlayerText.of(context, 'subStyle'))),
                   PopupMenuItem(value: 'audio', child: Text(t.audioStudio)),
                   PopupMenuItem(value: 'speed', child: Text(t.speed)),
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
-                  if (advAllowed) const PopupMenuItem(value: 'advanced', child: Text('Advanced Video')),
+                  if (advAllowed) PopupMenuItem(value: 'advanced', child: Text(PlayerText.of(context, 'advVideo'))),
                   PopupMenuItem(value: 'ab', child: Text(a == null ? t.abSetA : b == null ? t.abSetB : t.abClear)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),
                   PopupMenuItem(value: 'info', child: Text(t.mediaInfo)),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'bookmark', child: Text('Add Bookmark')),
-                  const PopupMenuItem(value: 'favorite', child: Text('Toggle Favorite')),
-                  const PopupMenuItem(value: 'playlist', child: Text('Add to Playlist')),
-                  if (_hasPrevious) const PopupMenuItem(value: 'previous', child: Text('Previous Video')),
-                  if (_hasNext) const PopupMenuItem(value: 'next', child: Text('Next Video')),
+                  PopupMenuItem(value: 'bookmark', child: Text(PlayerText.of(context, 'addBookmark'))),
+                  PopupMenuItem(value: 'favorite', child: Text(PlayerText.of(context, 'toggleFav'))),
+                  PopupMenuItem(value: 'playlist', child: Text(PlayerText.of(context, 'addPlaylist'))),
+                  if (_hasPrevious) PopupMenuItem(value: 'previous', child: Text(PlayerText.of(context, 'prevVideo'))),
+                  if (_hasNext) PopupMenuItem(value: 'next', child: Text(PlayerText.of(context, 'nextVideo'))),
                   if (sdk >= 26) PopupMenuItem(value: 'pip', child: Text(t.pip)),
                 ];
               },

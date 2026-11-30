@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'subtitles.dart';
+import 'subtitle_translator.dart';
 import 'auto_subtitle_audio_enhancer.dart';
 
 typedef SubtitleProgress = void Function(String stage, double progress);
@@ -38,82 +39,103 @@ class AutoSubtitleGenerator {
     return dir;
   }
 
-  static Future<bool> hasMultilingualModel() async {
-    final d = await modelDirectory();
-    final encoder = File('${d.path}/tiny-encoder.int8.onnx');
-    final decoder = File('${d.path}/tiny-decoder.int8.onnx');
-    final tokens = File('${d.path}/tiny-tokens.txt');
-    return await encoder.exists() && await encoder.length() > 10 * 1024 * 1024 &&
-        await decoder.exists() && await decoder.length() > 80 * 1024 * 1024 &&
-        await tokens.exists() && await tokens.length() > 700 * 1024;
+  static const _decoderName = 'tiny-decoder.int8.onnx';
+  static const _decoderUrl =
+      'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/tiny-decoder.int8.onnx';
+  static const _decoderSha256 = 'd2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925';
+  static const _bundled = ['tiny-encoder.int8.onnx', 'tiny-tokens.txt'];
+  static HttpClient? _downloadClient;
+  static bool _downloadCancelled = false;
+
+  /// Copies the two files shipped inside the app to private storage (sherpa-onnx
+  /// needs real file paths). No internet is used.
+  static Future<void> installBundledFiles() async {
+    final dir = await modelDirectory();
+    for (final name in _bundled) {
+      final data = await rootBundle.load('assets/models/$name');
+      final target = File('${dir.path}/$name');
+      if (await target.exists() && await target.length() == data.lengthInBytes) continue;
+      final temp = File('${target.path}.tmp');
+      await temp.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
+      await temp.rename(target.path);
+    }
   }
 
-  /// Download is an explicit one-time model installation. Recognition itself
-  /// is fully offline and no media/audio is uploaded.
+  /// The decoder is renamed into place only after its checksum passed.
+  static Future<bool> hasMultilingualModel() async {
+    final d = await modelDirectory();
+    final decoder = File('${d.path}/$_decoderName');
+    return await decoder.exists() && await decoder.length() > 80 * 1024 * 1024;
+  }
+
+  static void cancelDownload() {
+    _downloadCancelled = true;
+    _downloadClient?.close(force: true);
+  }
+
+  /// One-time decoder download, started only after the user taps Allow.
+  /// An interrupted download continues from where it stopped.
   static Future<void> installMultilingualModel({SubtitleProgress? onProgress}) async {
+    await installBundledFiles();
+    if (await hasMultilingualModel()) return;
+    _downloadCancelled = false;
     final dir = await modelDirectory();
-    const files = <String, String>{
-      'tiny-encoder.int8.onnx':
-          'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/main/tiny-encoder.int8.onnx',
-      'tiny-decoder.int8.onnx':
-          'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/main/tiny-decoder.int8.onnx',
-      'tiny-tokens.txt':
-          'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/main/tiny-tokens.txt',
-    };
-    const minimumBytes = <String, int>{
-      'tiny-encoder.int8.onnx': 10 * 1024 * 1024,
-      'tiny-decoder.int8.onnx': 80 * 1024 * 1024,
-      'tiny-tokens.txt': 700 * 1024,
-    };
+    final target = File('${dir.path}/$_decoderName');
+    final temp = File('${target.path}.part');
+    var have = await temp.exists() ? await temp.length() : 0;
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    _downloadClient = client;
     try {
-      var completed = 0;
-      for (final entry in files.entries) {
-        final target = File('${dir.path}/${entry.key}');
-        if (await target.exists() && await target.length() >= minimumBytes[entry.key]!) {
-          completed++;
-          continue;
+      final request = await client.getUrl(Uri.parse(_decoderUrl));
+      request.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player-Offline-Subtitles');
+      if (have > 0) request.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
+      final response = await request.close();
+      // 416: the partial file is already complete; the checksum below decides.
+      if (response.statusCode != 416) {
+        if (response.statusCode != HttpStatus.ok &&
+            response.statusCode != HttpStatus.partialContent) {
+          throw HttpException('Download failed (${response.statusCode}). Try again.');
         }
-        final temp = File('${target.path}.part');
-        if (await temp.exists()) await temp.delete();
-        final request = await client.getUrl(Uri.parse(entry.value));
-        request.followRedirects = true;
-        request.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player-Offline-Subtitles');
-        final response = await request.close();
-        if (response.statusCode != HttpStatus.ok) {
-          throw HttpException('Model download failed (${response.statusCode}) for ${entry.key}');
-        }
-        final expected = response.contentLength;
-        var received = 0;
-        final sink = temp.openWrite();
+        final resumed = response.statusCode == HttpStatus.partialContent;
+        if (!resumed) have = 0;
+        final total = response.contentLength > 0 ? have + response.contentLength : 0;
+        var received = have;
+        var lastShown = -1;
+        final sink = temp.openWrite(mode: resumed ? FileMode.append : FileMode.write);
         try {
-          await for (final chunk in response) {
+          await for (final chunk in response.timeout(const Duration(seconds: 60))) {
+            if (_downloadCancelled) throw StateError('Download cancelled.');
             sink.add(chunk);
             received += chunk.length;
-            final local = expected > 0 ? received / expected : 0.0;
-            onProgress?.call('Downloading ${entry.key}', (completed + local) / files.length);
+            final mb = received ~/ (1024 * 1024);
+            if (mb != lastShown) {
+              lastShown = mb;
+              final totalText = total > 0 ? ' of ${total ~/ (1024 * 1024)} MB' : ' MB';
+              onProgress?.call('Downloading speech model: $mb$totalText',
+                  total > 0 ? received / total : 0.0);
+            }
           }
-          await sink.flush();
+        } finally {
           await sink.close();
-        } catch (_) {
-          await sink.close();
-          if (await temp.exists()) await temp.delete();
-          rethrow;
         }
-        if ((expected > 0 && received != expected) ||
-            await temp.length() < minimumBytes[entry.key]!) {
-          await temp.delete();
-          throw HttpException('Downloaded model file is incomplete: ${entry.key}');
-        }
-        if (await target.exists()) await target.delete();
-        await temp.rename(target.path);
-        completed++;
       }
+      onProgress?.call('Checking the downloaded file', 1.0);
+      final digest = await sha256.bind(temp.openRead()).first;
+      if (digest.toString() != _decoderSha256) {
+        // Keep a short file for resume; delete a full-size file that is wrong.
+        if (response.statusCode == 416 || await temp.length() > 85 * 1000 * 1000) {
+          await temp.delete();
+        }
+        throw const HttpException('Downloaded file is incomplete or damaged. Try again.');
+      }
+      if (await target.exists()) await target.delete();
+      await temp.rename(target.path);
+    } on SocketException {
+      throw StateError('No internet connection. Connect and try again.');
     } finally {
+      _downloadClient = null;
       client.close(force: true);
-    }
-    if (!await hasMultilingualModel()) {
-      throw StateError('Multilingual Whisper model installation is incomplete.');
     }
   }
 
@@ -121,11 +143,13 @@ class AutoSubtitleGenerator {
   static Future<List<Cue>> generate({
     required String videoUri,
     String language = 'auto',
+    String translateTo = '',
     SubtitleProgress? onProgress,
   }) async {
     if (!await hasMultilingualModel()) {
       throw StateError('Install the offline multilingual model first.');
     }
+    await installBundledFiles();
     onProgress?.call('Decoding audio on this phone', 0.03);
     final wavPath = await _native.invokeMethod<String>('extractWav', {'uri': _asUri(videoUri)});
     if (wavPath == null || wavPath.isEmpty) {
@@ -152,12 +176,13 @@ class AutoSubtitleGenerator {
         await progressSub.cancel();
         progressPort.close();
       }
+      // Translate whole segments (better quality), then split into captions.
+      if (translateTo.isNotEmpty && cues.isNotEmpty) {
+        await SubtitleTranslator.translateSegments(cues,
+            sourceHint: language, target: translateTo, onProgress: onProgress);
+      }
       onProgress?.call('Preparing subtitles', 1.0);
-      return cues.map((m) => (
-        start: Duration(milliseconds: (m['startMs'] as num).round()),
-        end: Duration(milliseconds: (m['endMs'] as num).round()),
-        text: m['text'] as String,
-      )).toList(growable: false);
+      return _toCues(cues);
     } finally {
       try { await File(wavPath).delete(); } catch (_) {}
     }
@@ -198,27 +223,22 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
   SendPort progress,
   String language,
 ) async {
-  await sherpa.initBindingsAsync();
-  final config = sherpa.OfflineRecognizerConfig(
-    model: sherpa.OfflineModelConfig(
-      whisper: sherpa.OfflineWhisperModelConfig(
-        encoder: encoderPath,
-        decoder: decoderPath,
-        language: language == 'auto' ? '' : language,
-        task: 'transcribe',
-      ),
-      tokens: tokensPath,
-      modelType: 'whisper',
-      numThreads: 2,
-      debug: false,
-      provider: 'cpu',
-    ),
-  );
-  final recognizer = sherpa.OfflineRecognizer(config);
+  final recognizer = await _createRecognizer(encoderPath, decoderPath, tokensPath, language, 2);
+  try {
+    return await _transcribeFile(recognizer, wavPath, progress);
+  } finally {
+    recognizer.free();
+  }
+}
+
+Future<List<Map<String, Object>>> _transcribeFile(
+  sherpa.OfflineRecognizer recognizer, String wavPath, SendPort? progress,
+) async {
   final file = await RandomAccessFile(wavPath, 'r');
   final output = <Map<String, Object>>[];
   const audioEnhancer = AutoSubtitleAudioEnhancer();
-  const qualityFilter = SubtitleConfidenceFilter();
+  // Unclear audio shows no line at all rather than a guessed one.
+  const qualityFilter = SubtitleConfidenceFilter(minimumSpeechFrameRatio: 0.06, minimumSnrDb: 2.0);
   try {
     final length = await file.length();
     if (length < 44) throw const FormatException('Invalid WAV audio.');
@@ -240,8 +260,8 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
       final count = math.min(chunkSamples, sampleCount - offset).toInt();
       final bytes = await file.read(count * 2);
       if (bytes.length < 2) break;
-      final n = bytes.length ~/ 2;
-      final samples = Float32List(n);
+      var n = bytes.length ~/ 2;
+      var samples = Float32List(n);
       var energy = 0.0;
       for (var i = 0; i < n; i++) {
         final lo = bytes[i * 2];
@@ -252,11 +272,33 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
         samples[i] = f;
         energy += f * f;
       }
+      // End the chunk at the quietest moment of its last 6 s, so words are not cut in half.
+      if (offset + n < sampleCount && n == chunkSamples) {
+        var cut = n;
+        var quietest = double.infinity;
+        for (var s = n - 16000 * 6; s + 3200 <= n; s += 1600) {
+          var e = 0.0;
+          for (var i = s; i < s + 3200; i++) {
+            e += samples[i] * samples[i];
+          }
+          if (e < quietest) {
+            quietest = e;
+            cut = s + 1600;
+          }
+        }
+        samples = Float32List.sublistView(samples, 0, cut);
+        n = cut;
+        await file.setPosition(44 + (offset + n) * 2);
+        energy = 0.0;
+        for (final v in samples) {
+          energy += v * v;
+        }
+      }
       final rms = math.sqrt(energy / math.max(1, n));
       final chunkStartMs = (offset / 16000 * 1000).round();
       final chunkEndMs = ((offset + n) / 16000 * 1000).round();
       offset += n;
-      progress.send(offset / math.max(1, sampleCount));
+      progress?.send(offset / math.max(1, sampleCount));
       if (rms < 0.00035 || n < 16000 ~/ 2) continue;
 
       // Speech-band cleanup + adaptive low-level noise attenuation on ASR input.
@@ -271,7 +313,8 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
       try {
         stream.acceptWaveform(samples: enhanced.samples, sampleRate: 16000);
         recognizer.decode(stream);
-        final text = recognizer.getResult(stream).text.trim();
+        // Drop sound tags such as [Music] or (applause).
+        final text = recognizer.getResult(stream).text.replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), '').trim();
         if (text.isEmpty) continue;
         final decision = qualityFilter.evaluate(
           text: text,
@@ -279,33 +322,47 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
           estimatedSnrDb: enhanced.estimatedSnrDb,
         );
         if (!decision.accepted) continue;
-        final phrases = _captionPhrases(text);
-        if (phrases.isEmpty) continue;
-        final weights = phrases.map((p) => p.length.clamp(1, 1000).toInt()).toList();
-        final total = weights.fold<int>(0, (a, b) => a + b);
-        var cursor = chunkStartMs;
-        for (var i = 0; i < phrases.length; i++) {
-          final duration = (chunkEndMs - chunkStartMs) * weights[i] / total;
-          final start = cursor;
-          final end = i == phrases.length - 1
-              ? chunkEndMs
-              : math.max(start + 700, (cursor + duration).round()).toInt();
-          output.add({
-            'startMs': start,
-            'endMs': math.min(chunkEndMs, end),
-            'text': phrases[i],
-          });
-          cursor = math.min(chunkEndMs, end).toInt();
-        }
+        output.add({
+          'startMs': chunkStartMs,
+          'endMs': chunkEndMs,
+          'text': text,
+          'lang': recognizer.getResult(stream).lang,
+        });
       } finally {
         stream.free();
       }
     }
   } finally {
     await file.close();
-    recognizer.free();
   }
   return output;
+}
+
+List<Cue> _toCues(List<Map<String, Object>> segments) {
+  final out = <Cue>[];
+  for (final seg in segments) {
+    final chunkStartMs = seg['startMs'] as int;
+    final chunkEndMs = seg['endMs'] as int;
+    final phrases = _captionPhrases(seg['text'] as String);
+    if (phrases.isEmpty) continue;
+    final weights = phrases.map((p) => p.length.clamp(1, 1000).toInt()).toList();
+    final total = weights.fold<int>(0, (a, b) => a + b);
+    var cursor = chunkStartMs;
+    for (var i = 0; i < phrases.length; i++) {
+      final duration = (chunkEndMs - chunkStartMs) * weights[i] / total;
+      final end = i == phrases.length - 1
+          ? chunkEndMs
+          : math.max(cursor + 700, (cursor + duration).round()).toInt();
+      final safeEnd = math.min(chunkEndMs, end).toInt();
+      out.add((
+        start: Duration(milliseconds: cursor),
+        end: Duration(milliseconds: safeEnd),
+        text: phrases[i],
+      ));
+      cursor = safeEnd;
+    }
+  }
+  return out;
 }
 
 List<String> _captionPhrases(String text) {
@@ -344,4 +401,161 @@ String cuesToSrt(List<Cue> cues) {
   return cues.asMap().entries.map((e) =>
     '${e.key + 1}\n${stamp(e.value.start)} --> ${stamp(e.value.end)}\n${e.value.text}\n'
   ).join('\n');
+}
+
+Future<sherpa.OfflineRecognizer> _createRecognizer(String encoderPath,
+    String decoderPath, String tokensPath, String language, int threads) async {
+  await sherpa.initBindingsAsync();
+  final config = sherpa.OfflineRecognizerConfig(
+    model: sherpa.OfflineModelConfig(
+      whisper: sherpa.OfflineWhisperModelConfig(
+        encoder: encoderPath,
+        decoder: decoderPath,
+        language: language == 'auto' ? '' : language,
+        task: 'transcribe',
+      ),
+      tokens: tokensPath,
+      modelType: 'whisper',
+      numThreads: threads,
+      debug: false,
+      provider: 'cpu',
+    ),
+  );
+  return sherpa.OfflineRecognizer(config);
+}
+
+/// Keeps the model loaded and transcribes one window per message; null quits.
+Future<void> _liveWorker(List<Object> args) async {
+  final out = args[0] as SendPort;
+  final recognizer = await _createRecognizer(
+      args[1] as String, args[2] as String, args[3] as String, args[4] as String, 2);
+  final inbox = ReceivePort();
+  out.send(inbox.sendPort);
+  await for (final message in inbox) {
+    if (message == null) break;
+    try {
+      out.send(await _transcribeFile(recognizer, message as String, null));
+    } catch (e) {
+      out.send('$e');
+    }
+  }
+  recognizer.free();
+  inbox.close();
+}
+
+/// VLC-style live subtitles: the movie keeps playing while 20 s windows are
+/// recognized from the current position up to about a minute ahead.
+class LiveSubtitles {
+  LiveSubtitles({
+    required this.videoUri,
+    required this.language,
+    required this.translateTo,
+    required this.position,
+    required this.duration,
+    required this.onCues,
+    required this.onMessage,
+    required this.onComplete,
+  });
+
+  final String videoUri, language, translateTo;
+  final Duration Function() position, duration;
+  final void Function(List<Cue>) onCues;
+  final void Function(String) onMessage;
+  final void Function(List<Cue>) onComplete;
+
+  static const _windowMs = 20000;
+  bool _running = true;
+  SendPort? _worker;
+
+  void stop() {
+    if (!_running) return;
+    _running = false;
+    _worker?.send(null);
+    AutoSubtitleGenerator.cancel();
+  }
+
+  Future<void> run() async {
+    final port = ReceivePort();
+    Isolate? isolate;
+    try {
+      await AutoSubtitleGenerator.installBundledFiles();
+      final dir = (await AutoSubtitleGenerator.modelDirectory()).path;
+      isolate = await Isolate.spawn(_liveWorker, <Object>[
+        port.sendPort,
+        '$dir/tiny-encoder.int8.onnx',
+        '$dir/tiny-decoder.int8.onnx',
+        '$dir/tiny-tokens.txt',
+        language,
+      ], onExit: port.sendPort);
+      final replies = StreamIterator<Object?>(port);
+      Future<Object?> next() async {
+        if (!await replies.moveNext().timeout(const Duration(minutes: 3))) return null;
+        return replies.current;
+      }
+
+      final first = await next();
+      if (first is! SendPort) throw StateError('Speech model could not start.');
+      _worker = first;
+      final done = <int>{};
+      final all = <Cue>[];
+      var translationFailed = false;
+      var finished = false;
+      while (_running) {
+        final total = duration().inMilliseconds;
+        final here = position().inMilliseconds ~/ _windowMs;
+        int? index;
+        for (var i = here; i < here + 4; i++) {
+          if (!done.contains(i) && i * _windowMs < total) {
+            index = i;
+            break;
+          }
+        }
+        if (index == null) {
+          if (!finished && total > 0 && done.length >= (total / _windowMs).ceil()) {
+            finished = true;
+            onComplete(all);
+          }
+          await Future<void>.delayed(const Duration(seconds: 1));
+          continue;
+        }
+        final offset = index * _windowMs;
+        final wav = await AutoSubtitleGenerator._native.invokeMethod<String>('extractWav', {
+          'uri': AutoSubtitleGenerator._asUri(videoUri),
+          'startMs': offset,
+          'durationMs': _windowMs,
+        });
+        if (!_running || wav == null) break;
+        _worker!.send(wav);
+        final reply = await next();
+        try { await File(wav).delete(); } catch (_) {}
+        if (reply is! List) throw StateError('Speech recognition stopped.');
+        final segments = [for (final m in reply) Map<String, Object>.from(m as Map)];
+        if (translateTo.isNotEmpty && segments.isNotEmpty) {
+          try {
+            await SubtitleTranslator.translateSegments(segments,
+                sourceHint: language, target: translateTo);
+          } catch (_) {
+            if (!translationFailed) onMessage('Some lines could not be translated');
+            translationFailed = true;
+          }
+        }
+        for (final seg in segments) {
+          seg['startMs'] = (seg['startMs'] as int) + offset;
+          seg['endMs'] = (seg['endMs'] as int) + offset;
+        }
+        done.add(index);
+        all
+          ..addAll(_toCues(segments))
+          ..sort((a, b) => a.start.compareTo(b.start));
+        if (_running) onCues(List<Cue>.of(all));
+      }
+    } catch (e) {
+      if (_running) onMessage('Live subtitles stopped: $e');
+    } finally {
+      _running = false;
+      _worker?.send(null);
+      if (_worker == null) isolate?.kill();
+      port.close();
+    }
+  }
 }

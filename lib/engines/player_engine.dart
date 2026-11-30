@@ -32,8 +32,24 @@ class Video {
         durationMs = int.tryParse('${m['duration'] ?? ''}') ?? 0,
         size = int.tryParse('${m['size'] ?? ''}') ?? 0,
         modifiedAt = int.tryParse('${m['modifiedAt'] ?? m['dateModified'] ?? ''}') ?? 0,
-        bucket = '${m['bucket'] ?? ''}';
+        bucket = '${m['bucket'] ?? ''}',
+        width = int.tryParse('${m['width'] ?? ''}') ?? 0,
+        height = int.tryParse('${m['height'] ?? ''}') ?? 0;
   final String name, uri, path;
+  final int width, height;
+
+  /// Quality label from the size Android already indexed ('' when unknown).
+  String get quality {
+    if (width <= 0 || height <= 0) return '';
+    final long = width > height ? width : height;
+    final short = width > height ? height : width;
+    if (long >= 3800 || short >= 2100) return '4K';
+    if (long >= 2500 || short >= 1400) return '2K';
+    if (long >= 1900 || short >= 1060) return '1080p';
+    if (long >= 1260 || short >= 700) return '720p';
+    if (long >= 840 || short >= 470) return '480p';
+    return 'SD';
+  }
 
   /// Length in milliseconds and size in bytes (0 when Android does not know).
   final int durationMs, size, modifiedAt;

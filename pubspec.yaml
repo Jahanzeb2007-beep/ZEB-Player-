@@ -43,3 +43,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/zeb_logo_1024.png
+    # Bundled in every APK/AAB. The ~90 MB decoder is downloaded only if the user allows it.
+    - assets/models/tiny-encoder.int8.onnx
+    - assets/models/tiny-tokens.txt

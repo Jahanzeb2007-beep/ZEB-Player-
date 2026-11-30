@@ -5,7 +5,7 @@
 - [x] O1b owner_info_page.dart        - received, reviewed, 4 small fixes applied (retry label, LTR numbers, keyboard learning off)
 - [x] O1c test/owner_info_validation_test.dart - received, expectations checked by hand against the validator; import changed to package:zeb_player/...
 - [x] O3  DONE by Claude: 7 taps wired (home_screen.dart -> VaultAccess.unlock -> OwnerInfoPage); en/ur/hi text (security_labels.dart + test); FLAG_SECURE (MainActivity.kt 'secure' + core/security/secure_screen.dart) on Owner Info page and PIN screens
-- [ ] Copyright line: owner must supply text -> lib/features/owner_info/owner_info_config.dart (kOwnerCopyrightLine, empty now)
+- [x] Copyright line: set in lib/features/owner_info/owner_info_config.dart (kOwnerCopyrightLine)
 
 ## STAGE ORDER (owner decision): 1) Owner Info 100%  2) PIN Vault 100%  3) Recovery/Restore 100%  -> then continue the app
 Owner Info: DONE except the Copyright line text (owner supplies).
@@ -273,3 +273,22 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - Fixes: native subtitle extraction always replies (cancel no longer hangs Dart); progress dialog cannot pop the player route; sherpa_onnx constraint ^1.13.6; removed unused enableSegmentTimestamps.
 - Still open: Owner copyright line (kOwnerCopyrightLine), Vault backup folder-picker/password UI, VaultKeyMissingException restore flow.
 - NOT verified: flutter analyze, tests, Kotlin compile, APK build, device tests (no toolchain where this was merged).
+
+
+## FINAL MERGE (30 Nov 2026) - everything received so far in one project
+- Base: ZEB-Player-COMPLETE-Merged-All-Patches (M5 + P5 library + Auto Rotate + multilingual offline subtitles + noise/quality filter + Cast + M4 Gesture/Decoding/Audio). All 14 patch ZIPs were compared file-by-file; every one is already contained or superseded (older versions of auto_subtitle_generator, MainActivity, player_screen, pubspec were NOT used on purpose). Release build uses --obfuscate with symbols uploaded.
+- Fixed in this pass: `lib/features/library/video_library_hub.dart` line 210 had `,` instead of `;` after a `return` (Dart syntax error that would have failed the build).
+- Static checks done here: all 133 Dart files parse without syntax errors; all local imports resolve (except the 3 Drift `.g.dart` files, which CI generates with build_runner); Kotlin/Java brackets balanced; all XML, JSON and YAML files are well-formed.
+- `Pasted_text.txt` (VideoEnhancePanel with isSupported/onApply) is an OLDER API of lib/features/enhance/video_enhance_panel.dart (supported/onSave) that player_screen already uses. Not applied, to avoid breaking the wiring.
+- STILL NOT DONE (needs files or owner decision): Smart Features P2-P11 (sensors/camera/noise/replay/edge-glow; ChatGPT prompts only, no code received; needs CAMERA + RECORD_AUDIO which conflict with the strict permissions spec -> owner must decide), online subtitle search / delay / colour / position (removed by owner decision S1), vault backup password UI polish, DLNA cast.
+- STILL NOT VERIFIED: flutter analyze, tests, Kotlin compile, APK build, device tests. First GitHub Actions run is the real test; send the red error text to continue.
+
+## v6 (30 Nov 2026)
+- v5 libVLC component screen/catalog removed (owner does not want per-library jobs shown). Added only an English "About ZEB Player" section to the Privacy Policy. GPL stays forbidden; libVLC GPL check still open (see docs/LICENSES.md). Not built/tested here.
+
+## v7 FINAL local-video pass (30 Nov 2026)
+- Statistics screen (lib/features/library/stats_screen.dart; chart icon in the Library search row): watch time per day / 7 / 30 days, videos played / finished, bookmarks, favorites. Data = daily_stats, resume, bookmarks, favorites tables.
+- Subtitle settings sheet in the player menu (delay per video, colour, position). The CC / subtitles ON-OFF buttons are unchanged. Saved in shared_preferences.
+- Urdu + Hindi for the player menu, Video Collections screen, Statistics and the subtitle sheet (lib/features/player/player_text.dart). Still English only: inner Audio Studio / Advanced Video / Media info sheets.
+- Found already built (older notes were stale): Playlists / Bookmarks / Favorites / Continue / Watched / History screens (video_library_hub.dart), Vault backup password dialog, folder picker, recovery phrase and VaultKeyMissingException recovery (vault_media_screen.dart, vault_access.dart).
+- NOT verified: flutter analyze, tests, APK build, device tests (no toolchain here).

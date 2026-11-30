@@ -46,13 +46,16 @@ class AutoSubtitleWavExtractor(
                     result.error("invalid_uri", "Video URI is missing.", null)
                     return
                 }
+                // Live mode asks for one window; without these the whole track is read.
+                val startUs = (call.argument<Number>("startMs")?.toLong() ?: 0L) * 1000L
+                val maxBytes = (call.argument<Number>("durationMs")?.toLong() ?: 0L) * 32L
                 stop()
                 val cancelled = AtomicBoolean(false)
                 currentCancel = cancelled
                 val output = File(context.cacheDir, "zeb_asr_${System.currentTimeMillis()}.wav")
                 worker = thread(name = "ZebSubtitleAudio", isDaemon = true) {
                     try {
-                        extract(Uri.parse(raw), output, cancelled)
+                        extract(Uri.parse(raw), output, cancelled, startUs, maxBytes)
                         main.post {
                             if (cancelled.get()) { output.delete(); result.error("cancelled", "Subtitle generation cancelled.", null) }
                             else result.success(output.absolutePath)
@@ -84,7 +87,7 @@ class AutoSubtitleWavExtractor(
         worker = null
     }
 
-    private fun extract(uri: Uri, target: File, cancelled: AtomicBoolean) {
+    private fun extract(uri: Uri, target: File, cancelled: AtomicBoolean, startUs: Long, maxBytes: Long) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         var wav: RandomAccessFile? = null
@@ -100,6 +103,7 @@ class AutoSubtitleWavExtractor(
             require(audioTrack >= 0 && inputFormat != null) { "No decodable audio track was found." }
             val mime = inputFormat!!.getString(MediaFormat.KEY_MIME)!!
             extractor.selectTrack(audioTrack)
+            if (startUs > 0) extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             codec = MediaCodec.createDecoderByType(mime)
             codec!!.configure(inputFormat, null, null, 0)
             codec!!.start()
@@ -134,7 +138,7 @@ class AutoSubtitleWavExtractor(
                 val outIndex = codec!!.dequeueOutputBuffer(info, 10_000)
                 when {
                     outIndex >= 0 -> {
-                        if (info.size > 0) {
+                        if (info.size > 0 && info.presentationTimeUs >= startUs) {
                             val out = codec!!.getOutputBuffer(outIndex) ?: error("Audio decoder output buffer unavailable")
                             out.position(info.offset)
                             out.limit(info.offset + info.size)
@@ -155,8 +159,10 @@ class AutoSubtitleWavExtractor(
                                     pcm[i * 2] = (v and 0xff).toByte()
                                     pcm[i * 2 + 1] = ((v shr 8) and 0xff).toByte()
                                 }
-                                wav!!.write(pcm)
-                                written += pcm.size
+                                val count = if (maxBytes > 0) minOf(pcm.size.toLong(), maxBytes - written).toInt() else pcm.size
+                                wav!!.write(pcm, 0, count)
+                                written += count
+                                if (maxBytes > 0 && written >= maxBytes) outputDone = true
                             }
                         }
                         if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true
@@ -171,7 +177,7 @@ class AutoSubtitleWavExtractor(
                 }
             }
             if (cancelled.get()) throw InterruptedException("Subtitle generation cancelled")
-            require(written > 44) { "The selected audio track contained no usable audio." }
+            require(written > 44 || maxBytes > 0) { "The selected audio track contained no usable audio." }
             writeWavHeader(wav!!, written)
             wav!!.fd.sync()
         } finally {
