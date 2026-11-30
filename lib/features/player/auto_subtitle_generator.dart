@@ -32,6 +32,15 @@ class AutoSubtitleGenerator {
     }
   }
 
+  /// Device facts from the native side: RAM, free RAM, low-RAM flag, CPU type.
+  static Future<Map<String, Object?>> capabilities() async {
+    try {
+      return await _native.invokeMapMethod<String, Object?>('capabilities') ?? const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
   static Future<Directory> modelDirectory() async {
     final support = await getApplicationSupportDirectory();
     final dir = Directory('${support.path}/zeb_models/whisper_tiny_multilingual');
@@ -425,22 +434,115 @@ Future<sherpa.OfflineRecognizer> _createRecognizer(String encoderPath,
 }
 
 /// Keeps the model loaded and transcribes one window per message; null quits.
+/// args: [sendPort, encoder, decoder, tokens, language, threads, guardPath]
 Future<void> _liveWorker(List<Object> args) async {
   final out = args[0] as SendPort;
-  final recognizer = await _createRecognizer(
-      args[1] as String, args[2] as String, args[3] as String, args[4] as String, 2);
+  final threads = args[5] as int;
+  final guardPath = args[6] as String;
+  AsrGuard.mark(guardPath, 'model-load');
+  final sherpa.OfflineRecognizer recognizer;
+  try {
+    recognizer = await _createRecognizer(
+        args[1] as String, args[2] as String, args[3] as String, args[4] as String, threads);
+  } catch (e) {
+    AsrGuard.mark(guardPath, 'idle');
+    out.send('Speech model could not start: $e');
+    return;
+  }
+  AsrGuard.mark(guardPath, 'between');
   final inbox = ReceivePort();
   out.send(inbox.sendPort);
   await for (final message in inbox) {
     if (message == null) break;
     try {
-      out.send(await _transcribeFile(recognizer, message as String, null));
+      AsrGuard.mark(guardPath, 'decode');
+      final result = await _transcribeFile(recognizer, message as String, null);
+      AsrGuard.mark(guardPath, 'between');
+      out.send(result);
     } catch (e) {
+      AsrGuard.mark(guardPath, 'between');
       out.send('$e');
     }
   }
   recognizer.free();
   inbox.close();
+  AsrGuard.mark(guardPath, 'idle');
+}
+
+/// Crash breadcrumbs for the speech engine. A native crash cannot be caught in Dart,
+/// so the step is written to a tiny file BEFORE every risky native call. If the app
+/// dies, the next start reads the file and switches to a gentler mode.
+class AsrPlan {
+  const AsrPlan({required this.threads, required this.path, this.note, this.refuse = false});
+  final int threads;
+  final String path;
+  final String? note;
+  final bool refuse;
+}
+
+class AsrGuard {
+  static Future<String> _path() async {
+    final support = await getApplicationSupportDirectory();
+    final dir = Directory('${support.path}/zeb_models');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return '${dir.path}/asr_guard.txt';
+  }
+
+  /// Synchronous on purpose: the write must reach the disk before native code runs.
+  static void mark(String path, String stage) {
+    try {
+      File(path).writeAsStringSync('$stage|${DateTime.now().millisecondsSinceEpoch}', flush: true);
+    } catch (_) {}
+  }
+
+  static Future<AsrPlan> plan() async {
+    final path = await _path();
+    var previous = 'idle';
+    try {
+      final f = File(path);
+      if (await f.exists()) previous = (await f.readAsString()).split('|').first;
+    } catch (_) {}
+    final counter = File('$path.crashes');
+    var crashes = 0;
+    try {
+      if (await counter.exists()) crashes = int.tryParse((await counter.readAsString()).trim()) ?? 0;
+    } catch (_) {}
+    final died = previous == 'model-load' || previous == 'decode' || previous == 'extract';
+    if (died) {
+      crashes++;
+      try { await counter.writeAsString('$crashes', flush: true); } catch (_) {}
+    }
+
+    final caps = await AutoSubtitleGenerator.capabilities();
+    int num0(String k) => (caps[k] is num) ? (caps[k] as num).toInt() : 0;
+    final totalMb = num0('totalMemMb');
+    final freeMb = num0('availMemMb');
+    final lowRam = caps['lowRam'] == true;
+    // One thread on small phones: slower per window but far lower memory and heat,
+    // and still faster than real time for tiny Whisper.
+    final threads = (lowRam || crashes > 0 || (totalMb > 0 && totalMb <= 3800)) ? 1 : 2;
+
+    String? note;
+    var refuse = false;
+    if (previous == 'model-load' && crashes >= 2) {
+      refuse = true;
+      note = 'Speech model crashed twice while loading (${caps['abi'] ?? 'unknown CPU'}, $totalMb MB RAM). '
+          'Subtitles are paused. Tell the developer: step=model-load.';
+      try { await counter.writeAsString('0', flush: true); } catch (_) {}
+      mark(path, 'idle');
+    } else if (freeMb > 0 && freeMb < 300) {
+      refuse = true;
+      note = 'Not enough free memory ($freeMb MB). Close other apps and try again.';
+    } else if (died) {
+      note = 'Subtitles stopped unexpectedly last time (step: $previous). Using gentle mode.';
+    }
+    return AsrPlan(threads: threads, path: path, note: note, refuse: refuse);
+  }
+
+  static Future<void> windowSucceeded(String path, int successes) async {
+    if (successes != 3) return;
+    try { await File('$path.crashes').writeAsString('0', flush: true); } catch (_) {}
+  }
 }
 
 /// VLC-style live subtitles: the movie keeps playing while 20 s windows are
@@ -477,7 +579,12 @@ class LiveSubtitles {
   Future<void> run() async {
     final port = ReceivePort();
     Isolate? isolate;
+    String guardPath = '';
     try {
+      final plan = await AsrGuard.plan();
+      guardPath = plan.path;
+      if (plan.note != null) onMessage(plan.note!);
+      if (plan.refuse) return;
       await AutoSubtitleGenerator.installBundledFiles();
       final dir = (await AutoSubtitleGenerator.modelDirectory()).path;
       isolate = await Isolate.spawn(_liveWorker, <Object>[
@@ -486,6 +593,8 @@ class LiveSubtitles {
         '$dir/tiny-decoder.int8.onnx',
         '$dir/tiny-tokens.txt',
         language,
+        plan.threads,
+        plan.path,
       ], onExit: port.sendPort);
       final replies = StreamIterator<Object?>(port);
       Future<Object?> next() async {
@@ -494,9 +603,11 @@ class LiveSubtitles {
       }
 
       final first = await next();
+      if (first is String) throw StateError(first);
       if (first is! SendPort) throw StateError('Speech model could not start.');
       _worker = first;
       final done = <int>{};
+      var successes = 0;
       final all = <Cue>[];
       var translationFailed = false;
       var finished = false;
@@ -519,16 +630,20 @@ class LiveSubtitles {
           continue;
         }
         final offset = index * _windowMs;
+        AsrGuard.mark(guardPath, 'extract');
         final wav = await AutoSubtitleGenerator._native.invokeMethod<String>('extractWav', {
           'uri': AutoSubtitleGenerator._asUri(videoUri),
           'startMs': offset,
           'durationMs': _windowMs,
         });
+        AsrGuard.mark(guardPath, 'between');
         if (!_running || wav == null) break;
         _worker!.send(wav);
         final reply = await next();
         try { await File(wav).delete(); } catch (_) {}
+        if (reply is String) throw StateError(reply);
         if (reply is! List) throw StateError('Speech recognition stopped.');
+        unawaited(AsrGuard.windowSucceeded(guardPath, ++successes));
         final segments = [for (final m in reply) Map<String, Object>.from(m as Map)];
         if (translateTo.isNotEmpty && segments.isNotEmpty) {
           try {
@@ -556,6 +671,8 @@ class LiveSubtitles {
       _worker?.send(null);
       if (_worker == null) isolate?.kill();
       port.close();
+      // Clean exit: not a crash. (A crash leaves the last step in the file.)
+      if (guardPath.isNotEmpty && _worker == null) AsrGuard.mark(guardPath, 'idle');
     }
   }
 }
