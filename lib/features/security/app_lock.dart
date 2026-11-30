@@ -24,156 +24,16 @@ class AppLockPreference {
   }
 }
 
-/// Guards the whole app. A lock is requested when the app returns from the
-/// background and on cold start when the preference is enabled. System
-/// biometric dialogs used by the PIN gate do not recursively trigger a lock.
-class AppLockGuard extends StatefulWidget {
+/// The app opens straight away: no PIN or biometric screen before the home page.
+/// (The PIN / fingerprint now protects only the Secure Vault and the Owner Info page, which
+/// ask for it themselves.) Kept as a thin pass-through so older code keeps compiling.
+class AppLockGuard extends StatelessWidget {
   const AppLockGuard({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<AppLockGuard> createState() => _AppLockGuardState();
-}
-
-class _AppLockGuardState extends State<AppLockGuard>
-    with WidgetsBindingObserver {
-  bool _enabled = false;
-  bool _locked = false;
-  bool _loading = true;
-  bool _prompting = false;
-  bool _lockOnResume = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _load();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final enabled = await AppLockPreference.isEnabled();
-      if (!mounted) return;
-      setState(() {
-        _enabled = enabled;
-        _locked = enabled;
-        _loading = false;
-      });
-      if (enabled) _unlock();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'App lock could not be initialized.';
-      });
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_prompting) return;
-    if (state == AppLifecycleState.paused) {
-      unawaited(_refreshPreferenceBeforeBackground());
-    } else if (state == AppLifecycleState.resumed && _lockOnResume) {
-      _lockOnResume = false;
-      if (mounted) {
-        setState(() => _locked = true);
-        _unlock();
-      }
-    }
-  }
-
-  Future<void> _refreshPreferenceBeforeBackground() async {
-    try {
-      final enabled = await AppLockPreference.isEnabled();
-      if (!mounted) return;
-      _enabled = enabled;
-      if (enabled) _lockOnResume = true;
-    } catch (_) {
-      // Fail closed only when the preference was already enabled.
-      if (_enabled) _lockOnResume = true;
-    }
-  }
-
-  Future<void> _unlock() async {
-    if (!_enabled || _prompting || !mounted) return;
-    _prompting = true;
-    try {
-      // VaultAccess uses the same encrypted PIN gate as the Secure Vault,
-      // including the biometric shortcut when the owner has enabled it.
-      final db = await VaultAccess.unlock(context);
-      if (!mounted) return;
-      if (db != null) {
-        setState(() {
-          _locked = false;
-          _error = null;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = 'Unable to open the secure lock screen.');
-    } finally {
-      _prompting = false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const SizedBox.expand();
-    if (!_enabled || !_locked) return widget.child;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: Color(0xFF101318)),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.lock_outline, size: 56, color: Colors.white),
-                  const SizedBox(height: 16),
-                  Text(
-                    UiStrings.of(context).appLocked,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 22,
-                      fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    UiStrings.of(context).appLockedSub,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!, style: const TextStyle(color: Colors.redAccent),
-                      textAlign: TextAlign.center),
-                  ],
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _prompting ? null : _unlock,
-                    icon: const Icon(Icons.lock_open),
-                    label: Text(UiStrings.of(context).unlockB),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 /// Settings row. Enabling or disabling app lock always requires a successful

@@ -130,11 +130,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _init();
   }
 
+  /// Fast start: the slow parts (file analysis, phone settings, resume position) run at the
+  /// same time instead of one after the other, so the video opens sooner.
   Future<void> _init() async {
+    final profFuture = ZebEngine.analyze(widget.video);
+    final dbResumeFuture = rec.resumeMs().catchError((Object _) => null); // User Data database (rename-proof)
+    unawaited(_initSystem());
     final p = prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     resume = Duration(milliseconds: p.getInt(key) ?? 0);
-    final dbResume = await rec.resumeMs(); // User Data database (rename-proof)
+    final dbResume = await dbResumeFuture;
     if (!mounted) return;
     if (dbResume != null) resume = Duration(milliseconds: dbResume);
     if (widget.startAtMs != null && widget.startAtMs! >= 0) {
@@ -162,15 +167,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       videoColorSettings = (await VideoColorProfileStore.load(widget.video.uri)).copyWith(enabled: colorOn);
     }
     if (!mounted) return;
-    try {
-      sdk = await _sys.invokeMethod<int>('sdk') ?? 21;
-      brightness = (await _sys.invokeMethod<double>('getBrightness')) ?? .5;
-      volume = (await _sys.invokeMethod<double>('getVolume')) ?? .5;
-      await _sys.invokeMethod('keepOn', {'on': true});
-      await _sys.invokeMethod('autoPip', {'on': autoPip});
-      if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
-    } catch (_) {}
-    if (!mounted) return;
+    unawaited(_applyBackgroundSettings());
     // Notification Play/Pause/Stop buttons (only relevant while bg_play is on;
     // harmless no-op otherwise since nothing calls this channel then).
     _remote.setMethodCallHandler((call) async {
@@ -183,7 +180,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (mounted) Navigator.of(context).maybePop();
       }
     });
-    prof = await ZebEngine.analyze(widget.video);
+    prof = await profFuture;
     if (!mounted) return;
     queue = await ZebEngine.plan(widget.video, prof, fx);
     if (!mounted) return;
@@ -192,6 +189,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await _next();
     if (!mounted) return;
     timer = Timer.periodic(Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
+  }
+
+  /// Phone settings the player needs; started at once and never blocks the video.
+  Future<void> _initSystem() async {
+    try {
+      final s = await _sys.invokeMethod<int>('sdk');
+      final b = await _sys.invokeMethod<double>('getBrightness');
+      final v = await _sys.invokeMethod<double>('getVolume');
+      sdk = s ?? 21;
+      brightness = b ?? .5;
+      volume = v ?? .5;
+      if (!mounted) return;
+      await _sys.invokeMethod('keepOn', {'on': true});
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _applyBackgroundSettings() async {
+    try {
+      await _sys.invokeMethod('autoPip', {'on': autoPip});
+      if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
+    } catch (_) {}
   }
 
   Future<List<Cue>> _parseSubtitleCached(String raw) async {
@@ -826,6 +845,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     setState(() { mode = enlarge ? AspectMode.fill : AspectMode.fit; zoom = 1; });
     if (wasReel) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _showHud(enlarge ? t.enlarged : t.original);
+    // Works even when Android's own Auto-rotate is OFF: the app turns the screen itself.
+    if (enlarge) {
+      // Flutter must allow every direction, or it would block the turn.
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      unawaited(ZebAutoRotate.enterLandscape().then((on) {
+        if (mounted && on) setState(() => appAutoRotateOn = true);
+      }));
+    } else {
+      unawaited(ZebAutoRotate.exitToPortrait().then((_) {
+        if (mounted) setState(() => appAutoRotateOn = false);
+      }));
+    }
   }
 
   // ---------- lock ----------
@@ -1393,7 +1424,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
               Text(fmtDur(dur)),
             ]),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            // FittedBox: on a narrow screen the row shrinks a little instead of overflowing.
+            LayoutBuilder(builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: box.maxWidth),
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               IconButton(icon: const Icon(Icons.lock_outline), onPressed: _lock),
               if (_hasPrevious) IconButton(
                 visualDensity: VisualDensity.compact,
@@ -1423,7 +1459,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 icon: const Icon(Icons.skip_next),
                 onPressed: () => _moveInQueue(1),
               ),
-            ]),
+                ]),
+              ),
+            )),
             if (a != null) Text('A ${fmtDur(a!)}${b != null ? '  B ${fmtDur(b!)}' : ''}', style: const TextStyle(fontSize: 12)),
           ]),
         ),

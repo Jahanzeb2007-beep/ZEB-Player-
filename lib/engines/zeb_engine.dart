@@ -32,17 +32,22 @@ class ZebEngine {
   /// decoding (soft audio codecs, Audio Studio effects, legacy formats) -
   /// AutoEngine's own reasons for that still come first.
   static Future<List<EngineKind>> plan(Video v, VideoProfile p, AudioFx fx) async {
+    // The independent lookups start together (file key, phone state, decode choice), so the
+    // video does not wait for them one by one.
+    final keyFuture = MediaKey.forFile(v.path.isNotEmpty ? v.path : v.uri);
+    final tuningFuture = PowerTuner.refresh(force: true);
+    final modeFuture = DecodePref.load();
     var order = await AutoEngine.plan(v, p, fx);
     // Power tuning: on a weak, hot, low-battery or battery-saver phone, hardware
     // decoding (Media3) goes first unless the file needs a software engine.
-    final tuning = await PowerTuner.refresh(force: true);
+    final tuning = await tuningFuture;
     if (tuning.preferLightEngine && order.contains(EngineKind.media3)) {
       final forcesHeavy = fx.active || AutoEngine.needsSoftAudio(p.audioMime) || AutoEngine.isLiveStream(v.uri);
       if (!forcesHeavy) {
         order = [EngineKind.media3, ...order.where((k) => k != EngineKind.media3)];
       }
     }
-    order = await _applyEngineMemory(order, v, p);
+    order = await _applyEngineMemory(order, v, p, keyFuture);
     // Audio Studio effects only exist on the libmpv engines. "Worked before" memory must not
     // push Media3 in front of them, or the effects would silently not be heard.
     if (fx.active) {
@@ -50,7 +55,7 @@ class ZebEngine {
       order = [...order.where(fxEngines.contains), ...order.where((k) => !fxEngines.contains(k))];
     }
     // The user's HW / SW choice comes last, so it wins over what was learned before.
-    final mode = await DecodePref.load();
+    final mode = await modeFuture;
     return DecodePref.apply(order, mode,
         softAudio: AutoEngine.needsSoftAudio(p.audioMime), liveStream: AutoEngine.isLiveStream(v.uri), fxActive: fx.active);
   }
@@ -58,10 +63,10 @@ class ZebEngine {
   /// Engine memory (User Data database): engines that worked for this file or this codec mix
   /// go first, engines that failed more often than they worked go last. It only reorders the
   /// list AutoEngine already approved, and it never throws.
-  static Future<List<EngineKind>> _applyEngineMemory(List<EngineKind> order, Video v, VideoProfile p) async {
+  static Future<List<EngineKind>> _applyEngineMemory(List<EngineKind> order, Video v, VideoProfile p, Future<String> keyFuture) async {
     try {
       final user = AppDatabases.instance.user;
-      final key = await MediaKey.forFile(v.path.isNotEmpty ? v.path : v.uri);
+      final key = await keyFuture;
       final sig = '${p.videoMime}|${p.audioMime}|${p.container}';
       final good = <String>[
         ...await user.goodEngines('file', key),

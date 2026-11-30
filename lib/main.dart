@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'core/legal/third_party_notices.dart';
 import 'package:flutter/material.dart';
-
 import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
@@ -22,14 +21,21 @@ Future<void> main() async {
   };
   StabilityRuntime.install();
   registerNativeNotices();
-  MediaKit.ensureInitialized();
+  // libmpv (MediaKit) is loaded lazily when the first video opens, not at start-up.
   // Offline-first: only local settings are read at startup. No network calls.
   final settings = SettingsController();
   await settings.load();
   runZonedGuarded(() {
     runApp(ZebApp(settings: settings));
     // Open the library and user databases in the background inside the guarded zone.
-    AppDatabases.instance.warmUp();
+    // After the first screen is on screen, so start-up never waits for the databases.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 600), () => AppDatabases.instance.warmUp());
+      // libmpv loads quietly in the background, so a video that needs it opens at once too.
+      Future<void>.delayed(const Duration(milliseconds: 2500), () {
+        try { MediaKit.ensureInitialized(); } catch (_) {}
+      });
+    });
   }, (error, stack) {
     debugPrint('ZEB uncaught async error: $error');
     debugPrintStack(stackTrace: stack);

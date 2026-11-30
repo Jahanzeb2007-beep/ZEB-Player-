@@ -88,6 +88,8 @@ class MainActivity : FlutterActivity() {
     private var appAutoRotateEnabled = false
     private var savedRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var appOrientationListener: OrientationEventListener? = null
+    // After the screen button: stay landscape until the phone itself has been seen sideways once.
+    private var waitingForLandscape = false
 
     private val mediaPermission
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
@@ -112,7 +114,30 @@ class MainActivity : FlutterActivity() {
                     setAppAutoRotate(enabled)
                     result.success(appAutoRotateEnabled)
                 }
+                "enterLandscape" -> {
+                    // Turn to landscape right now (works with Android Auto-rotate OFF too),
+                    // then follow the phone's real position.
+                    if (!appAutoRotateEnabled) setAppAutoRotate(true)
+                    if (appAutoRotateEnabled) {
+                        waitingForLandscape = true
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    }
+                    result.success(appAutoRotateEnabled)
+                }
+                "exitToPortrait" -> {
+                    waitingForLandscape = false
+                    setAppAutoRotate(false)
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    // After the turn, hand control back to Android again.
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        if (!appAutoRotateEnabled) requestedOrientation = savedRequestedOrientation
+                    }, 700)
+                    result.success(null)
+                }
                 "stop" -> {
+                    waitingForLandscape = false
                     setAppAutoRotate(false)
                     result.success(null)
                 }
@@ -147,6 +172,12 @@ class MainActivity : FlutterActivity() {
             val listener = object : OrientationEventListener(this) {
                 override fun onOrientationChanged(degrees: Int) {
                     if (!appAutoRotateEnabled || degrees == ORIENTATION_UNKNOWN) return
+                    if (waitingForLandscape) {
+                        // Phone still upright: keep the landscape the button asked for.
+                        val sideways = (degrees in 60..120) || (degrees in 240..300)
+                        if (!sideways) return
+                        waitingForLandscape = false
+                    }
                     val target = when {
                         degrees >= 315 || degrees < 45 ->
                             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

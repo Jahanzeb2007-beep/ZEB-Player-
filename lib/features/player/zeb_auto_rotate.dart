@@ -22,6 +22,29 @@ class ZebAutoRotate {
     }
   }
 
+  /// Screen button pressed (big picture): turn to landscape at once, even when Android's
+  /// Auto-rotate is OFF, and from then on follow the phone's real position.
+  static Future<bool> enterLandscape() async {
+    try {
+      return await _channel.invokeMethod<bool>('enterLandscape') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Screen button pressed again (original size): back to upright.
+  static Future<void> exitToPortrait() async {
+    try {
+      await _channel.invokeMethod<void>('exitToPortrait');
+    } on PlatformException {
+      // The activity may already be closing.
+    } on MissingPluginException {
+      // The native overlay may not have been installed yet.
+    }
+  }
+
   static Future<void> stop() async {
     try {
       await _channel.invokeMethod<void>('stop');

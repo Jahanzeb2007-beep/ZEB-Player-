@@ -218,6 +218,7 @@ class _Vlc extends PlayerEngine {
 /// with mpv's high-quality scaling, used when hardware decoders misbehave.
 class _MediaKit extends PlayerEngine {
   _MediaKit(Video v, {required this.software, required AudioFx fx, this.mode = DecodeMode.auto}) {
+    mk.MediaKit.ensureInitialized(); // safe to call many times
     p = mk.Player();
     _vc = mkv.VideoController(p,
         configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !(software || mode == DecodeMode.software)));

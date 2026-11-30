@@ -132,7 +132,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: _openVault,
             ),
-            const AppLockSettingsTile(),
             const BiometricUnlockSettingsTile(),
             ListTile(
               contentPadding: EdgeInsets.zero,

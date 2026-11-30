@@ -114,7 +114,7 @@ SIGNING_BLOCK = '''
     }
 '''
 
-RELEASE_LINES = '''signingConfig = if (zebSigningReady) signingConfigs.getByName("zebRelease") else null
+RELEASE_LINES = '''signingConfig = if (zebSigningReady) signingConfigs.getByName("zebRelease") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
