@@ -76,7 +76,7 @@ class _VideoColorPanelState extends State<VideoColorPanel> {
       const SizedBox(height: 8),
       Row(children: [
         TextButton.icon(onPressed: () {
-          final defaults = const VideoColorSettings();
+          const defaults = VideoColorSettings();
           _change(defaults);
           setState(() => compareOriginal = false);
           widget.onCompare(false);

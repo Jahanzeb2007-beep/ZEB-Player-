@@ -91,7 +91,7 @@ class PlaybackTuning {
     vlcCachingMs: PlaybackTuningConstants.normalVlcCachingMs, decoderThreads: 0, fastDecode: false, preferLightEngine: false, framePacingFps: 60,
   );
 
-  factory PlaybackTuning.from(DeviceState d) {
+  factory PlaybackTuning.from(DeviceState d, {bool memoryPressure = false}) {
     final ram = d.totalRamMb;
     final lowTier = d.lowRamDevice || (ram != null && ram <= PlaybackTuningConstants.lowRamDeviceMb);
     final highTier = !lowTier && ram != null && ram >= PlaybackTuningConstants.highRamDeviceMb;
@@ -104,7 +104,7 @@ class PlaybackTuning {
     var maxMb = lowTier ? PlaybackTuningConstants.lowRamDemuxMb : highTier ? PlaybackTuningConstants.highRamDemuxMb : PlaybackTuningConstants.normalDemuxMb;
     var ahead = lowTier ? PlaybackTuningConstants.lowRamReadaheadSeconds : highTier ? PlaybackTuningConstants.highRamReadaheadSeconds : PlaybackTuningConstants.normalReadaheadSeconds;
     if (constrained) { maxMb = (maxMb * PlaybackTuningConstants.constrainedBufferMultiplier).round(); ahead = (ahead * PlaybackTuningConstants.constrainedReadaheadMultiplier).round(); }
-    if (_memoryPressure || tightMemory) { maxMb = PlaybackTuningConstants.pressureDemuxMb; ahead = PlaybackTuningConstants.pressureReadaheadSeconds; }
+    if (memoryPressure || tightMemory) { maxMb = PlaybackTuningConstants.pressureDemuxMb; ahead = PlaybackTuningConstants.pressureReadaheadSeconds; }
     maxMb = maxMb.clamp(PlaybackTuningConstants.minDemuxMb, PlaybackTuningConstants.maxDemuxMb).toInt();
     ahead = ahead.clamp(PlaybackTuningConstants.pressureReadaheadSeconds, PlaybackTuningConstants.highRamReadaheadSeconds).toInt();
 
@@ -112,11 +112,11 @@ class PlaybackTuning {
       demuxerMaxMb: maxMb,
       readaheadSecs: ahead,
       audioBufferSecs: PlaybackTuningConstants.normalAudioBufferSeconds,
-      vlcCachingMs: (_memoryPressure || tightMemory) ? PlaybackTuningConstants.pressureVlcCachingMs : lowTier ? PlaybackTuningConstants.lowRamVlcCachingMs : highTier ? PlaybackTuningConstants.highRamVlcCachingMs : PlaybackTuningConstants.normalVlcCachingMs,
+      vlcCachingMs: (memoryPressure || tightMemory) ? PlaybackTuningConstants.pressureVlcCachingMs : lowTier ? PlaybackTuningConstants.lowRamVlcCachingMs : highTier ? PlaybackTuningConstants.highRamVlcCachingMs : PlaybackTuningConstants.normalVlcCachingMs,
       decoderThreads: (lowTier || constrained) ? PlaybackTuningConstants.constrainedDecoderThreads : 0,
       fastDecode: veryHot || (constrained && lowTier),
-      preferLightEngine: lowTier || constrained || tightMemory || _memoryPressure,
-      framePacingFps: veryHot || d.powerSave || lowBattery || lowTier || tightMemory || _memoryPressure ? 30 : 60,
+      preferLightEngine: lowTier || constrained || tightMemory || memoryPressure,
+      framePacingFps: veryHot || d.powerSave || lowBattery || lowTier || tightMemory || memoryPressure ? 30 : 60,
     );
   }
 }
@@ -135,7 +135,7 @@ class PowerTuner {
 
   static void reportMemoryPressure() {
     _memoryPressure = true;
-    last = PlaybackTuning.from(lastState);
+    last = PlaybackTuning.from(lastState, memoryPressure: _memoryPressure);
     _at = DateTime.now();
   }
 
@@ -151,7 +151,7 @@ class PowerTuner {
           (lastState.availRamMb ?? 0) > PlaybackTuningConstants.tightAvailableRamMb * 2) {
         _memoryPressure = false;
       }
-      last = PlaybackTuning.from(lastState);
+      last = PlaybackTuning.from(lastState, memoryPressure: _memoryPressure);
     } catch (_) {
       // Old native build or a platform hiccup: keep the previous values.
     }

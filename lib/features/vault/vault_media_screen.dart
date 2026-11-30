@@ -174,9 +174,11 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
     setState(() { _busy.add(item.id); _error = null; });
     try {
       await _service.unhide(widget.database, item);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${item.displayName} restored to Movies/ZEB Player')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${item.displayName} restored to Movies/ZEB Player')),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Restore failed: $e');
     } finally {

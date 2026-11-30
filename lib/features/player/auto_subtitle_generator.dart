@@ -234,7 +234,7 @@ Future<List<Map<String, Object>>> _transcribeInWorker(
 Future<List<Map<String, Object>>> _transcribeFile(
   sherpa.OfflineRecognizer recognizer, String wavPath, SendPort? progress,
 ) async {
-  final file = await RandomAccessFile(wavPath, 'r');
+  final RandomAccessFile file = await File(wavPath).open();
   final output = <Map<String, Object>>[];
   const audioEnhancer = AutoSubtitleAudioEnhancer();
   // Unclear audio shows no line at all rather than a guessed one.
@@ -257,7 +257,7 @@ Future<List<Map<String, Object>>> _transcribeFile(
     const chunkSamples = 16000 * 20;
     var offset = 0;
     while (offset < sampleCount) {
-      final count = math.min(chunkSamples, sampleCount - offset).toInt();
+      final int count = math.min<int>(chunkSamples, sampleCount - offset);
       final bytes = await file.read(count * 2);
       if (bytes.length < 2) break;
       var n = bytes.length ~/ 2;

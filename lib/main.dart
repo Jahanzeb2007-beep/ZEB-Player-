@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'core/legal/third_party_notices.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:media_kit/media_kit.dart';
@@ -15,8 +14,11 @@ Future<void> main() async {
   final previousFlutterError = FlutterError.onError;
   FlutterError.onError = (details) {
     debugPrint('ZEB Flutter error: ${details.exceptionAsString()}');
-    if (previousFlutterError != null) previousFlutterError(details);
-    else FlutterError.presentError(details);
+    if (previousFlutterError != null) {
+      previousFlutterError(details);
+    } else {
+      FlutterError.presentError(details);
+    }
   };
   StabilityRuntime.install();
   registerNativeNotices();

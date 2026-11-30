@@ -88,7 +88,7 @@ class AudioFx {
           'crossfeed=${(0.1 + 0.3 * v).toStringAsFixed(2)}:drymix=${(0.9 - 0.2 * v).toStringAsFixed(2)}');
     }
     if (boost > 100) f.add('volume=${(boost / 100).toStringAsFixed(2)}:precision=float');
-    if (limiter) f.add('alimiter=limit=0.95:attack=5:release=60:level=0');
+    if (limiter && f.isNotEmpty) f.add('alimiter=limit=0.95:attack=5:release=60:level=0');
     return f.isEmpty ? '' : 'lavfi=[${f.join(',')}]';
   }
 

@@ -76,7 +76,7 @@ void main() {
     final order = AutoEngine.preference(fxActive: true);
     for (final m in [DecodeMode.hardware, DecodeMode.software]) {
       final o = DecodePref.apply(order, m, fxActive: true);
-      expect([o[0], o[1]].toSet(), {EngineKind.ffmpeg, EngineKind.mpv});
+      expect({o[0], o[1]}, {EngineKind.ffmpeg, EngineKind.mpv});
       expect(o.toSet(), order.toSet());
     }
   });
