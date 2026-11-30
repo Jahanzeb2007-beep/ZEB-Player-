@@ -70,13 +70,31 @@ class AutoSubtitleWavExtractor(
                 }
             }
             "cancel" -> { stop(); result.success(true) }
-            "capabilities" -> result.success(mapOf(
-                "supported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R),
-                "apiLevel" to Build.VERSION.SDK_INT,
-                "decoder" to "MediaCodec",
-                "extractor" to "MediaExtractor",
-                "output" to "mono_pcm16_16000hz"
-            ))
+            "capabilities" -> {
+                // RAM and CPU facts let the speech engine pick a gentle mode on small phones.
+                var totalMb = 0L
+                var availMb = 0L
+                var lowRam = false
+                try {
+                    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val mi = android.app.ActivityManager.MemoryInfo()
+                    am.getMemoryInfo(mi)
+                    totalMb = mi.totalMem / (1024L * 1024L)
+                    availMb = mi.availMem / (1024L * 1024L)
+                    lowRam = am.isLowRamDevice
+                } catch (_: Throwable) {}
+                result.success(mapOf<String, Any>(
+                    "supported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R),
+                    "apiLevel" to Build.VERSION.SDK_INT,
+                    "decoder" to "MediaCodec",
+                    "extractor" to "MediaExtractor",
+                    "output" to "mono_pcm16_16000hz",
+                    "totalMemMb" to totalMb,
+                    "availMemMb" to availMb,
+                    "lowRam" to lowRam,
+                    "abi" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
+                ))
+            }
             else -> result.notImplemented()
         }
     }
