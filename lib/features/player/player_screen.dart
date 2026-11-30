@@ -236,17 +236,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _generateAutoSubtitles() async {
-    if (sdk < 30) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Not supported on this phone'),
-          content: const Text('Auto subtitles need Android 11 or newer. Subtitles that come with a movie still work with the subtitle ON/OFF button.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-        ),
-      );
-      return;
-    }
     if (!await AutoSubtitleGenerator.isSupported()) {
       _showHud('Offline subtitle audio decoder is unavailable on this device');
       return;
@@ -424,6 +413,74 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (dialogCtx != null && dialogCtx.mounted) Navigator.of(dialogCtx).pop();
       }
       if (!ok || !mounted) return;
+    }
+
+    // Translation language packs are downloaded NOW, with a visible dialog and the real
+    // reason if it fails, so subtitles never start in a state where nothing seems to happen.
+    if (translateTo.isNotEmpty) {
+      BuildContext? packCtx;
+      var packStage = 'Getting the translation language pack…';
+      StateSetter? packUpdate;
+      final skip = Completer<void>();
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => PopScope(canPop: false, child: StatefulBuilder(builder: (ctx, setDialog) {
+          packCtx = ctx;
+          packUpdate = setDialog;
+          return AlertDialog(
+            title: const Text('Translation language pack'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(packStage),
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+              const SizedBox(height: 6),
+              const Text('About 30 MB. Needs internet only this once.'),
+            ]),
+            actions: [
+              TextButton(
+                onPressed: () { if (!skip.isCompleted) skip.complete(); },
+                child: const Text('Skip translation'),
+              ),
+            ],
+          );
+        })),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      String? packError;
+      var skipped = false;
+      try {
+        final job = SubtitleTranslator.preparePacks(
+          sourceHint: chosenLanguage,
+          target: translateTo,
+          onProgress: (s, p) { packStage = s; packUpdate?.call(() {}); },
+        );
+        unawaited(job.catchError((Object _) {}));
+        await Future.any<void>([job, skip.future.then((_) { skipped = true; })]);
+      } catch (e) {
+        packError = e.toString().replaceFirst('Bad state: ', '');
+      } finally {
+        final c = packCtx;
+        if (c != null && c.mounted) Navigator.of(c).pop();
+      }
+      if (!mounted) return;
+      if (skipped) {
+        translateTo = '';
+      } else if (packError != null) {
+        final go = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Translation pack not available'),
+            content: Text('$packError\n\nShow subtitles in the original spoken language instead?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+            ],
+          ),
+        );
+        if (go != true || !mounted) return;
+        translateTo = '';
+      }
     }
 
     final live = LiveSubtitles(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 /// Subtitle translation with on-device language packs (no API key).
@@ -73,17 +75,111 @@ class SubtitleTranslator {
     return aliases[code] ?? code;
   }
 
-  /// Replaces each segment's text in place. Segments already in the target
-  /// language, or in a language without a pack, keep their original text.
+  // ---- language-pack state (kept for the whole app session) -----------------
+  static final Set<String> _ready = <String>{};
+  static final Map<String, Future<void>> _pending = <String, Future<void>>{};
+  static final Map<String, DateTime> _failedAt = <String, DateTime>{};
+  static final Map<String, String> _failedWhy = <String, String>{};
+  static final Set<String> _permanent = <String>{};
+
+  /// Words the user can read, built from the real native error.
+  static String _why(Object e) {
+    if (e is PlatformException) {
+      final msg = (e.message ?? '').trim();
+      if (e.code == 'unsupported_android') return 'Translation needs Android 6 or newer.';
+      return msg.isEmpty ? 'Language pack download failed (${e.code}).' : msg;
+    }
+    if (e is TimeoutException) return 'The download took too long. Check the internet and try again.';
+    return e.toString().replaceFirst('Bad state: ', '');
+  }
+
+  static String _pair(String source, String target) => '$source>$target';
+
+  /// True when the packs for this pair are already on the phone.
+  static Future<bool> isReady(String source, String target) async {
+    final key = _pair(source, target);
+    if (_ready.contains(key)) return true;
+    try {
+      final ok = await _native
+          .invokeMethod<bool>('status', {'source': source, 'target': target})
+          .timeout(const Duration(seconds: 10));
+      if (ok == true) _ready.add(key);
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Makes sure the packs for [source] -> [target] exist. Several callers share one
+  /// download. Throws a StateError that says WHY it failed.
+  static Future<void> ensurePack(String source, String target) {
+    final key = _pair(source, target);
+    if (_ready.contains(key)) return Future<void>.value();
+    if (_permanent.contains(key)) {
+      return Future<void>.error(StateError(_failedWhy[key] ?? 'Translation is not available on this phone.'));
+    }
+    final running = _pending[key];
+    if (running != null) return running;
+    final job = () async {
+      try {
+        if (await isReady(source, target)) return;
+        await _native
+            .invokeMethod<Object?>('prepare', {'source': source, 'target': target})
+            .timeout(const Duration(minutes: 10));
+        _ready.add(key);
+        _failedAt.remove(key);
+        _failedWhy.remove(key);
+      } catch (e) {
+        final why = _why(e);
+        _failedAt[key] = DateTime.now();
+        _failedWhy[key] = why;
+        if (e is PlatformException && (e.code == 'unsupported_android' || e.code == 'unsupported')) {
+          _permanent.add(key);
+        }
+        throw StateError(why);
+      } finally {
+        _pending.remove(key);
+      }
+    }();
+    _pending[key] = job;
+    return job;
+  }
+
+  /// Downloads what translation will need BEFORE subtitles start, so the user sees a
+  /// progress dialog and a real error instead of silence. With "auto" the spoken
+  /// language is not known yet; English (the most common) is prepared and other packs
+  /// follow in the background when they are really needed.
+  static Future<void> preparePacks({
+    required String sourceHint,
+    required String target,
+    void Function(String stage, double progress)? onProgress,
+  }) async {
+    final source = sourceHint == 'auto' ? 'en' : normalize(sourceHint);
+    if (source == target || !languages.containsKey(source) || !languages.containsKey(target)) return;
+    onProgress?.call('Getting ${languages[target]} language pack', 0);
+    await ensurePack(source, target);
+    onProgress?.call('Language pack ready', 1);
+  }
+
+  /// Replaces each segment's text in place.
+  ///
+  /// Segments already in the target language, or in a language without a pack, keep
+  /// their original text. One bad line never stops the others.
+  ///
+  /// [background] = true (live subtitles): never waits for a download. Lines stay in the
+  /// original language until the pack is ready, then switch to the translation, so
+  /// subtitles are never held back by a slow or failed download.
   static Future<void> translateSegments(
     List<Map<String, Object>> segments, {
     required String sourceHint,
     required String target,
     void Function(String stage, double progress)? onProgress,
+    void Function(String note)? onNote,
+    bool background = false,
   }) async {
-    final ready = <String>{};
     var translated = 0;
     var alreadyTarget = 0;
+    String? lastFailure;
     for (var i = 0; i < segments.length; i++) {
       final seg = segments[i];
       final source = normalize(
@@ -92,28 +188,64 @@ class SubtitleTranslator {
         alreadyTarget++;
         continue;
       }
-      if (!languages.containsKey(source)) continue;
-      final args = <String, String>{'source': source, 'target': target};
-      if (!ready.contains(source)) {
+      if (!languages.containsKey(source) || !languages.containsKey(target)) continue;
+      final key = _pair(source, target);
+
+      if (!_ready.contains(key)) {
+        // A pack that failed lately is not retried at once (no download storm), but it is
+        // tried again after a minute so the internet coming back is noticed.
+        final failed = _failedAt[key];
+        if (failed != null && DateTime.now().difference(failed) < const Duration(seconds: 60)) {
+          lastFailure = _failedWhy[key];
+          continue;
+        }
+        if (background) {
+          if (!_pending.containsKey(key)) {
+            onNote?.call('Downloading ${languages[target]} translation pack… lines switch when it is ready');
+            unawaited(ensurePack(source, target).then((_) {
+              onNote?.call('${languages[target]} translation is ready');
+            }).catchError((Object e) {
+              onNote?.call('Translation pack failed: ${_why(e)}. Showing original text.');
+            }));
+          }
+          continue;
+        }
         onProgress?.call('Getting translation language pack', 0);
         try {
-          await _native.invokeMethod<void>('prepare', args)
-              .timeout(const Duration(minutes: 5));
-        } catch (_) {
-          throw StateError('Language pack download failed. Check the internet and try again.');
+          await ensurePack(source, target);
+        } catch (e) {
+          lastFailure = _why(e);
+          continue;
         }
-        ready.add(source);
       }
-      final text = await _native.invokeMethod<String>(
-          'translate', {...args, 'text': seg['text'] as String});
-      if (text != null && text.trim().isNotEmpty) {
-        seg['text'] = text;
-        translated++;
+
+      try {
+        final text = await _native.invokeMethod<String>(
+            'translate', {'source': source, 'target': target, 'text': seg['text'] as String})
+            .timeout(const Duration(seconds: 20));
+        if (text != null && text.trim().isNotEmpty) {
+          seg['text'] = text;
+          translated++;
+        }
+      } catch (e) {
+        lastFailure = _why(e);
+        // The pack may have been removed by the phone: check again next time.
+        _ready.remove(key);
       }
       onProgress?.call('Translating subtitles', (i + 1) / segments.length);
     }
-    if (translated == 0 && alreadyTarget == 0) {
-      throw StateError('The spoken language could not be translated. Choose the audio language and try again.');
+    if (translated == 0 && alreadyTarget == 0 && !background) {
+      throw StateError(lastFailure ??
+          'The spoken language could not be translated. Choose the audio language and try again.');
     }
+    if (translated == 0 && alreadyTarget == 0 && lastFailure != null) {
+      onNote?.call('Translation unavailable: $lastFailure. Showing original text.');
+    }
+  }
+
+  /// Frees ML Kit memory (call when subtitles stop on a low-RAM phone).
+  static Future<void> release() async {
+    try { await _native.invokeMethod<Object?>('release'); } catch (_) {}
+    _ready.clear();
   }
 }
