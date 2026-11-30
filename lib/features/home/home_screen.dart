@@ -1,3 +1,5 @@
+import '../onboarding/onboarding_text.dart';
+import '../onboarding/storage_choices.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/branding/zeb_logo.dart';
@@ -22,6 +24,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // A new SD card / USB drive was inserted since last time: ask once (YES / NO).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final code = OnboardingText.code(Localizations.localeOf(context).languageCode);
+      await ExternalStorageChoices.askAboutNew(context, code);
+    });
+  }
 
   /// Seven taps on the ZEB brand: PIN screen first, then the hidden Owner Info page.
   Future<void> _openOwnerInfo() async {

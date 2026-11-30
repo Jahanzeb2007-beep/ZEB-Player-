@@ -16,9 +16,14 @@ import '../home/home_screen.dart';
 /// "System default" is always first, so someone happy with the phone's language can skip
 /// in one tap.
 class LanguageOnboardingScreen extends StatefulWidget {
-  const LanguageOnboardingScreen({super.key, required this.settings});
+  const LanguageOnboardingScreen({super.key, required this.settings, this.onChosen, this.skipLabel});
 
   final SettingsController settings;
+
+  /// When set (first-run flow), the screen calls this after the choice instead of
+  /// opening Home itself, and shows a SKIP button (= keep the phone's language).
+  final VoidCallback? onChosen;
+  final String? skipLabel;
 
   @override
   State<LanguageOnboardingScreen> createState() => _LanguageOnboardingScreenState();
@@ -29,6 +34,10 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
 
   Future<void> _choose(Locale? locale) async {
     await widget.settings.setLocale(locale);
+    if (widget.onChosen != null) {
+      if (mounted) widget.onChosen!();
+      return;
+    }
     await widget.settings.completeLanguageOnboarding();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -107,6 +116,14 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                       },
                     ),
                   ),
+                  if (widget.onChosen != null && widget.skipLabel != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => _choose(null),
+                        child: Text(widget.skipLabel!, style: const TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
+                      ),
+                    ),
                   if (shown.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),

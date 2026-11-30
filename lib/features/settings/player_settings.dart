@@ -1,8 +1,15 @@
+import '../../core/l10n/ui_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
+import '../../engines/decode_mode.dart';
 import '../../engines/zeb_engine.dart';
+import 'battery_guide.dart';
+import '../player/gesture_actions.dart';
+import '../audio/audio_studio_panel.dart';
+
+String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
 /// Player settings. There is deliberately no engine picker: the app chooses
 /// and remembers the best engine for every video by itself.
@@ -15,6 +22,7 @@ class PlayerSettings extends StatefulWidget {
 class _PlayerSettingsState extends State<PlayerSettings> {
   SharedPreferences? p;
   AudioFx fx = const AudioFx();
+  DecodeMode decode = DecodeMode.auto;
   int sdk = 21;
 
   @override
@@ -22,9 +30,10 @@ class _PlayerSettingsState extends State<PlayerSettings> {
     super.initState();
     SharedPreferences.getInstance().then((v) async {
       final f = await AudioFx.load();
+      final dm = await DecodePref.load();
       int s = 21;
       try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } catch (_) {}
-      if (mounted) setState(() { p = v; fx = f; sdk = s; });
+      if (mounted) setState(() { p = v; fx = f; decode = dm; sdk = s; });
     });
   }
 
@@ -40,66 +49,125 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         },
       );
 
+  /// Gesture Studio: for every swipe / double-tap the user picks the action.
+  List<Widget> _gestureStudio(String lang) {
+    final map = GestureMap.load(p!);
+    return [
+      const SizedBox(height: 8),
+      Text(GestureText.title(lang), style: Theme.of(context).textTheme.titleSmall),
+      Text(GestureText.hint(lang), style: Theme.of(context).textTheme.bodySmall),
+      for (final slot in GestureSlot.values)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(GestureText.slot(slot, lang)),
+          trailing: DropdownButton<GestureAction>(
+            value: map.of(slot),
+            underline: const SizedBox(),
+            items: [
+              for (final a in slot.allowed)
+                DropdownMenuItem(value: a, child: Text(GestureText.action(a, lang))),
+            ],
+            onChanged: (a) async {
+              if (a == null) return;
+              await p!.setString(slot.prefKey, a.name);
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          icon: const Icon(Icons.restart_alt),
+          label: Text(GestureText.reset(lang)),
+          onPressed: () async {
+            await GestureMap.resetAll(p!);
+            if (!mounted) return;
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(GestureText.resetDone(lang))));
+          },
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     if (p == null) return const SizedBox();
     final h = Theme.of(context).textTheme.titleMedium;
+    final t = UiStrings.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Player', style: h),
-      sw('Swipe to seek', 'g_seek', true),
-      sw('Swipe left side for brightness', 'g_bright', true),
-      sw('Swipe right side for volume', 'g_vol', true),
-      sw('Double tap: 10 seconds back / forward', 'g_dtap', true),
-      sw('Pinch to zoom', 'g_zoom', true),
-      if (sdk >= 26) sw('Picture-in-picture when leaving the app', 'auto_pip', false),
-      sw('Keep playing in background', 'bg_play', false,
+      Text(t.playerH, style: h),
+      sw(t.pinch, 'g_zoom', true),
+      ..._gestureStudio(t.locale.languageCode),
+      if (sdk >= 26) sw(t.autoPip, 'auto_pip', false),
+      sw(t.bgPlay, 'bg_play', false,
           sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
           after: (v) async {
             if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } catch (_) {} }
           }),
-      const SizedBox(height: 16),
-      Text('Subtitles (local files only)', style: h),
-      sw('Show subtitles when available', 'subs_on', true),
-      sw('Dark background behind text', 'sub_bg', true),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        title: const Text('Text size'),
+        leading: const Icon(Icons.battery_saver),
+        title: Text(BatteryGuideText.title(_gl(t.locale.languageCode))),
+        subtitle: Text(BatteryGuideText.tileSub(_gl(t.locale.languageCode))),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BatteryGuideScreen())),
+      ),
+      const SizedBox(height: 16),
+      Text(t.subsH, style: h),
+      sw(t.showSubs, 'subs_on', true),
+      sw(t.subBg, 'sub_bg', true),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(t.textSize),
         subtitle: Slider(
           min: 12, max: 44, value: p!.getDouble('sub_size') ?? 20,
           onChanged: (v) async { await p!.setDouble('sub_size', v); setState(() {}); },
         ),
       ),
       const SizedBox(height: 16),
-      Text('Audio Studio', style: h),
-      Wrap(spacing: 8, children: [
-        for (final pr in AudioFx.profiles)
-          ChoiceChip(
-            label: Text(pr == 'off' ? 'Off' : pr[0].toUpperCase() + pr.substring(1)),
-            selected: fx.profile == pr,
-            onSelected: (_) async { fx = fx.copyWith(profile: pr); await fx.save(); setState(() {}); },
-          ),
-      ]),
-      Text('Volume boost ${fx.boost}%'),
-      Slider(
-        min: 100, max: 200, divisions: 20, value: fx.boost.toDouble(),
-        onChanged: (v) => setState(() => fx = fx.copyWith(boost: v.round())),
-        onChangeEnd: (_) => fx.save(),
+      ...audioStudioControls(
+        fx: fx,
+        lang: t.locale.languageCode,
+        onChange: (v) => setState(() => fx = v),
+        onCommit: () => fx.save(),
       ),
       const SizedBox(height: 16),
-      Text('Playback', style: h),
+      Text(t.playbackH, style: h),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.auto_fix_high),
-        title: const Text('Playback is automatic'),
-        subtitle: const Text('ZEB picks and remembers the best way to play each video.'),
+        title: Text(t.playbackAuto),
+        subtitle: Text(t.playbackAutoSub),
         trailing: TextButton(
           onPressed: () async {
             await ZebEngine.forgetAll();
             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learned playback choices cleared.')));
           },
-          child: const Text('Reset'),
+          child: Text(t.resetB),
         ),
       ),
+      const SizedBox(height: 8),
+      Text(DecodeText.title(t.locale.languageCode), style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 8),
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<DecodeMode>(
+          showSelectedIcon: false,
+          segments: [
+            for (final m in DecodeMode.values)
+              ButtonSegment<DecodeMode>(value: m, label: Text(DecodeText.label(m, t.locale.languageCode), textAlign: TextAlign.center)),
+          ],
+          selected: {decode},
+          onSelectionChanged: (s) async {
+            await DecodePref.save(s.first);
+            if (mounted) setState(() => decode = s.first);
+          },
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(DecodeText.sub(decode, t.locale.languageCode), style: Theme.of(context).textTheme.bodySmall),
+      Text(DecodeText.note(t.locale.languageCode), style: Theme.of(context).textTheme.bodySmall),
       const ListTile(contentPadding: EdgeInsets.zero, title: Text('YouTube'), subtitle: SelectableText('https://youtube.com/@movexcinema')),
       const SizedBox(height: 16),
     ]);

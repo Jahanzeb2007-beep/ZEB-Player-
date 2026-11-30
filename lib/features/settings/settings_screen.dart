@@ -1,3 +1,7 @@
+import '../../core/l10n/ui_strings.dart';
+import '../advanced/advanced_video_screen.dart';
+import '../vault/vault_media_screen.dart';
+import '../../core/legal/privacy_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_strings.dart';
@@ -22,15 +26,12 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _checking = true;
-  bool _authorized = false;
+  // Settings open without a PIN. Everything private asks for the Vault PIN at the moment it is used
+  // (Private Vault, Change PIN, New Recovery Key, App Lock, Biometric unlock). The PIN is created the
+  // first time the user hides a video.
+  bool _checking = false;
+  bool _authorized = true;
   bool _prompting = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _authorize());
-  }
 
   Future<void> _authorize() async {
     if (_prompting || !mounted) return;
@@ -50,6 +51,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       _prompting = false;
     }
+  }
+
+  Future<void> _openVault() async {
+    final db = await VaultAccess.unlock(context);
+    if (!mounted || db == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)),
+    );
   }
 
   Future<void> _newRecoveryKey() async {
@@ -106,23 +115,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             const PlayerSettings(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_fix_high),
+              title: const Text('Advanced'),
+              subtitle: const Text('Video picture enhancements'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => AdvancedVideoEntry.open(context),
+            ),
             const SizedBox(height: 20),
-            Text('Security', style: headline),
+            Text(UiStrings.of(context).sec, style: headline),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: Text(UiStrings.of(context).privateVault),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openVault,
+            ),
             const AppLockSettingsTile(),
             const BiometricUnlockSettingsTile(),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.vpn_key_outlined),
-              title: const Text('New Recovery Key'),
-              subtitle: const Text('Replace your existing Recovery Key. The old key will stop working.'),
+              title: Text(UiStrings.of(context).newRecKey),
+              subtitle: Text(UiStrings.of(context).newRecKeySub),
               onTap: _newRecoveryKey,
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.pin_outlined),
-              title: const Text('Change PIN'),
-              subtitle: const Text('Update the PIN used to protect your Vault.'),
+              title: Text(UiStrings.of(context).changePin),
+              subtitle: Text(UiStrings.of(context).changePinSub),
               onTap: _changePin,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(UiStrings.of(context).privacy),
+              subtitle: Text(UiStrings.of(context).privacySub),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen())),
             ),
             Text(strings.appearance, style: headline),
             const SizedBox(height: 8),
@@ -247,8 +278,8 @@ class _BiometricUnlockSettingsTileState
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       secondary: const Icon(Icons.fingerprint),
-      title: const Text('Biometric Vault Unlock'),
-      subtitle: const Text('Use an enrolled device biometric; PIN remains available.'),
+      title: Text(UiStrings.of(context).bioUnlock),
+      subtitle: Text(UiStrings.of(context).bioUnlockSub),
       value: _enabled,
       onChanged: _loading || _busy ? null : _change,
     );

@@ -1,3 +1,4 @@
+import '../../core/l10n/ui_strings.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/security/secure_screen.dart';
@@ -61,7 +62,7 @@ class _NewRecoveryKeyScreenState extends State<NewRecoveryKeyScreen> {
   @override
   Widget build(BuildContext context) => PopScope(
         child: Scaffold(
-          appBar: AppBar(title: const Text('New Recovery Key')),
+          appBar: AppBar(title: Text(UiStrings.of(context).newRecKey)),
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(

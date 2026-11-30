@@ -19,3 +19,6 @@ publishing the app) is removed.
 
 LGPL means: keep the licence texts and credits inside the app (Settings > "Open source licenses", added in Part 4A), keep the libraries as separate .so files, and never forbid reverse engineering
 of those libraries. This file is a technical summary, not legal advice.
+
+## Audio Studio (task 4)
+No new library and no new licence. The volume boost (up to 400 %), peak limiter, bass boost, virtualizer, smart level and hiss reduction are all built from libavfilter filters that are already inside the LGPL libmpv / FFmpeg build (`volume`, `alimiter`, `bass`, `equalizer`, `stereowiden`, `dynaudnorm`, `afftdn`, `acompressor`). They are LGPL, so the app code can stay private. Do NOT add GPL-only filters (e.g. `rubberband`) or GPL audio engines.

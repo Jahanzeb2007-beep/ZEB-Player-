@@ -3,6 +3,7 @@ import '../data/app_databases.dart';
 import '../data/db/media_key.dart';
 import 'audio_fx.dart';
 import 'auto_engine.dart';
+import 'decode_mode.dart';
 import 'player_engine.dart';
 
 /// ZebEngine is the single entry point the rest of the app talks to for
@@ -41,7 +42,17 @@ class ZebEngine {
         order = [EngineKind.media3, ...order.where((k) => k != EngineKind.media3)];
       }
     }
-    return _applyEngineMemory(order, v, p);
+    order = await _applyEngineMemory(order, v, p);
+    // Audio Studio effects only exist on the libmpv engines. "Worked before" memory must not
+    // push Media3 in front of them, or the effects would silently not be heard.
+    if (fx.active) {
+      const fxEngines = [EngineKind.ffmpeg, EngineKind.mpv];
+      order = [...order.where(fxEngines.contains), ...order.where((k) => !fxEngines.contains(k))];
+    }
+    // The user's HW / SW choice comes last, so it wins over what was learned before.
+    final mode = await DecodePref.load();
+    return DecodePref.apply(order, mode,
+        softAudio: AutoEngine.needsSoftAudio(p.audioMime), liveStream: AutoEngine.isLiveStream(v.uri), fxActive: fx.active);
   }
 
   /// Engine memory (User Data database): engines that worked for this file or this codec mix

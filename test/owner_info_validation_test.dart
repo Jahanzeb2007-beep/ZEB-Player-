@@ -51,20 +51,20 @@ void main() {
   });
 
   group('OwnerInfoValidation.maskedId', () {
-    test('accepts 36104-XXXXXXX-0445', () {
-      expect(OwnerInfoValidation.maskedId('36104-XXXXXXX-0445'), isNull);
+    test('accepts 12345-XXXXXXX-6789', () {
+      expect(OwnerInfoValidation.maskedId('12345-XXXXXXX-6789'), isNull);
     });
 
-    test('accepts 36104-XXXXXXXX-0445', () {
-      expect(OwnerInfoValidation.maskedId('36104-XXXXXXXX-0445'), isNull);
+    test('accepts 12345-XXXXXXXX-6789', () {
+      expect(OwnerInfoValidation.maskedId('12345-XXXXXXXX-6789'), isNull);
     });
 
     test('rejects a full 13-digit ID number', () {
-      expect(OwnerInfoValidation.maskedId('3610412345670'), 'masked_id_insufficient_masking');
+      expect(OwnerInfoValidation.maskedId('1234512345670'), 'masked_id_insufficient_masking');
     });
 
     test('rejects an unmasked ID with hyphens', () {
-      expect(OwnerInfoValidation.maskedId('36104-1234567-0'), 'masked_id_insufficient_masking');
+      expect(OwnerInfoValidation.maskedId('12345-1234567-0'), 'masked_id_insufficient_masking');
     });
 
     test('rejects more than 9 visible digits', () {
@@ -72,21 +72,21 @@ void main() {
     });
 
     test('rejects fewer than 6 consecutive X characters', () {
-      expect(OwnerInfoValidation.maskedId('36104-XXXXX-0445'), 'masked_id_insufficient_masking');
+      expect(OwnerInfoValidation.maskedId('12345-XXXXX-6789'), 'masked_id_insufficient_masking');
     });
 
     test('rejects invalid characters', () {
-      expect(OwnerInfoValidation.maskedId('36104-XXXXXX-ABCD'), 'masked_id_invalid_characters');
+      expect(OwnerInfoValidation.maskedId('12345-XXXXXX-ABCD'), 'masked_id_invalid_characters');
     });
 
     test('accepts lowercase x through case-insensitive validation', () {
-      expect(OwnerInfoValidation.maskedId('36104-xxxxxx-0445'), isNull);
+      expect(OwnerInfoValidation.maskedId('12345-xxxxxx-6789'), isNull);
     });
   });
 
   group('OwnerInfoValidation.normalizeMaskedId', () {
     test('trims whitespace and converts lowercase x to uppercase X', () {
-      expect(OwnerInfoValidation.normalizeMaskedId(' 36104-xxxxxxx-0445 '), '36104-XXXXXXX-0445');
+      expect(OwnerInfoValidation.normalizeMaskedId(' 12345-xxxxxxx-6789 '), '12345-XXXXXXX-6789');
     });
   });
 

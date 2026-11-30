@@ -12,7 +12,7 @@ class OwnerProfile extends Table {
   TextColumn get phone2 => text().nullable()();
   TextColumn get dateOfBirth => text().nullable()();
 
-  /// Already masked by the owner or the UI (for example 36104-XXXXXXX-0445).
+  /// Already masked by the owner or the UI (for example 12345-XXXXXXX-6789).
   TextColumn get idMasked => text().nullable()();
   TextColumn get notes => text().nullable()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();

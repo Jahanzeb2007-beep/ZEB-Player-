@@ -153,3 +153,123 @@ Owner Info: DONE except the Copyright line text (owner supplies).
 - [x] Library by folders (all storage volumes), permission asked only when not granted, tabs kept alive
 - [x] Thumbnails (native `thumb` channel, max 3 at once, bounded cache), clean titles, length + size
 - See docs/M2_NOTES.md. Not compiled/tested here (no toolchain).
+
+## M3 - Privacy policy, authorship record, Vault wiring
+- [x] Privacy Policy screen (en/ur/hi) in Settings
+- [x] Authorship record (obfuscated + checksummed) on the Owner Info page; copyright line set
+- [x] Vault: hidden long-press entry on brand, "Hide in Vault" on video long-press
+- [x] 41 more UI texts in 17 languages; Dart obfuscation for release builds
+- Not compiled/tested here. See docs/M2_NOTES.md (M3 section).
+
+## M4 - Vault flow (gallery-locker style)
+- [x] Long-press video > Hide in Vault; PIN created on first hide (PIN > Recovery Key > biometric offer)
+- [x] Settings > Private Vault (PIN) lists hidden videos; Settings opens without PIN
+- [x] Calculator disguise removed
+- Not compiled/tested here.
+
+## S1 — Subtitles: ON / OFF only (owner decision)
+Scope is deliberately tiny. Subtitles do exactly this and nothing else:
+- [x] ONE YouTube-style CC button in the player top bar: tap = Subtitles ON, tap again = OFF (HUD shows "Subtitles on/off"). The choice is remembered (`subs_on`).
+- [x] OFF also hides the subtitle track that is already inside the video file (`setEmbeddedSubtitles(false)`, applied again after every engine switch).
+- [x] A subtitle file already on the phone next to the video (movie.srt / .vtt / .ass / .ssa, same name) is found automatically and shown when ON. It only gets switched ON or OFF.
+- [x] `activeSubtitleText()` in `subtitles.dart` + unit test: ON shows the line, OFF shows nothing.
+- REMOVED on purpose: subtitle sheet (long-press and the "Subtitles" menu item), "Load subtitle file" picker, dual/second subtitle track, delay slider, colour picker.
+- NOT added on purpose (owner said only ON/OFF): online subtitle search, translation (no API), moving subtitle position, pinch/finger resizing. Text size and dark background stay in Settings > Player as before.
+- Only add more subtitle features if the owner asks.
+- Validation: source review only. Flutter/Dart and Android build tools are not available here, so analyze, tests and APK build were not run.
+
+## S2 — Battery-saver guide (task 8, owner decision)
+Rule: the app must keep working when Battery saver is ON. Every feature, every screen, and later the MP3 / audio player and streaming too. Only the load gets lighter (smaller buffers, 30 fps); nothing is switched off.
+- [x] Settings > Player > "Battery saver & background play" opens `battery_guide.dart`: status (saver on/off, app battery restriction), 3 buttons (battery settings, Autostart / App launch, App info) and step-by-step path for Xiaomi/Redmi/POCO, Huawei/Honor, Oppo/Realme/OnePlus, Vivo/iQOO, Samsung, Tecno/Infinix/itel and stock Android. Phone brand is detected automatically. Text: English, Urdu (RTL), Hindi.
+- [x] Native `zeb/system`: `batteryInfo`, `openBatterySettings`, `openAutostart` (tries known Xiaomi/Huawei/Oppo/Vivo/Samsung/Transsion screens one by one), `openAppSettings`. No new permission: it only opens system screens (not REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, which Google Play restricts).
+- [x] `PlaybackService` now holds a partial wake lock (max 6 h, released when the service stops) while background play is on, so Battery saver / Doze does not cut the sound.
+- [x] Tests: `test/battery_guide_test.dart` (brand detection, text for every brand/language, tuning stays valid with saver ON).
+- For the future MP3 / audio player: it MUST use the same `PlaybackService` (foreground notification + wake lock) and the same PowerTuner, must not disable any feature on Battery saver, and the same guide applies to it. Do not make a second, separate background mechanism.
+- Honest limit: Xiaomi/Huawei/etc. battery managers are the phone maker's own switches. The app cannot turn them off silently; the guide shows the exact path and opens the screen. Needs checking on real phones.
+- Validation: source review only. Flutter/Dart and Android build tools are not available here, so analyze, tests and APK build were not run.
+
+## S3 — First-run pages (owner decision, same order idea as VLC)
+Shown once, on the very first launch, in this order (every page has SKIP / NEXT):
+1. Welcome to ZEB Player!  2. Language (96 languages; SKIP = phone language)  3. Permission level (none / media / all files)  4. "Allow access to manage all files" (always asked; OK opens the phone settings by itself)  5. "New external storage detected" YES / NO (asked when an SD card is inserted)  6. Theme (system / light / dark) -> Done -> Home.
+- [x] `lib/features/onboarding/onboarding_flow.dart` (steps), `onboarding_text.dart` (en / ur / hi, other languages show English on these pages), `storage_choices.dart` (SD card answers).
+- [x] Native `zeb/system`: `storageAccess`, `requestMedia`, `openAllFilesAccess`, `externalVolumes`. Manifest: `MANAGE_EXTERNAL_STORAGE` added (optional; the user may say no).
+- [x] SD card: YES keeps its videos in the library, NO hides that card's videos from the library (checked in `library_screen.dart`). A card inserted later triggers the same YES / NO dialog once, on Home.
+- [x] Privacy policy text updated for the new optional permission.
+- [x] Tests: `test/onboarding_test.dart`.
+- Only for new installs / cleared app data: anyone who already finished the old language page will not see these pages again.
+- Google Play: `MANAGE_EXTERNAL_STORAGE` needs a declaration in Play Console and is often refused for video players. If Google refuses, remove that one permission line and the app still plays everything through MediaStore.
+- Validation: source review only. Flutter/Dart and Android build tools are not available here, so analyze, tests and APK build were not run.
+
+
+## M4 task 7 — Gesture Studio (user chooses what each gesture does)
+Before: every gesture was only ON / OFF with a fixed job. Now:
+- [x] New `lib/features/player/gesture_actions.dart`: 6 slots (swipe left/right, swipe up/down on the left half, swipe up/down on the right half, double-tap left / centre / right). Each slot gets one action chosen by the user.
+- [x] Swipe actions: Off, Seek, Brightness, Volume, Playback speed. Double-tap actions: Off, Play/Pause, Back 10 s, Forward 10 s, Back 30 s, Forward 30 s, Mute/Unmute.
+- [x] Settings > Player > Gesture Studio: one dropdown per slot + "Reset gestures". Pinch-to-zoom keeps its ON/OFF switch.
+- [x] `player_screen.dart` reads the chosen actions (`GestureMap`) instead of the fixed on/off flags.
+- [x] Old choices are kept: an old OFF (g_seek / g_bright / g_vol / g_dtap) becomes "Off" for that slot; defaults behave exactly as before.
+- [x] Text in English, Urdu, Hindi (other languages show English). Tests: `test/gesture_actions_test.dart`.
+- Stored in SharedPreferences (`ga_<slot>`), device only. The unused `GesturePresets` table is untouched (reserved for future named presets).
+- Validation: source review only. Flutter/Dart not available here, so analyze, tests and APK build were not run.
+
+## M4 task 6 — HW / SW decoding switch (simple button)
+Owner asked for one easy Hardware / Software button. It was not in Settings before (engines are chosen automatically; there is no engine list on purpose).
+- [x] Settings > Player > "Video decoding": three buttons **Auto | HW | SW** with a one-line explanation and "applies from the next video". Auto (default) = exactly the old behaviour.
+- [x] New `lib/engines/decode_mode.dart` (`DecodeMode`, `DecodePref`, texts en / ur / hi). Stored as `decode_mode` in SharedPreferences, device only.
+- [x] HW: Media3 first (zebff first when the audio is AC3 / DTS so the sound is kept), software-profile mpv last. FFmpeg engine runs with `hwdec=auto-safe`, libVLC with `HwAcc.full`.
+- [x] SW: mpv first, then FFmpeg and libVLC forced to CPU (`hwdec=no`, `HwAcc.disabled`), Media3 / zebff last.
+- [x] `ZebEngine.plan` applies the choice AFTER the learned per-file memory, so the owner's choice wins over what was remembered.
+- [x] It is a preference, not a lock: no engine is removed (all three mandatory engines stay) and the player still falls back to the next engine if the preferred one fails. Live streams (RTSP / RTMP ...) keep GStreamer first.
+- Honest limit: Media3 (video_player) and zebff cannot be forced to software, so in SW mode they are simply tried last.
+- Tests: `test/decode_mode_test.dart`.
+- Validation: source review only. Flutter/Dart not available here, so analyze, tests and APK build were not run. `HwAcc` comes from flutter_vlc_player 7.x; if the build says it is unknown, tell Claude.
+
+## M4 task 4 — Audio Studio: loud AND clean
+Owner wanted: boost up to 400 %, separate limiter / bass boost / virtualizer, and sound that stays clear for quiet films / songs, in a noisy room, and on Bluetooth / hands-free.
+- [x] Volume boost now 100..400 % (was 200). The gain is done INSIDE the filter chain and a peak limiter (`alimiter`) is always the last filter, so 400 % does not crack. mpv's own volume stays at 100 so nothing is amplified after the limiter. A warning shows above 200 %.
+- [x] Separate controls: **Clear-loud limiter** (on by default), **Bass boost 0-100** (separate from the Bass profile), **Virtualizer 0-100**, **Smart level** (`dynaudnorm`: lifts quiet films / songs, tames loud parts), **Reduce hiss** (`afftdn`), new profile **Noisy room** (rumble cut + speech-band lift + strong compression).
+- [x] One shared panel `lib/features/audio/audio_studio_panel.dart` used by Settings > Player AND the player's audio sheet (en / ur / hi text).
+- [x] Same sound on speaker, earphones, Bluetooth and hands-free: everything is processed inside the app before the sound leaves it.
+- [x] No new library or licence: only libavfilter filters already inside the LGPL libmpv/FFmpeg build (see docs/LICENSES.md). Code stays private.
+- [x] Bug fix found on the way: "this engine worked before" memory could put Media3 before FFmpeg / mpv even when Audio Studio was on, so the effects were not heard. Effects engines now always come first when an effect is on. The HW / SW choice also keeps Audio Studio on FFmpeg / mpv.
+- Old saved Audio Studio settings still load unchanged. Default (everything off) behaves exactly as before.
+- NOT done, needs an owner decision: automatic volume that follows the noise in the room needs the MICROPHONE (RECORD_AUDIO permission + privacy-policy text). The "Noisy room" profile and Smart level help without any permission. Ask Claude if the mic version is wanted.
+- Honest limits: loudness is limited by the phone speaker / earphones and Bluetooth chip; the limiter stops distortion but cannot make a tiny speaker physically louder. 400 % can hurt hearing on earphones. More filters = more CPU on weak phones.
+- Tests: `test/audio_fx_clean_test.dart`. Validation: source review only. Flutter/Dart not available here, so analyze, tests and APK build were not run. Filter names were checked by hand against FFmpeg's documented options; if the device log says a filter option is unknown, tell Claude.
+
+## Part 5 - Chromecast (Cast to TV) - first build
+- [x] `lib/features/cast/` was an empty README; now: Cast button, TV list, connection status, Cast sheet with controls (see docs/PART5_CAST_NOTES.md).
+- [x] Pure-Dart Cast v2 client (mDNS discovery, TLS session, Default Media Receiver), phone file server with Range, subtitles (.srt/.vtt -> WebVTT), auto-reconnect, manual IP, format warning before casting, en / ur / hi text.
+- [x] Native `CastNative.kt` (multicast lock + permission dialog), hooked into MainActivity; manifest gets ACCESS_LOCAL_NETWORK (optional, newer Android).
+- [x] `player_screen.dart`: Cast button in the top bar; big play button controls the TV while casting; phone continues from the TV position afterwards.
+- [x] Tests: `test/cast_test.dart` (protocol, DNS parsing, Range, subtitles, server allow-list).
+- NOT yet: DLNA / UPnP casting for TVs and boxes without Chromecast, cast from the Library list or from streams screen, mini remote outside the player, audio (MP3) casting UI.
+- Validation: source review only. Flutter/Dart and a real TV were not available here.
+
+## MERGE (30 Nov 2026) - M4 + Part 5 (Cast) in one project
+- [x] ZEB-Player-M4-gesture-decoding-audio.zip (321 files) + zeb_player_part5_cast.zip (19 files) merged. Part 5 files were a delta on M4 (checked by diff), so nothing was lost.
+- Part 5 changed these shared files (already merged): player_screen.dart, MainActivity.kt, AndroidManifest.xml, PROGRESS.md, docs/PERMISSIONS.md, docs/ROADMAP.md, lib/features/cast/README.md.
+
+## SMART FEATURES (4 features, files written by ChatGPT from docs/SMART_FEATURES_PROMPTS.md, reviewed + wired by Claude)
+Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge Glow. All OFF by default, on-device only, nothing recorded.
+- [x] P1 smart_settings.dart - OK, 1 fix (clamp().toInt())
+- [x] P1 smart_text.dart - FIXED (was not valid Dart); flat en/ur/hi keys, SmartText.of()
+- [x] P1 smart_permission_gate.dart - FIXED (text keys, no surfaceContainerHighest, scrollable)
+- [ ] P2 SmartSensorsNative.kt + smart_sensors.dart
+- [ ] P3 SmartCameraNative.kt + docs/SMART_ANDROID_NOTES.md
+- [ ] P4 sleep_detector.dart + test + awake_position_store.dart
+- [ ] P5 sleep_smart_controller.dart + sleep_smart_ui.dart
+- [ ] P6 noise_adaptive_controller.dart + panel + test
+- [ ] P7 replay_tracker.dart + test + replay_store.dart
+- [ ] P8 replay_scenes_screen.dart + replay_markers.dart
+- [ ] P9 EdgeColorNative.kt + edge_color_sampler.dart
+- [ ] P10 edge_glow_overlay.dart + shaders/edge_glow.frag + docs
+- [ ] P11 smart_settings_page.dart + privacy text
+- [ ] Claude wiring (after files arrive): player_screen.dart hooks, MainActivity.kt (SmartSensorsNative, thumb timeMs), AndroidManifest (CAMERA, RECORD_AUDIO), pubspec (shader asset), Gradle (ML Kit), PERMISSIONS.md, privacy_policy.dart, settings_screen.dart link, tests.
+
+## Merged build (2026-11-30): M5 + P5 + Auto Rotate + Multilingual Offline Subtitles + Noise/Quality filter
+- Merged: P5 Video Library/Playback, App Auto Rotate, Multilingual smart offline subtitles (WAV extractor + sherpa-onnx Whisper tiny), subtitle noise reduction + heuristic quality filter.
+- Not merged on purpose: Auto-Subtitle-Audio (PCM bridge) and Sherpa (Whisper files in assets) patches - older, replaced by the WAV-extractor line.
+- Fixes: native subtitle extraction always replies (cancel no longer hangs Dart); progress dialog cannot pop the player route; sherpa_onnx constraint ^1.13.6; removed unused enableSegmentTimestamps.
+- Still open: Owner copyright line (kOwnerCopyrightLine), Vault backup folder-picker/password UI, VaultKeyMissingException restore flow.
+- NOT verified: flutter analyze, tests, Kotlin compile, APK build, device tests (no toolchain where this was merged).

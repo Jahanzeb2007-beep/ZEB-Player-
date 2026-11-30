@@ -3,7 +3,7 @@
 
     <!-- ===== Permissions: least privilege (see docs/PERMISSIONS.md) ===== -->
 
-    <!-- Local media (scoped storage / MediaStore). No All-Files access, no images. -->
+    <!-- Local media (scoped storage / MediaStore). No images. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
@@ -13,6 +13,13 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+
+    <!-- Optional "Allow access to manage all files" (Android 11+). Asked on the first-run pages;
+         the user can say no and the app still plays everything through MediaStore.
+         NOTE for Google Play: this permission needs a Play Console declaration. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!-- Network: only for user-started streams and Chromecast. Local playback never needs it. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -35,6 +42,9 @@
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="33" />
+    <!-- Newer Android versions ask separately before an app may talk to devices on the home
+         network (TV discovery). Harmless on phones that do not know this permission. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:ignore="UnusedAttribute" />
 
     <application
         android:name="${applicationName}"

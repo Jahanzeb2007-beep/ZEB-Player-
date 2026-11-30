@@ -140,6 +140,28 @@ class UserDatabase extends _$UserDatabase {
 
   Future<void> deleteBookmark(int id) => (delete(bookmarks)..where((b) => b.id.equals(id))).go();
 
+  Future<List<BookmarkRow>> allBookmarks({int limit = 500}) =>
+      (select(bookmarks)..orderBy([(b) => OrderingTerm.desc(b.createdAt)])..limit(limit)).get();
+
+  Future<List<ResumeRow>> finishedVideos({int limit = 500}) =>
+      (select(resumePositions)
+            ..where((r) => r.isFinished.equals(true))
+            ..orderBy([(r) => OrderingTerm.desc(r.finishedAt)])
+            ..limit(limit))
+          .get();
+
+  Future<List<ResumeRow>> continueWatching({int limit = 500}) =>
+      (select(resumePositions)
+            ..where((r) => r.isFinished.equals(false) & r.positionMs.isBiggerThanValue(3000))
+            ..orderBy([(r) => OrderingTerm.desc(r.lastWatchAt)])
+            ..limit(limit))
+          .get();
+
+  Future<void> clearPlaybackHistory() => delete(playbackHistory).go();
+
+  Future<void> removePlaylistItem(int id) =>
+      (delete(playlistItems)..where((i) => i.id.equals(id))).go();
+
   Future<bool> toggleFavorite(String subject, {bool isFolder = false}) async {
     final existing = await (select(favorites)..where((f) => f.subject.equals(subject) & f.isFolder.equals(isFolder))).getSingleOrNull();
     if (existing != null) {
@@ -160,6 +182,10 @@ class UserDatabase extends _$UserDatabase {
   Stream<List<PlaylistRow>> watchPlaylists() => (select(playlists)..orderBy([(p) => OrderingTerm.asc(p.name)])).watch();
 
   Future<void> addToPlaylist(int playlistId, String mediaKey, {String? pathFallback}) async {
+    final existing = await (select(playlistItems)
+          ..where((i) => i.playlistId.equals(playlistId) & i.mediaKey.equals(mediaKey)))
+        .getSingleOrNull();
+    if (existing != null) return;
     final next = await (selectOnly(playlistItems)
           ..addColumns([playlistItems.sortOrder.max()])
           ..where(playlistItems.playlistId.equals(playlistId)))

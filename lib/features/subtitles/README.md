@@ -1,1 +1,1 @@
-Planned module - implemented in a later build stage (see docs/ROADMAP.md).
+Subtitles = ONE ON/OFF button in the player (see PROGRESS.md, S1). Shows a subtitle file that is already on the phone (movie.srt) and switches the subtitle inside the video on/off. No search, no translation, no position or size gestures.

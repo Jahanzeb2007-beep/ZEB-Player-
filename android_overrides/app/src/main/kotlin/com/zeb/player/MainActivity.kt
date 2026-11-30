@@ -24,6 +24,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import android.util.Base64
 import java.util.UUID
+import android.content.ComponentName
 import android.content.Context
 import android.content.ComponentCallbacks2
 import android.content.Intent
@@ -48,6 +49,8 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import java.io.ByteArrayOutputStream
 import android.view.WindowManager
+import android.view.OrientationEventListener
+import android.content.pm.ActivityInfo
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -61,6 +64,7 @@ import kotlin.math.roundToInt
 class MainActivity : FlutterActivity() {
     private var pendingVideos: MethodChannel.Result? = null
     private var pendingSubtitle: MethodChannel.Result? = null
+    private var pendingMediaPermission: MethodChannel.Result? = null
     private var pendingSafResult: MethodChannel.Result? = null
     private var pendingSafMode: String? = null
     private var pendingSafLocalPath: String? = null
@@ -76,8 +80,14 @@ class MainActivity : FlutterActivity() {
     private var legacyFingerprintDialog: Dialog? = null
     private var autoPip = false
     private var natives: NativeEngines? = null
+    private var autoSubtitleExtractor: AutoSubtitleWavExtractor? = null
+    private var castNative: CastNative? = null
     private var remoteChannel: MethodChannel? = null
     private var systemChannel: MethodChannel? = null
+    private var orientationChannel: MethodChannel? = null
+    private var appAutoRotateEnabled = false
+    private var savedRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    private var appOrientationListener: OrientationEventListener? = null
 
     private val mediaPermission
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
@@ -87,10 +97,27 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(engine)
         val m = engine.dartExecutor.binaryMessenger
         natives = NativeEngines(this, engine)
+        castNative = CastNative(this, engine)
+        autoSubtitleExtractor = AutoSubtitleWavExtractor(this, m)
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         systemChannel = MethodChannel(m, "zeb/system")
         systemChannel?.setMethodCallHandler { call, result -> system(call, result) }
+        orientationChannel = MethodChannel(m, "zeb/orientation")
+        orientationChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled") == true
+                    setAppAutoRotate(enabled)
+                    result.success(appAutoRotateEnabled)
+                }
+                "stop" -> {
+                    setAppAutoRotate(false)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(m, "zeb/native_engine").setMethodCallHandler { call, result -> nativeEngine(call, result) }
         MethodChannel(m, "zeb/biometric").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -107,6 +134,47 @@ class MainActivity : FlutterActivity() {
     }
 
 
+    /**
+     * App-owned rotation. OrientationEventListener reads the physical sensor directly,
+     * so the Android quick-settings "Auto-rotate" switch is not required.
+     */
+    private fun setAppAutoRotate(enabled: Boolean) {
+        if (enabled == appAutoRotateEnabled) return
+        if (enabled) {
+            savedRequestedOrientation = requestedOrientation
+            appAutoRotateEnabled = true
+            val listener = object : OrientationEventListener(this) {
+                override fun onOrientationChanged(degrees: Int) {
+                    if (!appAutoRotateEnabled || degrees == ORIENTATION_UNKNOWN) return
+                    val target = when {
+                        degrees >= 315 || degrees < 45 ->
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        degrees >= 45 && degrees < 135 ->
+                            ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                        degrees >= 135 && degrees < 225 ->
+                            ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+                        else ->
+                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    }
+                    if (requestedOrientation != target) requestedOrientation = target
+                }
+            }
+            appOrientationListener = listener
+            if (listener.canDetectOrientation()) {
+                listener.enable()
+            } else {
+                appAutoRotateEnabled = false
+                appOrientationListener = null
+                requestedOrientation = savedRequestedOrientation
+            }
+        } else {
+            appAutoRotateEnabled = false
+            appOrientationListener?.disable()
+            appOrientationListener = null
+            requestedOrientation = savedRequestedOrientation
+        }
+    }
+
     // Forward Android memory pressure to the existing Dart system channel.
     // These callbacks exist on API 21+, so the implementation is safe on Android 5.
     override fun onTrimMemory(level: Int) {
@@ -121,7 +189,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onPause() {
         cancelBiometricAuthentication()
+        appOrientationListener?.disable()
         super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (appAutoRotateEnabled) appOrientationListener?.enable()
     }
 
     override fun onStop() {
@@ -131,8 +205,12 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         cancelBiometricAuthentication()
+        appOrientationListener?.disable()
+        appOrientationListener = null
         PlaybackService.onAction = null
         natives?.release()
+        castNative?.release()
+        autoSubtitleExtractor?.release()
         super.onDestroy()
     }
 
@@ -608,7 +686,8 @@ class MainActivity : FlutterActivity() {
         val out = mutableListOf<Map<String, String>>()
         val cols = arrayOf(
             MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            MediaStore.Video.Media.DURATION, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Video.Media.DATE_MODIFIED)
         contentResolver.query(base, cols, null, null, "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use {
             while (it.moveToNext()) out.add(mapOf(
                 "uri" to ContentUris.withAppendedId(base, it.getLong(0)).toString(),
@@ -616,7 +695,8 @@ class MainActivity : FlutterActivity() {
                 "path" to (it.getString(2) ?: ""),
                 "duration" to it.getLong(3).toString(),
                 "size" to it.getLong(4).toString(),
-                "bucket" to (it.getString(5) ?: "")))
+                "bucket" to (it.getString(5) ?: ""),
+                "modifiedAt" to it.getLong(6).toString()))
         }
         return out
     }
@@ -727,6 +807,70 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "deviceState" -> result.success(deviceState())
+                // First-run permission pages (onboarding).
+                "storageAccess" -> result.success(mapOf(
+                    "sdk" to Build.VERSION.SDK_INT,
+                    "media" to (Build.VERSION.SDK_INT < 23 || checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED),
+                    "allFiles" to hasAllFilesAccess()
+                ))
+                "requestMedia" -> {
+                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED) {
+                        result.success(true)
+                    } else if (pendingMediaPermission != null) {
+                        result.success(false)
+                    } else {
+                        pendingMediaPermission = result
+                        requestPermissions(arrayOf(mediaPermission), 8)
+                    }
+                }
+                "openAllFilesAccess" -> {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        result.success(openFirst(listOf(
+                            { Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")) },
+                            { Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION) },
+                            { Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")) }
+                        )))
+                    } else {
+                        // Android 10 and older have no "all files" switch: the normal storage permission is the same thing.
+                        result.success(false)
+                    }
+                }
+                "externalVolumes" -> result.success(externalVolumes())
+                // Battery-saver guide (Settings > Player). No extra permission: only opens system screens.
+                "batteryInfo" -> {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    result.success(mapOf(
+                        "manufacturer" to Build.MANUFACTURER,
+                        "brand" to Build.BRAND,
+                        "powerSave" to pm.isPowerSaveMode,
+                        "unrestricted" to (Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(packageName))
+                    ))
+                }
+                "openBatterySettings" -> {
+                    val ok = openFirst(listOf(
+                        { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) },
+                        { Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
+                        { Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")) }
+                    ))
+                    result.success(ok)
+                }
+                "openAppSettings" -> result.success(openFirst(listOf(
+                    { Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")) }
+                )))
+                "openAutostart" -> {
+                    fun c(pkg: String, cls: String) = { Intent().setComponent(ComponentName(pkg, cls)) }
+                    result.success(openFirst(listOf(
+                        c("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                        c("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                        c("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+                        c("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+                        c("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+                        c("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+                        c("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
+                        c("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+                        c("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity")
+                    )))
+                }
                 "autoPip" -> { autoPip = call.argument<Boolean>("on") == true; result.success(null) }
                 "pip" -> {
                     if (Build.VERSION.SDK_INT >= 26) {
@@ -754,6 +898,41 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             result.error("system", e.message, null)
         }
+    }
+
+    /** True when the app may read every file (Android 11+: "Allow access to manage all files"). */
+    private fun hasAllFilesAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else Build.VERSION.SDK_INT < 23 || checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED
+
+    /** Mounted, removable, non-primary volumes (SD cards, USB drives). */
+    private fun externalVolumes(): List<Map<String, String>> {
+        val out = mutableListOf<Map<String, String>>()
+        try {
+            val sm = getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager
+            for (v in sm.storageVolumes) {
+                if (v.isPrimary || !v.isRemovable || v.state != Environment.MEDIA_MOUNTED) continue
+                val rawPath: String? = try {
+                    if (Build.VERSION.SDK_INT >= 30) v.directory?.path
+                    else v.javaClass.getMethod("getPath").invoke(v) as? String
+                } catch (_: Throwable) { null }
+                val path = rawPath ?: ""
+                val uuid = v.uuid ?: (path.ifEmpty { v.getDescription(this) })
+                out.add(mapOf("uuid" to uuid, "label" to v.getDescription(this), "path" to path))
+            }
+        } catch (_: Throwable) {}
+        return out
+    }
+
+    /** Opens the first of [makers] that this phone can handle. True if one opened. */
+    private fun openFirst(makers: List<() -> Intent>): Boolean {
+        for (make in makers) {
+            try {
+                startActivity(make().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Throwable) { /* not on this phone, try the next one */ }
+        }
+        return false
     }
 
     override fun onUserLeaveHint() {
@@ -879,12 +1058,21 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, perms, grants)
+        if (code == CastNative.REQ) {
+            castNative?.onPermission(perms, grants)
+            return
+        }
         if (code == 6) {
             val r = pendingVaultResult; val f = pendingVaultFile; val u = pendingVaultUri
             if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED && r != null && f != null && u != null) {
                 finishLegacyHide(u, f, pendingVaultSize, pendingVaultHash ?: "", pendingVaultName ?: "hidden_video", r)
             } else rollbackVault("permission_denied", "Storage permission denied")
             pendingVaultResult = null; pendingVaultFile = null; pendingVaultUri = null; pendingVaultMode = null; pendingVaultName = null; pendingVaultSize = 0L; pendingVaultHash = null
+            return
+        }
+        if (code == 8) {
+            pendingMediaPermission?.success(grants.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            pendingMediaPermission = null
             return
         }
         if (code != 1) return

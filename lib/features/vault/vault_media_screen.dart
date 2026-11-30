@@ -1,3 +1,4 @@
+import '../../core/l10n/ui_strings.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -186,18 +187,21 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Private Vault'),
+          title: Text(UiStrings.of(context).privateVault),
           actions: [
             PopupMenuButton<String>(
               enabled: !_backupBusy,
               tooltip: 'Vault backup and restore',
               onSelected: (value) { if (value == 'backup') { _createPortableBackup(); } else if (value == 'restore') { _restorePortableBackup(); } else if (value == 'recovery') { _createRecoveryPhrase(); } else { _recoverKeysFromPortableFolder(); } },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'backup', child: ListTile(leading: Icon(Icons.backup_outlined), title: Text('Create encrypted backup'))),
-                PopupMenuItem(value: 'restore', child: ListTile(leading: Icon(Icons.settings_backup_restore), title: Text('Restore backup from folder'))),
-                PopupMenuItem(value: 'recovery', child: ListTile(leading: Icon(Icons.key_outlined), title: Text('Create / rotate recovery phrase'))),
-                PopupMenuItem(value: 'recover_keys', child: ListTile(leading: Icon(Icons.vpn_key_outlined), title: Text('Recover keys from backup'))),
-              ],
+              itemBuilder: (context) {
+                final t = UiStrings.of(context);
+                return [
+                  PopupMenuItem(value: 'backup', child: ListTile(leading: const Icon(Icons.backup_outlined), title: Text(t.vbackup))),
+                  PopupMenuItem(value: 'restore', child: ListTile(leading: const Icon(Icons.settings_backup_restore), title: Text(t.vrestore))),
+                  PopupMenuItem(value: 'recovery', child: ListTile(leading: const Icon(Icons.key_outlined), title: Text(t.vrecovery))),
+                  PopupMenuItem(value: 'recover_keys', child: ListTile(leading: const Icon(Icons.vpn_key_outlined), title: Text(t.vkeys))),
+                ];
+              },
             ),
             if (_backupBusy) const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
             IconButton(
@@ -225,7 +229,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
                 if (snapshot.hasError) return Center(child: Text('Could not read vault: ${snapshot.error}'));
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final items = snapshot.data!;
-                if (items.isEmpty) return const Center(child: Text('No hidden videos yet'));
+                if (items.isEmpty) return Center(child: Text(UiStrings.of(context).noHidden));
                 return ListView.builder(
                   itemCount: items.length,
                   itemBuilder: (context, index) {
@@ -236,7 +240,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
                       subtitle: Text('${(item.size / (1024 * 1024)).toStringAsFixed(1)} MB'),
                       trailing: _busy.contains(item.id)
                           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                          : IconButton(tooltip: 'Restore to Gallery', icon: const Icon(Icons.restore), onPressed: () => _restore(item)),
+                          : IconButton(tooltip: UiStrings.of(context).restoreGallery, icon: const Icon(Icons.restore), onPressed: () => _restore(item)),
                     );
                   },
                 );

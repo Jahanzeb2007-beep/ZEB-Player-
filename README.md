@@ -84,3 +84,7 @@ The first GitHub run is that test.
 - `targetSdk` follows Flutter's default. Check Google Play's current required level
   before publishing.
 - 16 KB alignment of libVLC/media_kit libraries is checked in stage 3.
+
+## Battery saver rule (applies to video now and to MP3 / audio later)
+The app keeps working when Battery saver is ON: every function, advanced feature and streaming inside the app, for video today and for the MP3 / audio player when it is built. Battery saver only makes the app lighter (smaller buffers, lower frame rate); it never switches a feature off. Background play uses one foreground service with a notification and a wake lock (`PlaybackService`), and the audio player must reuse it. On Xiaomi, Huawei, Oppo, Vivo, Samsung, Tecno and similar phones, the phone maker's own battery manager can still close background play; Settings > Player > "Battery saver & background play" shows the exact steps for that phone and opens the right system screen.
+

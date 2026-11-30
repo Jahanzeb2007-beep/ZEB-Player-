@@ -28,3 +28,38 @@ Not verified here: Flutter/Dart and Android toolchains were not available, so no
 APK build was done - only a manual source review. The GitHub Actions build is the first real compile.
 Texts still English only: the inner contents of the Subtitles / Audio Studio / Media info sheets and the
 long-press screen-options sheet.
+
+---
+
+# M3 - Privacy Policy, authorship record, Vault wiring, translations
+
+1. **Privacy Policy** (Settings > Privacy Policy): full policy written in English, Urdu and Hindi
+   (`lib/core/legal/privacy_policy.dart`); other languages show English. Keep it true to app behaviour.
+2. **Authorship record** (7 taps on "ZEB Player" > Vault PIN > Owner Info page): a fixed English card with
+   app, package, owner name, father's name, address, masked CNIC, creation date, channel and a rights notice.
+   The data is NOT readable in source: `lib/features/owner_info/authorship_record.dart` holds an XOR-scrambled,
+   shuffled, checksummed blob (tampering shows "could not be verified"). Regenerate with
+   `python3 tool/make_authorship.py record.json` (keep record.json out of the repo).
+   Release builds are also Dart-obfuscated (`--obfuscate --split-debug-info`) and R8-minified; the
+   `ZEB-Player-symbols` artifact is needed to read crash traces - keep it private.
+3. **Private Vault wiring.** There is no visible Vault button. Long-press the "ZEB Player" title: Vault PIN, then the
+   Private Vault. Long-press any video in the Library > "Hide in Vault" (PIN first, encrypted move,
+   Android may ask to confirm deleting the original). Wrong PINs only cause a timed lock (5/15/30/60 min);
+   nothing is ever wiped.
+4. **Translations**: Settings, Player settings, App Lock, Vault titles/menus, Privacy tile, hide/unlock messages
+   are translated in 17 languages (`lib/core/l10n/ui_strings.dart`); other languages show English.
+   PIN screens / Owner Info form texts keep their existing en/ur/hi translations.
+
+---
+
+# M4 - Vault flow like a normal gallery locker (calculator disguise removed)
+
+1. Long-press any video in the Library > "Hide in Vault". The first time there is no PIN yet, so the app shows
+   Create PIN > Confirm PIN > Recovery Key > (phones with fingerprint/face) biometric offer. PIN always comes first.
+2. The video is encrypted (AES-256-GCM) and moved into the app's private storage; the original is removed, so it
+   disappears from the Library, the gallery and the file manager (Android may ask once to confirm deleting the original).
+3. To see hidden videos: Settings > Private Vault > PIN (or biometric). Restore, backup, recovery phrase and key
+   recovery are in that screen (unchanged).
+4. Settings now opens without a PIN. Things that are private ask for the PIN when used: Private Vault, Change PIN,
+   New Recovery Key, App Lock, Biometric unlock. The old hidden "long-press the title" entry was removed.
+5. Calculator disguise was removed (not needed).

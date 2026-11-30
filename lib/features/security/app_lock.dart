@@ -1,3 +1,4 @@
+import '../../core/l10n/ui_strings.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -142,15 +143,15 @@ class _AppLockGuardState extends State<AppLockGuard>
                 children: [
                   const Icon(Icons.lock_outline, size: 56, color: Colors.white),
                   const SizedBox(height: 16),
-                  const Text(
-                    'ZEB Player is locked',
+                  Text(
+                    UiStrings.of(context).appLocked,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 22,
                       fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Unlock with your Vault PIN or enabled biometrics to continue.',
+                  Text(
+                    UiStrings.of(context).appLockedSub,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white70),
                   ),
@@ -163,7 +164,7 @@ class _AppLockGuardState extends State<AppLockGuard>
                   FilledButton.icon(
                     onPressed: _prompting ? null : _unlock,
                     icon: const Icon(Icons.lock_open),
-                    label: const Text('Unlock'),
+                    label: Text(UiStrings.of(context).unlockB),
                   ),
                 ],
               ),
@@ -233,8 +234,8 @@ class _AppLockSettingsTileState extends State<AppLockSettingsTile> {
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       secondary: const Icon(Icons.lock_outline),
-      title: const Text('App Lock'),
-      subtitle: const Text('Require your Vault PIN or biometrics when reopening ZEB Player.'),
+      title: Text(UiStrings.of(context).appLock),
+      subtitle: Text(UiStrings.of(context).appLockSub),
       value: _enabled,
       onChanged: _loading || _busy ? null : _change,
     );

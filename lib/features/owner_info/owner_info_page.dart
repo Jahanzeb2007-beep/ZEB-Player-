@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/security/secure_screen.dart';
 import '../../data/db/vault_database.dart';
+import 'authorship_record.dart';
 import 'owner_info_config.dart';
 import 'owner_info_validation.dart';
 
@@ -593,6 +594,38 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     );
   }
 
+  /// Fixed authorship record (English only). Read from the obfuscated, checksummed blob.
+  Widget _authorshipCard(ThemeData theme) {
+    final rows = AuthorshipRecord.read();
+    return Card(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Authorship Record', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 10),
+            if (rows == null)
+              Text('The authorship record could not be verified.', style: TextStyle(color: theme.colorScheme.error))
+            else
+              for (final r in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r[0], style: theme.textTheme.labelSmall),
+                      SelectableText(r.length > 1 ? r[1] : '', style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -638,6 +671,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
                                 : _buildReadOnlyView(),
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        _authorshipCard(theme),
                         if (widget.copyrightLine.trim().isNotEmpty) ...[
                           const SizedBox(height: 16),
                           Text(

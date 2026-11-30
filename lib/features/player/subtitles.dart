@@ -27,6 +27,13 @@ List<Cue> parseSubtitles(String raw) {
   }
 }
 
+/// Text to draw at [pos]. The subtitle switch is the only control: when it is
+/// off nothing is returned, so no subtitle line is drawn.
+String activeSubtitleText(List<Cue> cues, Duration pos, {required bool on}) {
+  if (!on || cues.isEmpty) return '';
+  return cues.where((c) => pos >= c.start && pos <= c.end).map((c) => c.text).join('\n');
+}
+
 Future<List<Cue>> parseSubtitlesOffThread(String raw) => compute(parseSubtitles, raw);
 
 List<Cue> _ass(String raw) {

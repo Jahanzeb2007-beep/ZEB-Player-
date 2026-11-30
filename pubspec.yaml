@@ -25,6 +25,8 @@ dependencies:
   sqlite3: ">=2.7.0 <3.0.0"
   sqlcipher_flutter_libs: ^0.6.5   # SQLCipher for the vault (do NOT add sqlite3_flutter_libs)
   path_provider: ^2.1.5
+  # On-device speech recognition (Whisper via sherpa-onnx; no cloud/API calls).
+  sherpa_onnx: ^1.13.6
   path: ^1.9.0
   crypto: ^3.0.6
   cryptography: ^2.7.0              # PBKDF2 + AES-GCM for PIN checks and backups

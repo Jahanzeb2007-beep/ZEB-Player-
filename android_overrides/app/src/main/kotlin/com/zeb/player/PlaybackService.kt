@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 
 /**
  * Keeps ZEB Player alive while playing in the background (foreground service of
@@ -34,13 +35,26 @@ class PlaybackService : Service() {
     private var title = "ZEB Player"
     private var playing = true
 
+    // Keeps the CPU awake while background play is running, so Battery saver / Doze
+    // does not stop the music or video sound. Released when the service stops.
+    private var wakeLock: PowerManager.WakeLock? = null
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        try {
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zeb:playback").apply {
+                setReferenceCounted(false)
+                acquire(6 * 60 * 60 * 1000L) // safety limit: 6 hours
+            }
+        } catch (_: Throwable) {}
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
+        wakeLock = null
         super.onDestroy()
     }
 

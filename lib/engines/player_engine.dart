@@ -9,6 +9,12 @@ import 'package:video_player/video_player.dart';
 import '../core/power/power_tuner.dart';
 import '../core/stability/playback_tuning_constants.dart';
 import 'audio_fx.dart';
+import '../features/video_sharpen/smart_sharpen_settings.dart';
+import '../features/video_denoise/video_denoise_settings.dart';
+import '../features/video_debanding/video_debanding_settings.dart';
+import '../features/enhance/video_enhance_settings.dart';
+import '../features/video_color/video_color_settings.dart';
+import 'decode_mode.dart';
 
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
@@ -25,11 +31,12 @@ class Video {
         path = m['path'] ?? '',
         durationMs = int.tryParse('${m['duration'] ?? ''}') ?? 0,
         size = int.tryParse('${m['size'] ?? ''}') ?? 0,
+        modifiedAt = int.tryParse('${m['modifiedAt'] ?? m['dateModified'] ?? ''}') ?? 0,
         bucket = '${m['bucket'] ?? ''}';
   final String name, uri, path;
 
   /// Length in milliseconds and size in bytes (0 when Android does not know).
-  final int durationMs, size;
+  final int durationMs, size, modifiedAt;
 
   /// Folder name as MediaStore reports it (used when the path is hidden).
   final String bucket;
@@ -66,8 +73,8 @@ class Video {
 abstract class PlayerEngine {
   static PlayerEngine create(EngineKind k, Video v, AudioFx fx) => switch (k) {
         EngineKind.media3 => _Media3(v),
-        EngineKind.libvlc => _Vlc(v),
-        EngineKind.ffmpeg => _MediaKit(v, software: false, fx: fx),
+        EngineKind.libvlc => _Vlc(v, DecodePref.current),
+        EngineKind.ffmpeg => _MediaKit(v, software: false, fx: fx, mode: DecodePref.current),
         EngineKind.mpv => _MediaKit(v, software: true, fx: fx),
         EngineKind.zebff => _Native('zebff', v),
         EngineKind.system => _Native('system', v),
@@ -97,6 +104,17 @@ abstract class PlayerEngine {
   Future<void> seek(Duration to);
   Future<void> setSpeed(double speed) async {}
   Future<void> applyAudio(AudioFx fx) async {}
+  bool get supportsVideoSharpen => false;
+  Future<bool> applyVideoSharpen(SmartSharpenSettings settings) async => false;
+  bool get supportsVideoDenoise => false;
+  Future<bool> applyVideoDenoise(VideoDenoiseSettings settings) async => false;
+  bool get supportsVideoDebanding => false;
+  Future<bool> applyVideoDebanding(VideoDebandingSettings settings) async => false;
+  bool get supportsVideoEnhance => false;
+  Future<bool> applyVideoEnhance(VideoEnhanceSettings settings) async => false;
+  bool get supportsVideoColor => false;
+  Future<bool> applyVideoColor(VideoColorSettings settings) async => false;
+  Future<bool> setVideoEnhancementCompare(bool original) async => false;
   Future<void> setEmbeddedSubtitles(bool on) async {}
   Future<void> applyPowerTuning() async {}
   Future<void> dispose();
@@ -133,9 +151,11 @@ class _Media3 extends PlayerEngine {
 class _Vlc extends PlayerEngine {
   // Caching + relaxed clock settings keep audio from cutting out on old cinema-print
   // files with broken timestamps. Values come from PowerTuner (RAM / battery / heat).
-  _Vlc(Video v)
+  _Vlc(Video v, DecodeMode mode)
       : c = VlcPlayerController.file(File(v.path),
             autoPlay: true,
+            // User's HW / SW choice (Settings > Player > Video decoding); auto = libVLC decides.
+            hwAcc: switch (mode) { DecodeMode.hardware => HwAcc.full, DecodeMode.software => HwAcc.disabled, DecodeMode.auto => HwAcc.auto },
             options: VlcPlayerOptions(
               advanced: VlcAdvancedOptions([
                 ':file-caching=${PowerTuner.last.vlcCachingMs}',
@@ -181,14 +201,17 @@ class _Vlc extends PlayerEngine {
 /// libmpv through media_kit. [software] = the "mpv" profile: software decoding
 /// with mpv's high-quality scaling, used when hardware decoders misbehave.
 class _MediaKit extends PlayerEngine {
-  _MediaKit(Video v, {required this.software, required AudioFx fx}) {
+  _MediaKit(Video v, {required this.software, required AudioFx fx, this.mode = DecodeMode.auto}) {
     p = mk.Player();
     _vc = mkv.VideoController(p,
-        configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !software));
+        configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !(software || mode == DecodeMode.software)));
     _errorSubscription = p.stream.error.listen((_) { if (!ready && !_disposed) _error = true; });
     _setup(fx).then((_) async { if (!_disposed) await p.open(mk.Media(v.uri)); }).catchError((Object _) { if (!_disposed) _error = true; });
   }
   final bool software;
+
+  /// User's HW / SW choice. Software forces CPU decoding on this engine too.
+  final DecodeMode mode;
   late final mk.Player p;
   late final mkv.VideoController _vc;
   bool _error = false, _disposed = false;
@@ -221,6 +244,10 @@ class _MediaKit extends PlayerEngine {
       if (software) {
         await _set('hwdec', 'no');
         await _set('profile', 'gpu-hq');
+      } else if (mode == DecodeMode.software) {
+        await _set('hwdec', 'no');
+      } else if (mode == DecodeMode.hardware) {
+        await _set('hwdec', 'auto-safe');
       }
       // Old cinema prints (CAM/TS/AVI): bigger audio buffer, gradual A/V sync and
       // regenerated timestamps stop the sound cutting out and the picture stalling.
@@ -257,6 +284,129 @@ class _MediaKit extends PlayerEngine {
   @override
   bool get supportsAudioFx => true;
   @override
+  bool get supportsVideoSharpen => true;
+  @override
+  bool get supportsVideoDenoise => true;
+  @override
+  bool get supportsVideoEnhance => true;
+  SmartSharpenSettings _sharpenSettings = const SmartSharpenSettings();
+  VideoDenoiseSettings _denoiseSettings = const VideoDenoiseSettings();
+  VideoDebandingSettings _debandingSettings = const VideoDebandingSettings();
+  VideoEnhanceSettings _enhanceSettings = const VideoEnhanceSettings();
+  VideoColorSettings _videoColorSettings = const VideoColorSettings();
+  bool _compareOriginal = false;
+  bool _zebFiltersActive = false;
+  bool _rebuilding = false, _rebuildDirty = false;
+
+  bool get _anyZebFilterOn =>
+      (_denoiseSettings.enabled && _denoiseSettings.strength > 0) ||
+      (_debandingSettings.enabled && _debandingSettings.strength > 0) ||
+      _enhanceSettings.enabled ||
+      _videoColorSettings.enabled ||
+      (_sharpenSettings.enabled && _sharpenSettings.amount > 0);
+
+  /// Rebuilds ZEB-owned filters. Rapid slider changes are coalesced into one
+  /// extra rebuild, and nothing is sent to mpv while every effect is OFF.
+  Future<bool> _applyZebVideoFilters() async {
+    if (_rebuilding) { _rebuildDirty = true; return true; }
+    _rebuilding = true;
+    var ok = true;
+    try {
+      do {
+        _rebuildDirty = false;
+        ok = await _rebuildZebFilters();
+      } while (_rebuildDirty && !_disposed);
+    } finally {
+      _rebuilding = false;
+    }
+    return ok;
+  }
+
+  Future<bool> _rebuildZebFilters() async {
+    if (_disposed) return false;
+    final n = _native;
+    if (n == null) return false;
+    final wantOn = !_compareOriginal && _anyZebFilterOn;
+    // Zero overhead: no mpv commands when no effect is on and none was added.
+    if (!wantOn && !_zebFiltersActive) return true;
+    try {
+      // Stable order: denoise, deband, enhance (colour), gamma/temperature, sharpen.
+      for (final name in const ['@zeb-video-denoise', '@zeb-video-debanding', '@${VideoEnhanceSettings.filterName}', '@zeb-video-color', '@zeb-smart-sharpen']) {
+        try { await n.command(['vf', 'remove', name]); } catch (_) {}
+      }
+      _zebFiltersActive = false;
+      if (!wantOn) return true;
+      if (_denoiseSettings.enabled && _denoiseSettings.strength > 0) {
+        await n.command(['vf', 'add', '@zeb-video-denoise:${_denoiseSettings.mpvFilter}']);
+        _zebFiltersActive = true;
+      }
+      if (_debandingSettings.enabled && _debandingSettings.strength > 0) {
+        await n.command(['vf', 'add', '@zeb-video-debanding:${_debandingSettings.mpvFilter}']);
+        _zebFiltersActive = true;
+      }
+      if (_enhanceSettings.enabled) {
+        final f = _enhanceSettings.toMpvFilter();
+        if (f != null && f.isNotEmpty) {
+          await n.command(['vf', 'add', '@${VideoEnhanceSettings.filterName}:$f']);
+          _zebFiltersActive = true;
+        }
+      }
+      if (_videoColorSettings.enabled) {
+        await n.command(['vf', 'add', '@zeb-video-color:${_videoColorSettings.mpvFilter}']);
+        _zebFiltersActive = true;
+      }
+      if (_sharpenSettings.enabled && _sharpenSettings.amount > 0) {
+        await n.command(['vf', 'add', '@zeb-smart-sharpen:${_sharpenSettings.mpvFilter}']);
+        _zebFiltersActive = true;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> applyVideoEnhance(VideoEnhanceSettings settings) async {
+    _enhanceSettings = settings;
+    return _applyZebVideoFilters();
+  }
+
+  @override
+  Future<bool> applyVideoSharpen(SmartSharpenSettings settings) async {
+    _sharpenSettings = settings;
+    return _applyZebVideoFilters();
+  }
+
+  @override
+  Future<bool> applyVideoDenoise(VideoDenoiseSettings settings) async {
+    _denoiseSettings = settings;
+    return _applyZebVideoFilters();
+  }
+
+  @override
+  bool get supportsVideoDebanding => true;
+
+  @override
+  Future<bool> applyVideoDebanding(VideoDebandingSettings settings) async {
+    _debandingSettings = settings;
+    return _applyZebVideoFilters();
+  }
+
+  @override
+  bool get supportsVideoColor => true;
+
+  @override
+  Future<bool> applyVideoColor(VideoColorSettings settings) async {
+    _videoColorSettings = settings;
+    return _applyZebVideoFilters();
+  }
+
+  @override
+  Future<bool> setVideoEnhancementCompare(bool original) async {
+    _compareOriginal = original;
+    return _applyZebVideoFilters();
+  }
+  @override
   Future<void> setPlaying(bool v) => v ? p.play() : p.pause();
   @override
   Future<void> seek(Duration to) => p.seek(to);
@@ -269,7 +419,9 @@ class _MediaKit extends PlayerEngine {
       final n = _native;
       if (n == null) return;
       await n.setProperty('af', fx.filter);
-      await n.setProperty('volume', fx.boost.toString());
+      // The gain (up to 400 %) is inside the filter chain, before the limiter; mpv's own
+      // volume stays at 100 so nothing is amplified AFTER the limiter.
+      await n.setProperty('volume', '100');
     } catch (_) {}
   }
   @override
