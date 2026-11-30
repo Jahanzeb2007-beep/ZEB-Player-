@@ -69,7 +69,7 @@ void main() {
     test('query asks for _googlecast._tcp.local PTR', () {
       final q = CastDiscovery.buildQuery();
       expect(q.sublist(0, 12), [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
-      expect(utf8.decode(q.sublist(13, 23)), '_googlecast');
+      expect(utf8.decode(q.sublist(13, 24)), '_googlecast');
       expect(q.sublist(q.length - 4), [0, 12, 0, 1]);
     });
 

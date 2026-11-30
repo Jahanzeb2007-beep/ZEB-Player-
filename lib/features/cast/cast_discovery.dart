@@ -96,7 +96,9 @@ class CastDiscovery {
       for (var i = 0; i < qd; i++) {
         pos = _readName(d, pos).$2 + 4;
       }
-      final instances = <String>{};
+      // lower-case key -> name as sent. Keyed in lower case so the PTR name and the
+      // SRV/TXT names of the same device never count as two devices.
+      final instances = <String, String>{};
       final srvPort = <String, int>{};
       final srvTarget = <String, String>{};
       final txt = <String, Map<String, String>>{};
@@ -112,7 +114,10 @@ class CastDiscovery {
         final name = n.$1.toLowerCase();
         switch (type) {
           case 12: // PTR
-            if (name == service) instances.add(_readName(d, rd).$1);
+            if (name == service) {
+              final inst = _readName(d, rd).$1;
+              instances[inst.toLowerCase()] = inst;
+            }
           case 33: // SRV
             srvPort[name] = u16(rd + 4);
             srvTarget[name] = _readName(d, rd + 6).$1.toLowerCase();
@@ -124,11 +129,12 @@ class CastDiscovery {
       }
       // Some devices send SRV/TXT without the PTR in the same packet.
       for (final k in {...srvPort.keys, ...txt.keys}) {
-        if (k.endsWith('.$service')) instances.add(k);
+        if (k.endsWith('.$service')) instances.putIfAbsent(k, () => k);
       }
       final out = <CastDevice>[];
-      for (final inst in instances) {
-        final key = inst.toLowerCase();
+      for (final entry in instances.entries) {
+        final key = entry.key;
+        final inst = entry.value;
         final t = txt[key] ?? const <String, String>{};
         final label = inst.toLowerCase().endsWith('.$service') ? inst.substring(0, inst.length - service.length - 1) : inst;
         final host = addr[srvTarget[key] ?? ''] ?? from.address;
