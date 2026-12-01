@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'app.dart';
 import 'core/settings/settings_controller.dart';
 import 'data/app_databases.dart';
+import 'core/stability/crash_breaker.dart';
 import 'core/stability/stability_runtime.dart';
 
 Future<void> main() async {
@@ -20,6 +21,8 @@ Future<void> main() async {
     }
   };
   StabilityRuntime.install();
+  // If a native engine killed the app last time, that engine is skipped for that file now.
+  unawaited(CrashBreaker.recover());
   registerNativeNotices();
   // libmpv (MediaKit) is loaded lazily when the first video opens, not at start-up.
   // Offline-first: only local settings are read at startup. No network calls.

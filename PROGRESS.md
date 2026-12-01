@@ -310,3 +310,14 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - Fixes in the received P6/P9/P10 files: EdgeColorNative no longer blocks the main thread (async answer via callback; EdgePart interface changed); logical pixels converted to window pixels (devicePixelRatio); API 29 gate on both Dart and Kotlin side; shader returns premultiplied colour; noise controller: notifyListeners after dispose, microphone restarts after the app comes back from background; glow colours are frozen while the player controls cover the picture; glow can be turned off in Battery Saver.
 - Wiring: player_screen (_planFx, noise controller, glow layer), advanced_video_screen (2 new tiles), MainActivity (EdgeColorNative), SmartSensorsNative (async captureEdges), pubspec.yaml (shader), PERMISSIONS.md, privacy_policy.dart, test noise_adaptive_controller_test.dart.
 - NOT verified: flutter analyze, tests, Kotlin compile, APK build, device tests (no toolchain here). Only bracket balance checked. First GitHub Actions run is the real test.
+
+
+## Session 2026-12-01 (player calm-down + backbone + fixed Owner Info)
+- [x] Audio Studio hidden from the player (menu + bottom bar + Settings). Settings has one "Auto Loud" switch (default ON).
+- [x] Auto Loud (lib/engines/auto_loud.dart): when phone volume > 80% the gain rises smoothly to 200% behind the limiter. Never switches engine; only applied on engines that already have audio filters (libmpv). Media3 videos get no extra boost (next step if wanted: native LoudnessEnhancer, needs a device test).
+- [x] Player three-dot menu: hidden Audio Studio, Advanced Video, A-B repeat, Media info (code kept, saved settings still apply).
+- [x] CrashBreaker (core/stability/crash_breaker.dart): detects an app death while a video was opening (engine moved back for that file at once) or playing (2 strikes in a row). Clean close clears strikes.
+- [x] Faster silent freeze recovery: nudge at 2.5 s and 5 s, reopen at the same place at 8 s (was 5 s / 15 s). UNMEASURED on real phones - test on weak devices.
+- [x] ZebLog (core/stability/zeb_log.dart): offline health log, shown only in Owner Info.
+- [x] Owner Info is now fixed + read-only + behind a fixed password (see lib/features/owner_info/README.md). TODO owner: run tool/make_owner_gate.py to set the password; until then Owner Info cannot be opened.
+- Not verified: no Flutter/Dart SDK was available - analyzer, unit tests and APK build still need to run in GitHub Actions.

@@ -2,12 +2,11 @@ import '../../core/l10n/ui_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../engines/audio_fx.dart';
 import '../../engines/decode_mode.dart';
 import '../../engines/zeb_engine.dart';
 import 'battery_guide.dart';
 import '../player/gesture_actions.dart';
-import '../audio/audio_studio_panel.dart';
+import '../../engines/auto_loud.dart';
 
 String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
@@ -21,7 +20,7 @@ class PlayerSettings extends StatefulWidget {
 
 class _PlayerSettingsState extends State<PlayerSettings> {
   SharedPreferences? p;
-  AudioFx fx = const AudioFx();
+  bool autoLoud = true;
   DecodeMode decode = DecodeMode.auto;
   int sdk = 21;
 
@@ -29,11 +28,11 @@ class _PlayerSettingsState extends State<PlayerSettings> {
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((v) async {
-      final f = await AudioFx.load();
+      final f = await AutoLoud.isOn();
       final dm = await DecodePref.load();
       int s = 21;
       try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } catch (_) {}
-      if (mounted) setState(() { p = v; fx = f; decode = dm; sdk = s; });
+      if (mounted) setState(() { p = v; autoLoud = f; decode = dm; sdk = s; });
     });
   }
 
@@ -126,11 +125,15 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         ),
       ),
       const SizedBox(height: 16),
-      ...audioStudioControls(
-        fx: fx,
-        lang: t.locale.languageCode,
-        onChange: (v) => setState(() => fx = v),
-        onCommit: () => fx.save(),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(AutoLoudText.of('title', t.locale.languageCode)),
+        subtitle: Text(AutoLoudText.of('sub', t.locale.languageCode)),
+        value: autoLoud,
+        onChanged: (b) async {
+          setState(() => autoLoud = b);
+          await AutoLoud.setOn(b);
+        },
       ),
       const SizedBox(height: 16),
       Text(t.playbackH, style: h),

@@ -6,9 +6,7 @@ import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../library/library_screen.dart';
-import '../owner_info/owner_info_page.dart';
-import '../security/security_labels.dart';
-import '../security/vault_access.dart';
+import '../owner_info/owner_info_fixed_page.dart';
 import '../settings/settings_screen.dart';
 
 /// App shell. The Library and Network tabs are placeholders in this build
@@ -36,24 +34,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// Seven taps on the ZEB brand: PIN screen first, then the hidden Owner Info page.
+  /// Seven taps on the ZEB brand: a quiet password box, then the fixed, read-only Owner Info.
+  /// Not connected to the PIN or the Vault.
   Future<void> _openOwnerInfo() async {
     try {
-      final db = await VaultAccess.unlock(context);
-      if (db == null || !mounted) return;
-
-      final code = Localizations.localeOf(context).languageCode;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => OwnerInfoPage(db: db, labels: ownerInfoLabelsFor(code)),
-        ),
-      );
+      await openOwnerInfo(context);
     } catch (_) {
-      if (!mounted) return;
-      final code = Localizations.localeOf(context).languageCode;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pinGateLabelsFor(code).genericError)),
-      );
+      // Nothing is shown: the hidden page must not reveal anything.
     }
   }
 

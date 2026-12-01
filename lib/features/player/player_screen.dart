@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
+import '../../engines/auto_loud.dart';
 import '../../engines/auto_engine.dart' show VideoProfile;
 import '../../engines/player_engine.dart';
 import '../../data/services/playback_recorder.dart';
@@ -18,7 +19,6 @@ import 'subtitle_translator.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
-import '../audio/audio_studio_panel.dart';
 import '../video_sharpen/smart_sharpen_panel.dart';
 import '../video_sharpen/smart_sharpen_settings.dart';
 import '../video_denoise/video_denoise_panel.dart';
@@ -33,7 +33,9 @@ import '../enhance/video_enhance_panel.dart';
 import '../enhance/video_enhance_settings.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/stability/stability_runtime.dart';
+import '../../core/stability/crash_breaker.dart';
 import '../../core/stability/engine_guard.dart';
+import '../../core/stability/zeb_log.dart';
 import '../../core/stability/playback_tuning_constants.dart';
 import '../smart/awake_position_store.dart';
 import '../smart/edge_glow_overlay.dart';
@@ -66,6 +68,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<EngineKind> queue = [];
   VideoProfile prof = VideoProfile.empty();
   AudioFx fx = const AudioFx();
+  // Auto Loud: extra gain added by itself when the phone volume is (nearly) full. Never switches engine.
+  bool autoLoudOn = true;
+  int _loudBoost = 100;
+  bool _loudBusy = false;
+  Timer? _loudTimer;
   SmartSharpenSettings sharpenSettings = const SmartSharpenSettings();
   VideoDenoiseSettings denoiseSettings = const VideoDenoiseSettings();
   VideoDebandingSettings debandingSettings = const VideoDebandingSettings();
@@ -175,6 +182,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     bgPlay = p.getBool('bg_play') ?? false;
     autoPip = p.getBool('auto_pip') ?? false;
     fx = await AudioFx.load();
+    autoLoudOn = await AutoLoud.isOn();
     // Advanced picture tools are loaded only after the user allowed them in Settings > Advanced.
     advAllowed = await AdvancedVideoPrefs.isAllowed();
     if (advAllowed) {
@@ -209,6 +217,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await _next();
     if (!mounted) return;
     timer = Timer.periodic(Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
+    _loudTimer = Timer.periodic(const Duration(milliseconds: 700), (_) => _autoLoudTick());
   }
 
   /// Phone settings the player needs; started at once and never blocks the video.
@@ -542,9 +551,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
     _waited = 0; _stall = 0; _lastPos = null; _remembered = false; _applied = false;
+    await CrashBreaker.begin(widget.video.uri, k.name); // removed again once the video really plays
     final opened = await EngineGuard.capture<PlayerEngine>(k.name, 'open', () async => ZebEngine.open(k, widget.video, fx));
     if (!mounted) { if (opened != null) await EngineGuard.run(opened.runtimeType.toString(), 'late-dispose', opened.dispose); return; }
     if (opened == null) { switching = false; await _next(); return; }
+    _loudBoost = 100; // the new engine starts clean; the next Auto Loud check sets it again
     setState(() { kind = k; engine = opened; });
     switching = false;
   }
@@ -558,6 +569,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (k != null) {
       ZebEngine.markBad(widget.video, k);
       rec.engineResult(k.name, false, codecSignature: _codecSig());
+      unawaited(ZebLog.add('engine-fail', engine: k.name, detail: _codecSig()));
     }
     _next().whenComplete(() { _fallbackInProgress = false; });
   }
@@ -573,6 +585,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     _recoveries++;
+    unawaited(ZebLog.add('reopen-same-place', engine: k.name, detail: _codecSig()));
     _attemptedEngines.forget(k.name);
     _use(k);
   }
@@ -619,11 +632,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (e.playing && seekPreview == null) {
           if (_lastPos != null && pos == _lastPos) {
             ++_stall;
-            // 5 s frozen: gentle nudge. 15 s frozen: reopen at the same place.
-            if (_stall == PlaybackTuningConstants.repeatedStallTicks) {
+            // Quiet self-healing, nothing is shown to the user:
+            // 2.5 s and 5 s frozen: gentle nudge. 8 s frozen: reopen at the same place.
+            if (_stall == PlaybackTuningConstants.softStallTicks || _stall == PlaybackTuningConstants.repeatedStallTicks) {
+              unawaited(ZebLog.add('freeze-nudge', engine: kind?.name ?? '', detail: '${_stall * 500 ~/ 1000}s'));
               EngineGuard.run(e.runtimeType.toString(), 'stall-nudge', () async { await e.seek(pos); await e.setPlaying(true); });
             }
-            if (_stall >= PlaybackTuningConstants.repeatedStallTicks * 3) { _recover(); return; }
+            if (_stall >= PlaybackTuningConstants.hardStallTicks) { _recover(); return; }
           } else {
             _stall = 0;
             if (++_healthy >= 120) { _healthy = 0; _recoveries = 0; _replanned = false; } // 1 good minute
@@ -633,6 +648,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
           _remembered = true;
+          unawaited(CrashBreaker.markPlaying()); // from here a sudden death counts as a strike, not an instant verdict
           if (kind != null) {
             ZebEngine.remember(widget.video, kind!);
             rec.engineResult(kind!.name, true, codecSignature: _codecSig());
@@ -658,7 +674,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _remote.setMethodCallHandler(null);
     StabilityRuntime.onMemoryPressure = null;
     _live?.stop();
-    timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
+    unawaited(CrashBreaker.clear());
+    timer?.cancel(); _loudTimer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
     final smartSleep = _sleep;
     _sleep = null;
     smartSleep?.removeListener(_onSleepChanged);
@@ -950,17 +967,36 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return const AudioFx(profile: 'noisy');
   }
 
-  Future<void> _fxChanged() async {
-    await fx.save();
+  /// Auto Loud: follows the phone's volume and adds a little gain when it is turned full.
+  /// It only changes the sound filter of an engine that already has one, so the video is never
+  /// reopened and no engine is switched because of the volume.
+  Future<void> _autoLoudTick() async {
+    if (!autoLoudOn || _loudBusy || !mounted || switching) return;
     final e = engine;
-    if (e == null) return;
-    if (!fx.active || e.supportsAudioFx) {
-      await EngineGuard.run(e.runtimeType.toString(), 'apply-audio', () => e.applyAudio(fx));
-    } else {
-      // The current engine cannot apply audio filters: silently move to one that can.
-      queue = await ZebEngine.plan(widget.video, prof, _planFx());
-      await _next();
+    if (e == null || !e.ready || !e.supportsAudioFx || _muted) return;
+    _loudBusy = true;
+    try {
+      final v = await _sys.invokeMethod<double>('getVolume');
+      if (v == null || !mounted) return;
+      volume = v;
+      final boost = AutoLoud.boostFor(v);
+      if (boost == _loudBoost) return;
+      final wasLoud = _loudBoost > 100;
+      _loudBoost = boost;
+      await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.applyAudio(AutoLoud.apply(fx, boost)));
+      if (boost > 100 && !wasLoud) _showHud('Volume ${(volume * 100).round()}% +${boost - 100}%');
+    } catch (_) {
+      // Auto Loud is a comfort feature: a failure must never disturb playback.
+    } finally {
+      _loudBusy = false;
     }
+  }
+
+  /// Volume text for the on-screen hint (shows the extra gain when Auto Loud is adding some).
+  String _volumeText() {
+    final base = 'Volume ${(volume * 100).round()}%';
+    final extra = autoLoudOn && engine?.supportsAudioFx == true ? AutoLoud.boostFor(volume) - 100 : 0;
+    return extra > 0 ? '$base +$extra%' : base;
   }
 
   // ---------- gestures ----------
@@ -1007,7 +1043,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         volume = (volume + step / (s.height * .8)).clamp(0.0, 1.0);
         _muted = false;
         _sys.invokeMethod('setVolume', {'v': volume});
-        _showHud('Volume ${(volume * 100).round()}%');
+        _showHud(_volumeText());
       case GestureAction.speed:
         final i = (_gSpeedBase + (moved / 40).round()).clamp(0, gestureSpeedSteps.length - 1);
         final target = gestureSpeedSteps[i];
@@ -1035,7 +1071,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _muted = true;
     }
     _sys.invokeMethod('setVolume', {'v': volume});
-    _showHud(_muted ? 'Muted' : 'Volume ${(volume * 100).round()}%');
+    _showHud(_muted ? 'Muted' : _volumeText());
   }
 
   void _runTapAction(GestureAction a) {
@@ -1209,13 +1245,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final current = engine;
     if (current != null) EngineGuard.run(current.runtimeType.toString(), 'toggle-subtitles', () => current.setEmbeddedSubtitles(v));
   }
-
-  void _audioSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: audioStudioControls(
-        fx: fx,
-        lang: UiStrings.of(context).locale.languageCode,
-        onChange: (v) { fx = v; set(() {}); },
-        onCommit: _fxChanged,
-      )));
 
   Future<void> _applySavedVideoFilters(PlayerEngine target) async {
     var ok = true;
@@ -1638,7 +1667,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   case 'app_auto_rotate': _toggleAppAutoRotate();
                   case 'autosubs': _generateAutoSubtitles();
                   case 'substyle': _subStyleSheet();
-                  case 'audio': _audioSheet();
                   case 'speed': _speedSheet();
                   case 'sleep': _sleepSheet();
                   case 'advanced': _advancedSheet();
@@ -1671,13 +1699,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                   PopupMenuItem(value: 'autosubs', child: Text(PlayerText.of(context, 'genAi'))),
                   PopupMenuItem(value: 'substyle', child: Text(PlayerText.of(context, 'subStyle'))),
-                  PopupMenuItem(value: 'audio', child: Text(t.audioStudio)),
                   PopupMenuItem(value: 'speed', child: Text(t.speed)),
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
-                  if (advAllowed) PopupMenuItem(value: 'advanced', child: Text(PlayerText.of(context, 'advVideo'))),
-                  PopupMenuItem(value: 'ab', child: Text(a == null ? t.abSetA : b == null ? t.abSetB : t.abClear)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),
-                  PopupMenuItem(value: 'info', child: Text(t.mediaInfo)),
                   const PopupMenuDivider(),
                   PopupMenuItem(value: 'bookmark', child: Text(PlayerText.of(context, 'addBookmark'))),
                   PopupMenuItem(value: 'favorite', child: Text(PlayerText.of(context, 'toggleFav'))),
@@ -1735,7 +1759,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
               IconButton(icon: const Icon(Icons.forward_10), onPressed: () => _seekRel(10)),
               TextButton(onPressed: _speedSheet, style: TextButton.styleFrom(minimumSize: const Size(36, 40), padding: EdgeInsets.zero), child: Text('${speed}x')),
-              IconButton(icon: const Icon(Icons.graphic_eq), onPressed: _audioSheet),
               if (_hasNext) IconButton(
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,

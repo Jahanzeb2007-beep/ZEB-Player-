@@ -154,12 +154,14 @@ class AutoEngine {
     }
   }
 
-  static Future<void> markBad(Video v, EngineKind k) async {
+  static Future<void> markBad(Video v, EngineKind k) => markBadUri(v.uri, k);
+
+  static Future<void> markBadUri(String uri, EngineKind k) async {
     final prefs = await SharedPreferences.getInstance();
-    final bad = {...(prefs.getStringList('autobad:${v.uri}') ?? const <String>[]), k.name};
-    await prefs.setStringList('autobad:${v.uri}', bad.toList());
-    await _touchRememberedFile(prefs, v.uri);
-    if (prefs.getString('auto:${v.uri}') == k.name) await prefs.remove('auto:${v.uri}');
+    final bad = {...(prefs.getStringList('autobad:$uri') ?? const <String>[]), k.name};
+    await prefs.setStringList('autobad:$uri', bad.toList());
+    await _touchRememberedFile(prefs, uri);
+    if (prefs.getString('auto:$uri') == k.name) await prefs.remove('auto:$uri');
   }
 
   static Future<void> _touchRememberedFile(SharedPreferences prefs, String uri) async {
