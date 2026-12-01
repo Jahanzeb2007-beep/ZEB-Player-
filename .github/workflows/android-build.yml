@@ -64,6 +64,16 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
 
+      # GStreamer engine (LGPL, official Android SDK). If it cannot be built, the script prints a
+      # warning and the app is still built without it. To make a GStreamer failure stop the build,
+      # add:  env: { ZEB_GST_REQUIRED: "1" }
+      - name: Build ZEB GStreamer engine
+        run: bash tool/build_gstreamer_ext.sh
+
+      - name: Free GStreamer build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebgst"; df -h /
+
 
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
@@ -183,6 +193,16 @@ jobs:
       - name: Free FFmpeg build leftovers
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+      # GStreamer engine (LGPL, official Android SDK). If it cannot be built, the script prints a
+      # warning and the app is still built without it. To make a GStreamer failure stop the build,
+      # add:  env: { ZEB_GST_REQUIRED: "1" }
+      - name: Build ZEB GStreamer engine
+        run: bash tool/build_gstreamer_ext.sh
+
+      - name: Free GStreamer build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebgst"; df -h /
 
 
       - name: Prepare Android project
