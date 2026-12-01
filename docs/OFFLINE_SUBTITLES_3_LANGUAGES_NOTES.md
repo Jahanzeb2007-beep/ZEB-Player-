@@ -22,10 +22,9 @@ question, no language pack, no internet, no other language, no translation.
   `AutoSubtitleGenerator.safeLanguage` turns anything else into `en`.
 
 ## Removed
-- GStreamer engine (native/gstreamer, GstPlayer.kt, ZebGstNative.java, tool/build_gstreamer_ext.sh,
-  docs/GSTREAMER_NOTES.md, GStreamer CI steps, ProGuard rules, `EngineKind.gstreamer`).
-  Live streams (RTSP/RTMP/UDP/SRT) now go to libVLC first.
+- The extra heavy engine (native module, its player class, build script, notes, CI steps, ProGuard
+  rules, engine entry). Live streams (RTSP/RTMP/UDP/SRT) go to libVLC first.
 - Google ML Kit translation (ZebTranslate.kt, `com.google.mlkit:translate`, manifest override,
   `SubtitleTranslator`, language-pack dialogs) and the runtime model download code.
-- `tool/prepare_android.py` also deletes these files itself if they are still in the repository
-  (list `OBSOLETE`), and `cleanup.yml` removes them when run once.
+- `tool/prepare_android.py` deletes the old translation files if they are still in the repository
+  (list `OBSOLETE`); `cleanup.yml` (run once) removes the old engine leftovers.

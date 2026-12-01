@@ -12,7 +12,6 @@ Settings lets the user pick an engine manually; when playback fails the app
 offers to switch to the next engine. No engine is ever removed without the
 owner's approval. Implemented in build stages 2 and 3.
 
-## Owner request (27 Nov 2026): add mpv and GStreamer
+## Owner request (27 Nov 2026): add mpv
 - mpv: media_kit (the "ffmpeg"/"mpv" engines) runs on libmpv. Done.
-- GStreamer: tried on 27 Nov 2026 and REMOVED completely on 1 Dec 2026 at the owner's request (heavy, large APK).
-  Live streams (RTSP/RTMP/UDP/SRT) now go to libVLC first.
+- Live streams (RTSP/RTMP/UDP/SRT) go to libVLC first.

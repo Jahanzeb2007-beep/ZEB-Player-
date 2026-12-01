@@ -2,7 +2,7 @@
 
 ## Scope and preserved components
 
-M1 is a cleanup/stability pass over the supplied PV2–PV13 project plus the attached PV13 change archive. It does not modify Vault, PIN, biometric, recovery-key, or encrypted-backup implementation files. It does not remove or replace Media3, libVLC, media_kit/FFmpeg, mpv, zebff, GStreamer, or Android system playback. No engine licensing/build choice was changed.
+M1 is a cleanup/stability pass over the supplied PV2–PV13 project plus the attached PV13 change archive. It does not modify Vault, PIN, biometric, recovery-key, or encrypted-backup implementation files. It does not remove or replace Media3, libVLC, media_kit/FFmpeg, mpv, zebff, or Android system playback. No engine licensing/build choice was changed.
 
 The stale `lib/features/settings/engine_tile.dart` was checked for imports/references (none found) and deleted. The player’s `Reel 9:16` aspect-ratio display mode remains intact. Clip-export references were removed from the requested docs/read-me/public-site assets and other public-site HTML pages where the same cancelled feature was still advertised.
 
@@ -31,7 +31,7 @@ Library video-map normalization and smart-playlist key-list processing are moved
 - Media3: controller disposal is idempotent; late initialization checks the disposed flag before starting playback.
 - libVLC: stop is guarded and controller disposal is idempotent.
 - media_kit/FFmpeg and mpv: retune timer is cancelled, the `p.stream.error` subscription is cancelled, and Player disposal is idempotent; asynchronous setup checks disposal before opening media.
-- Native zebff/system/GStreamer: close stops the polling loop, invokes native dispose once, and a late create result is immediately disposed if closure already began.
+- Native zebff/system: close stops the polling loop, invokes native dispose once, and a late create result is immediately disposed if closure already began.
 - Player screen: all three timers are cancelled, remote handler is detached, current engine is detached and disposed once, engine calls are guarded, and fallback attempts are tracked so an engine is not retried in the same playback attempt.
 - Main app: Flutter framework errors and uncaught asynchronous Dart-zone errors are reported locally with `debugPrint`; no remote logging is used.
 

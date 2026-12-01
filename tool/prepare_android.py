@@ -16,8 +16,7 @@ Prepares the Android side of ZEB Player.
    tool/build_ffmpeg_ext.sh), adds ZEB's own FFmpeg audio decoders (AC3, E-AC3,
    DTS, TrueHD ...) as a Gradle module. `--ffext off` skips just that module.
 
-(GStreamer and the Google ML Kit translation library were removed on 1 Dec 2026. `--gst` is
-still accepted but does nothing, so older command lines keep working.)
+(The Google ML Kit translation library was removed on 1 Dec 2026.)
 
 Safe to run repeatedly. Used by GitHub Actions and for local builds:
     python3 tool/prepare_android.py
@@ -42,8 +41,6 @@ DEPS_END = "// ZEB-DEPS-END"
 FF_BEGIN = "// ZEB-FF-BEGIN"
 FF_END = "// ZEB-FF-END"
 FFMPEG_DIR = ROOT / "third_party" / "zebffmpeg"
-GST_BEGIN = "// ZEB-GST-BEGIN"   # only used to clean up old blocks
-GST_END = "// ZEB-GST-END"
 MEDIA3 = "1.8.0"   # clip export (Transformer); pinned so all media3 modules match
 
 
@@ -180,14 +177,14 @@ def patch_dependencies(extras: bool, ff: bool = False):
 
 def patch_settings(ff: bool):
     """Includes (or removes) the own-FFmpeg module in android/settings.gradle(.kts).
-    Old GStreamer blocks from earlier builds are removed as well."""
+    """
     for name in ("settings.gradle.kts", "settings.gradle"):
         f = ANDROID / name
         if not f.exists():
             continue
         kts = name.endswith(".kts")
         text = f.read_text(encoding="utf-8")
-        for begin, end in ((FF_BEGIN, FF_END), (GST_BEGIN, GST_END)):
+        for begin, end in ((FF_BEGIN, FF_END),):
             text = re.sub(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", "", text, flags=re.S)
         if ff:
             if kts:
@@ -228,19 +225,10 @@ OBSOLETE = [
     "android/app/src/main/kotlin/com/zeb/player/Loudness.kt",
     "lib/features/clips",
     "third_party/vitamio",
-    # GStreamer engine and the ML Kit translation (removed 1 Dec 2026).
-    "native/gstreamer",
-    "third_party/zebgst",
-    "tool/build_gstreamer_ext.sh",
-    "docs/GSTREAMER_NOTES.md",
-    "test/gstreamer_engine_test.dart",
+    # ML Kit translation (removed 1 Dec 2026).
     "test/subtitle_translator_test.dart",
     "lib/features/player/subtitle_translator.dart",
-    "android_overrides/app/src/main/kotlin/com/zeb/player/GstPlayer.kt",
-    "android_overrides/app/src/main/java/com/zeb/player/ZebGstNative.java",
     "android_overrides/app/src/main/kotlin/com/zeb/player/ZebTranslate.kt",
-    "android/app/src/main/kotlin/com/zeb/player/GstPlayer.kt",
-    "android/app/src/main/java/com/zeb/player/ZebGstNative.java",
     "android/app/src/main/kotlin/com/zeb/player/ZebTranslate.kt",
 ]
 

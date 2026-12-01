@@ -17,7 +17,6 @@ Audio Studio effects need libmpv, so when they are on, Auto picks FFmpeg/mpv.
 | Android MediaPlayer | working (from Part 2) |
 | IjkPlayer | wired by reflection; library pulled from Maven in CI; skipped on 16 KB devices |
 | Vitamio | wired by reflection; needs your `third_party/vitamio/vitamio.aar` |
-| GStreamer | slot only; native module is Part 3b |
 
 ## Not done yet
 Notification media buttons, Dual Subtitles, UI strings in Urdu/Hindi for new screens.

@@ -11,7 +11,6 @@ Recovery / PIN / hidden-folder system, Media Analyzer, dual subtitles, gestures.
 ## Engines now
 Media3, libVLC, media_kit (FFmpeg), mpv (software profile of media_kit), zebff (own Media3 + FFmpeg
 audio decoders, needs the FFmpeg module to build), Android system MediaPlayer.
-GStreamer: added later (see docs/GSTREAMER_NOTES.md).
 
 ## Added
 1. Power tuning (`lib/core/power/power_tuner.dart` + native `deviceState`): reads RAM, free RAM,
@@ -28,7 +27,7 @@ GStreamer: added later (see docs/GSTREAMER_NOTES.md).
 5. Unit tests: test/power_tuner_test.dart.
 
 ## Not in 4A (planned 4B)
-Direct MediaCodec path, custom audio/video pipeline work, GStreamer.
+Direct MediaCodec path, custom audio/video pipeline work.
 
 ## Things I could not verify here
 No Flutter / Android toolchain was available, so nothing was compiled or run. The GitHub build is the

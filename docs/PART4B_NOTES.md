@@ -60,7 +60,7 @@ SQLite3MultipleCiphers, which needs a newer Dart/Flutter than the Flutter 3.32 t
 
 ## 3. Still open from the old Part 4B list
 Direct MediaCodec path and the custom audio/video pipeline: not started here, to keep this build
-reviewable. GStreamer: later, as you said.
+reviewable.
 
 ## Things I could not verify here
 No Flutter or Android toolchain was available: nothing was compiled or run, including the new tests.

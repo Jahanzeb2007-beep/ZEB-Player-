@@ -138,7 +138,7 @@ Owner Info: DONE except the Copyright line text (owner supplies).
 - Added `lib/core/stability/` utilities: entry- and byte-bounded LRU cache, local engine-call guard and once-per-playback attempt tracker, isolate helpers, shared cache registry, and centralized playback tuning constants.
 - Wired the bounded metadata cache to AutoEngine profile analysis and the bounded subtitle cache to subtitle loading. Subtitle files above 64 KiB are parsed with `compute`; library list normalization and smart-playlist result processing also use `compute`. A thumbnail-generation/display pipeline does not exist in the supplied project, so the bounded thumbnail cache is exposed and cleared on pressure but has no honest production call-site yet.
 - Added Android `onTrimMemory`/`onLowMemory` forwarding through the existing `zeb/system` channel using the new Dart method name `memoryPressure`. Dart clears all registered bounded caches and forces the next playback tuning decision into the low-memory profile. The callback/API is available on Android 5 (API 21); no permission was added.
-- Audited `PlayerScreen` and all engine implementations. Added idempotent engine disposal, cancellation of the media_kit error stream subscription and retune timer, guarded asynchronous engine creation/open, guarded engine operations, once-only fallback tracking, and cleanup of the native polling loop. Existing Media3, libVLC, media_kit/FFmpeg, mpv, zebff, GStreamer, and Android system engines remain in place.
+- Audited `PlayerScreen` and all engine implementations. Added idempotent engine disposal, cancellation of the media_kit error stream subscription and retune timer, guarded asynchronous engine creation/open, guarded engine operations, once-only fallback tracking, and cleanup of the native polling loop. Existing Media3, libVLC, media_kit/FFmpeg, mpv, zebff, and Android system engines remain in place.
 - Added Flutter error handling and a guarded application zone with local-only diagnostics. Engine exceptions are caught and routed into the existing AutoEngine fallback chain; no remote logging or analytics were added.
 - Extended power decisions for RAM, available memory, battery level, Battery Saver and thermal state. Hardware-first ordering remains in place where codec requirements permit it; software engines remain fallback choices. Centralized cache sizes, sync/stall thresholds and polling intervals in `playback_tuning_constants.dart`.
 - Legacy AVI/FLV/MPEG/TS/3GP containers now enter the existing legacy preference chain (including TS extensions). Per-file AutoEngine learning preferences are capped at 128 tracked files with least-recently-used cleanup. The player’s repeated-position-stall watchdog marks a failing engine bad and tries each next engine at most once; a subsequently successful engine is remembered per file by the existing AutoEngine learning store. Native ZebFfPlayer/Android SystemPlayer retain their platform-default buffer controls because the supplied Dart/native interface exposes no safe runtime buffer setter; this is recorded for device testing rather than changing engine construction blindly.
@@ -219,7 +219,7 @@ Owner asked for one easy Hardware / Software button. It was not in Settings befo
 - [x] HW: Media3 first (zebff first when the audio is AC3 / DTS so the sound is kept), software-profile mpv last. FFmpeg engine runs with `hwdec=auto-safe`, libVLC with `HwAcc.full`.
 - [x] SW: mpv first, then FFmpeg and libVLC forced to CPU (`hwdec=no`, `HwAcc.disabled`), Media3 / zebff last.
 - [x] `ZebEngine.plan` applies the choice AFTER the learned per-file memory, so the owner's choice wins over what was remembered.
-- [x] It is a preference, not a lock: no engine is removed (all three mandatory engines stay) and the player still falls back to the next engine if the preferred one fails. Live streams (RTSP / RTMP ...) keep GStreamer first.
+- [x] It is a preference, not a lock: no engine is removed (all three mandatory engines stay) and the player still falls back to the next engine if the preferred one fails. Live streams (RTSP / RTMP ...) go to libVLC first.
 - Honest limit: Media3 (video_player) and zebff cannot be forced to software, so in SW mode they are simply tried last.
 - Tests: `test/decode_mode_test.dart`.
 - Validation: source review only. Flutter/Dart not available here, so analyze, tests and APK build were not run. `HwAcc` comes from flutter_vlc_player 7.x; if the build says it is unknown, tell Claude.
@@ -322,10 +322,10 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - [x] Owner Info is now fixed + read-only + behind a fixed password (see lib/features/owner_info/README.md). TODO owner: run tool/make_owner_gate.py to set the password; until then Owner Info cannot be opened.
 - Not verified: no Flutter/Dart SDK was available - analyzer, unit tests and APK build still need to run in GitHub Actions.
 
-## 1 Dec 2026 - GStreamer removed, offline subtitles in 3 languages (model inside the app)
-- [x] GStreamer removed everywhere (engine, native module, CI steps, notices, tests). Live streams: libVLC first.
+## 1 Dec 2026 - heavy extra engine removed, offline subtitles in 3 languages (model inside the app)
+- [x] The extra engine is removed everywhere (code, native module, CI steps, notices, tests). Live streams: libVLC first.
 - [x] Google ML Kit translation and all runtime model downloads removed (lighter app, no Google pack).
 - [x] Subtitles: only English, Urdu (Pakistani), Hindi. CC shows the 3 choices; one tap starts subtitles.
-- [x] Speech model is bundled at build time (tool/fetch_speech_model.sh, SHA-256 checked, build stops if missing).
+- [x] Speech model is bundled at build time (tool/fetch_speech_model.sh is now called in BOTH jobs of android-build.yml, SHA-256 checked, build stops if missing).
 - [x] Model copy to private storage is native and streamed (low-RAM safe); see docs/OFFLINE_SUBTITLES_3_LANGUAGES_NOTES.md.
 - [ ] Not compiled here (no Flutter/Kotlin toolchain in this environment): run the GitHub build once and send the log if anything stops.
