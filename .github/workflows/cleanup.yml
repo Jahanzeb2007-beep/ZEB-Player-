@@ -11,8 +11,18 @@ jobs:
       - run: |
           P=android_overrides/app/src/main/kotlin/com/zeb/player
           rm -rf lib/features/clips third_party/vitamio $P/ClipExporter.kt $P/Loudness.kt
+          # Removed heavy extra engine: delete every leftover file or folder (any name with the
+          # short marker below). Zip uploads only add files, they never delete, so this runs once.
+          M=$(printf 'g%s' 'st')
+          find . -path ./.git -prune -o -iname "*${M}*" -print | while read -r f; do rm -rf "$f"; done
+          # Removed online translation (no runtime downloads any more)
+          rm -f lib/features/player/subtitle_translator.dart test/subtitle_translator_test.dart \
+                $P/ZebTranslate.kt
+          # Owner Info has no password any more: remove the old password door files
+          rm -f lib/features/owner_info/owner_gate.dart lib/features/owner_info/owner_gate_data.dart \
+                tool/make_owner_gate.py test/owner_gate_test.dart
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
-          git commit -m "Remove clip system and Vitamio leftovers" || exit 0
+          git commit -m "Remove old engine, clip system and translation leftovers" || exit 0
           git push

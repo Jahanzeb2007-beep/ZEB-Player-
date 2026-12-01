@@ -64,16 +64,11 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
 
-      # GStreamer engine (LGPL, official Android SDK). If it cannot be built, the script prints a
-      # warning and the app is still built without it. To make a GStreamer failure stop the build,
-      # add:  env: { ZEB_GST_REQUIRED: "1" }
-      - name: Build ZEB GStreamer engine
-        run: bash tool/build_gstreamer_ext.sh
-
-      - name: Free GStreamer build leftovers
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/zebgst"; df -h /
-
+      # Offline subtitles (English / Urdu / Hindi): puts the whole speech model INSIDE the app.
+      # Checked by SHA-256. If anything is missing or different the build STOPS, so an app without
+      # a speech model is never produced. After this the app needs no download and no internet.
+      - name: Add offline subtitle speech model
+        run: bash tool/fetch_speech_model.sh
 
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
@@ -194,16 +189,11 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
 
-      # GStreamer engine (LGPL, official Android SDK). If it cannot be built, the script prints a
-      # warning and the app is still built without it. To make a GStreamer failure stop the build,
-      # add:  env: { ZEB_GST_REQUIRED: "1" }
-      - name: Build ZEB GStreamer engine
-        run: bash tool/build_gstreamer_ext.sh
-
-      - name: Free GStreamer build leftovers
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/zebgst"; df -h /
-
+      # Offline subtitles (English / Urdu / Hindi): puts the whole speech model INSIDE the app.
+      # Checked by SHA-256. If anything is missing or different the build STOPS, so an app without
+      # a speech model is never produced. After this the app needs no download and no internet.
+      - name: Add offline subtitle speech model
+        run: bash tool/fetch_speech_model.sh
 
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
