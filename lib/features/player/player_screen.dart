@@ -35,6 +35,14 @@ import '../../core/l10n/ui_strings.dart';
 import '../../core/stability/stability_runtime.dart';
 import '../../core/stability/engine_guard.dart';
 import '../../core/stability/playback_tuning_constants.dart';
+import '../smart/awake_position_store.dart';
+import '../smart/edge_glow_overlay.dart';
+import '../smart/noise_adaptive_controller.dart';
+import '../smart/replay_store.dart';
+import '../smart/replay_tracker.dart';
+import '../smart/sleep_smart_controller.dart';
+import '../smart/sleep_smart_ui.dart';
+import '../smart/smart_settings.dart';
 
 enum AspectMode { fit, fill, r16x9, stretch, reel }
 
@@ -95,6 +103,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _remembered = false, _applied = false, _fallbackInProgress = false;
   final EngineAttemptTracker _attemptedEngines = EngineAttemptTracker();
   DateTime _touched = DateTime.now();
+  // Smart features (Settings > Advanced): Replay-Loop Learning and Sleep-Smart Playback.
+  ReplayTracker? _replay;
+  int _replayCount = 0;
+  SleepSmartController? _sleep;
+  DateTime _smartTouch = DateTime.now();
+  bool _sleepStarting = false, _askingResume = false;
+  // Noise-Adaptive Audio and Mood-Sync Edge Glow.
+  NoiseAdaptiveController? _noise;
+  bool _noiseStarting = false, _noiseMoving = false, _noiseMoved = false;
+  bool _powerSave = false;
+  DateTime _powerCheckedAt = DateTime.fromMillisecondsSinceEpoch(0);
   Duration resume = Duration.zero;
   // Mid-movie recovery: last good position, pending resume seek and retry counters.
   Duration _goodPos = Duration.zero;
@@ -182,7 +201,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
     prof = await profFuture;
     if (!mounted) return;
-    queue = await ZebEngine.plan(widget.video, prof, fx);
+    await SmartSettings.instance.load();
+    if (!mounted) return;
+    queue = await ZebEngine.plan(widget.video, prof, _planFx());
     if (!mounted) return;
     _autoSubtitle();
     if (!mounted) return;
@@ -513,7 +534,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (mounted && !_replanned && _goodPos > Duration.zero) {
       _replanned = true;
       _attemptedEngines.clear();
-      queue = await ZebEngine.plan(widget.video, prof, fx);
+      queue = await ZebEngine.plan(widget.video, prof, _planFx());
       if (mounted && queue.isNotEmpty) { await _next(); return; }
     }
     if (mounted) setState(() { engine = null; failedAll = true; });
@@ -624,6 +645,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (++_healthy >= 120) { _healthy = 0; _recoveries = 0; _replanned = false; } // 1 good minute
           }
         }
+        _smartOnTick(e, pos);
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
           _remembered = true;
@@ -653,6 +675,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     StabilityRuntime.onMemoryPressure = null;
     _live?.stop();
     timer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
+    final smartSleep = _sleep;
+    _sleep = null;
+    smartSleep?.removeListener(_onSleepChanged);
+    smartSleep?.dispose(); // stops the sensors and restores the volume
+    final smartNoise = _noise;
+    _noise = null;
+    smartNoise?.dispose(); // stops the microphone and puts the sound settings back
     Duration? pos;
     try { if (engine?.ready == true) pos = engine!.position; } catch (_) { pos = null; }
     if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
@@ -671,6 +700,161 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ---------- helpers ----------
   void _touch() { _touched = DateTime.now(); }
+
+  // ---------- Smart features (work with every engine: they only use position / play state) ----------
+  void _onSleepChanged() { if (mounted) setState(() {}); }
+
+  void _smartOnTick(PlayerEngine e, Duration pos) {
+    try {
+      final smart = SmartSettings.instance;
+      if (!smart.isLoaded) { unawaited(smart.load()); return; }
+
+      // Replay-Loop Learning. A backward jump of 2 s or more between two ticks is a rewind,
+      // whatever caused it (seek bar, double tap, buttons).
+      if (smart.replayOn) {
+        var tracker = _replay;
+        if (tracker == null || _replayCount != smart.replayTriggerCount) {
+          _replayCount = smart.replayTriggerCount;
+          tracker = _replay = ReplayTracker(
+            triggerCount: smart.replayTriggerCount,
+            videoKey: key,
+            videoName: widget.video.name,
+            videoUri: widget.video.uri,
+            onMoment: (m) => unawaited(ReplayStore.add(m)),
+          );
+        }
+        final last = _lastPos;
+        final abLoopOn = a != null && b != null;
+        if (_seekTarget == null && last != null && !abLoopOn) {
+          if (last - pos >= const Duration(seconds: 2)) {
+            tracker.onSeek(last, pos);
+          } else if (e.playing) {
+            tracker.onPosition(pos);
+          }
+        }
+      } else {
+        _replay = null;
+      }
+
+      // Sleep-Smart Playback.
+      if (smart.sleepOn) {
+        var sleep = _sleep;
+        if (sleep == null) {
+          sleep = _sleep = SleepSmartController(
+            position: () => engine?.position ?? Duration.zero,
+            isPlaying: () => engine?.playing ?? false,
+            pause: () async {
+              final en = engine;
+              if (en != null) await EngineGuard.run(en.runtimeType.toString(), 'sleep-pause', () => en.setPlaying(false));
+            },
+            getVolume: () async => (await _sys.invokeMethod<double>('getVolume')) ?? volume,
+            setVolume: (v) async { await _sys.invokeMethod('setVolume', {'v': v}); },
+            lastTouch: () => _smartTouch,
+            videoKey: key,
+          );
+          sleep.addListener(_onSleepChanged);
+        }
+        if (sleep.phase == SleepPhase.paused && e.playing) {
+          sleep.acknowledgePaused();
+          unawaited(_askSleepResume());
+        }
+        if (!sleep.isRunning && !_sleepStarting && e.playing && sleep.phase != SleepPhase.paused) {
+          _sleepStarting = true;
+          sleep.start().whenComplete(() => _sleepStarting = false);
+        }
+        sleep.onTick();
+      } else if (_sleep != null) {
+        final old = _sleep!;
+        _sleep = null;
+        old.removeListener(_onSleepChanged);
+        old.dispose();
+      }
+
+      // Noise-Adaptive Audio: runs on the sound-effects engine (the Auto engine picks it).
+      if (smart.noiseOn) {
+        var noise = _noise;
+        noise ??= _noise = NoiseAdaptiveController(
+          currentFx: () => fx,
+          applyFx: (f) async {
+            // Not saved: the boost is temporary and must never overwrite the Audio Studio settings.
+            fx = f;
+            final en = engine;
+            if (en != null && en.ready && en.supportsAudioFx) {
+              await EngineGuard.run(en.runtimeType.toString(), 'noise-apply-audio', () => en.applyAudio(f));
+            }
+          },
+          engineSupportsFx: () => engine?.supportsAudioFx ?? false,
+        );
+        if (!e.supportsAudioFx) {
+          if (!_noiseMoved && !_noiseMoving && !switching) {
+            _noiseMoved = true;
+            _noiseMoving = true;
+            unawaited(() async {
+              try {
+                queue = await ZebEngine.plan(widget.video, prof, _planFx());
+                if (mounted) await _next();
+              } finally {
+                _noiseMoving = false;
+              }
+            }());
+          }
+        } else if (!noise.isRunning && !_noiseStarting && e.playing) {
+          _noiseStarting = true;
+          noise.start().whenComplete(() => _noiseStarting = false);
+        }
+      } else if (_noise != null) {
+        final old = _noise!;
+        _noise = null;
+        _noiseMoved = false;
+        old.dispose();
+      }
+
+      // Mood-Sync Edge Glow: remember if Battery Saver is on (checked every 30 s, only while the glow is ON).
+      if (smart.glowOn && sdk >= 29 && DateTime.now().difference(_powerCheckedAt).inSeconds >= 30) {
+        _powerCheckedAt = DateTime.now();
+        unawaited(() async {
+          try {
+            final m = await _sys.invokeMethod<Map>('batteryInfo');
+            _powerSave = m?['powerSave'] == true;
+          } catch (_) {
+            _powerSave = false;
+          }
+        }());
+      }
+    } catch (error) {
+      debugPrint('ZEB smart features tick failed: $error');
+    }
+  }
+
+  /// After Sleep-Smart paused the video and the user plays again: offer to go back to
+  /// the last place where they were still awake.
+  Future<void> _askSleepResume() async {
+    if (_askingResume) return;
+    _askingResume = true;
+    try {
+      final saved = await AwakePositionStore.load(key);
+      final e = engine;
+      if (!mounted || e == null || saved == null) return;
+      if (e.position - saved < const Duration(seconds: 20)) return;
+      await EngineGuard.run(e.runtimeType.toString(), 'sleep-ask-pause', () => e.setPlaying(false));
+      if (!mounted) return;
+      final yes = await askResumeFromAwake(context, saved);
+      final en = engine;
+      if (!mounted || en == null) return;
+      if (yes) await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-seek', () => en.seek(saved));
+      await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-play', () => en.setPlaying(true));
+      await AwakePositionStore.clear(key);
+    } catch (_) {
+      // optional feature: never disturb playback
+    } finally {
+      _askingResume = false;
+    }
+  }
+
+  void _smartTouched() {
+    _smartTouch = DateTime.now();
+    _sleep?.onUserTouched();
+  }
   void _showHud(String t) {
     hudTimer?.cancel();
     setState(() => hud = t);
@@ -772,6 +956,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  /// The audio settings used to choose the engine. Noise-Adaptive Audio needs an engine
+  /// with audio filters, so when it is ON the Auto engine is asked for one (exactly like
+  /// Audio Studio does). After a total failure the normal engines are allowed again, so
+  /// this feature can never stop a video from playing.
+  AudioFx _planFx() {
+    if (fx.active || _replanned) return fx;
+    if (!SmartSettings.instance.noiseOn) return fx;
+    return const AudioFx(profile: 'noisy');
+  }
+
   Future<void> _fxChanged() async {
     await fx.save();
     final e = engine;
@@ -780,7 +974,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await EngineGuard.run(e.runtimeType.toString(), 'apply-audio', () => e.applyAudio(fx));
     } else {
       // The current engine cannot apply audio filters: silently move to one that can.
-      queue = await ZebEngine.plan(widget.video, prof, fx);
+      queue = await ZebEngine.plan(widget.video, prof, _planFx());
       await _next();
     }
   }
@@ -1257,6 +1451,40 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // ---------- UI ----------
+  /// Where the picture is on the screen (logical pixels), same maths as _video().
+  Rect _videoRectFor(Size box) {
+    if (box.isEmpty || mode == AspectMode.stretch) return Offset.zero & box;
+    final ar = mode == AspectMode.r16x9 ? 16 / 9 : prof.displayAspect;
+    if (!ar.isFinite || ar <= 0) return Offset.zero & box;
+    final cover = mode == AspectMode.fill || mode == AspectMode.reel;
+    final boxAr = box.width / box.height;
+    double w, h;
+    if (cover == (boxAr > ar)) {
+      w = box.width; h = w / ar;
+    } else {
+      h = box.height; w = h * ar;
+    }
+    return Rect.fromCenter(center: Offset(box.width / 2, box.height / 2), width: w * zoom, height: h * zoom);
+  }
+
+  /// Mood-Sync Edge Glow (Android 10+ only; below that nothing is built or sampled).
+  Widget _glowLayer(Size size, bool isPip) {
+    final smart = SmartSettings.instance;
+    final e = engine;
+    if (!smart.glowOn || sdk < 29 || isPip || e == null || !e.ready) return const SizedBox.shrink();
+    if (smart.glowOffInBatterySaver && _powerSave) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: EdgeGlowOverlay(
+        videoRect: _videoRectFor(size),
+        playing: e.playing,
+        intensity: smart.glowIntensity.toDouble(),
+        thickness: smart.glowThickness.toDouble(),
+        lowPower: _powerSave,
+        freeze: controls && !locked,
+      ),
+    );
+  }
+
   Widget _video(Size box) {
     final e = engine!;
     if (mode == AspectMode.stretch) return SizedBox.expand(child: e.view);
@@ -1280,9 +1508,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       data: ThemeData.dark(),
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: LayoutBuilder(builder: (context, c) {
+        body: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _smartTouched(),
+          child: LayoutBuilder(builder: (context, c) {
           final size = Size(c.maxWidth, c.maxHeight);
           return Stack(fit: StackFit.expand, children: [
+            // Mood-Sync Edge Glow sits behind the picture and shows in the empty space around it.
+            _glowLayer(size, isPip),
             if (e != null && e.ready) Transform.scale(scale: zoom, child: _video(size)),
             // Offscreen but alive: lets the engine create its surface while loading.
             if (e != null && !e.ready) Opacity(opacity: 0, child: SizedBox(width: 2, height: 2, child: e.view)),
@@ -1355,8 +1588,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ),
             if (controls && !locked && !isPip) ..._controls(pos, dur, max),
+          
+            // Sleep-Smart: "Are you awake?" countdown (always on top).
+            if (_sleep != null && (_sleep!.phase == SleepPhase.warning || _sleep!.phase == SleepPhase.fading))
+              SleepWarningOverlay(secondsLeft: _sleep!.secondsLeft, onAwake: _smartTouched),
           ]);
         }),
+        ),
       ),
     );
   }

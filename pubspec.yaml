@@ -41,6 +41,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  shaders:
+    - shaders/edge_glow.frag
   assets:
     - assets/branding/zeb_logo_1024.png
     # Bundled in every APK/AAB. The ~90 MB decoder is downloaded only if the user allows it.

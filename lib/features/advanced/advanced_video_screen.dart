@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../engines/player_engine.dart';
+import '../player/player_screen.dart';
+import '../smart/edge_color_sampler.dart';
+import '../smart/replay_scenes_screen.dart';
+import '../smart/replay_tracker.dart';
+import '../smart/smart_permission_gate.dart';
+import '../smart/smart_settings.dart';
+import '../smart/smart_text.dart';
+
 import '../enhance/video_enhance_settings.dart';
 import '../video_debanding/video_debanding_settings.dart';
 import '../video_denoise/video_denoise_settings.dart';
@@ -111,6 +120,9 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   bool _loaded = false;
   bool _allowed = true;
   bool _sharpen = false, _enhance = false, _denoise = false, _deband = false, _color = false;
+  // Smart features (Replay-Loop Learning, Sleep-Smart Playback, Noise-Adaptive Audio, Mood-Sync Edge Glow).
+  final SmartSettings _smart = SmartSettings.instance;
+  bool _glowSupported = true; // Mood-Sync Edge Glow: Android 10 or newer only
 
   @override
   void initState() {
@@ -125,8 +137,11 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
     final denoise = await VideoDenoiseSettings.load();
     final deband = await VideoDebandingSettings.load();
     final color = await AdvancedVideoPrefs.isColorOn();
+    await _smart.load();
+    final glowSupported = await EdgeColorSampler.isSupported();
     if (!mounted) return;
     setState(() {
+      _glowSupported = glowSupported;
       _allowed = allowed;
       _sharpen = sharpen.enabled;
       _enhance = enhance.enabled;
@@ -160,6 +175,252 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   Future<void> _setColor(bool v) async {
     setState(() => _color = v);
     await AdvancedVideoPrefs.setColorOn(v);
+  }
+
+  // ---------- Smart features ----------
+  Future<void> _setReplay(bool v) async {
+    await _smart.setValue(SmartKeys.replayOn, v);
+    if (mounted) setState(() {});
+  }
+
+  /// Sleep-Smart works with motion + touch only (no permission needed).
+  Future<void> _setSleep(bool v) async {
+    await _smart.setValue(SmartKeys.sleepOn, v);
+    if (mounted) setState(() {});
+  }
+
+  /// The microphone is optional. It is switched ON only if the user allows
+  /// the permission; if not, the rest of Sleep-Smart keeps working.
+  Future<void> _setSleepMic(bool v) async {
+    if (v) {
+      final bool granted =
+          await SmartPermissionGate.ensure(context, SmartFeature.sleepMic);
+      if (!mounted) return;
+      if (!granted) {
+        await _smart.setValue(SmartKeys.sleepUseMic, false);
+        setState(() {});
+        return;
+      }
+    }
+    await _smart.setValue(SmartKeys.sleepUseMic, v);
+    if (mounted) setState(() {});
+  }
+
+  /// Noise-Adaptive Audio. Needs the microphone (loudness only) unless the manual
+  /// level is used. The switch turns ON only after the user allows the permission.
+  Future<void> _setNoise(bool v) async {
+    if (v && !_smart.noiseManual) {
+      final bool granted =
+          await SmartPermissionGate.ensure(context, SmartFeature.noiseMic);
+      if (!mounted) return;
+      if (!granted) {
+        await _smart.setValue(SmartKeys.noiseOn, false);
+        setState(() {});
+        return;
+      }
+    }
+    await _smart.setValue(SmartKeys.noiseOn, v);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setNoiseManual(bool manual) async {
+    if (!manual && _smart.noiseOn) {
+      // Going back to the microphone: ask the permission again if needed.
+      final bool granted =
+          await SmartPermissionGate.ensure(context, SmartFeature.noiseMic);
+      if (!mounted) return;
+      if (!granted) return;
+    }
+    await _smart.setValue(SmartKeys.noiseManual, manual);
+    if (mounted) setState(() {});
+  }
+
+  /// Mood-Sync Edge Glow: Android 10 or newer only. On older phones the switch stays
+  /// OFF and a clear message is shown, so nothing runs and the phone is never slowed.
+  Future<void> _setGlow(bool v) async {
+    if (v) {
+      final bool supported = await EdgeColorSampler.isSupported();
+      if (!mounted) return;
+      if (!supported) {
+        await _smart.setValue(SmartKeys.glowOn, false);
+        setState(() => _glowSupported = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Not supported: Mood-Sync Edge Glow works only on Android 10 or newer, '
+              'not on lower versions.',
+            ),
+            duration: Duration(seconds: 6),
+          ),
+        );
+        return;
+      }
+    }
+    await _smart.setValue(SmartKeys.glowOn, v);
+    if (mounted) setState(() {});
+  }
+
+  Widget _slider(String label, int value, String key) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 72, right: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label: $value%'),
+          Slider(
+            min: 0,
+            max: 100,
+            divisions: 20,
+            value: value.toDouble(),
+            onChanged: (double x) async {
+              await _smart.setValue(key, x.round());
+              if (mounted) setState(() {});
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openReplayScenes() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ReplayScenesScreen(
+          onOpen: (ReplayMoment m) {
+            if (m.videoUri.isEmpty) return;
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => PlayerScreen(
+                  video: Video(<String, Object?>{
+                    'name': m.videoName,
+                    'uri': m.videoUri,
+                    'path': '',
+                  }),
+                  startAtMs: m.startMs,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _smartSection(ThemeData theme) {
+    return [
+      const Divider(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Text('Smart Features', style: theme.textTheme.titleMedium),
+      ),
+      SwitchListTile(
+        secondary: const Icon(Icons.replay_circle_filled_outlined),
+        title: Text(SmartText.en['replayName']!),
+        subtitle: Text(SmartText.en['replayDescription']!),
+        value: _smart.replayOn,
+        onChanged: _setReplay,
+      ),
+      if (_smart.replayOn) ...[
+        ListTile(
+          contentPadding: const EdgeInsets.only(left: 72, right: 16),
+          leading: null,
+          title: const Text('My Replayed Scenes'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _openReplayScenes,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+          child: Text(SmartText.en['replayLimit']!, style: theme.textTheme.bodySmall),
+        ),
+      ],
+      SwitchListTile(
+        secondary: const Icon(Icons.bedtime_outlined),
+        title: Text(SmartText.en['sleepName']!),
+        subtitle: const Text(
+          'Notices when you may have fallen asleep (no touch + phone lying still) '
+          'and asks before pausing.',
+        ),
+        value: _smart.sleepOn,
+        onChanged: _setSleep,
+      ),
+      if (_smart.sleepOn) ...[
+        SwitchListTile(
+          contentPadding: const EdgeInsets.only(left: 72, right: 16),
+          title: const Text('Also listen with the microphone (optional)'),
+          subtitle: const Text('Asks for microphone permission. Nothing is recorded.'),
+          value: _smart.sleepUseMic,
+          onChanged: _setSleepMic,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+          child: Text(SmartText.en['sleepLimit']!, style: theme.textTheme.bodySmall),
+        ),
+      ],
+      SwitchListTile(
+        secondary: const Icon(Icons.graphic_eq),
+        title: Text(SmartText.en['noiseName']!),
+        subtitle: const Text(
+          'Raises the voices a little when the room around you is noisy, and lowers them again '
+          'when it is quiet. Works with every video.',
+        ),
+        value: _smart.noiseOn,
+        onChanged: _setNoise,
+      ),
+      if (_smart.noiseOn) ...[
+        _slider('Adaptation strength', _smart.noiseStrength, SmartKeys.noiseStrength),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.only(left: 72, right: 16),
+          title: const Text('Manual level (no microphone)'),
+          subtitle: const Text('Uses the level you choose below and does not listen to the room.'),
+          value: _smart.noiseManual,
+          onChanged: _setNoiseManual,
+        ),
+        if (_smart.noiseManual)
+          _slider('Manual noise level', _smart.noiseManualLevel, SmartKeys.noiseManualLevel),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+          child: Text(
+            'The microphone is used only inside the app, only while a video plays, and only to measure '
+            'how loud the room is. Nothing is recorded, saved or sent anywhere. While this is ON, ZEB Player '
+            'picks the sound-effects engine automatically, like Audio Studio does. On the phone speaker the '
+            'loudness is limited by the speaker itself.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ],
+      SwitchListTile(
+        secondary: const Icon(Icons.blur_circular),
+        title: Text(SmartText.en['glowName']!),
+        subtitle: Text(
+          _glowSupported
+              ? 'Soft colour glow around the video that follows the picture. No permission needed.'
+              : 'Not supported on this phone: needs Android 10 or newer.',
+        ),
+        value: _smart.glowOn && _glowSupported,
+        onChanged: _setGlow,
+      ),
+      if (_smart.glowOn && _glowSupported) ...[
+        _slider('Glow strength', _smart.glowIntensity, SmartKeys.glowIntensity),
+        _slider('Glow size', _smart.glowThickness, SmartKeys.glowThickness),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.only(left: 72, right: 16),
+          title: const Text('Turn off in Battery Saver'),
+          value: _smart.glowOffInBatterySaver,
+          onChanged: (bool v) async {
+            await _smart.setValue(SmartKeys.glowOffInBatterySaver, v);
+            if (mounted) setState(() {});
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+          child: Text(
+            'Works only on Android 10 or newer. The glow is drawn in the empty space around the video, so '
+            'you see it when the picture does not fill the whole screen. Protected videos show no glow.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ],
+    ];
   }
 
   Widget _tile(IconData icon, String title, String subtitle, bool value, Future<void> Function(bool) onChanged) {
@@ -198,6 +459,7 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
                 _tile(Icons.blur_off, 'Video Denoise', 'Reduces grain and noise in dark scenes', _denoise, _setDenoise),
                 _tile(Icons.gradient, 'Video Debanding', 'Smooths colour bands in skies and gradients', _deband, _setDeband),
                 _tile(Icons.thermostat, 'Gamma & Color Temperature', 'Warmer or cooler picture, per video', _color, _setColor),
+                ..._smartSection(theme),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Text(

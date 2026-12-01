@@ -10,8 +10,9 @@
 | WAKE_LOCK | Keeps playback running with the screen off |
 | USE_BIOMETRIC | Fingerprint for App Lock |
 | ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, NEARBY_WIFI_DEVICES | Find Chromecast devices on Wi-Fi (not used for location) |
+| RECORD_AUDIO | Optional microphone signal of Sleep-Smart Playback and the room-noise level of Noise-Adaptive Audio (both in Settings > Advanced). Asked only when the user switches one of these ON, after an explanation screen (Noise-Adaptive Audio does not ask in Manual level mode). Loudness only; nothing is recorded. Off while the app is in the background |
 
-Not requested: location, contacts, SMS, phone state, camera, microphone,
+Not requested: location, contacts, SMS, phone state, camera,
 All-Files access, images, advertising ID. Android 10+ deletion uses MediaStore system consent instead of broad storage permission.
 
 Compared with the original brief, three permissions were added because chosen
@@ -23,3 +24,7 @@ features need them: WAKE_LOCK (background playback), USE_BIOMETRIC
 - Asked only when the owner opens the Cast sheet (system dialog): "Nearby devices" (Android 13+) and, on phones that have it, the "local network" permission. The Wi-Fi multicast lock needs no dialog.
 - Not used for location. Nothing runs at app start or during local playback.
 - While casting a phone file the app runs a small web server on the phone's Wi-Fi address. It answers only the TV's address, uses a random secret path per file, and stops when casting stops.
+
+
+## Mood-Sync Edge Glow
+No permission. It reads the colours of the picture area of the app's own window (PixelCopy), Android 10 or newer only. Protected (secure) windows give no glow. Nothing is saved or sent.

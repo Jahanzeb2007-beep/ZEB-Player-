@@ -82,6 +82,8 @@ class MainActivity : FlutterActivity() {
     private var natives: NativeEngines? = null
     private var autoSubtitleExtractor: AutoSubtitleWavExtractor? = null
     private var castNative: CastNative? = null
+    private var smartSensors: SmartSensorsNative? = null
+    private var edgeColorNative: EdgeColorNative? = null
     private var remoteChannel: MethodChannel? = null
     private var systemChannel: MethodChannel? = null
     private var orientationChannel: MethodChannel? = null
@@ -100,6 +102,10 @@ class MainActivity : FlutterActivity() {
         val m = engine.dartExecutor.binaryMessenger
         natives = NativeEngines(this, engine)
         castNative = CastNative(this, engine)
+        // Smart features: Sleep-Smart sensors, Noise-Adaptive microphone level, Mood-Sync Edge Glow
+        // (EdgeColorNative: Android 10+ only). The camera part is not installed in this build.
+        edgeColorNative = EdgeColorNative(this)
+        smartSensors = SmartSensorsNative(this, engine, null, edgeColorNative)
         autoSubtitleExtractor = AutoSubtitleWavExtractor(this, m)
         ZebTranslate(m)
 
@@ -232,6 +238,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         cancelBiometricAuthentication()
+        // Microphone / motion sensors never run while the app is in the background.
+        try { smartSensors?.onPause() } catch (_: Throwable) {}
         super.onStop()
     }
 
@@ -242,6 +250,10 @@ class MainActivity : FlutterActivity() {
         PlaybackService.onAction = null
         natives?.release()
         castNative?.release()
+        smartSensors?.release()
+        smartSensors = null
+        edgeColorNative?.release()
+        edgeColorNative = null
         autoSubtitleExtractor?.release()
         super.onDestroy()
     }
@@ -416,8 +428,9 @@ class MainActivity : FlutterActivity() {
                 val u = call.argument<String>("uri") ?: ""
                 val w = call.argument<Int>("w") ?: 320
                 val h = call.argument<Int>("h") ?: 180
+                val atMs = (call.argument<Number>("timeMs") ?: 0).toLong()
                 Thread {
-                    val bytes = try { thumbBytes(Uri.parse(u), w, h) } catch (e: Throwable) { null }
+                    val bytes = try { thumbBytes(Uri.parse(u), w, h, atMs) } catch (e: Throwable) { null }
                     runOnUiThread { result.success(bytes) }
                 }.start()
             }
@@ -742,9 +755,10 @@ class MainActivity : FlutterActivity() {
     }
 
     /** A small JPEG picture from inside the video (list thumbnails). Null when none can be made. */
-    private fun thumbBytes(uri: Uri, w: Int, h: Int): ByteArray? {
+    private fun thumbBytes(uri: Uri, w: Int, h: Int, atMs: Long = 0L): ByteArray? {
         var bmp: Bitmap? = null
-        if (Build.VERSION.SDK_INT >= 29) {
+        // atMs > 0 = a frame from that moment (Replayed scenes); otherwise the normal list thumbnail.
+        if (atMs <= 0L && Build.VERSION.SDK_INT >= 29) {
             try { bmp = contentResolver.loadThumbnail(uri, Size(w, h), null) } catch (_: Throwable) { bmp = null }
         }
         if (bmp == null) {
@@ -753,7 +767,7 @@ class MainActivity : FlutterActivity() {
             try {
                 r.setDataSource(this, uri)
                 val ms = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L)
-                val at = if (ms > 20000) 10_000_000L else (ms * 1000 / 3)
+                val at = if (atMs > 0L) atMs * 1000L else if (ms > 20000) 10_000_000L else (ms * 1000 / 3)
                 bmp = r.getFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             } catch (_: Throwable) {
                 bmp = null
@@ -1100,6 +1114,12 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(code, perms, grants)
         if (code == CastNative.REQ) {
             castNative?.onPermission(perms, grants)
+            return
+        }
+        if (code == 7421) {
+            // Smart features: microphone permission answer.
+            @Suppress("UNCHECKED_CAST")
+            smartSensors?.onRequestPermissionsResult(code, perms as Array<String>, grants)
             return
         }
         if (code == 6) {
