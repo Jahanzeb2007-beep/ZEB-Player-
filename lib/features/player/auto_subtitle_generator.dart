@@ -36,6 +36,24 @@ class AutoSubtitleGenerator {
   /// never reach the speech engine.
   static String safeLanguage(String code) => languages.containsKey(code) ? code : 'en';
 
+  /// Which language and task the speech engine runs for a subtitle choice.
+  /// Punjabi film: English = Whisper translates; Hindi / Urdu = the Punjabi words, shown in that
+  /// script. [auto] lets the engine detect the language itself (used when nothing was heard).
+  static AsrMode modeFor(String choice, {bool punjabi = false, bool auto = false}) {
+    final c = safeLanguage(choice);
+    final task = (c == 'en' && (punjabi || auto)) ? 'translate' : 'transcribe';
+    if (punjabi) return AsrMode('pa', task);
+    if (auto) return AsrMode('', task);
+    return AsrMode(c, 'transcribe');
+  }
+
+  /// True when the file name or path says the film is Punjabi.
+  static bool looksPunjabi(String text) {
+    final n = Uri.decodeFull(text).toLowerCase();
+    return n.contains('punjabi') || n.contains('panjabi') || n.contains('punjab') ||
+        n.contains('panjab') || n.contains('ਪੰਜਾਬੀ') || n.contains('پنجابی');
+  }
+
   static Future<bool> isSupported() async {
     try {
       final result = await _native.invokeMapMethod<String, Object?>('capabilities');
@@ -142,6 +160,15 @@ class AutoSubtitleGenerator {
     return await file.exists() ? file.readAsString() : null;
   }
 
+  /// Cuts [durationMs] of sound, starting at [startMs], into a mono 16 kHz WAV (native side).
+  /// Returns the file path. The caller deletes the file when it is done with it.
+  static Future<String?> extractWav(String uri, int startMs, int durationMs) =>
+      _native.invokeMethod<String>('extractWav', {
+        'uri': _asUri(uri),
+        'startMs': startMs,
+        'durationMs': durationMs,
+      });
+
   static String _asUri(String raw) {
     if (raw.startsWith('content://') || raw.startsWith('file://')) return raw;
     return Uri.file(raw).toString();
@@ -153,13 +180,16 @@ class AutoSubtitleGenerator {
 }
 
 Future<List<Map<String, Object>>> _transcribeFile(
-  sherpa.OfflineRecognizer recognizer, String wavPath, SendPort? progress,
+  sherpa.OfflineRecognizer recognizer, String wavPath, SendPort? progress, {bool relaxed = false}
 ) async {
   final RandomAccessFile file = await File(wavPath).open();
   final output = <Map<String, Object>>[];
   const audioEnhancer = AutoSubtitleAudioEnhancer();
   // Unclear audio shows no line at all rather than a guessed one.
-  const qualityFilter = SubtitleConfidenceFilter(minimumSpeechFrameRatio: 0.06, minimumSnrDb: 2.0);
+  // Film music and a quieter voice (for example Punjabi films) use the relaxed limits.
+  final SubtitleConfidenceFilter qualityFilter = relaxed
+      ? const SubtitleConfidenceFilter(minimumSpeechFrameRatio: 0.03, minimumSnrDb: -2.0)
+      : const SubtitleConfidenceFilter(minimumSpeechFrameRatio: 0.06, minimumSnrDb: 2.0);
   try {
     final length = await file.length();
     if (length < 44) throw const FormatException('Invalid WAV audio.');
@@ -259,7 +289,7 @@ Future<List<Map<String, Object>>> _transcribeFile(
   return output;
 }
 
-List<Cue> _toCues(List<Map<String, Object>> segments) {
+List<Cue> segmentsToCues(List<Map<String, Object>> segments) {
   final out = <Cue>[];
   for (final seg in segments) {
     final chunkStartMs = seg['startMs'] as int;
@@ -325,15 +355,16 @@ String cuesToSrt(List<Cue> cues) {
 }
 
 Future<sherpa.OfflineRecognizer> _createRecognizer(String encoderPath,
-    String decoderPath, String tokensPath, String language, int threads) async {
+    String decoderPath, String tokensPath, String language, String task, int threads) async {
   await sherpa.initBindingsAsync();
   final config = sherpa.OfflineRecognizerConfig(
     model: sherpa.OfflineModelConfig(
       whisper: sherpa.OfflineWhisperModelConfig(
         encoder: encoderPath,
         decoder: decoderPath,
-        language: AutoSubtitleGenerator.safeLanguage(language),
-        task: 'transcribe',
+        // '' = the engine detects the language; 'pa' = Punjabi; otherwise only en / ur / hi.
+        language: const {'', 'pa', 'en', 'ur', 'hi'}.contains(language) ? language : 'en',
+        task: task == 'translate' ? 'translate' : 'transcribe',
       ),
       tokens: tokensPath,
       modelType: 'whisper',
@@ -345,17 +376,42 @@ Future<sherpa.OfflineRecognizer> _createRecognizer(String encoderPath,
   return sherpa.OfflineRecognizer(config);
 }
 
-/// Keeps the model loaded and transcribes one window per message; null quits.
-/// args: [sendPort, encoder, decoder, tokens, language, threads, guardPath]
-Future<void> _liveWorker(List<Object> args) async {
+/// Keeps the speech models loaded and transcribes one window per message; null quits.
+/// args: [sendPort, encoder, decoder, tokens, threads, guardPath, preload]
+///   preload: list of 'language|task' keys that are loaded right away (the rest on demand).
+/// messages: [wavPath, relaxed, language, task]
+/// At most two recognizers are kept in memory (the least recently used one is freed).
+Future<void> asrLiveWorker(List<Object> args) async {
   final out = args[0] as SendPort;
-  final threads = args[5] as int;
-  final guardPath = args[6] as String;
-  AsrGuard.mark(guardPath, 'model-load');
-  final sherpa.OfflineRecognizer recognizer;
+  final threads = args[4] as int;
+  final guardPath = args[5] as String;
+  final preload = (args[6] as List).cast<String>();
+  final recognizers = <String, sherpa.OfflineRecognizer>{};
+
+  Future<sherpa.OfflineRecognizer> recognizerFor(String language, String task) async {
+    final key = '$language|$task';
+    final have = recognizers.remove(key);
+    if (have != null) {
+      recognizers[key] = have; // most recently used goes last
+      return have;
+    }
+    while (recognizers.length >= 2) {
+      final oldest = recognizers.keys.first;
+      recognizers.remove(oldest)!.free();
+    }
+    AsrGuard.mark(guardPath, 'model-load');
+    final made = await _createRecognizer(
+        args[1] as String, args[2] as String, args[3] as String, language, task, threads);
+    AsrGuard.mark(guardPath, 'between');
+    recognizers[key] = made;
+    return made;
+  }
+
   try {
-    recognizer = await _createRecognizer(
-        args[1] as String, args[2] as String, args[3] as String, args[4] as String, threads);
+    for (final key in preload) {
+      final cut = key.indexOf('|');
+      await recognizerFor(key.substring(0, cut), key.substring(cut + 1));
+    }
   } catch (e) {
     AsrGuard.mark(guardPath, 'idle');
     out.send('Speech model could not start: $e');
@@ -367,8 +423,11 @@ Future<void> _liveWorker(List<Object> args) async {
   await for (final message in inbox) {
     if (message == null) break;
     try {
+      final request = message as List;
+      final recognizer = await recognizerFor(request[2] as String, request[3] as String);
       AsrGuard.mark(guardPath, 'decode');
-      final result = await _transcribeFile(recognizer, message as String, null);
+      final result = await _transcribeFile(recognizer, request[0] as String, null,
+          relaxed: request[1] as bool);
       AsrGuard.mark(guardPath, 'between');
       out.send(result);
     } catch (e) {
@@ -376,16 +435,27 @@ Future<void> _liveWorker(List<Object> args) async {
       out.send('$e');
     }
   }
-  recognizer.free();
+  for (final r in recognizers.values) {
+    r.free();
+  }
+  recognizers.clear();
   inbox.close();
   AsrGuard.mark(guardPath, 'idle');
+}
+
+/// Language + task for the speech engine (see AutoSubtitleGenerator.modeFor).
+class AsrMode {
+  const AsrMode(this.language, this.task);
+  final String language, task;
 }
 
 /// Crash breadcrumbs for the speech engine. A native crash cannot be caught in Dart,
 /// so the step is written to a tiny file BEFORE every risky native call. If the app
 /// dies, the next start reads the file and switches to a gentler mode.
 class AsrPlan {
-  const AsrPlan({required this.threads, required this.path, this.note, this.refuse = false});
+  const AsrPlan({required this.threads, required this.path, this.note, this.refuse = false, this.gentle = false});
+  /// True after an earlier crash: the app then keeps the speech engine's work to the minimum.
+  final bool gentle;
   final int threads;
   final String path;
   final String? note;
@@ -459,132 +529,11 @@ class AsrGuard {
     } else if (died) {
       note = 'Subtitles stopped unexpectedly last time (step: $previous). Using gentle mode.';
     }
-    return AsrPlan(threads: threads, path: path, note: note, refuse: refuse);
+    return AsrPlan(threads: threads, path: path, note: note, refuse: refuse, gentle: crashes > 0 || died);
   }
 
   static Future<void> windowSucceeded(String path, int successes) async {
     if (successes != 3) return;
     try { await File('$path.crashes').writeAsString('0', flush: true); } catch (_) {}
-  }
-}
-
-/// VLC-style live subtitles: the movie keeps playing while 20 s windows are
-/// recognized from the current position up to about a minute ahead.
-class LiveSubtitles {
-  LiveSubtitles({
-    required this.videoUri,
-    required this.language,
-    required this.position,
-    required this.duration,
-    required this.onCues,
-    required this.onMessage,
-    required this.onComplete,
-  });
-
-  final String videoUri, language;
-  final Duration Function() position, duration;
-  final void Function(List<Cue>) onCues;
-  final void Function(String) onMessage;
-  final void Function(List<Cue>) onComplete;
-
-  static const _windowMs = 20000;
-  bool _running = true;
-  SendPort? _worker;
-
-  void stop() {
-    if (!_running) return;
-    _running = false;
-    _worker?.send(null);
-    AutoSubtitleGenerator.cancel();
-  }
-
-  Future<void> run() async {
-    final port = ReceivePort();
-    Isolate? isolate;
-    String guardPath = '';
-    try {
-      final plan = await AsrGuard.plan();
-      guardPath = plan.path;
-      if (plan.note != null) onMessage(plan.note!);
-      if (plan.refuse) return;
-      await AutoSubtitleGenerator.prepareModels();
-      final dir = (await AutoSubtitleGenerator.modelDirectory()).path;
-      isolate = await Isolate.spawn(_liveWorker, <Object>[
-        port.sendPort,
-        '$dir/tiny-encoder.int8.onnx',
-        '$dir/tiny-decoder.int8.onnx',
-        '$dir/tiny-tokens.txt',
-        AutoSubtitleGenerator.safeLanguage(language),
-        plan.threads,
-        plan.path,
-      ], onExit: port.sendPort);
-      final replies = StreamIterator<Object?>(port);
-      Future<Object?> next() async {
-        if (!await replies.moveNext().timeout(const Duration(minutes: 3))) return null;
-        return replies.current;
-      }
-
-      final first = await next();
-      if (first is String) throw StateError(first);
-      if (first is! SendPort) throw StateError('Speech model could not start.');
-      _worker = first;
-      final done = <int>{};
-      var successes = 0;
-      final all = <Cue>[];
-      var finished = false;
-      while (_running) {
-        final total = duration().inMilliseconds;
-        final here = position().inMilliseconds ~/ _windowMs;
-        int? index;
-        for (var i = here; i < here + 4; i++) {
-          if (!done.contains(i) && i * _windowMs < total) {
-            index = i;
-            break;
-          }
-        }
-        if (index == null) {
-          if (!finished && total > 0 && done.length >= (total / _windowMs).ceil()) {
-            finished = true;
-            onComplete(all);
-          }
-          await Future<void>.delayed(const Duration(seconds: 1));
-          continue;
-        }
-        final offset = index * _windowMs;
-        AsrGuard.mark(guardPath, 'extract');
-        final wav = await AutoSubtitleGenerator._native.invokeMethod<String>('extractWav', {
-          'uri': AutoSubtitleGenerator._asUri(videoUri),
-          'startMs': offset,
-          'durationMs': _windowMs,
-        });
-        AsrGuard.mark(guardPath, 'between');
-        if (!_running || wav == null) break;
-        _worker!.send(wav);
-        final reply = await next();
-        try { await File(wav).delete(); } catch (_) {}
-        if (reply is String) throw StateError(reply);
-        if (reply is! List) throw StateError('Speech recognition stopped.');
-        unawaited(AsrGuard.windowSucceeded(guardPath, ++successes));
-        final segments = [for (final m in reply) Map<String, Object>.from(m as Map)];
-        for (final seg in segments) {
-          seg['startMs'] = (seg['startMs'] as int) + offset;
-          seg['endMs'] = (seg['endMs'] as int) + offset;
-        }
-        done.add(index);
-        all
-          ..addAll(_toCues(segments))
-          ..sort((a, b) => a.start.compareTo(b.start));
-        if (_running) onCues(List<Cue>.of(all));
-      }
-    } catch (e) {
-      if (_running) onMessage('Live subtitles stopped: $e');
-    } finally {
-      _running = false;
-      _worker?.send(null);
-      if (_worker == null) isolate?.kill();
-      port.close();
-      // Clean exit: not a crash. (A crash leaves the last step in the file.)
-      if (guardPath.isNotEmpty && _worker == null) AsrGuard.mark(guardPath, 'idle');
-    }
   }
 }

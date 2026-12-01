@@ -15,6 +15,7 @@ import 'subtitles.dart';
 import 'player_text.dart';
 import 'zeb_auto_rotate.dart';
 import 'auto_subtitle_generator.dart';
+import 'subtitle_prefetch.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
@@ -126,8 +127,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Duration? _seekTarget;
   int _seekChecks = 0, _recoveries = 0, _healthy = 0;
   bool _replanned = false;
-  LiveSubtitles? _live;
-  String? _liveLanguage; // 'en' | 'ur' | 'hi' while live subtitles run
+  SubtitlePrefetcher? _prefetch; // recognizes the sound in the background from the first second
   Duration? _lastPos, a, b, seekPreview;
   int _waited = 0, _stall = 0, _tickN = 0, sdk = 21;
   String? hud;
@@ -255,14 +255,41 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// after the film starts, so that tapping CC shows subtitles at once. Needs no internet.
   Future<void> _warmUpSubtitleModel() async {
     try {
-      await Future<void>.delayed(const Duration(seconds: 4));
+      await Future<void>.delayed(const Duration(seconds: 1));
       if (!mounted) return;
       await AutoSubtitleGenerator.prepareModels();
     } catch (_) {}
   }
 
+  /// One background recognizer per film. It starts by itself as soon as the film plays, so the
+  /// language of the sound is already known and the first lines are ready before CC is tapped.
+  SubtitlePrefetcher _ensurePrefetcher() {
+    return _prefetch ??= SubtitlePrefetcher(
+      videoUri: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri,
+      videoName: widget.video.name,
+      position: () => engine?.ready == true ? engine!.position : Duration.zero,
+      duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
+      isReady: () => engine?.ready == true,
+      allowBackground: () => !_powerSave,
+      onCues: (list) { if (mounted) setState(() => cues = list); },
+      onMessage: (m) {
+        if (!mounted) return;
+        _showHud(m);
+        // The on-screen hint disappears in under a second, so a real failure also gets a dialog
+        // that stays until it is closed, with text that can be copied and sent to the developer.
+        if (m.startsWith('Live subtitles stopped') || m.startsWith('Speech model') || m.startsWith('Not enough free memory')) {
+          _showSubtitleProblem(m);
+        }
+      },
+      onComplete: (list) {
+        if (list.isNotEmpty) unawaited(AutoSubtitleGenerator.saveSrt(widget.video.uri, list));
+      },
+    );
+  }
+
   Future<void> _autoSubtitle() async {
     unawaited(_warmUpSubtitleModel());
+    _ensurePrefetcher().start();
     try {
       final t = await _media.invokeMethod<String>('findSubtitle', {'path': widget.video.path});
       final saved = (t == null || t.isEmpty)
@@ -283,7 +310,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   ];
 
   Future<String?> _pickSubtitleLanguage() {
-    final running = _live != null;
+    final running = _prefetch?.language != null;
     return showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -302,7 +329,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
               for (final c in _subtitleChoices)
                 ListTile(
-                  leading: Icon(running && _liveLanguage == c.$1
+                  leading: Icon(running && _prefetch?.language == c.$1
                       ? Icons.radio_button_checked
                       : Icons.radio_button_off),
                   title: Text(c.$2),
@@ -348,19 +375,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (choice == null || !mounted) return;
 
     if (choice == 'off') {
-      _live?.stop();
-      _live = null;
-      _liveLanguage = null;
+      _prefetch?.off();
       _showHud('Subtitles stopped');
       return;
     }
     final language = AutoSubtitleGenerator.safeLanguage(choice);
     final languageName = AutoSubtitleGenerator.languages[language] ?? 'English';
-
-    // A different language replaces the running one.
-    _live?.stop();
-    _live = null;
-    _liveLanguage = null;
 
     // The model is already inside the app. If it has not been copied to private storage yet
     // (first use only, a few seconds), do it now; no internet is involved.
@@ -400,33 +420,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
     }
 
-    final live = LiveSubtitles(
-      videoUri: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri,
-      language: language,
-      position: () => engine?.ready == true ? engine!.position : Duration.zero,
-      duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
-      onCues: (list) { if (mounted) setState(() => cues = list); },
-      onMessage: (m) {
-        if (!mounted) return;
-        _showHud(m);
-        // The on-screen hint disappears in under a second, so a real failure also gets a dialog
-        // that stays until it is closed, with text that can be copied and sent to the developer.
-        if (m.startsWith('Live subtitles stopped') || m.startsWith('Speech model') || m.startsWith('Not enough free memory')) {
-          _showSubtitleProblem(m);
-        }
-      },
-      onComplete: (list) {
-        if (list.isNotEmpty) unawaited(AutoSubtitleGenerator.saveSrt(widget.video.uri, list));
-      },
-    );
-    _live = live;
-    _liveLanguage = language;
-    setState(() { cues = []; subsOn = true; });
+    // The background recognizer has been listening since the film started: the lines that are
+    // already recognized appear in this very moment, and recognition carries on from there.
+    final prefetch = _ensurePrefetcher();
+    setState(() { subsOn = true; });
     prefs?.setBool('subs_on', true);
-    _showHud('$languageName subtitles starting…');
-    unawaited(live.run().whenComplete(() {
-      if (identical(_live, live)) { _live = null; _liveLanguage = null; }
-    }));
+    prefetch.select(language);
+    _showHud('$languageName subtitles');
   }
 
   Future<void> _next() async {
@@ -586,7 +586,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void dispose() {
     _remote.setMethodCallHandler(null);
     StabilityRuntime.onMemoryPressure = null;
-    _live?.stop();
+    _prefetch?.dispose();
+    _prefetch = null;
     unawaited(CrashBreaker.clear());
     timer?.cancel(); _loudTimer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
     final smartSleep = _sleep;

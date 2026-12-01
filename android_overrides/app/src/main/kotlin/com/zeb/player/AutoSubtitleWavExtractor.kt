@@ -304,10 +304,17 @@ class AutoSubtitleWavExtractor(
                     val v = ((bytes[p].toInt() and 255) or (bytes[p + 1].toInt() shl 8)).toShort()
                     v / 32768.0
                 }
-                sum += sample
+                // 5.1 / surround films: the voices are in the centre channel (order L, R, C, ...).
+                // A plain average of all channels buries them under bass and effects.
+                val weight = if (channels >= 3) {
+                    when (c) { 0, 1 -> 0.3; 2 -> 0.6; else -> 0.0 }
+                } else {
+                    1.0 / channels
+                }
+                sum += sample * weight
                 p += bytesPerSample
             }
-            out[i] = (sum / channels).toFloat().coerceIn(-1f, 1f)
+            out[i] = sum.toFloat().coerceIn(-1f, 1f)
         }
         return out
     }
