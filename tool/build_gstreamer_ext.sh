@@ -19,7 +19,7 @@ WORK="${RUNNER_TEMP:-/tmp}/zebgst"
 SDK_DIR="$WORK/sdk"
 BUILD="$WORK/ndkbuild"
 LOG="$WORK/build.log"
-VERSIONS="${GST_VERSIONS:-1.24.10 1.24.9 1.24.8}"      # tried in this order
+VERSIONS="${GST_VERSIONS:-1.26.11 1.26.10 1.26.9 1.26.8 1.26.7}"   # tried in this order (1.26 = API 21, keeps minSdk 21; 1.24 was removed from the server)
 NDK_VER="${ZEB_GST_NDK:-27.0.12077973}"
 ABIS="armeabi-v7a arm64-v8a"
 
@@ -64,7 +64,16 @@ for V in $VERSIONS; do
   URL="https://gstreamer.freedesktop.org/data/pkg/android/$V/$F"
   echo "Downloading GStreamer Android SDK $V ..."
   rm -rf "$SDK_DIR"; mkdir -p "$SDK_DIR"
-  if ! curl -fL --retry 4 --retry-delay 5 --connect-timeout 30 -o "$WORK/$F" "$URL" >>"$LOG" 2>&1; then
+  OKDL=0
+  for BASE in "https://gstreamer.freedesktop.org/data/pkg/android/$V" "https://origin.gstreamer.freedesktop.org/data/pkg/android/$V"; do
+    URL="$BASE/$F"
+    CODE="$(curl -sL -A 'Mozilla/5.0 (X11; Linux x86_64) ZEB-CI' --retry 4 --retry-delay 5 --connect-timeout 30 \
+            -o "$WORK/$F" -w '%{http_code}' "$URL" 2>>"$LOG")" || CODE="curl-error"
+    echo "  $URL -> HTTP $CODE"
+    if [ "$CODE" = "200" ] && [ -s "$WORK/$F" ]; then OKDL=1; break; fi
+    rm -f "$WORK/$F"
+  done
+  if [ "$OKDL" != "1" ]; then
     echo "  not available: $V"; continue
   fi
   if curl -fsL --connect-timeout 30 -o "$WORK/$F.sha256sum" "$URL.sha256sum" 2>>"$LOG"; then

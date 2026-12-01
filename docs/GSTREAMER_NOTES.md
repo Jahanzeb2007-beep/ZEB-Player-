@@ -25,7 +25,7 @@ texture. Speed changes keep the pitch (scaletempo).
 
 ## Build
 `tool/build_gstreamer_ext.sh` (run by `.github/workflows/android-build.yml` before "Prepare Android project"):
-downloads `gstreamer-1.0-android-universal-<ver>` (1.24.10, then 1.24.9, 1.24.8) from gstreamer.freedesktop.org,
+downloads `gstreamer-1.0-android-universal-<ver>` (1.26.11, then 1.26.10, 1.26.9, 1.26.8, 1.26.7; the 1.24 line is no longer on the server) from gstreamer.freedesktop.org,
 verifies the SHA-256, checks the SDK's FFmpeg is LGPL-only (otherwise gst-libav is left out), runs ndk-build for
 armeabi-v7a + arm64-v8a with 16 KB alignment, and creates `third_party/zebgst`.
 If it cannot build, it prints a warning and the app is built **without** the engine (nothing else breaks).
