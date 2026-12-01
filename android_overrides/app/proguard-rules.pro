@@ -14,11 +14,3 @@
 -dontwarn org.videolan.**
 
 -keep class com.zeb.player.** { *; }
-
-# On-device subtitle translation.
--keep class com.google.mlkit.** { *; }
--dontwarn com.google.mlkit.**
-
-# GStreamer engine: Java classes are called from native code by name.
--keep class org.freedesktop.gstreamer.** { *; }
--dontwarn org.freedesktop.gstreamer.**

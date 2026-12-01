@@ -45,7 +45,7 @@ flutter:
     - shaders/edge_glow.frag
   assets:
     - assets/branding/zeb_logo_1024.png
-    # Bundled in every APK/AAB. The ~90 MB decoder is downloaded only if the user allows it.
-    # Whole folder: the CI also puts the ~85 MB decoder here (tiny-decoder.int8.onnx), so the
-    # speech model needs no download. If that download failed in CI, the app downloads it itself.
+    # Offline subtitles (English / Urdu / Hindi): the whole Whisper tiny speech model is bundled in
+    # every APK/AAB. The CI adds the ~85 MB decoder (tiny-decoder.int8.onnx) here with
+    # tool/fetch_speech_model.sh and STOPS the build if it is missing, so the app never downloads it.
     - assets/models/

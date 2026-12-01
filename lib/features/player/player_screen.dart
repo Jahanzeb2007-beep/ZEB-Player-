@@ -15,7 +15,6 @@ import 'subtitles.dart';
 import 'player_text.dart';
 import 'zeb_auto_rotate.dart';
 import 'auto_subtitle_generator.dart';
-import 'subtitle_translator.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
@@ -128,6 +127,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _seekChecks = 0, _recoveries = 0, _healthy = 0;
   bool _replanned = false;
   LiveSubtitles? _live;
+  String? _liveLanguage; // 'en' | 'ur' | 'hi' while live subtitles run
   Duration? _lastPos, a, b, seekPreview;
   int _waited = 0, _stall = 0, _tickN = 0, sdk = 21;
   String? hud;
@@ -251,7 +251,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return parsed;
   }
 
+  /// Gets the subtitle speech model (inside the app) ready in the background, once, a few seconds
+  /// after the film starts, so that tapping CC shows subtitles at once. Needs no internet.
+  Future<void> _warmUpSubtitleModel() async {
+    try {
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (!mounted) return;
+      await AutoSubtitleGenerator.prepareModels();
+    } catch (_) {}
+  }
+
   Future<void> _autoSubtitle() async {
+    unawaited(_warmUpSubtitleModel());
     try {
       final t = await _media.invokeMethod<String>('findSubtitle', {'path': widget.video.path});
       final saved = (t == null || t.isEmpty)
@@ -264,228 +275,134 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } catch (e) { debugPrint('Subtitle load failed: $e'); }
   }
 
+  /// The three subtitle languages. Nothing else exists: no other language, no translation.
+  static const _subtitleChoices = <(String, String, String)>[
+    ('en', 'English', 'International English'),
+    ('ur', 'Urdu', 'Pakistani Urdu  -  اردو'),
+    ('hi', 'Hindi', 'हिन्दी'),
+  ];
+
+  Future<String?> _pickSubtitleLanguage() {
+    final running = _live != null;
+    return showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Subtitles in', style: Theme.of(ctx).textTheme.titleMedium),
+                ),
+              ),
+              for (final c in _subtitleChoices)
+                ListTile(
+                  leading: Icon(running && _liveLanguage == c.$1
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off),
+                  title: Text(c.$2),
+                  subtitle: Text(c.$3),
+                  onTap: () => Navigator.pop(ctx, c.$1),
+                ),
+              if (running)
+                ListTile(
+                  leading: const Icon(Icons.subtitles_off),
+                  title: const Text('Turn off subtitles'),
+                  onTap: () => Navigator.pop(ctx, 'off'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSubtitleProblem(String message) {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Subtitles problem'),
+        content: SelectableText(message),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
+  }
+
+  /// CC button: three choices (English, Urdu, Hindi). One tap on a language and the subtitles
+  /// start. The speech model is inside the app, so there is no download, no permission to
+  /// download, no language pack and no internet.
   Future<void> _generateAutoSubtitles() async {
     if (!await AutoSubtitleGenerator.isSupported()) {
       _showHud('Offline subtitle audio decoder is unavailable on this device');
       return;
     }
-
-    // CC again while running = stop.
-    if (_live != null) {
-      _live!.stop();
-      _live = null;
-      _showHud('Live subtitles stopped');
-      return;
-    }
-
-    final installed = await AutoSubtitleGenerator.hasMultilingualModel();
-    // When the build shipped the speech model inside the app, nothing is downloaded.
-    final bundled = !installed && await AutoSubtitleGenerator.hasBundledDecoder();
-    final needsInternet = !installed && !bundled;
     if (!mounted) return;
 
-    // Whisper multilingual model supports automatic language detection. The
-    // language picker is an optional hint; Auto is recommended for mixed/unknown audio.
-    // Only these three spoken languages are offered.
-    const languages = <String, String>{
-      'en': 'English',
-      'ur': 'Urdu',
-      'hi': 'Hindi',
-    };
-    var selectedLanguage = 'en';
-    var translateTo = '';
-    final chosenLanguage = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => AlertDialog(
-          title: const Text('Smart Offline Subtitles'),
-          scrollable: true,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Choose the language spoken in the film: English, Urdu or Hindi. '
-                'Subtitles appear in that language.',
-              ),
-              const SizedBox(height: 14),
-              DropdownButton<String>(
-                isExpanded: true,
-                value: selectedLanguage,
-                items: languages.entries.map((entry) => DropdownMenuItem(
-                  value: entry.key,
-                  child: Text(entry.value),
-                )).toList(),
-                onChanged: (value) {
-                  if (value != null) setDialog(() => selectedLanguage = value);
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(
-                (installed || bundled)
-                    ? 'The speech model is on this phone. Works offline.'
-                    : 'First use needs a one-time download of about 90 MB.',
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, selectedLanguage),
-              child: const Text('Turn on subtitles'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (chosenLanguage == null || !mounted) return;
+    final choice = await _pickSubtitleLanguage();
+    if (choice == null || !mounted) return;
 
-    // Nothing is downloaded without this permission.
-    if (needsInternet || translateTo.isNotEmpty) {
-      final allow = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Allow download?'),
-          content: Text([
-            if (needsInternet)
-              'ZEB Player will download the speech model (about 90 MB) from the internet. This happens only once.',
-            if (translateTo.isNotEmpty)
-              'Translation language packs (about 30 MB each) are downloaded if they are not on this phone yet.',
-          ].join('\n\n')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow')),
-          ],
-        ),
-      );
-      if (allow != true || !mounted) return;
+    if (choice == 'off') {
+      _live?.stop();
+      _live = null;
+      _liveLanguage = null;
+      _showHud('Subtitles stopped');
+      return;
     }
+    final language = AutoSubtitleGenerator.safeLanguage(choice);
+    final languageName = AutoSubtitleGenerator.languages[language] ?? 'English';
 
-    var stage = 'Downloading multilingual model…';
-    var progress = 0.0;
-    StateSetter? updateDialog;
-    BuildContext? progressDialogContext;
-    if (!installed) {
+    // A different language replaces the running one.
+    _live?.stop();
+    _live = null;
+    _liveLanguage = null;
+
+    // The model is already inside the app. If it has not been copied to private storage yet
+    // (first use only, a few seconds), do it now; no internet is involved.
+    if (!await AutoSubtitleGenerator.modelsReady()) {
+      BuildContext? dialogCtx;
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => PopScope(canPop: false, child: StatefulBuilder(builder: (ctx, setDialog) {
-          progressDialogContext = ctx;
-          updateDialog = setDialog;
-          return AlertDialog(
-            title: const Text('Smart Offline Subtitles'),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(stage),
-              const SizedBox(height: 12),
-              LinearProgressIndicator(value: progress <= 0 ? null : progress),
-              const SizedBox(height: 6),
-              Text('${(progress * 100).round()}%'),
-            ]),
-            actions: [
-              if (stage.startsWith('Downloading speech model'))
-                TextButton(
-                  onPressed: AutoSubtitleGenerator.cancelDownload,
-                  child: const Text('Cancel download'),
-                ),
-            ],
+        builder: (ctx) {
+          dialogCtx = ctx;
+          return const PopScope(
+            canPop: false,
+            child: AlertDialog(
+              title: Text('Getting subtitles ready'),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                LinearProgressIndicator(),
+                SizedBox(height: 12),
+                Text('Only the first time. No internet needed.'),
+              ]),
+            ),
           );
-        })),
-      );
-      var ok = false;
-      try {
-        await AutoSubtitleGenerator.installMultilingualModel(onProgress: (s, p) {
-          stage = s;
-          progress = p;
-          updateDialog?.call(() {});
-        });
-        ok = true;
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
-        }
-      } finally {
-        final dialogCtx = progressDialogContext;
-        if (dialogCtx != null && dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-      }
-      if (!ok || !mounted) return;
-    }
-
-    // Translation language packs are downloaded NOW, with a visible dialog and the real
-    // reason if it fails, so subtitles never start in a state where nothing seems to happen.
-    if (translateTo.isNotEmpty) {
-      BuildContext? packCtx;
-      var packStage = 'Getting the translation language pack…';
-      StateSetter? packUpdate;
-      final skip = Completer<void>();
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => PopScope(canPop: false, child: StatefulBuilder(builder: (ctx, setDialog) {
-          packCtx = ctx;
-          packUpdate = setDialog;
-          return AlertDialog(
-            title: const Text('Translation language pack'),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(packStage),
-              const SizedBox(height: 12),
-              const LinearProgressIndicator(),
-              const SizedBox(height: 6),
-              const Text('About 30 MB. Needs internet only this once.'),
-            ]),
-            actions: [
-              TextButton(
-                onPressed: () { if (!skip.isCompleted) skip.complete(); },
-                child: const Text('Skip translation'),
-              ),
-            ],
-          );
-        })),
+        },
       );
       await Future<void>.delayed(const Duration(milliseconds: 80));
-      String? packError;
-      var skipped = false;
+      String? error;
       try {
-        final job = SubtitleTranslator.preparePacks(
-          sourceHint: chosenLanguage,
-          target: translateTo,
-          onProgress: (s, p) { packStage = s; packUpdate?.call(() {}); },
-        );
-        unawaited(job.catchError((Object _) {}));
-        await Future.any<void>([job, skip.future.then((_) { skipped = true; })]);
+        await AutoSubtitleGenerator.prepareModels();
       } catch (e) {
-        packError = e.toString().replaceFirst('Bad state: ', '');
-      } finally {
-        final c = packCtx;
-        if (c != null && c.mounted) Navigator.of(c).pop();
+        error = e.toString().replaceFirst('Bad state: ', '');
+      }
+      final c = dialogCtx;
+      if (c != null && c.mounted) Navigator.of(c).pop();
+      if (error != null) {
+        _showSubtitleProblem(error);
+        return;
       }
       if (!mounted) return;
-      if (skipped) {
-        translateTo = '';
-      } else if (packError != null) {
-        final go = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Translation pack not available'),
-            content: Text('$packError\n\nShow subtitles in the original spoken language instead?'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
-            ],
-          ),
-        );
-        if (go != true || !mounted) return;
-        translateTo = '';
-      }
     }
 
     final live = LiveSubtitles(
       videoUri: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri,
-      language: chosenLanguage,
-      translateTo: translateTo,
+      language: language,
       position: () => engine?.ready == true ? engine!.position : Duration.zero,
       duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
       onCues: (list) { if (mounted) setState(() => cues = list); },
@@ -495,14 +412,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         // The on-screen hint disappears in under a second, so a real failure also gets a dialog
         // that stays until it is closed, with text that can be copied and sent to the developer.
         if (m.startsWith('Live subtitles stopped') || m.startsWith('Speech model') || m.startsWith('Not enough free memory')) {
-          showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Subtitles problem'),
-              content: SelectableText(m),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-            ),
-          );
+          _showSubtitleProblem(m);
         }
       },
       onComplete: (list) {
@@ -510,10 +420,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       },
     );
     _live = live;
+    _liveLanguage = language;
     setState(() { cues = []; subsOn = true; });
     prefs?.setBool('subs_on', true);
-    _showHud('Live subtitles starting… tap CC again to stop');
-    unawaited(live.run().whenComplete(() { if (identical(_live, live)) _live = null; }));
+    _showHud('$languageName subtitles starting…');
+    unawaited(live.run().whenComplete(() {
+      if (identical(_live, live)) { _live = null; _liveLanguage = null; }
+    }));
   }
 
   Future<void> _next() async {
@@ -1637,7 +1550,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               onCastStarted: () { engine?.setPlaying(false); },
               onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
             ),
-            // CC: generate / translate subtitles.
+            // CC: live offline subtitles in English, Urdu or Hindi.
             IconButton(
               tooltip: PlayerText.of(context, 'autoSubsTip'),
               color: Colors.white,

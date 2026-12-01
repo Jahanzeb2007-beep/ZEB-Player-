@@ -24,3 +24,6 @@ key.properties
 # Built in CI by tool/build_ffmpeg_ext.sh (own FFmpeg decoders) - never commit
 /third_party/zebffmpeg/
 /third_party/zebgst/
+
+# Speech model decoder for offline subtitles: fetched and verified in CI by tool/fetch_speech_model.sh
+/assets/models/tiny-decoder.int8.onnx

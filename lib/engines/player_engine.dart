@@ -19,10 +19,8 @@ import 'decode_mode.dart';
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
 /// zebff = ZEB's own Media3 + FFmpeg engine (hardware video, FFmpeg audio for AC3/E-AC3/DTS/TrueHD).
-/// gstreamer = GStreamer playbin pipeline (live/network streams RTSP/RTMP/UDP/SRT/HLS/DASH,
-/// odd files, independent last-resort engine; offline and online). Present only when the
-/// GStreamer module was built into the app (see tool/build_gstreamer_ext.sh).
-enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system, gstreamer }
+/// system = Android's own MediaPlayer (last resort).
+enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system }
 
 class Video {
   Video(Map m)
@@ -94,7 +92,6 @@ abstract class PlayerEngine {
         EngineKind.mpv => _MediaKit(v, software: true, fx: fx),
         EngineKind.zebff => _Native('zebff', v),
         EngineKind.system => _Native('system', v),
-        EngineKind.gstreamer => _Native('gstreamer', v),
       };
 
   /// Native engines that are really present in this build (checked at run time).
@@ -477,7 +474,7 @@ class _MediaKit extends PlayerEngine {
 }
 
 /// Engines implemented in Kotlin / native code (Android MediaPlayer, zebff,
-/// GStreamer). One native player at a time; video arrives as a Flutter texture.
+/// system). One native player at a time; video arrives as a Flutter texture.
 class _Native extends PlayerEngine {
   _Native(this.name, Video v) { _open(v.uri); }
   static const _ch = MethodChannel('zeb/native_engine');

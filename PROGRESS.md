@@ -321,3 +321,11 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - [x] ZebLog (core/stability/zeb_log.dart): offline health log, shown only in Owner Info.
 - [x] Owner Info is now fixed + read-only + behind a fixed password (see lib/features/owner_info/README.md). TODO owner: run tool/make_owner_gate.py to set the password; until then Owner Info cannot be opened.
 - Not verified: no Flutter/Dart SDK was available - analyzer, unit tests and APK build still need to run in GitHub Actions.
+
+## 1 Dec 2026 - GStreamer removed, offline subtitles in 3 languages (model inside the app)
+- [x] GStreamer removed everywhere (engine, native module, CI steps, notices, tests). Live streams: libVLC first.
+- [x] Google ML Kit translation and all runtime model downloads removed (lighter app, no Google pack).
+- [x] Subtitles: only English, Urdu (Pakistani), Hindi. CC shows the 3 choices; one tap starts subtitles.
+- [x] Speech model is bundled at build time (tool/fetch_speech_model.sh, SHA-256 checked, build stops if missing).
+- [x] Model copy to private storage is native and streamed (low-RAM safe); see docs/OFFLINE_SUBTITLES_3_LANGUAGES_NOTES.md.
+- [ ] Not compiled here (no Flutter/Kotlin toolchain in this environment): run the GitHub build once and send the log if anything stops.

@@ -63,7 +63,7 @@ class CastController extends ChangeNotifier {
   /// How subtitles look on the TV (Chromecast). Kept for the whole casting session.
   CastSubStyle subStyle = const CastSubStyle();
 
-  /// Phone-made subtitles (offline speech model, any language) pushed to the TV, as WebVTT.
+  /// Phone-made subtitles (offline speech model: English, Urdu or Hindi) pushed to the TV, as WebVTT.
   String? _cuesVtt;
   bool get hasPhoneSubtitles => _cuesVtt != null;
 
@@ -485,7 +485,7 @@ class CastController extends ChangeNotifier {
   /// Subtitles for the TV, best first:
   ///  1. the phone-made subtitles the owner pushed with [sendPhoneSubtitles]
   ///  2. movie.srt / movie.vtt next to the video
-  ///  3. the subtitles this app already generated offline for this video (any language)
+  ///  3. the subtitles this app already generated offline for this video (English, Urdu or Hindi)
   Future<String?> _subtitleFor(Video v) async {
     try {
       final pushed = _cuesVtt;

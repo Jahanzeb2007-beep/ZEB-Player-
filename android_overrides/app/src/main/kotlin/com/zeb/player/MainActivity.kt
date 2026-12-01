@@ -107,7 +107,6 @@ class MainActivity : FlutterActivity() {
         edgeColorNative = EdgeColorNative(this)
         smartSensors = SmartSensorsNative(this, engine, null, edgeColorNative)
         autoSubtitleExtractor = AutoSubtitleWavExtractor(this, m)
-        ZebTranslate(m)
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         systemChannel = MethodChannel(m, "zeb/system")

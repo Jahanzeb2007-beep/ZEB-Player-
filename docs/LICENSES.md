@@ -11,7 +11,6 @@ publishing the app) is removed.
 | FFmpeg (own build, no GPL, no non-free) | LGPL-2.1+ | OK, keep notices |
 | media_kit + libmpv (default build: `-Dgpl=false`, FFmpeg `--disable-gpl`) | MIT wrapper, LGPL libs | OK, keep notices |
 | libVLC (flutter_vlc_player) | MIT wrapper, LGPL-2.1 libVLC | OK, keep notices |
-| GStreamer SDK (official Android build) + only LGPL/permissive plugins (no x264, a52dec, dtsdec, faad, mpeg2dec ...) | LGPL-2.1+ | OK, keep notices; build script checks gst-libav's FFmpeg is LGPL-only |
 | IjkPlayer, Vitamio | - | REMOVED in Part 4A (owner decision) |
 | Android system MediaPlayer | Part of Android | OK |
 | NextLib / NextPlayer | GPL-3.0 | REMOVED - never use |

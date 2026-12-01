@@ -45,7 +45,7 @@ class DecodePref {
 
   /// Re-orders [order] for the chosen mode (pure function, unit-tested).
   /// Same engines in, same engines out; only the order changes.
-  /// Live streams (RTSP, RTMP ...) keep their own order: they need GStreamer first.
+  /// Live streams (RTSP, RTMP ...) keep their own order: they need libVLC first.
   static List<EngineKind> apply(
     List<EngineKind> order,
     DecodeMode mode, {
@@ -65,10 +65,10 @@ class DecodePref {
     if (mode == DecodeMode.hardware) {
       // AC3 / DTS audio: zebff / FFmpeg engines keep the sound AND use the video chip.
       rank = softAudio
-          ? const [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.media3, EngineKind.system, EngineKind.gstreamer, EngineKind.mpv]
-          : const [EngineKind.media3, EngineKind.zebff, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.system, EngineKind.gstreamer, EngineKind.mpv];
+          ? const [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.media3, EngineKind.system, EngineKind.mpv]
+          : const [EngineKind.media3, EngineKind.zebff, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.system, EngineKind.mpv];
     } else {
-      rank = const [EngineKind.mpv, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.gstreamer, EngineKind.system, EngineKind.zebff, EngineKind.media3];
+      rank = const [EngineKind.mpv, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.system, EngineKind.zebff, EngineKind.media3];
     }
     final out = List<EngineKind>.of(order);
     int r(EngineKind k) {

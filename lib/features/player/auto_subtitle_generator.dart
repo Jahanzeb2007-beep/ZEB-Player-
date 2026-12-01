@@ -11,17 +11,30 @@ import 'dart:convert';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'subtitles.dart';
-import 'subtitle_translator.dart';
 import 'auto_subtitle_audio_enhancer.dart';
 
 typedef SubtitleProgress = void Function(String stage, double progress);
 
 /// Offline subtitle pipeline:
 /// MediaExtractor/MediaCodec -> mono 16 kHz WAV -> sherpa-onnx Whisper -> SRT cues.
-/// The first downloadable model profile is multilingual Whisper tiny INT8. It can
-/// detect the spoken language automatically; quality varies by language and recording.
+///
+/// The speech model (Whisper tiny multilingual, INT8) is INSIDE the app: it is put into
+/// assets/models/ at build time (tool/fetch_speech_model.sh). Nothing is downloaded, no internet
+/// and no extra file or language pack is ever needed. Exactly three subtitle languages exist:
+/// English, Urdu and Hindi. There is no translation and no other language anywhere in the app.
 class AutoSubtitleGenerator {
   static const MethodChannel _native = MethodChannel('zeb/auto_subtitle');
+
+  /// The only subtitle languages: international English, Pakistani Urdu, Hindi.
+  static const Map<String, String> languages = {
+    'en': 'English',
+    'ur': 'Urdu',
+    'hi': 'Hindi',
+  };
+
+  /// Anything that is not one of the three languages becomes English, so a wrong code can
+  /// never reach the speech engine.
+  static String safeLanguage(String code) => languages.containsKey(code) ? code : 'en';
 
   static Future<bool> isSupported() async {
     try {
@@ -48,305 +61,68 @@ class AutoSubtitleGenerator {
     return dir;
   }
 
-  static const _decoderName = 'tiny-decoder.int8.onnx';
-  static const _decoderUrl =
-      'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/tiny-decoder.int8.onnx';
-  static const _decoderSha256 = 'd2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925';
-  static const _bundled = ['tiny-tokens.txt'];
-
-  // The encoder is checked byte-for-byte. A damaged copy used to be accepted because only
-  // its size was compared, and the native speech engine then crashed the whole app while
-  // loading it ("model-load"). Now a bad copy is replaced before it can ever be loaded.
   static const _encoderName = 'tiny-encoder.int8.onnx';
-  static const _encoderBytes = 12937772;
-  static const _encoderSha256 = 'd24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434';
-  static const _encoderUrls = [
-    'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/tiny-encoder.int8.onnx',
-    'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/main/tiny-encoder.int8.onnx',
-  ];
+  static const _decoderName = 'tiny-decoder.int8.onnx';
+  static const _tokensName = 'tiny-tokens.txt';
 
-  /// True only when the encoder on the phone has the exact, known-good content.
-  static Future<bool> encoderVerified() async {
+  /// The three model files shipped inside the app, with their exact SHA-256. The build checks
+  /// the same values (tool/fetch_speech_model.sh); the phone checks them once while copying.
+  static const Map<String, String> _files = {
+    _encoderName: 'd24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434',
+    _decoderName: 'd2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925',
+    _tokensName: 'b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126',
+  };
+
+  /// True when all three files are on the phone and were verified when they were copied.
+  /// Only small marker files are read here (no hashing), so this is instant.
+  static Future<bool> modelsReady() async {
     try {
       final dir = await modelDirectory();
-      final file = File('${dir.path}/$_encoderName');
-      final marker = File('${file.path}.ok');
-      if (!await file.exists() || await file.length() != _encoderBytes) return false;
-      if (await marker.exists() && (await marker.readAsString()).trim() == _encoderSha256) return true;
-      final digest = (await sha256.bind(file.openRead()).first).toString();
-      if (digest != _encoderSha256) return false;
-      await marker.writeAsString(_encoderSha256, flush: true);
+      for (final e in _files.entries) {
+        final file = File('${dir.path}/${e.key}');
+        final marker = File('${file.path}.ok');
+        if (!await file.exists() || !await marker.exists()) return false;
+        final parts = (await marker.readAsString()).trim().split(':');
+        if (parts.length != 2 || parts[0] != e.value) return false;
+        if (await file.length() != int.tryParse(parts[1])) return false;
+      }
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  /// Makes sure a good encoder is in place: the copy shipped inside the app if it is
-  /// intact, otherwise a fresh download (about 13 MB, checked before use).
-  static Future<void> _ensureEncoder(SubtitleProgress? onProgress) async {
-    if (await encoderVerified()) return;
+  static Future<void>? _preparing;
+
+  /// Copies the speech model that is inside the app to private storage (sherpa-onnx needs real
+  /// file paths). Done natively in small pieces, so even a phone with little RAM can do it.
+  /// Needs no internet. Quick when the files are already there. Safe to call many times at once.
+  static Future<void> prepareModels() {
+    final running = _preparing;
+    if (running != null) return running;
+    final job = _prepare().whenComplete(() { _preparing = null; });
+    _preparing = job;
+    return job;
+  }
+
+  static Future<void> _prepare() async {
+    if (await modelsReady()) return;
     final dir = await modelDirectory();
-    final target = File('${dir.path}/$_encoderName');
-    final marker = File('${target.path}.ok');
-    if (await marker.exists()) await marker.delete();
     try {
-      final data = await rootBundle.load('assets/models/$_encoderName');
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      if (bytes.length == _encoderBytes && sha256.convert(bytes).toString() == _encoderSha256) {
-        final temp = File('${target.path}.tmp');
-        await temp.writeAsBytes(bytes, flush: true);
-        if (await target.exists()) await target.delete();
-        await temp.rename(target.path);
-        await marker.writeAsString(_encoderSha256, flush: true);
-        await AsrGuard.reset();
-        return;
-      }
-    } catch (_) {}
-    // The shipped copy is damaged: never use it. Download the good one.
-    if (await target.exists()) await target.delete();
-    await _downloadEncoder(target, onProgress);
-    await AsrGuard.reset();
-  }
-
-  static Future<void> _downloadEncoder(File target, SubtitleProgress? onProgress) async {
-    final temp = File('${target.path}.part');
-    Object? lastError;
-    for (final url in _encoderUrls) {
-      _downloadCancelled = false;
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
-      _downloadClient = client;
-      try {
-        final request = await client.getUrl(Uri.parse(url));
-        request.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player-Offline-Subtitles');
-        final response = await request.close();
-        if (response.statusCode != HttpStatus.ok) {
-          throw HttpException('Download failed (${response.statusCode}).');
-        }
-        final total = response.contentLength;
-        var received = 0, lastShown = -1;
-        final sink = temp.openWrite();
-        try {
-          await for (final chunk in response.timeout(const Duration(seconds: 60))) {
-            if (_downloadCancelled) throw StateError('Download cancelled.');
-            sink.add(chunk);
-            received += chunk.length;
-            final mb = received ~/ (1024 * 1024);
-            if (mb != lastShown) {
-              lastShown = mb;
-              onProgress?.call('Downloading speech file: $mb MB',
-                  total > 0 ? received / total : 0.0);
-            }
-          }
-        } finally {
-          await sink.close();
-        }
-        final digest = (await sha256.bind(temp.openRead()).first).toString();
-        if (digest != _encoderSha256) throw const HttpException('Downloaded file is damaged.');
-        if (await target.exists()) await target.delete();
-        await temp.rename(target.path);
-        await File('${target.path}.ok').writeAsString(_encoderSha256, flush: true);
-        return;
-      } on SocketException {
-        lastError = StateError('No internet connection. Connect and try again.');
-      } catch (e) {
-        if (_downloadCancelled) rethrow;
-        lastError = e;
-      } finally {
-        _downloadClient = null;
-        client.close(force: true);
-        try { if (await temp.exists()) await temp.delete(); } catch (_) {}
-      }
-    }
-    if (lastError is StateError) throw lastError;
-    throw StateError('The speech file could not be downloaded. Check the internet and try again.');
-  }
-  static HttpClient? _downloadClient;
-  static bool _downloadCancelled = false;
-
-  /// Copies the two files shipped inside the app to private storage (sherpa-onnx
-  /// needs real file paths). No internet is used.
-  static Future<void> installBundledFiles({SubtitleProgress? onProgress}) async {
-    final dir = await modelDirectory();
-    await _ensureEncoder(onProgress);
-    for (final name in _bundled) {
-      final data = await rootBundle.load('assets/models/$name');
-      final target = File('${dir.path}/$name');
-      if (await target.exists() && await target.length() == data.lengthInBytes) continue;
-      final temp = File('${target.path}.tmp');
-      await temp.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
-      await temp.rename(target.path);
-    }
-  }
-
-  /// The decoder is renamed into place only after its checksum passed.
-  static Future<bool> hasMultilingualModel() async {
-    final d = await modelDirectory();
-    final decoder = File('${d.path}/$_decoderName');
-    return await decoder.exists() &&
-        await decoder.length() > 80 * 1024 * 1024 &&
-        await encoderVerified();
-  }
-
-  static const _decoderAsset = 'assets/models/$_decoderName';
-
-  /// True when the build shipped the ~85 MB decoder inside the app (no internet needed).
-  static Future<bool> hasBundledDecoder() async {
-    try {
-      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-      return manifest.listAssets().contains(_decoderAsset);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// Copies the shipped decoder to private storage. The checksum is checked on the copy
-  /// (from disk, so the 85 MB are not hashed in memory). Returns false if anything is wrong,
-  /// and the normal download is used instead.
-  static Future<bool> _installBundledDecoder(SubtitleProgress? onProgress) async {
-    try {
-      if (!await hasBundledDecoder()) return false;
-      onProgress?.call('Preparing the speech model (no internet needed)', 0.0);
-      final dir = await modelDirectory();
-      final target = File('${dir.path}/$_decoderName');
-      final temp = File('${target.path}.copy');
-      final data = await rootBundle.load(_decoderAsset);
-      await temp.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
-      onProgress?.call('Checking the speech model', 0.9);
-      final digest = (await sha256.bind(temp.openRead()).first).toString();
-      if (digest != _decoderSha256) {
-        await temp.delete();
-        return false;
-      }
-      if (await target.exists()) await target.delete();
-      await temp.rename(target.path);
-      await AsrGuard.reset();
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static void cancelDownload() {
-    _downloadCancelled = true;
-    _downloadClient?.close(force: true);
-  }
-
-  /// One-time decoder download, started only after the user taps Allow.
-  /// An interrupted download continues from where it stopped.
-  static Future<void> installMultilingualModel({SubtitleProgress? onProgress}) async {
-    await installBundledFiles(onProgress: onProgress);
-    if (await hasMultilingualModel()) return;
-    if (await _installBundledDecoder(onProgress) && await hasMultilingualModel()) return;
-    _downloadCancelled = false;
-    final dir = await modelDirectory();
-    final target = File('${dir.path}/$_decoderName');
-    final temp = File('${target.path}.part');
-    var have = await temp.exists() ? await temp.length() : 0;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
-    _downloadClient = client;
-    try {
-      final request = await client.getUrl(Uri.parse(_decoderUrl));
-      request.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player-Offline-Subtitles');
-      if (have > 0) request.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
-      final response = await request.close();
-      // 416: the partial file is already complete; the checksum below decides.
-      if (response.statusCode != 416) {
-        if (response.statusCode != HttpStatus.ok &&
-            response.statusCode != HttpStatus.partialContent) {
-          throw HttpException('Download failed (${response.statusCode}). Try again.');
-        }
-        final resumed = response.statusCode == HttpStatus.partialContent;
-        if (!resumed) have = 0;
-        final total = response.contentLength > 0 ? have + response.contentLength : 0;
-        var received = have;
-        var lastShown = -1;
-        final sink = temp.openWrite(mode: resumed ? FileMode.append : FileMode.write);
-        try {
-          await for (final chunk in response.timeout(const Duration(seconds: 60))) {
-            if (_downloadCancelled) throw StateError('Download cancelled.');
-            sink.add(chunk);
-            received += chunk.length;
-            final mb = received ~/ (1024 * 1024);
-            if (mb != lastShown) {
-              lastShown = mb;
-              final totalText = total > 0 ? ' of ${total ~/ (1024 * 1024)} MB' : ' MB';
-              onProgress?.call('Downloading speech model: $mb$totalText',
-                  total > 0 ? received / total : 0.0);
-            }
-          }
-        } finally {
-          await sink.close();
-        }
-      }
-      onProgress?.call('Checking the downloaded file', 1.0);
-      final digest = await sha256.bind(temp.openRead()).first;
-      if (digest.toString() != _decoderSha256) {
-        // Keep a short file for resume; delete a full-size file that is wrong.
-        if (response.statusCode == 416 || await temp.length() > 85 * 1000 * 1000) {
-          await temp.delete();
-        }
-        throw const HttpException('Downloaded file is incomplete or damaged. Try again.');
-      }
-      if (await target.exists()) await target.delete();
-      await temp.rename(target.path);
-    } on SocketException {
-      throw StateError('No internet connection. Connect and try again.');
-    } finally {
-      _downloadClient = null;
-      client.close(force: true);
-    }
-  }
-
-  /// [videoUri] can be a content:// or file:// URI. A plain file path is accepted.
-  static Future<List<Cue>> generate({
-    required String videoUri,
-    String language = 'auto',
-    String translateTo = '',
-    SubtitleProgress? onProgress,
-  }) async {
-    if (!await hasMultilingualModel()) {
-      throw StateError('Install the offline multilingual model first.');
-    }
-    await installBundledFiles();
-    onProgress?.call('Decoding audio on this phone', 0.03);
-    final wavPath = await _native.invokeMethod<String>('extractWav', {'uri': _asUri(videoUri)});
-    if (wavPath == null || wavPath.isEmpty) {
-      throw StateError('The video audio could not be extracted.');
-    }
-    try {
-      onProgress?.call('Recognizing speech offline', 0.15);
-      final dir = await modelDirectory();
-      final progressPort = ReceivePort();
-      final progressSub = progressPort.listen((message) {
-        if (message is num) onProgress?.call('Recognizing speech offline', 0.15 + 0.8 * message.toDouble());
+      await _native.invokeMethod<bool>('installModels', {
+        'dir': dir.path,
+        'files': [
+          for (final e in _files.entries) {'name': e.key, 'sha256': e.value},
+        ],
       });
-      late final List<Map<String, Object>> cues;
-      try {
-        cues = await Isolate.run(() => _transcribeInWorker(
-          wavPath,
-          '${dir.path}/tiny-encoder.int8.onnx',
-          '${dir.path}/tiny-decoder.int8.onnx',
-          '${dir.path}/tiny-tokens.txt',
-          progressPort.sendPort,
-          language,
-        ));
-      } finally {
-        await progressSub.cancel();
-        progressPort.close();
-      }
-      // Translate whole segments (better quality), then split into captions.
-      if (translateTo.isNotEmpty && cues.isNotEmpty) {
-        await SubtitleTranslator.translateSegments(cues,
-            sourceHint: language, target: translateTo, onProgress: onProgress);
-      }
-      onProgress?.call('Preparing subtitles', 1.0);
-      return _toCues(cues);
-    } finally {
-      try { await File(wavPath).delete(); } catch (_) {}
+    } on PlatformException catch (e) {
+      throw StateError(e.message ?? 'The subtitle speech model could not be prepared.');
     }
+    if (!await modelsReady()) {
+      throw StateError('The subtitle speech model could not be prepared. Please reinstall ZEB Player.');
+    }
+    // A fresh, verified copy: earlier crashes were caused by the old files, forget them.
+    await AsrGuard.reset();
   }
 
   static Future<File> saveSrt(String videoKey, List<Cue> cues) async {
@@ -373,22 +149,6 @@ class AutoSubtitleGenerator {
 
   static Future<void> cancel() async {
     try { await _native.invokeMethod<void>('cancel'); } catch (_) {}
-  }
-}
-
-/// Runs in a worker isolate so ONNX decoding does not freeze the player UI.
-/// Multilingual Whisper tiny accepts 16 kHz mono audio. Chunks are capped at 20 seconds
-/// to bound memory and thermal load on mobile devices.
-Future<List<Map<String, Object>>> _transcribeInWorker(
-  String wavPath, String encoderPath, String decoderPath, String tokensPath,
-  SendPort progress,
-  String language,
-) async {
-  final recognizer = await _createRecognizer(encoderPath, decoderPath, tokensPath, language, 2);
-  try {
-    return await _transcribeFile(recognizer, wavPath, progress);
-  } finally {
-    recognizer.free();
   }
 }
 
@@ -572,7 +332,7 @@ Future<sherpa.OfflineRecognizer> _createRecognizer(String encoderPath,
       whisper: sherpa.OfflineWhisperModelConfig(
         encoder: encoderPath,
         decoder: decoderPath,
-        language: language == 'auto' ? '' : language,
+        language: AutoSubtitleGenerator.safeLanguage(language),
         task: 'transcribe',
       ),
       tokens: tokensPath,
@@ -714,7 +474,6 @@ class LiveSubtitles {
   LiveSubtitles({
     required this.videoUri,
     required this.language,
-    required this.translateTo,
     required this.position,
     required this.duration,
     required this.onCues,
@@ -722,7 +481,7 @@ class LiveSubtitles {
     required this.onComplete,
   });
 
-  final String videoUri, language, translateTo;
+  final String videoUri, language;
   final Duration Function() position, duration;
   final void Function(List<Cue>) onCues;
   final void Function(String) onMessage;
@@ -748,14 +507,14 @@ class LiveSubtitles {
       guardPath = plan.path;
       if (plan.note != null) onMessage(plan.note!);
       if (plan.refuse) return;
-      await AutoSubtitleGenerator.installBundledFiles();
+      await AutoSubtitleGenerator.prepareModels();
       final dir = (await AutoSubtitleGenerator.modelDirectory()).path;
       isolate = await Isolate.spawn(_liveWorker, <Object>[
         port.sendPort,
         '$dir/tiny-encoder.int8.onnx',
         '$dir/tiny-decoder.int8.onnx',
         '$dir/tiny-tokens.txt',
-        language,
+        AutoSubtitleGenerator.safeLanguage(language),
         plan.threads,
         plan.path,
       ], onExit: port.sendPort);
@@ -772,8 +531,6 @@ class LiveSubtitles {
       final done = <int>{};
       var successes = 0;
       final all = <Cue>[];
-      var translationFailed = false;
-      String lastNote = '';
       var finished = false;
       while (_running) {
         final total = duration().inMilliseconds;
@@ -809,20 +566,6 @@ class LiveSubtitles {
         if (reply is! List) throw StateError('Speech recognition stopped.');
         unawaited(AsrGuard.windowSucceeded(guardPath, ++successes));
         final segments = [for (final m in reply) Map<String, Object>.from(m as Map)];
-        if (translateTo.isNotEmpty && segments.isNotEmpty) {
-          // Never waits for a language-pack download: original lines show at once and
-          // switch to the translation as soon as the pack is ready.
-          try {
-            await SubtitleTranslator.translateSegments(segments,
-                sourceHint: language,
-                target: translateTo,
-                background: true,
-                onNote: (n) { if (_running && n != lastNote) { lastNote = n; onMessage(n); } });
-          } catch (_) {
-            if (!translationFailed) onMessage('Some lines could not be translated');
-            translationFailed = true;
-          }
-        }
         for (final seg in segments) {
           seg['startMs'] = (seg['startMs'] as int) + offset;
           seg['endMs'] = (seg['endMs'] as int) + offset;

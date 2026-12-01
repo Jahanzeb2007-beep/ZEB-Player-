@@ -13,7 +13,11 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
@@ -66,6 +70,27 @@ class AutoSubtitleWavExtractor(
                 }
             }
             "cancel" -> { stop(); result.success(true) }
+            "installModels" -> {
+                // The speech model lives INSIDE the app (assets/models). sherpa-onnx needs real files,
+                // so they are copied once to private storage, in small pieces (never the whole 85 MB
+                // in memory) and checked with SHA-256. No internet is used.
+                val dirPath = call.argument<String>("dir")
+                val files = call.argument<List<*>>("files")
+                if (dirPath.isNullOrBlank() || files.isNullOrEmpty()) {
+                    result.error("invalid_args", "Model folder is missing.", null)
+                    return
+                }
+                thread(name = "ZebModelInstall", isDaemon = true) {
+                    try {
+                        installModels(File(dirPath), files)
+                        main.post { result.success(true) }
+                    } catch (e: ModelMissing) {
+                        main.post { result.error("model_missing", e.message, null) }
+                    } catch (t: Throwable) {
+                        main.post { result.error("model_install_failed", t.message ?: "Could not copy the speech model.", null) }
+                    }
+                }
+            }
             "capabilities" -> {
                 // RAM and CPU facts let the speech engine pick a gentle mode on small phones.
                 var totalMb = 0L
@@ -92,6 +117,67 @@ class AutoSubtitleWavExtractor(
                 ))
             }
             else -> result.notImplemented()
+        }
+    }
+
+    private class ModelMissing(message: String) : Exception(message)
+
+    private fun modelReady(target: File, marker: File, sha: String): Boolean = try {
+        target.exists() && marker.exists() && marker.readText().trim() == "$sha:${target.length()}"
+    } catch (_: Throwable) { false }
+
+    private fun installModels(dir: File, files: List<*>) {
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Cannot create the model folder.")
+        // Half-finished copies or old downloads only waste space: remove them first.
+        dir.listFiles()?.forEach { f ->
+            val n = f.name
+            if (n.endsWith(".part") || n.endsWith(".copy") || n.endsWith(".tmp")) f.delete()
+        }
+        val loader = io.flutter.FlutterInjector.instance().flutterLoader()
+        for (item in files) {
+            val m = item as? Map<*, *> ?: continue
+            val name = m["name"] as? String ?: continue
+            val sha = (m["sha256"] as? String ?: "").lowercase()
+            val target = File(dir, name)
+            val marker = File(dir, "$name.ok")
+            if (modelReady(target, marker, sha)) continue
+
+            val key = try { loader.getLookupKeyForAsset("assets/models/$name") }
+                      catch (_: Throwable) { "flutter_assets/assets/models/$name" }
+            val temp = File(dir, "$name.tmp")
+            val md = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            try {
+                context.assets.open(key).use { input ->
+                    FileOutputStream(temp).use { out ->
+                        val buf = ByteArray(256 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            md.update(buf, 0, n)
+                            total += n
+                        }
+                        out.flush()
+                        try { out.fd.sync() } catch (_: Throwable) {}
+                    }
+                }
+            } catch (e: FileNotFoundException) {
+                temp.delete()
+                throw ModelMissing("This build of ZEB Player does not contain the subtitle speech model ($name). Install the newest build from GitHub.")
+            }
+            val digest = md.digest().joinToString("") { "%02x".format(it) }
+            if (digest != sha) {
+                temp.delete()
+                throw IOException("The speech model file $name inside the app is damaged. Please reinstall ZEB Player.")
+            }
+            marker.delete()
+            target.delete()
+            if (!temp.renameTo(target)) {
+                temp.delete()
+                throw IOException("Could not save the speech model. Free some phone storage and try again.")
+            }
+            marker.writeText("$sha:$total")
         }
     }
 

@@ -13,7 +13,7 @@ class CastText2 {
         'hi': 'फ़ोन के सब टाइटल टीवी पर भेजें',
       }, l);
   static String sendSubsHelp(String l) => _p(const {
-        'en': 'Uses the subtitles made offline on this phone (any language, also translated). The video restarts on the TV at the same second.',
+        'en': 'Uses the subtitles made offline on this phone (English, Urdu or Hindi). The video restarts on the TV at the same second.',
         'ur': 'فون پر آف لائن بنے سب ٹائٹل استعمال ہوتے ہیں (کوئی بھی زبان، ترجمہ بھی)۔ ویڈیو ٹی وی پر اسی سیکنڈ سے دوبارہ شروع ہوتی ہے۔',
         'hi': 'फ़ोन पर ऑफ़लाइन बने सब टाइटल इस्तेमाल होते हैं (कोई भी ज़ुबान, अनुवाद भी)। वीडियो टीवी पर उसी सेकंड से दोबारा शुरू होता है।',
       }, l);

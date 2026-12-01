@@ -55,15 +55,12 @@ class AutoEngine {
   }
 
   /// Network sources that are live or need a streaming stack (RTSP, RTMP, UDP, SRT ...).
-  /// GStreamer is built for these, so it goes first. Plain http(s) files keep the normal order.
+  /// libVLC is strongest for these, so it goes first. Plain http(s) files keep the normal order.
   static bool isLiveStream(String uri) =>
       RegExp(r'^(rtsps?|rtmps?|rtmpt|rtp|udp|srt|mms|mmsh|tcp)://', caseSensitive: false).hasMatch(uri.trim());
 
   /// The base engine order (before "what worked last time" is applied). Pure, so it is unit-tested.
-  /// GStreamer (offline + online pipeline engine) sits after the engines that are strongest for
-  /// the case, and before Android's weak system player. Audio effects need libmpv, so
-  /// GStreamer is not used for them. Rotated videos go to GStreamer last (the GL sink draws
-  /// them unrotated).
+  /// Android's weak system player is always last. Audio effects need libmpv (FFmpeg / mpv engines).
   static List<EngineKind> preference({
     required bool fxActive,
     bool softAudio = false,
@@ -76,18 +73,15 @@ class AutoEngine {
     if (fxActive) {
       pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3];
     } else if (liveStream) {
-      pref = [EngineKind.gstreamer, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.system];
+      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.system];
     } else if (softAudio) {
-      pref = [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.gstreamer, EngineKind.media3, EngineKind.system];
+      pref = [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.media3, EngineKind.system];
     } else if (legacy) {
-      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.gstreamer, EngineKind.media3, EngineKind.system];
+      pref = [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3, EngineKind.system];
     } else if (softwareOnly) {
-      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.zebff, EngineKind.gstreamer, EngineKind.media3, EngineKind.system];
+      pref = [EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc, EngineKind.zebff, EngineKind.media3, EngineKind.system];
     } else {
-      pref = [EngineKind.media3, EngineKind.zebff, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.gstreamer, EngineKind.system];
-    }
-    if (rotated && !liveStream && pref.remove(EngineKind.gstreamer)) {
-      pref.add(EngineKind.gstreamer);
+      pref = [EngineKind.media3, EngineKind.zebff, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.system];
     }
     for (final k in EngineKind.values) {
       if (!pref.contains(k)) pref.add(k);
