@@ -101,7 +101,7 @@ class AutoEngine {
     try {
       final r = await const MethodChannel('zeb/media')
           .invokeMethod<Map>('analyze', {'uri': v.uri, 'name': v.name})
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(milliseconds: 1500));
       final metadata = Map.from(r ?? {});
       StabilityCaches.metadata.put(v.uri, metadata);
       return VideoProfile(metadata);

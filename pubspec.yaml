@@ -46,5 +46,6 @@ flutter:
   assets:
     - assets/branding/zeb_logo_1024.png
     # Bundled in every APK/AAB. The ~90 MB decoder is downloaded only if the user allows it.
-    - assets/models/tiny-encoder.int8.onnx
-    - assets/models/tiny-tokens.txt
+    # Whole folder: the CI also puts the ~85 MB decoder here (tiny-decoder.int8.onnx), so the
+    # speech model needs no download. If that download failed in CI, the app downloads it itself.
+    - assets/models/

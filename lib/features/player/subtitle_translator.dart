@@ -123,9 +123,29 @@ class SubtitleTranslator {
     final job = () async {
       try {
         if (await isReady(source, target)) return;
-        await _native
+        // ML Kit downloads the pack through Google Play services. On some phones that
+        // download finishes but the "done" callback never reaches the app, so the dialog
+        // would stay at 0 % for ever. Besides waiting for the callback, the phone is asked
+        // every 2 seconds whether the pack is already there, and whichever answer comes
+        // first wins.
+        final done = Completer<void>();
+        final download = _native
             .invokeMethod<Object?>('prepare', {'source': source, 'target': target})
             .timeout(const Duration(minutes: 10));
+        download.then((_) {
+          if (!done.isCompleted) done.complete();
+        }, onError: (Object e, StackTrace s) {
+          if (!done.isCompleted) done.completeError(e, s);
+        });
+        final poll = Timer.periodic(const Duration(seconds: 2), (_) async {
+          if (done.isCompleted) return;
+          if (await isReady(source, target) && !done.isCompleted) done.complete();
+        });
+        try {
+          await done.future;
+        } finally {
+          poll.cancel();
+        }
         _ready.add(key);
         _failedAt.remove(key);
         _failedWhy.remove(key);

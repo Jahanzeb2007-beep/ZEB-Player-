@@ -201,8 +201,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
     prof = await profFuture;
     if (!mounted) return;
-    await SmartSettings.instance.load();
-    if (!mounted) return;
+    unawaited(SmartSettings.instance.load()); // not needed to start the film
     queue = await ZebEngine.plan(widget.video, prof, _planFx());
     if (!mounted) return;
     _autoSubtitle();
@@ -271,35 +270,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
     final installed = await AutoSubtitleGenerator.hasMultilingualModel();
+    // When the build shipped the speech model inside the app, nothing is downloaded.
+    final bundled = !installed && await AutoSubtitleGenerator.hasBundledDecoder();
+    final needsInternet = !installed && !bundled;
     if (!mounted) return;
 
     // Whisper multilingual model supports automatic language detection. The
     // language picker is an optional hint; Auto is recommended for mixed/unknown audio.
+    // Only these three spoken languages are offered.
     const languages = <String, String>{
-      'auto': 'Auto detect (recommended)',
       'en': 'English',
       'ur': 'Urdu',
-      'bn': 'Bengali',
       'hi': 'Hindi',
-      'ar': 'Arabic',
-      'es': 'Spanish',
-      'fr': 'French',
-      'de': 'German',
-      'pt': 'Portuguese',
-      'ru': 'Russian',
-      'zh': 'Chinese',
-      'ja': 'Japanese',
-      'ko': 'Korean',
-      'tr': 'Turkish',
-      'it': 'Italian',
-      'nl': 'Dutch',
-      'pl': 'Polish',
-      'id': 'Indonesian',
-      'vi': 'Vietnamese',
-      'th': 'Thai',
-      'fa': 'Persian',
     };
-    var selectedLanguage = 'auto';
+    var selectedLanguage = 'en';
     var translateTo = '';
     final chosenLanguage = await showDialog<String>(
       context: context,
@@ -312,9 +296,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'The multilingual Whisper model runs on this phone. '
-                'Auto detect can recognize many spoken languages. '
-                'Choose a language hint only when you know the audio language.',
+                'Choose the language spoken in the film: English, Urdu or Hindi. '
+                'Subtitles appear in that language.',
               ),
               const SizedBox(height: 14),
               DropdownButton<String>(
@@ -329,23 +312,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 },
               ),
               const SizedBox(height: 8),
-              const Text('Translate subtitles to'),
-              DropdownButton<String>(
-                isExpanded: true,
-                value: translateTo,
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('No translation (original)')),
-                  ...SubtitleTranslator.languages.entries.map((e) =>
-                      DropdownMenuItem(value: e.key, child: Text(e.value))),
-                ],
-                onChanged: (value) {
-                  if (value != null) setDialog(() => translateTo = value);
-                },
-              ),
-              const SizedBox(height: 8),
               Text(
-                installed
-                    ? 'The speech model is installed. A new translation language needs internet once.'
+                (installed || bundled)
+                    ? 'The speech model is on this phone. Works offline.'
                     : 'First use needs a one-time download of about 90 MB.',
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
@@ -367,13 +336,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (chosenLanguage == null || !mounted) return;
 
     // Nothing is downloaded without this permission.
-    if (!installed || translateTo.isNotEmpty) {
+    if (needsInternet || translateTo.isNotEmpty) {
       final allow = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Allow download?'),
           content: Text([
-            if (!installed)
+            if (needsInternet)
               'ZEB Player will download the speech model (about 90 MB) from the internet. This happens only once.',
             if (translateTo.isNotEmpty)
               'Translation language packs (about 30 MB each) are downloaded if they are not on this phone yet.',
@@ -511,7 +480,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
       position: () => engine?.ready == true ? engine!.position : Duration.zero,
       duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
       onCues: (list) { if (mounted) setState(() => cues = list); },
-      onMessage: (m) { if (mounted) _showHud(m); },
+      onMessage: (m) {
+        if (!mounted) return;
+        _showHud(m);
+        // The on-screen hint disappears in under a second, so a real failure also gets a dialog
+        // that stays until it is closed, with text that can be copied and sent to the developer.
+        if (m.startsWith('Live subtitles stopped') || m.startsWith('Speech model') || m.startsWith('Not enough free memory')) {
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Subtitles problem'),
+              content: SelectableText(m),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+            ),
+          );
+        }
+      },
       onComplete: (list) {
         if (list.isNotEmpty) unawaited(AutoSubtitleGenerator.saveSrt(widget.video.uri, list));
       },

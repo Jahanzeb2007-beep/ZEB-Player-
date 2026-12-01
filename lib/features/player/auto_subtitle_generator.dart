@@ -189,6 +189,46 @@ class AutoSubtitleGenerator {
         await encoderVerified();
   }
 
+  static const _decoderAsset = 'assets/models/$_decoderName';
+
+  /// True when the build shipped the ~85 MB decoder inside the app (no internet needed).
+  static Future<bool> hasBundledDecoder() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      return manifest.listAssets().contains(_decoderAsset);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Copies the shipped decoder to private storage. The checksum is checked on the copy
+  /// (from disk, so the 85 MB are not hashed in memory). Returns false if anything is wrong,
+  /// and the normal download is used instead.
+  static Future<bool> _installBundledDecoder(SubtitleProgress? onProgress) async {
+    try {
+      if (!await hasBundledDecoder()) return false;
+      onProgress?.call('Preparing the speech model (no internet needed)', 0.0);
+      final dir = await modelDirectory();
+      final target = File('${dir.path}/$_decoderName');
+      final temp = File('${target.path}.copy');
+      final data = await rootBundle.load(_decoderAsset);
+      await temp.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
+      onProgress?.call('Checking the speech model', 0.9);
+      final digest = (await sha256.bind(temp.openRead()).first).toString();
+      if (digest != _decoderSha256) {
+        await temp.delete();
+        return false;
+      }
+      if (await target.exists()) await target.delete();
+      await temp.rename(target.path);
+      await AsrGuard.reset();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static void cancelDownload() {
     _downloadCancelled = true;
     _downloadClient?.close(force: true);
@@ -199,6 +239,7 @@ class AutoSubtitleGenerator {
   static Future<void> installMultilingualModel({SubtitleProgress? onProgress}) async {
     await installBundledFiles(onProgress: onProgress);
     if (await hasMultilingualModel()) return;
+    if (await _installBundledDecoder(onProgress) && await hasMultilingualModel()) return;
     _downloadCancelled = false;
     final dir = await modelDirectory();
     final target = File('${dir.path}/$_decoderName');

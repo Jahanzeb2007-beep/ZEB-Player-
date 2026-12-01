@@ -19,7 +19,7 @@ WORK="${RUNNER_TEMP:-/tmp}/zebgst"
 SDK_DIR="$WORK/sdk"
 BUILD="$WORK/ndkbuild"
 LOG="$WORK/build.log"
-VERSIONS="${GST_VERSIONS:-1.26.11 1.26.10 1.26.9 1.26.8 1.26.7}"   # tried in this order (1.26 = API 21, keeps minSdk 21; 1.24 was removed from the server)
+VERSIONS="${GST_VERSIONS:-1.26.11 1.26.10 1.26.9 1.26.8 1.26.7 1.26.6 1.26.5 1.26.4 1.26.3 1.26.2 1.26.1 1.26.0}"   # tried in this order (1.26 = API 21, keeps minSdk 21; 1.24 was removed from the server)
 NDK_VER="${ZEB_GST_NDK:-27.0.12077973}"
 ABIS="armeabi-v7a arm64-v8a"
 

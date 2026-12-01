@@ -257,10 +257,15 @@ class _MediaKit extends PlayerEngine {
   Future<void> _setup(AudioFx fx) async {
     if (_disposed) return;
     if (_native != null) {
-      await _set('volume-max', '200');
+      // Volume never goes above 100 % inside mpv; the Audio Studio boost has its own limiter.
+      await _set('volume-max', '100');
+      // 5.1 / 7.1 films played on phone speakers: mixing down WITHOUT normalising clips the
+      // sound ("torn" / crackling voice). Mix down to stereo and normalise the level.
+      await _set('audio-channels', 'stereo');
+      await _set('audio-normalize-downmix', 'yes');
       if (software) {
         await _set('hwdec', 'no');
-        await _set('profile', 'gpu-hq');
+        // (the heavy 'gpu-hq' profile was removed: it starved the audio thread on weak phones)
       } else if (mode == DecodeMode.software) {
         await _set('hwdec', 'no');
       } else if (mode == DecodeMode.hardware) {
@@ -268,7 +273,7 @@ class _MediaKit extends PlayerEngine {
       }
       // Old cinema prints (CAM/TS/AVI): bigger audio buffer, gradual A/V sync and
       // regenerated timestamps stop the sound cutting out and the picture stalling.
-      final t = await PowerTuner.refresh(force: true);
+      final t = await PowerTuner.refresh(); // cached read: no extra wait at start
       if (_disposed) return;
       await _set('audio-buffer', '${t.audioBufferSecs}');
       await _set('autosync', '${PlaybackTuningConstants.mpvAutoSyncMs}');
@@ -278,9 +283,19 @@ class _MediaKit extends PlayerEngine {
       await _tune(t);
       if (_disposed) return;
       // Adaptive scaling: re-check heat / battery / memory every 30 s while playing.
+      // Decoder settings (threads, loop filter) are set ONCE: changing them while the film
+      // plays restarts the decoder and makes the sound stutter. Only buffers and frame
+      // dropping are adjusted live, and only when something really changed.
+      var lastLive = '${t.demuxerMaxMb}|${t.readaheadSecs}|${t.framePacingFps}';
       _tuneTimer = Timer.periodic(Duration(seconds: PlaybackTuningConstants.mpvRetuneSeconds), (_) async {
         if (_disposed) return;
-        await _tune(await PowerTuner.refresh(force: true));
+        final n = await PowerTuner.refresh(force: true);
+        final sig = '${n.demuxerMaxMb}|${n.readaheadSecs}|${n.framePacingFps}';
+        if (sig == lastLive) return;
+        lastLive = sig;
+        await _set('demuxer-max-bytes', '${n.demuxerMaxMb}MiB');
+        await _set('demuxer-readahead-secs', '${n.readaheadSecs}');
+        await _set('framedrop', n.framePacingFps <= 30 ? 'decoder' : 'vo');
       });
     }
     await applyAudio(fx);
