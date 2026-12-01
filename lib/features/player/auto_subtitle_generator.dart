@@ -52,14 +52,123 @@ class AutoSubtitleGenerator {
   static const _decoderUrl =
       'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/tiny-decoder.int8.onnx';
   static const _decoderSha256 = 'd2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925';
-  static const _bundled = ['tiny-encoder.int8.onnx', 'tiny-tokens.txt'];
+  static const _bundled = ['tiny-tokens.txt'];
+
+  // The encoder is checked byte-for-byte. A damaged copy used to be accepted because only
+  // its size was compared, and the native speech engine then crashed the whole app while
+  // loading it ("model-load"). Now a bad copy is replaced before it can ever be loaded.
+  static const _encoderName = 'tiny-encoder.int8.onnx';
+  static const _encoderBytes = 12937772;
+  static const _encoderSha256 = 'd24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434';
+  static const _encoderUrls = [
+    'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/tiny-encoder.int8.onnx',
+    'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/main/tiny-encoder.int8.onnx',
+  ];
+
+  /// True only when the encoder on the phone has the exact, known-good content.
+  static Future<bool> encoderVerified() async {
+    try {
+      final dir = await modelDirectory();
+      final file = File('${dir.path}/$_encoderName');
+      final marker = File('${file.path}.ok');
+      if (!await file.exists() || await file.length() != _encoderBytes) return false;
+      if (await marker.exists() && (await marker.readAsString()).trim() == _encoderSha256) return true;
+      final digest = (await sha256.bind(file.openRead()).first).toString();
+      if (digest != _encoderSha256) return false;
+      await marker.writeAsString(_encoderSha256, flush: true);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Makes sure a good encoder is in place: the copy shipped inside the app if it is
+  /// intact, otherwise a fresh download (about 13 MB, checked before use).
+  static Future<void> _ensureEncoder(SubtitleProgress? onProgress) async {
+    if (await encoderVerified()) return;
+    final dir = await modelDirectory();
+    final target = File('${dir.path}/$_encoderName');
+    final marker = File('${target.path}.ok');
+    if (await marker.exists()) await marker.delete();
+    try {
+      final data = await rootBundle.load('assets/models/$_encoderName');
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      if (bytes.length == _encoderBytes && sha256.convert(bytes).toString() == _encoderSha256) {
+        final temp = File('${target.path}.tmp');
+        await temp.writeAsBytes(bytes, flush: true);
+        if (await target.exists()) await target.delete();
+        await temp.rename(target.path);
+        await marker.writeAsString(_encoderSha256, flush: true);
+        await AsrGuard.reset();
+        return;
+      }
+    } catch (_) {}
+    // The shipped copy is damaged: never use it. Download the good one.
+    if (await target.exists()) await target.delete();
+    await _downloadEncoder(target, onProgress);
+    await AsrGuard.reset();
+  }
+
+  static Future<void> _downloadEncoder(File target, SubtitleProgress? onProgress) async {
+    final temp = File('${target.path}.part');
+    Object? lastError;
+    for (final url in _encoderUrls) {
+      _downloadCancelled = false;
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+      _downloadClient = client;
+      try {
+        final request = await client.getUrl(Uri.parse(url));
+        request.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player-Offline-Subtitles');
+        final response = await request.close();
+        if (response.statusCode != HttpStatus.ok) {
+          throw HttpException('Download failed (${response.statusCode}).');
+        }
+        final total = response.contentLength;
+        var received = 0, lastShown = -1;
+        final sink = temp.openWrite();
+        try {
+          await for (final chunk in response.timeout(const Duration(seconds: 60))) {
+            if (_downloadCancelled) throw StateError('Download cancelled.');
+            sink.add(chunk);
+            received += chunk.length;
+            final mb = received ~/ (1024 * 1024);
+            if (mb != lastShown) {
+              lastShown = mb;
+              onProgress?.call('Downloading speech file: $mb MB',
+                  total > 0 ? received / total : 0.0);
+            }
+          }
+        } finally {
+          await sink.close();
+        }
+        final digest = (await sha256.bind(temp.openRead()).first).toString();
+        if (digest != _encoderSha256) throw const HttpException('Downloaded file is damaged.');
+        if (await target.exists()) await target.delete();
+        await temp.rename(target.path);
+        await File('${target.path}.ok').writeAsString(_encoderSha256, flush: true);
+        return;
+      } on SocketException {
+        lastError = StateError('No internet connection. Connect and try again.');
+      } catch (e) {
+        if (_downloadCancelled) rethrow;
+        lastError = e;
+      } finally {
+        _downloadClient = null;
+        client.close(force: true);
+        try { if (await temp.exists()) await temp.delete(); } catch (_) {}
+      }
+    }
+    if (lastError is StateError) throw lastError;
+    throw StateError('The speech file could not be downloaded. Check the internet and try again.');
+  }
   static HttpClient? _downloadClient;
   static bool _downloadCancelled = false;
 
   /// Copies the two files shipped inside the app to private storage (sherpa-onnx
   /// needs real file paths). No internet is used.
-  static Future<void> installBundledFiles() async {
+  static Future<void> installBundledFiles({SubtitleProgress? onProgress}) async {
     final dir = await modelDirectory();
+    await _ensureEncoder(onProgress);
     for (final name in _bundled) {
       final data = await rootBundle.load('assets/models/$name');
       final target = File('${dir.path}/$name');
@@ -75,7 +184,9 @@ class AutoSubtitleGenerator {
   static Future<bool> hasMultilingualModel() async {
     final d = await modelDirectory();
     final decoder = File('${d.path}/$_decoderName');
-    return await decoder.exists() && await decoder.length() > 80 * 1024 * 1024;
+    return await decoder.exists() &&
+        await decoder.length() > 80 * 1024 * 1024 &&
+        await encoderVerified();
   }
 
   static void cancelDownload() {
@@ -86,7 +197,7 @@ class AutoSubtitleGenerator {
   /// One-time decoder download, started only after the user taps Allow.
   /// An interrupted download continues from where it stopped.
   static Future<void> installMultilingualModel({SubtitleProgress? onProgress}) async {
-    await installBundledFiles();
+    await installBundledFiles(onProgress: onProgress);
     if (await hasMultilingualModel()) return;
     _downloadCancelled = false;
     final dir = await modelDirectory();
@@ -492,6 +603,17 @@ class AsrGuard {
   static void mark(String path, String stage) {
     try {
       File(path).writeAsStringSync('$stage|${DateTime.now().millisecondsSinceEpoch}', flush: true);
+    } catch (_) {}
+  }
+
+  /// Forgets earlier crashes. Called after a damaged model file was replaced, because those
+  /// crashes had that file as their cause and must not keep the "gentle mode" on.
+  static Future<void> reset() async {
+    try {
+      final path = await _path();
+      mark(path, 'idle');
+      final counter = File('$path.crashes');
+      if (await counter.exists()) await counter.writeAsString('0', flush: true);
     } catch (_) {}
   }
 
