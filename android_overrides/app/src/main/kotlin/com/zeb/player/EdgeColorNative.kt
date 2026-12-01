@@ -3,11 +3,11 @@ package com.zeb.player
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.PixelCopy
 import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.view.PixelCopy
 import android.view.WindowManager
 import kotlin.math.max
 import kotlin.math.roundToInt
