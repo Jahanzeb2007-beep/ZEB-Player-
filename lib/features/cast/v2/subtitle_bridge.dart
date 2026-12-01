@@ -1,0 +1,8 @@
+class SubtitleCue { const SubtitleCue(this.start,this.end,this.text); final Duration start,end; final String text; }
+class SubtitleStyle { const SubtitleStyle({this.color='#FFFFFF',this.background='#80000000',this.fontSize=24,this.position=85,this.enabled=true,this.delay=Duration.zero}); final String color,background; final double fontSize,position; final bool enabled; final Duration delay; }
+class SubtitleBridge {
+ static List<SubtitleCue> parseSrt(String s){final out=<SubtitleCue>[];for(final block in s.replaceAll('\r','').split(RegExp(r'\n\s*\n'))){final l=block.split('\n');final i=l.indexWhere((x)=>x.contains('-->'));if(i<0)continue;final p=l[i].split('-->');if(p.length!=2)continue;final a=_time(p[0]),b=_time(p[1].trim().split(' ').first);if(a!=null&&b!=null&&b>=a)out.add(SubtitleCue(a,b,l.skip(i+1).join('\n')));}return out;}
+ static Duration? _time(String s){final m=RegExp(r'(\d+):(\d{2}):(\d{2})[,.](\d{1,3})').firstMatch(s.trim());if(m==null)return null;return Duration(hours:int.parse(m[1]!),minutes:int.parse(m[2]!),seconds:int.parse(m[3]!),milliseconds:int.parse(m[4]!.padRight(3,'0')));}
+ static String toVtt(List<SubtitleCue> cues,{SubtitleStyle style=const SubtitleStyle()}){final b=StringBuffer('WEBVTT\n\n');for(final c in cues){final a=c.start+style.delay,e=c.end+style.delay;if(e<=Duration.zero)continue;b.writeln('${_stamp(a<Duration.zero?Duration.zero:a)} --> ${_stamp(e)}');b.writeln(c.text.replaceAll('-->','→'));b.writeln();}return b.toString();}
+ static String _stamp(Duration d){final n=d.inMilliseconds<0?0:d.inMilliseconds;return '${(n~/3600000).toString().padLeft(2,'0')}:${((n~/60000)%60).toString().padLeft(2,'0')}:${((n~/1000)%60).toString().padLeft(2,'0')}.${(n%1000).toString().padLeft(3,'0')}';}
+}

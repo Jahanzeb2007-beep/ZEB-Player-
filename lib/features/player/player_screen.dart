@@ -1616,6 +1616,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
               profile: prof,
               position: () => engine?.position ?? Duration.zero,
               subtitlesOn: () => subsOn,
+              // Subtitles on the phone (also the offline-made ones) can be sent to the TV.
+              phoneCues: () => cues,
+              // Keep the player bar on screen while the Cast sheet is open.
+              onSheetOpened: () { menuOpen = true; _touch(); },
+              onSheetClosed: () { menuOpen = false; _touch(); },
               onCastStarted: () { engine?.setPlaying(false); },
               onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
             ),

@@ -22,7 +22,16 @@ class CastMediaServer {
   final _texts = <String, ({String body, String type})>{};
   final _rnd = math.Random.secure();
 
+  /// Extra areas of this server with their own rules (the TV-browser page lives under /tv/).
+  /// A handler answers by itself, including who may ask.
+  final _routes = <String, Future<void> Function(HttpRequest)>{};
+
   bool get running => _srv != null;
+  int get port => _srv?.port ?? 0;
+  String? get ip => _ip;
+
+  void registerRoute(String prefix, Future<void> Function(HttpRequest) handler) => _routes[prefix] = handler;
+  void unregisterRoute(String prefix) => _routes.remove(prefix);
 
   Future<void> start(String lanIp) async {
     if (_srv != null && _ip == lanIp) return;
@@ -37,12 +46,14 @@ class CastMediaServer {
     _srv = null;
     _files.clear();
     _texts.clear();
+    _routes.clear();
     _allowed = null;
     try { await s?.close(force: true); } catch (_) {}
   }
 
   /// Only this client address may download (the TV).
   void allowOnly(String clientIp) => _allowed = clientIp;
+  void allowAll() => _allowed = null;
 
   String addFile(File f, String contentType) {
     final t = _token();
@@ -72,6 +83,12 @@ class CastMediaServer {
         await res.close();
         return;
       }
+      for (final e in _routes.entries) {
+        if (r.uri.path.startsWith(e.key)) {
+          await e.value(r);
+          return;
+        }
+      }
       final peer = r.connectionInfo?.remoteAddress.address;
       if (_allowed != null && peer != _allowed) {
         res.statusCode = HttpStatus.forbidden;
@@ -92,32 +109,43 @@ class CastMediaServer {
       }
       if (seg.length >= 2 && seg[0] == 'f') {
         final item = _files[seg[1]];
-        if (item == null || !await item.file.exists()) return _notFound(res);
-        final len = await item.file.length();
-        res.headers.set('Content-Type', item.type);
-        final range = CastRange.parse(r.headers.value(HttpHeaders.rangeHeader), len);
-        if (range != null && !range.satisfiable) {
-          res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
-          res.headers.set('Content-Range', 'bytes */$len');
-          await res.close();
-          return;
-        }
-        if (range == null) {
-          res.statusCode = HttpStatus.ok;
-          res.headers.contentLength = len;
-          if (r.method != 'HEAD' && len > 0) await res.addStream(item.file.openRead());
-        } else {
-          res.statusCode = HttpStatus.partialContent;
-          res.headers.set('Content-Range', 'bytes ${range.start}-${range.end}/$len');
-          res.headers.contentLength = range.length;
-          if (r.method != 'HEAD') await res.addStream(item.file.openRead(range.start, range.end + 1));
-        }
-        await res.close();
+        if (item == null) return _notFound(res);
+        await serveFile(r, item.file, item.type);
         return;
       }
       _notFound(res);
     } catch (_) {
       // The TV closed the connection (normal when seeking). Nothing to do.
+      try { await res.close(); } catch (_) {}
+    }
+  }
+
+  /// Sends [file] with Range support (seeking). Used for the Cast link and the TV-browser page.
+  Future<void> serveFile(HttpRequest r, File file, String type) async {
+    final res = r.response;
+    try {
+      if (!await file.exists()) return _notFound(res);
+      final len = await file.length();
+      res.headers.set('Content-Type', type);
+      final range = CastRange.parse(r.headers.value(HttpHeaders.rangeHeader), len);
+      if (range != null && !range.satisfiable) {
+        res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        res.headers.set('Content-Range', 'bytes */$len');
+        await res.close();
+        return;
+      }
+      if (range == null) {
+        res.statusCode = HttpStatus.ok;
+        res.headers.contentLength = len;
+        if (r.method != 'HEAD' && len > 0) await res.addStream(file.openRead());
+      } else {
+        res.statusCode = HttpStatus.partialContent;
+        res.headers.set('Content-Range', 'bytes ${range.start}-${range.end}/$len');
+        res.headers.contentLength = range.length;
+        if (r.method != 'HEAD') await res.addStream(file.openRead(range.start, range.end + 1));
+      }
+      await res.close();
+    } catch (_) {
       try { await res.close(); } catch (_) {}
     }
   }

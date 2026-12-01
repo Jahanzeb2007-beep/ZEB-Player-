@@ -24,6 +24,12 @@ class CastDevice {
     this.model = '',
     this.videoOut = true,
     this.manual = false,
+    this.dlna = false,
+    this.kodi = false,
+    this.browser = false,
+    this.roku = false,
+    this.avControlUrl = '',
+    this.renderControlUrl = '',
   });
 
   /// Stable id from the device (mDNS "id" record), or the address for manual entries.
@@ -43,14 +49,81 @@ class CastDevice {
   /// Added by typing the address (when the router blocks discovery).
   final bool manual;
 
+  /// A DLNA / UPnP "MediaRenderer" (many TVs and Android boxes that have NO Chromecast
+  /// receiver). It plays the video but has no Chromecast-only extras (subtitle style, tracks).
+  final bool dlna;
+
+  /// Kodi / LibreELEC / OSMC (open-source media centres): controlled through Kodi's own
+  /// JSON-RPC over HTTP. They have no Chromecast.
+  final bool kodi;
+
+  /// "Any TV with a web browser": the TV opens a page served by the phone; no protocol,
+  /// no app, works on smart TVs, set-top boxes and open-source systems with a browser.
+  final bool browser;
+
+  /// A Roku stick, box or TV: controlled through Roku's own HTTP interface (port 8060).
+  final bool roku;
+
+  /// Full URLs of the DLNA AVTransport and RenderingControl services (DLNA only).
+  final String avControlUrl, renderControlUrl;
+
   bool get isAudioOnly => !videoOut;
 
   @override
-  bool operator ==(Object o) => o is CastDevice && o.id == id && o.host == host && o.port == port;
+  bool operator ==(Object o) => o is CastDevice && o.id == id && o.host == host && o.port == port && o.dlna == dlna && o.kodi == kodi && o.browser == browser && o.roku == roku;
   @override
-  int get hashCode => Object.hash(id, host, port);
+  int get hashCode => Object.hash(id, host, port, dlna, kodi, browser, roku);
   @override
   String toString() => 'CastDevice($name @ $host:$port)';
+}
+
+/// An audio or text track the TV reports for the playing media.
+class CastTrack {
+  const CastTrack({required this.id, required this.type, this.name = '', this.language = ''});
+  final int id;
+
+  /// "AUDIO", "TEXT" or "VIDEO".
+  final String type;
+  final String name, language;
+
+  String get label {
+    final n = name.trim();
+    final l = language.trim();
+    if (n.isNotEmpty && l.isNotEmpty && !n.toLowerCase().contains(l.toLowerCase())) return '$n ($l)';
+    if (n.isNotEmpty) return n;
+    return l.isNotEmpty ? l : 'Track $id';
+  }
+}
+
+/// How subtitles look on the TV (Chromecast only). Colours are 0xRRGGBB.
+class CastSubStyle {
+  const CastSubStyle({this.scale = 1.0, this.textColor = 0xFFFFFF, this.bgColor = 0x000000, this.bgOpacity = 0.55});
+  final double scale;
+  final int textColor;
+  final int bgColor;
+
+  /// 0 = no background box, 1 = solid.
+  final double bgOpacity;
+
+  CastSubStyle copyWith({double? scale, int? textColor, int? bgColor, double? bgOpacity}) => CastSubStyle(
+        scale: scale ?? this.scale,
+        textColor: textColor ?? this.textColor,
+        bgColor: bgColor ?? this.bgColor,
+        bgOpacity: bgOpacity ?? this.bgOpacity,
+      );
+
+  static String _hex(int rgb, int alpha) =>
+      '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}${alpha.toRadixString(16).padLeft(2, '0').toUpperCase()}';
+
+  /// The `textTrackStyle` object of the Cast protocol.
+  Map<String, dynamic> toJson() => {
+        'foregroundColor': _hex(textColor, 255),
+        'backgroundColor': _hex(bgColor, (bgOpacity.clamp(0.0, 1.0) * 255).round()),
+        'edgeType': bgOpacity < 0.2 ? 'OUTLINE' : 'NONE',
+        'edgeColor': '#000000FF',
+        'fontScale': scale.clamp(0.5, 2.5),
+        'windowType': 'NONE',
+      };
 }
 
 class CastMediaStatus {
@@ -60,8 +133,14 @@ class CastMediaStatus {
     this.durationMs = 0,
     this.idleReason = '',
     this.mediaSessionId,
+    this.audioTracks = const [],
+    this.activeTrackIds = const [],
     required this.at,
   });
+
+  /// Audio tracks the TV says it can switch between (often empty for plain files).
+  final List<CastTrack> audioTracks;
+  final List<int> activeTrackIds;
 
   final CastPlayerState state;
   final int positionMs;

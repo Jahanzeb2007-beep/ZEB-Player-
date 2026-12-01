@@ -1,0 +1,3 @@
+import 'dart:convert';
+class DidlItem { const DidlItem({required this.id,required this.title,required this.url,this.mimeType='video/mp4'}); final String id,title,url,mimeType; }
+class DlnaDidl { static String item(DidlItem m){String e(String s)=>const HtmlEscape().convert(s);return '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"><item id="${e(m.id)}" parentID="0" restricted="1"><dc:title>${e(m.title)}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo="http-get:*:${e(m.mimeType)}:*">${e(m.url)}</res></item></DIDL-Lite>';}}

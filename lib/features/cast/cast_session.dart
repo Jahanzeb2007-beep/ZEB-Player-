@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'cast_link.dart';
 import 'cast_models.dart';
 import 'cast_proto.dart';
 
@@ -9,7 +10,7 @@ import 'cast_proto.dart';
 /// Written in pure Dart, so it works on Android 5+ with no Google Play services.
 /// Uses Google's "Default Media Receiver" (app CC1AD845), the same one every cast-capable
 /// player app uses for ordinary video / audio files.
-class CastSession {
+class CastSession implements CastLink {
   CastSession(this.device);
 
   static const receiverApp = 'CC1AD845';
@@ -31,12 +32,15 @@ class CastSession {
   int? _mediaSessionId;
   bool _closed = false, _ready = false;
 
+  @override
   Stream<CastEvent> get events => _events.stream;
+  @override
   bool get isOpen => !_closed && _ready;
 
   // ------------------------------------------------------------- connect
 
   /// Opens the socket, joins (or starts) the receiver app. Throws [CastException].
+  @override
   Future<void> connect() async {
     try {
       await _connect();
@@ -102,6 +106,7 @@ class CastSession {
 
   // ------------------------------------------------------------- commands
 
+  @override
   Future<void> load({
     required String url,
     required String contentType,
@@ -111,6 +116,7 @@ class CastSession {
     String? subtitleUrl,
     String subtitleLang = 'und',
     bool subtitleOn = true,
+    CastSubStyle? subtitleStyle,
   }) async {
     final media = <String, dynamic>{
       'contentId': url,
@@ -129,6 +135,7 @@ class CastSession {
             'language': subtitleLang,
           }
         ],
+      if (subtitleUrl != null && subtitleStyle != null) 'textTrackStyle': subtitleStyle.toJson(),
     };
     _mediaSessionId = null;
     await _request(
@@ -146,13 +153,35 @@ class CastSession {
     );
   }
 
+  @override
   Future<void> play() => _mediaCmd('PLAY');
+  @override
   Future<void> pause() => _mediaCmd('PAUSE');
+  @override
   Future<void> seek(Duration to) => _mediaCmd('SEEK', {'currentTime': to.inMilliseconds / 1000.0});
-  Future<void> setSubtitles(bool on) => _mediaCmd('EDIT_TRACKS_INFO', {'activeTrackIds': on ? [1] : <int>[]});
 
+  /// Subtitle track (id 1) on / off. Any audio track the owner picked stays selected.
+  @override
+  Future<void> setSubtitles(bool on) =>
+      _mediaCmd('EDIT_TRACKS_INFO', {'activeTrackIds': [..._audioActive, if (on) 1]});
+
+  /// Playback speed on the TV. A TV that cannot do it answers with an error (shown as such).
+  Future<void> setRate(double rate) => _mediaCmd('SET_PLAYBACK_RATE', {'playbackRate': rate});
+
+  /// Subtitle size / colour / background on the TV, applied at once.
+  Future<void> setSubtitleStyle(CastSubStyle style) =>
+      _mediaCmd('EDIT_TRACKS_INFO', {'textTrackStyle': style.toJson()});
+
+  /// Switches the audio track (ids come from the TV's own track list).
+  Future<void> setAudioTrack(int trackId, {required bool subtitlesOn}) =>
+      _mediaCmd('EDIT_TRACKS_INFO', {'activeTrackIds': [trackId, if (subtitlesOn) 1]});
+
+  List<int> _audioActive = const [];
+
+  @override
   Future<void> setVolume(double level) =>
       _request(_nsRecv, {'type': 'SET_VOLUME', 'volume': {'level': level.clamp(0.0, 1.0)}}, dest: 'receiver-0');
+  @override
   Future<void> setMuted(bool muted) =>
       _request(_nsRecv, {'type': 'SET_VOLUME', 'volume': {'muted': muted}}, dest: 'receiver-0');
 
@@ -163,6 +192,7 @@ class CastSession {
   }
 
   /// Ends the connection. [stopApp] also closes the receiver app, so the TV goes back to its home.
+  @override
   Future<void> close({bool stopApp = false}) async {
     if (_closed) return;
     if (stopApp && _sessionId != null) {
@@ -269,12 +299,33 @@ class CastSession {
     };
     final media = s['media'];
     final dur = media is Map ? (media['duration'] as num?)?.toDouble() : null;
+    final audio = <CastTrack>[];
+    if (media is Map && media['tracks'] is List) {
+      for (final t in media['tracks'] as List) {
+        if (t is Map && t['type'] == 'AUDIO' && t['trackId'] is num) {
+          audio.add(CastTrack(
+            id: (t['trackId'] as num).toInt(),
+            type: 'AUDIO',
+            name: (t['name'] as String?) ?? '',
+            language: (t['language'] as String?) ?? '',
+          ));
+        }
+      }
+    }
+    final active = <int>[
+      if (s['activeTrackIds'] is List)
+        for (final v in s['activeTrackIds'] as List)
+          if (v is num) v.toInt()
+    ];
+    _audioActive = [for (final t in audio) if (active.contains(t.id)) t.id];
     _events.add(CastEvent.media(CastMediaStatus(
       state: state,
       positionMs: (((s['currentTime'] as num?)?.toDouble() ?? 0) * 1000).round(),
       durationMs: dur != null ? (dur * 1000).round() : 0,
       idleReason: reason,
       mediaSessionId: _mediaSessionId,
+      audioTracks: audio,
+      activeTrackIds: active,
       at: DateTime.now(),
     )));
   }
@@ -298,6 +349,7 @@ class CastSession {
     _sock = null;
   }
 
+  @override
   Future<void> dispose() async {
     _teardown();
     await _events.close();

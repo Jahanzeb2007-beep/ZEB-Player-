@@ -1,0 +1,1 @@
+import 'package:flutter_test/flutter_test.dart';import 'package:zeb_player/features/cast/v2/subtitle_bridge.dart';void main(){test('SRT converts to VTT',(){final c=SubtitleBridge.parseSrt('1\n00:00:01,000 --> 00:00:02,500\nHello');expect(c,hasLength(1));expect(SubtitleBridge.toVtt(c),contains('WEBVTT'));});}
