@@ -10,10 +10,14 @@ import '../../engines/auto_loud.dart';
 
 String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
+/// The three groups of player settings. Each one opens on its own page in Settings.
+enum PlayerSection { player, subtitles, playback }
+
 /// Player settings. There is deliberately no engine picker: the app chooses
 /// and remembers the best engine for every video by itself.
 class PlayerSettings extends StatefulWidget {
-  const PlayerSettings({super.key});
+  const PlayerSettings({super.key, this.section = PlayerSection.player});
+  final PlayerSection section;
   @override
   State<PlayerSettings> createState() => _PlayerSettingsState();
 }
@@ -92,87 +96,87 @@ class _PlayerSettingsState extends State<PlayerSettings> {
   @override
   Widget build(BuildContext context) {
     if (p == null) return const SizedBox();
-    final h = Theme.of(context).textTheme.titleMedium;
     final t = UiStrings.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t.playerH, style: h),
-      sw(t.pinch, 'g_zoom', true),
-      ..._gestureStudio(t.locale.languageCode),
-      if (sdk >= 26) sw(t.autoPip, 'auto_pip', false),
-      sw(t.bgPlay, 'bg_play', false,
-          sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
-          after: (v) async {
-            if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } catch (_) {} }
-          }),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.battery_saver),
-        title: Text(BatteryGuideText.title(_gl(t.locale.languageCode))),
-        subtitle: Text(BatteryGuideText.tileSub(_gl(t.locale.languageCode))),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BatteryGuideScreen())),
-      ),
-      const SizedBox(height: 16),
-      Text(t.subsH, style: h),
-      sw(t.showSubs, 'subs_on', true),
-      sw(t.subBg, 'sub_bg', true),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(t.textSize),
-        subtitle: Slider(
-          min: 12, max: 44, value: p!.getDouble('sub_size') ?? 20,
-          onChanged: (v) async { await p!.setDouble('sub_size', v); setState(() {}); },
-        ),
-      ),
-      const SizedBox(height: 16),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(AutoLoudText.of('title', t.locale.languageCode)),
-        subtitle: Text(AutoLoudText.of('sub', t.locale.languageCode)),
-        value: autoLoud,
-        onChanged: (b) async {
-          setState(() => autoLoud = b);
-          await AutoLoud.setOn(b);
-        },
-      ),
-      const SizedBox(height: 16),
-      Text(t.playbackH, style: h),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.auto_fix_high),
-        title: Text(t.playbackAuto),
-        subtitle: Text(t.playbackAutoSub),
-        trailing: TextButton(
-          onPressed: () async {
-            await ZebEngine.forgetAll();
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learned playback choices cleared.')));
-          },
-          child: Text(t.resetB),
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(DecodeText.title(t.locale.languageCode), style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: 8),
-      SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<DecodeMode>(
-          showSelectedIcon: false,
-          segments: [
-            for (final m in DecodeMode.values)
-              ButtonSegment<DecodeMode>(value: m, label: Text(DecodeText.label(m, t.locale.languageCode), textAlign: TextAlign.center)),
-          ],
-          selected: {decode},
-          onSelectionChanged: (s) async {
-            await DecodePref.save(s.first);
-            if (mounted) setState(() => decode = s.first);
-          },
-        ),
-      ),
-      const SizedBox(height: 6),
-      Text(DecodeText.sub(decode, t.locale.languageCode), style: Theme.of(context).textTheme.bodySmall),
-      Text(DecodeText.note(t.locale.languageCode), style: Theme.of(context).textTheme.bodySmall),
-      const ListTile(contentPadding: EdgeInsets.zero, title: Text('YouTube'), subtitle: SelectableText('https://youtube.com/@movexcinema')),
-      const SizedBox(height: 16),
-    ]);
+    final lang = t.locale.languageCode;
+    final children = switch (widget.section) {
+      PlayerSection.player => <Widget>[
+          sw(t.pinch, 'g_zoom', true),
+          ..._gestureStudio(lang),
+          if (sdk >= 26) sw(t.autoPip, 'auto_pip', false),
+          sw(t.bgPlay, 'bg_play', false,
+              sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
+              after: (v) async {
+                if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } catch (_) {} }
+              }),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.battery_saver),
+            title: Text(BatteryGuideText.title(_gl(lang))),
+            subtitle: Text(BatteryGuideText.tileSub(_gl(lang))),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BatteryGuideScreen())),
+          ),
+        ],
+      PlayerSection.subtitles => <Widget>[
+          sw(t.showSubs, 'subs_on', true),
+          sw(t.subBg, 'sub_bg', true),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t.textSize),
+            subtitle: Slider(
+              min: 12, max: 44, value: p!.getDouble('sub_size') ?? 20,
+              onChanged: (v) async { await p!.setDouble('sub_size', v); setState(() {}); },
+            ),
+          ),
+        ],
+      PlayerSection.playback => <Widget>[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(AutoLoudText.of('title', lang)),
+            subtitle: Text(AutoLoudText.of('sub', lang)),
+            value: autoLoud,
+            onChanged: (b) async {
+              setState(() => autoLoud = b);
+              await AutoLoud.setOn(b);
+            },
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.auto_fix_high),
+            title: Text(t.playbackAuto),
+            subtitle: Text(t.playbackAutoSub),
+            trailing: TextButton(
+              onPressed: () async {
+                await ZebEngine.forgetAll();
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learned playback choices cleared.')));
+              },
+              child: Text(t.resetB),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(DecodeText.title(lang), style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<DecodeMode>(
+              showSelectedIcon: false,
+              segments: [
+                for (final m in DecodeMode.values)
+                  ButtonSegment<DecodeMode>(value: m, label: Text(DecodeText.label(m, lang), textAlign: TextAlign.center)),
+              ],
+              selected: {decode},
+              onSelectionChanged: (s) async {
+                await DecodePref.save(s.first);
+                if (mounted) setState(() => decode = s.first);
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(DecodeText.sub(decode, lang), style: Theme.of(context).textTheme.bodySmall),
+          Text(DecodeText.note(lang), style: Theme.of(context).textTheme.bodySmall),
+        ],
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
   }
 }

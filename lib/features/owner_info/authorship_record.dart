@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'owner_info_config.dart';
+
 class AuthorshipRecord {
   AuthorshipRecord._();
   static const String _a = 'zeb.k1:7Qd';
@@ -40,8 +42,25 @@ class AuthorshipRecord {
   ];
   static const List<int> _o = <int>[24, 6, 7, 2, 12, 23, 26, 5, 17, 0, 16, 11, 19, 18, 13, 1, 21, 14, 4, 15, 8, 22, 20, 9, 10, 25, 3];
 
-  /// Label/value lines, or null when the record is missing or has been tampered with.
+  /// SHA-256 seal over the whole record AND the copyright line. If either one is changed in the
+  /// code, the seal no longer matches and Owner Info shows "could not be verified" instead of
+  /// the changed text. test/owner_info_lock_test.dart pins the same value, so the build fails
+  /// too. Written once, never edited.
+  static const String seal = '6cdc533706395533321e5c1df6382ad13c4d4a1bd82b1ad9d1a02c290a6fde67';
+
+  /// The record body in the canonical form the seal is made from.
+  static String canonical(List<List<String>> rows) =>
+      '${rows.map((r) => r.join('\u0003')).join('\u0002')}\u0004$kOwnerCopyrightLine';
+
+  /// Label/value lines, or null when the record is missing, damaged, or does not match its seal.
   static List<List<String>>? read() {
+    final rows = _decode();
+    if (rows == null) return null;
+    final digest = sha256.convert(utf8.encode(canonical(rows))).toString();
+    return digest == seal ? rows : null;
+  }
+
+  static List<List<String>>? _decode() {
     try {
       final sb = StringBuffer();
       for (final i in _o) { sb.write(_p[i]); }

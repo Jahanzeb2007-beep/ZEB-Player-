@@ -69,7 +69,7 @@ class _Job {
 /// Wide (16:9) picture of a video with its length in the corner, like a gallery card.
 /// While the picture is being made, or when none can be made, a quiet film icon shows.
 class VideoThumb extends StatefulWidget {
-  const VideoThumb({super.key, required this.video, this.width = 132});
+  const VideoThumb({super.key, required this.video, this.width = 148});
   final Video video;
   final double width;
 
@@ -98,9 +98,17 @@ class _VideoThumbState extends State<VideoThumb> {
 
   Future<void> _fetch() async {
     final uri = widget.video.uri;
-    final b = await ThumbLoader.load(uri);
-    if (!mounted || widget.video.uri != uri || b == null) return;
-    setState(() => _bytes = b);
+    // A picture that could not be made is tried again twice (the phone may still be indexing).
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final b = await ThumbLoader.load(uri);
+      if (!mounted || widget.video.uri != uri) return;
+      if (b != null) {
+        setState(() => _bytes = b);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!mounted || widget.video.uri != uri) return;
+    }
   }
 
   static String _len(int ms) {
@@ -122,8 +130,25 @@ class _VideoThumbState extends State<VideoThumb> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Stack(fit: StackFit.expand, children: [
-            Container(color: scheme.surfaceContainerHighest, child: Icon(Icons.movie_outlined, color: scheme.onSurfaceVariant)),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [scheme.surfaceContainerHighest, scheme.surfaceContainerHigh],
+                ),
+              ),
+              child: Center(child: Icon(Icons.play_circle_outline_rounded, color: scheme.onSurfaceVariant.withValues(alpha: 0.7), size: 30)),
+            ),
             if (_bytes != null) Image.memory(_bytes!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 360),
+            if (widget.video.quality.isNotEmpty && _bytes != null)
+              Positioned(
+                left: 4, top: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
+                  child: Text(widget.video.quality, style: TextStyle(color: scheme.onPrimary, fontSize: 10, fontWeight: FontWeight.w700)),
+                ),
+              ),
             if (len.isNotEmpty)
               Positioned(
                 right: 4, bottom: 4,

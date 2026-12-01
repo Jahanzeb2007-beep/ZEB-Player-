@@ -319,7 +319,7 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - [x] CrashBreaker (core/stability/crash_breaker.dart): detects an app death while a video was opening (engine moved back for that file at once) or playing (2 strikes in a row). Clean close clears strikes.
 - [x] Faster silent freeze recovery: nudge at 2.5 s and 5 s, reopen at the same place at 8 s (was 5 s / 15 s). UNMEASURED on real phones - test on weak devices.
 - [x] ZebLog (core/stability/zeb_log.dart): offline health log, shown only in Owner Info.
-- [x] Owner Info is now fixed + read-only + behind a fixed password (see lib/features/owner_info/README.md). TODO owner: run tool/make_owner_gate.py to set the password; until then Owner Info cannot be opened.
+- [x] Owner Info is fixed + read-only (see lib/features/owner_info/README.md). The password door was removed on 1 Dec 2026: seven taps open it.
 - Not verified: no Flutter/Dart SDK was available - analyzer, unit tests and APK build still need to run in GitHub Actions.
 
 ## 1 Dec 2026 - heavy extra engine removed, offline subtitles in 3 languages (model inside the app)
@@ -329,3 +329,9 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - [x] Speech model is bundled at build time (tool/fetch_speech_model.sh is now called in BOTH jobs of android-build.yml, SHA-256 checked, build stops if missing).
 - [x] Model copy to private storage is native and streamed (low-RAM safe); see docs/OFFLINE_SUBTITLES_3_LANGUAGES_NOTES.md.
 - [ ] Not compiled here (no Flutter/Kotlin toolchain in this environment): run the GitHub build once and send the log if anything stops.
+
+## 1 Dec 2026 - folders, settings, Owner Info
+- [x] Library folders are now colourful folder cards in a grid (one picture from inside the folder, name, video count). Videos inside a folder show a big picture with the length and the quality badge; a picture that fails is retried twice.
+- [x] Settings is a clean list of groups (Player, Subtitles, Playback, Advanced, Appearance, Language, Security, About). Nothing is open on the main page. All languages are inside Language (with search). Every option reads the same preference the player uses (checked in the code; not run on a phone).
+- [x] Owner Info: no password any more. Seven taps on the ZEB brand open it. The record and copyright line are sealed (SHA-256) and locked by test/owner_info_lock_test.dart.
+- [ ] Not compiled here (no Flutter toolchain): run the GitHub build once and send the log if anything stops.

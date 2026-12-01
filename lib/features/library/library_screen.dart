@@ -10,6 +10,7 @@ import '../../data/services/vault_media_service.dart';
 import '../../engines/player_engine.dart';
 import '../security/vault_access.dart';
 import '../player/player_screen.dart';
+import 'folder_card.dart';
 import 'video_thumb.dart';
 import 'video_library_hub.dart';
 import 'stats_screen.dart';
@@ -169,19 +170,28 @@ class _FolderList extends StatelessWidget {
       folders.putIfAbsent(v.folderKey, () => <Video>[]).add(v);
     }
     final keys = folders.keys.toList();
-    return ListView.builder(
+    return GridView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 210,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        childAspectRatio: 0.9,
+      ),
       itemCount: keys.length,
       itemBuilder: (context, i) {
         final list = folders[keys[i]]!;
-        final name = list.first.folderName;
-        return ListTile(
-          leading: Icon(Icons.folder, size: 40, color: Colors.amber.shade600),
-          title: Text(name.isEmpty ? t.storage : name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(t.videosCount(list.length)),
+        final raw = list.first.folderName;
+        final name = raw.isEmpty ? t.storage : raw;
+        return FolderCard(
+          name: name,
+          subtitle: t.videosCount(list.length),
+          cover: list.first,
+          count: list.length,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => FolderScreen(title: name.isEmpty ? t.storage : name, videos: list, onChanged: onChanged)),
+            MaterialPageRoute(builder: (_) => FolderScreen(title: name, videos: list, onChanged: onChanged)),
           ),
         );
       },
@@ -297,20 +307,20 @@ class VideoList extends StatelessWidget {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: videos.length,
-      itemExtent: 92,
+      itemExtent: 108,
       itemBuilder: (context, i) {
         final v = videos[i];
         final size = sizeText(v.size);
         final duration = v.durationMs > 0 ? _formatVideoDuration(v.durationMs) : '';
-        final details = [if (v.quality.isNotEmpty) v.quality, if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
+        final details = [if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
         return InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
             PlayerScreen(video: v, playQueue: videos, queueIndex: i))),
           onLongPress: () => _hideMenu(context, v),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(children: [
-              VideoThumb(video: v),
+              VideoThumb(video: v, width: 148),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

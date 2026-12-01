@@ -4,71 +4,13 @@ import 'package:flutter/services.dart';
 import '../../core/security/secure_screen.dart';
 import '../../core/stability/zeb_log.dart';
 import 'authorship_record.dart';
-import 'owner_gate.dart';
 import 'owner_info_config.dart';
 
-/// Opens the hidden Owner Info: a quiet password box first, then the fixed page.
-/// A wrong password (or a closed door) just closes the box: no message, no hint.
-Future<void> openOwnerInfo(BuildContext context) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    builder: (_) => const _PasswordBox(),
-  );
-  if (ok != true || !context.mounted) return;
-  await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const OwnerInfoFixedPage()));
-}
-
-class _PasswordBox extends StatefulWidget {
-  const _PasswordBox();
-  @override
-  State<_PasswordBox> createState() => _PasswordBoxState();
-}
-
-class _PasswordBoxState extends State<_PasswordBox> {
-  final _c = TextEditingController();
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    SecureScreen.acquire();
-  }
-
-  @override
-  void dispose() {
-    _c.clear();
-    _c.dispose();
-    SecureScreen.release();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    final typed = _c.text;
-    setState(() => _busy = true);
-    final ok = await OwnerGate.verify(typed);
-    if (mounted) Navigator.of(context).pop(ok);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      content: _busy
-          ? const SizedBox(height: 56, child: Center(child: CircularProgressIndicator()))
-          : TextField(
-              controller: _c,
-              autofocus: true,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              enableIMEPersonalizedLearning: false,
-              onSubmitted: (_) => _submit(),
-            ),
-      actions: _busy ? const [] : [FilledButton(onPressed: _submit, child: const Text('OK'))],
-    );
-  }
-}
+/// Opens the hidden Owner Info straight away (seven taps on the ZEB brand). No password and no
+/// PIN: it has nothing to do with the Vault. The page is read-only and sealed, see
+/// [AuthorshipRecord.seal].
+Future<void> openOwnerInfo(BuildContext context) =>
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const OwnerInfoFixedPage()));
 
 /// Read-only Owner Info. Nothing can be typed, added or changed here: the authorship record is
 /// fixed inside the app, and the health log only shows what the silent self-healing did.
@@ -187,7 +129,7 @@ class _OwnerInfoFixedPageState extends State<OwnerInfoFixedPage> {
               _authorshipCard(theme),
               const SizedBox(height: 16),
               _logCard(theme),
-              if (kOwnerCopyrightLine.trim().isNotEmpty) ...[
+              if (AuthorshipRecord.read() != null && kOwnerCopyrightLine.trim().isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(kOwnerCopyrightLine, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
               ],

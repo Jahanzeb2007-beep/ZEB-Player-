@@ -34,8 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// Seven taps on the ZEB brand: a quiet password box, then the fixed, read-only Owner Info.
-  /// Not connected to the PIN or the Vault.
+  /// Seven taps on the ZEB brand open the fixed, read-only Owner Info. No password; not
+  /// connected to the PIN or the Vault.
   Future<void> _openOwnerInfo() async {
     try {
       await openOwnerInfo(context);

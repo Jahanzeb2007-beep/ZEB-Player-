@@ -8,198 +8,310 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/legal/third_party_notices.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../data/services/vault_auth.dart';
-import '../security/app_lock.dart';
 import '../security/biometric_vault_auth.dart';
 import '../security/change_pin_screen.dart';
 import '../security/new_recovery_key_screen.dart';
 import '../security/vault_access.dart';
 import 'player_settings.dart';
 
-/// Settings are protected by the existing Vault PIN gate.
-class SettingsScreen extends StatefulWidget {
+/// Settings home: a short, clean list of groups. Nothing is open on this page; every group opens
+/// on its own page, so each option sits in its proper place.
+///
+/// Settings open without a PIN. Everything private asks for the Vault PIN at the moment it is
+/// used (Private Vault, Change PIN, New Recovery Key, Biometric unlock). The PIN is created the
+/// first time the user hides a video.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.settings});
 
   final SettingsController settings;
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  // Settings open without a PIN. Everything private asks for the Vault PIN at the moment it is used
-  // (Private Vault, Change PIN, New Recovery Key, App Lock, Biometric unlock). The PIN is created the
-  // first time the user hides a video.
-  bool _checking = false;
-  bool _authorized = true;
-  bool _prompting = false;
-
-  Future<void> _authorize() async {
-    if (_prompting || !mounted) return;
-    _prompting = true;
-    try {
-      final db = await VaultAccess.unlock(context);
-      if (!mounted) return;
-      setState(() {
-        _authorized = db != null;
-        _checking = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() {
-        _authorized = false;
-        _checking = false;
-      });
-    } finally {
-      _prompting = false;
-    }
-  }
-
-  Future<void> _openVault() async {
-    final db = await VaultAccess.unlock(context);
-    if (!mounted || db == null) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)),
-    );
-  }
-
-  Future<void> _newRecoveryKey() async {
-    final db = await VaultAccess.unlock(context);
-    if (!mounted || db == null) return;
-    await NewRecoveryKeyScreen.open(context, VaultAuth(db));
-  }
-
-  Future<void> _changePin() async {
-    final db = await VaultAccess.unlock(context);
-    if (!mounted || db == null) return;
-    await ChangePinScreen.open(
-      context,
-      VaultAuth(db),
-      Localizations.localeOf(context).languageCode,
-    );
-  }
+  void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    if (_checking) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (!_authorized) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.admin_panel_settings_outlined, size: 48),
-            const SizedBox(height: 12),
-            const Text(
-              'Settings are protected. Verify your Vault PIN to continue.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _authorize,
-              icon: const Icon(Icons.lock_open),
-              label: const Text('Verify and open Settings'),
-            ),
-          ]),
-        ),
-      );
-    }
-
-    final settings = widget.settings;
+    final t = UiStrings.of(context);
     final strings = AppStrings.of(context);
-    final headline = Theme.of(context).textTheme.titleMedium;
-
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) {
+        final themeName = switch (settings.themeMode) {
+          ThemeMode.light => strings.themeLight,
+          ThemeMode.dark => strings.themeDark,
+          ThemeMode.system => strings.themeSystem,
+        };
+        final langName = settings.locale == null
+            ? strings.languageSystem
+            : (AppStrings.nativeNames[settings.locale!.languageCode] ?? settings.locale!.languageCode);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
           children: [
-            const PlayerSettings(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.auto_fix_high),
-              title: const Text('Advanced'),
-              subtitle: const Text('Video picture enhancements'),
-              trailing: const Icon(Icons.chevron_right),
+            _GroupTile(
+              icon: Icons.play_circle_outline_rounded, color: const Color(0xFFEF6C00), title: t.playerH,
+              onTap: () => _open(context, _SubPage(title: t.playerH, child: const PlayerSettings(section: PlayerSection.player))),
+            ),
+            _GroupTile(
+              icon: Icons.closed_caption_outlined, color: const Color(0xFF8E24AA), title: t.subtitles,
+              onTap: () => _open(context, _SubPage(title: t.subtitles, child: const PlayerSettings(section: PlayerSection.subtitles))),
+            ),
+            _GroupTile(
+              icon: Icons.tune_rounded, color: const Color(0xFF00897B), title: t.playbackH,
+              onTap: () => _open(context, _SubPage(title: t.playbackH, child: const PlayerSettings(section: PlayerSection.playback))),
+            ),
+            _GroupTile(
+              icon: Icons.auto_fix_high, color: const Color(0xFF3949AB), title: 'Advanced',
+              subtitle: 'Video picture enhancements and smart features',
               onTap: () => AdvancedVideoEntry.open(context),
             ),
-            const SizedBox(height: 20),
-            Text(UiStrings.of(context).sec, style: headline),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.lock_outline),
-              title: Text(UiStrings.of(context).privateVault),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _openVault,
+            _GroupTile(
+              icon: Icons.palette_outlined, color: const Color(0xFFD81B60), title: strings.appearance, subtitle: themeName,
+              onTap: () => _open(context, _AppearancePage(settings: settings)),
             ),
-            const BiometricUnlockSettingsTile(),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.vpn_key_outlined),
-              title: Text(UiStrings.of(context).newRecKey),
-              subtitle: Text(UiStrings.of(context).newRecKeySub),
-              onTap: _newRecoveryKey,
+            _GroupTile(
+              icon: Icons.language_rounded, color: const Color(0xFF1E88E5), title: strings.language, subtitle: langName,
+              onTap: () => _open(context, _LanguagePage(settings: settings)),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.pin_outlined),
-              title: Text(UiStrings.of(context).changePin),
-              subtitle: Text(UiStrings.of(context).changePinSub),
-              onTap: _changePin,
+            _GroupTile(
+              icon: Icons.lock_outline_rounded, color: const Color(0xFF546E7A), title: t.sec,
+              onTap: () => _open(context, const _SecurityPage()),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: Text(UiStrings.of(context).privacy),
-              subtitle: Text(UiStrings.of(context).privacySub),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen())),
+            _GroupTile(
+              icon: Icons.info_outline_rounded, color: const Color(0xFF6D4C41), title: 'About',
+              onTap: () => _open(context, const _AboutPage()),
             ),
-            Text(strings.appearance, style: headline),
-            const SizedBox(height: 8),
-            Text(strings.theme),
-            const SizedBox(height: 8),
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text(strings.themeSystem),
-                  icon: const Icon(Icons.brightness_auto),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text(strings.themeLight),
-                  icon: const Icon(Icons.light_mode),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  label: Text(strings.themeDark),
-                  icon: const Icon(Icons.dark_mode),
-                ),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (s) => settings.setThemeMode(s.first),
-            ),
-            const SizedBox(height: 28),
-            Text(strings.language, style: headline),
-            const SizedBox(height: 8),
-            _LanguageTile(
-              title: strings.languageSystem,
-              selected: settings.locale == null,
-              onTap: () => settings.setLocale(null),
-            ),
-            for (final l in AppStrings.supportedLocales)
-              _LanguageTile(
-                title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
-                selected: settings.locale?.languageCode == l.languageCode,
-                onTap: () => settings.setLocale(l),
-              ),
-            const SizedBox(height: 28),
-            const LicensesTile(),
           ],
         );
       },
     );
   }
+}
+
+class _GroupTile extends StatelessWidget {
+  const _GroupTile({required this.icon, required this.color, required this.title, required this.onTap, this.subtitle});
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Container(
+                width: 44, height: 44,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+              const Icon(Icons.chevron_right),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain settings page with a back arrow.
+class _SubPage extends StatelessWidget {
+  const _SubPage({required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: SafeArea(
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [child]),
+        ),
+      );
+}
+
+class _AppearancePage extends StatelessWidget {
+  const _AppearancePage({required this.settings});
+  final SettingsController settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => _SubPage(
+        title: strings.appearance,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(strings.theme, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              segments: [
+                ButtonSegment(value: ThemeMode.system, label: Text(strings.themeSystem), icon: const Icon(Icons.brightness_auto)),
+                ButtonSegment(value: ThemeMode.light, label: Text(strings.themeLight), icon: const Icon(Icons.light_mode)),
+                ButtonSegment(value: ThemeMode.dark, label: Text(strings.themeDark), icon: const Icon(Icons.dark_mode)),
+              ],
+              selected: {settings.themeMode},
+              onSelectionChanged: (s) => settings.setThemeMode(s.first),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Every language lives here, with a search box. The tick shows the one in use.
+class _LanguagePage extends StatefulWidget {
+  const _LanguagePage({required this.settings});
+  final SettingsController settings;
+
+  @override
+  State<_LanguagePage> createState() => _LanguagePageState();
+}
+
+class _LanguagePageState extends State<_LanguagePage> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final q = _q.trim().toLowerCase();
+    return ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) {
+        final s = widget.settings;
+        final rows = <Widget>[
+          if (q.isEmpty || strings.languageSystem.toLowerCase().contains(q))
+            _LanguageTile(title: strings.languageSystem, selected: s.locale == null, onTap: () => s.setLocale(null)),
+          for (final l in AppStrings.supportedLocales)
+            if (q.isEmpty ||
+                (AppStrings.nativeNames[l.languageCode] ?? '').toLowerCase().contains(q) ||
+                l.languageCode.toLowerCase().contains(q))
+              _LanguageTile(
+                title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
+                selected: s.locale?.languageCode == l.languageCode,
+                onTap: () => s.setLocale(l),
+              ),
+        ];
+        return Scaffold(
+          appBar: AppBar(title: Text(strings.language)),
+          body: SafeArea(
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: TextField(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: UiStrings.of(context).search,
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                  ),
+                  onChanged: (v) => setState(() => _q = v),
+                ),
+              ),
+              Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: rows)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Vault, PIN, recovery key, biometrics and the privacy policy.
+class _SecurityPage extends StatelessWidget {
+  const _SecurityPage();
+
+  Future<void> _openVault(BuildContext context) async {
+    final db = await VaultAccess.unlock(context);
+    if (!context.mounted || db == null) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)));
+  }
+
+  Future<void> _newRecoveryKey(BuildContext context) async {
+    final db = await VaultAccess.unlock(context);
+    if (!context.mounted || db == null) return;
+    await NewRecoveryKeyScreen.open(context, VaultAuth(db));
+  }
+
+  Future<void> _changePin(BuildContext context) async {
+    final db = await VaultAccess.unlock(context);
+    if (!context.mounted || db == null) return;
+    await ChangePinScreen.open(context, VaultAuth(db), Localizations.localeOf(context).languageCode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = UiStrings.of(context);
+    return _SubPage(
+      title: t.sec,
+      child: Column(children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.lock_outline),
+          title: Text(t.privateVault),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openVault(context),
+        ),
+        const BiometricUnlockSettingsTile(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.vpn_key_outlined),
+          title: Text(t.newRecKey),
+          subtitle: Text(t.newRecKeySub),
+          onTap: () => _newRecoveryKey(context),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.pin_outlined),
+          title: Text(t.changePin),
+          subtitle: Text(t.changePinSub),
+          onTap: () => _changePin(context),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: Text(t.privacy),
+          subtitle: Text(t.privacySub),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen())),
+        ),
+      ]),
+    );
+  }
+}
+
+class _AboutPage extends StatelessWidget {
+  const _AboutPage();
+
+  @override
+  Widget build(BuildContext context) => const _SubPage(
+        title: 'About',
+        child: Column(children: [
+          LicensesTile(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.smart_display_outlined),
+            title: Text('YouTube'),
+            subtitle: SelectableText('https://youtube.com/@movexcinema'),
+          ),
+        ]),
+      );
 }
 
 class BiometricUnlockSettingsTile extends StatefulWidget {
