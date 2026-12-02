@@ -1,0 +1,222 @@
+name: ZEB Player - STREAMING CHECK (स्ट्रीमिंग की पूरी जाँच + summary)
+
+# यह स्ट्रीमिंग की हर चीज़ को खुद चेक करता है और आख़िर में एक साफ़ summary देता है.
+# कोड में कुछ बदलता नहीं, सिर्फ़ जाँच करता है. फोन या secret की ज़रूरत नहीं.
+#
+# 5 जाँचें:
+#  1. Analyzer      : स्ट्रीमिंग और जिन फाइलों में जोड़ा गया (engines, player, home) उनमें कोई error तो नहीं
+#  2. Unit tests    : हर test अलग-अलग, पास या फेल के साथ
+#  3. Self-check    : हर फंक्शन को असल में चलाता है (एक छोटा test server बनाकर):
+#                     लिंक ठीक करना, adult/dark-web ब्लॉक, लिंक जाँच (404, 403, redirect, slow, web page),
+#                     M3U चैनल लिस्ट, धीमे इंटरनेट का buffer, आवाज़ तेज़ करना, पूरा "लिंक खोलो" फ़ैसला
+#  4. Channel list  : चैनल लिस्ट के नियम (licensed + proof + अपना देश + सुरक्षित लिंक) और हर चैनल अभी चल रहा है या नहीं
+#  5. Summary       : सब एक जगह
+#
+# चलाना: Actions > "ZEB Player - STREAMING CHECK" > Run workflow
+# नतीजा: run के Summary पेज पर, और STREAMING_REPORT.md Artifacts में.
+# यह अपने आप भी चलता है जब स्ट्रीमिंग की फाइलें बदलती हैं.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'lib/features/streaming/**'
+      - 'test/features/streaming/**'
+      - 'tool/streaming_*.dart'
+      - 'assets/streaming/**'
+      - '.github/workflows/streaming-check.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  streaming-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) Analyzer - स्ट्रीमिंग + जोड़ी गई फाइलें
+        run: |
+          mkdir -p streaming_report
+          flutter analyze --no-fatal-infos --no-fatal-warnings \
+            lib/features/streaming lib/engines \
+            lib/features/player/player_screen.dart lib/features/home/home_screen.dart \
+            test/features/streaming tool/streaming_selfcheck.dart tool/streaming_channels_check.dart \
+            > streaming_report/analyze.log 2>&1 || true
+          tail -8 streaming_report/analyze.log
+
+      - name: 2) Unit tests - हर test अलग
+        run: |
+          mkdir -p streaming_report
+          set +e
+          flutter test test/features/streaming --reporter json > streaming_report/tests.json 2> streaming_report/tests.err
+          echo $? > streaming_report/tests.code
+          echo "unit tests exit code: $(cat streaming_report/tests.code)"
+          exit 0
+
+      - name: 3) Self-check - हर फंक्शन को असल में चलाओ
+        run: |
+          mkdir -p streaming_report
+          set +e
+          dart run tool/streaming_selfcheck.dart > streaming_report/selfcheck.md 2> streaming_report/selfcheck.err
+          echo $? > streaming_report/selfcheck.code
+          cat streaming_report/selfcheck.md
+          tail -n 20 streaming_report/selfcheck.err
+          exit 0
+
+      - name: 4) Channel list - नियम + अभी चल रहे हैं या नहीं
+        run: |
+          mkdir -p streaming_report
+          set +e
+          dart run tool/streaming_channels_check.dart > streaming_report/channels.md 2> streaming_report/channels.err
+          echo $? > streaming_report/channels.code
+          cat streaming_report/channels.md
+          tail -n 20 streaming_report/channels.err
+          exit 0
+
+      - name: 5) Summary बनाओ
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+
+          REP = "streaming_report"
+
+          def read(name, default=""):
+              try:
+                  with open(os.path.join(REP, name), encoding="utf-8", errors="replace") as f:
+                      return f.read()
+              except FileNotFoundError:
+                  return default
+
+          def code(name):
+              c = read(name, "missing").strip()
+              return c
+
+          # ---- 1. analyzer
+          az = read("analyze.log")
+          az_errors = [l.strip() for l in az.splitlines() if re.match(r"^\s*error\b", l)]
+          az_warnings = [l for l in az.splitlines() if re.match(r"^\s*warning\b", l)]
+          az_ok = len(az_errors) == 0 and "Analyzing" in az
+
+          # ---- 2. unit tests
+          suites, tests = {}, {}
+          for line in read("tests.json").splitlines():
+              try:
+                  e = json.loads(line)
+              except Exception:
+                  continue
+              t = e.get("type")
+              if t == "suite":
+                  suites[e["suite"]["id"]] = e["suite"].get("path", "")
+              elif t == "testStart":
+                  tt = e["test"]
+                  tests[tt["id"]] = {"name": tt["name"], "suite": tt.get("suiteID"), "result": None, "error": ""}
+              elif t == "testDone":
+                  r = tests.get(e["testID"])
+                  if r is not None:
+                      r["result"] = e.get("result")
+                      r["hidden"] = e.get("hidden", False)
+              elif t == "error":
+                  r = tests.get(e["testID"])
+                  if r is not None:
+                      r["error"] = (e.get("error") or "")[:300].replace("\n", " ")
+          shown = [r for r in tests.values()
+                   if not r.get("hidden") or r["name"].startswith("loading ")]
+          shown = [r for r in shown if r["name"] != "" and r["result"] is not None]
+          shown = [r for r in shown if not r["name"].startswith("loading ") or r["result"] != "success"]
+          t_pass = sum(1 for r in shown if r["result"] == "success")
+          t_fail = [r for r in shown if r["result"] != "success"]
+          tests_ok = code("tests.code") == "0" and not t_fail and len(shown) > 0
+
+          # ---- 3. self-check
+          sc = read("selfcheck.md")
+          sc_pass = len(re.findall(r"^\| PASS ", sc, flags=re.M))
+          sc_fail = len(re.findall(r"^\| \*\*FAIL\*\* ", sc, flags=re.M))
+          sc_ok = code("selfcheck.code") == "0" and sc_fail == 0 and sc_pass > 0
+
+          # ---- 4. channels
+          ch = read("channels.md")
+          ch_code = code("channels.code")
+          ch_ok = ch_code == "0"
+          ch_head = (re.search(r"^## Channel list check: (.*)$", ch, flags=re.M) or [None, "did not run"])[1]
+
+          overall = az_ok and tests_ok and sc_ok and ch_ok
+
+          def mark(ok):
+              return "✅ ठीक" if ok else "❌ गड़बड़"
+
+          out = []
+          out.append("# ZEB Player - स्ट्रीमिंग की जाँच")
+          out.append("")
+          out.append("## नतीजा: " + ("✅ स्ट्रीमिंग ठीक चल रही है, कोई error नहीं मिला" if overall else "❌ कुछ गड़बड़ मिली, नीचे देखिए"))
+          out.append("")
+          out.append("| जाँच | नतीजा | ब्योरा |")
+          out.append("|---|---|---|")
+          out.append(f"| 1. Analyzer (कोड में error) | {mark(az_ok)} | {len(az_errors)} error, {len(az_warnings)} warning |")
+          out.append(f"| 2. Unit tests | {mark(tests_ok)} | {t_pass} पास, {len(t_fail)} फेल |")
+          out.append(f"| 3. Self-check (हर फंक्शन असल में चला) | {mark(sc_ok)} | {sc_pass} पास, {sc_fail} फेल |")
+          out.append(f"| 4. Channel list | {mark(ch_ok)} | {ch_head} |")
+          out.append("")
+
+          if az_errors:
+              out.append("## Analyzer के error")
+              out.append("")
+              out += ["- `" + e.replace("`", "'") + "`" for e in az_errors[:40]]
+              out.append("")
+          if t_fail:
+              out.append("## फेल हुए tests")
+              out.append("")
+              for r in t_fail:
+                  path = os.path.basename(suites.get(r["suite"], ""))
+                  out.append(f"- **{path}**: {r['name']}  \n  `{r['error']}`")
+              out.append("")
+          out.append("## 3. Self-check: हर फंक्शन का हाल")
+          out.append("")
+          out.append(sc.replace("## Streaming self-check", "**Streaming self-check**", 1) if sc else "_नहीं चला (selfcheck.err देखिए)_")
+          out.append("")
+          out.append("## 2. हर unit test")
+          out.append("")
+          out.append("| नतीजा | फाइल | test |")
+          out.append("|---|---|---|")
+          for r in sorted(shown, key=lambda r: (suites.get(r["suite"], ""), r["name"])):
+              path = os.path.basename(suites.get(r["suite"], ""))
+              out.append(f"| {'PASS' if r['result'] == 'success' else '**FAIL**'} | {path} | {r['name'].replace('|', '/')} |")
+          out.append("")
+          out.append("## 4. Channel list")
+          out.append("")
+          out.append(ch if ch else "_नहीं चला (channels.err देखिए)_")
+          out.append("")
+          report = "\n".join(out)
+          with open(os.path.join(REP, "STREAMING_REPORT.md"), "w", encoding="utf-8") as f:
+              f.write(report)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write(report + "\n")
+          print("\n".join(out[:12]))
+          raise SystemExit(0 if overall else 1)
+          PY
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: STREAMING_REPORT
+          path: streaming_report/
+          retention-days: 30
