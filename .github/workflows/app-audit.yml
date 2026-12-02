@@ -1,0 +1,44 @@
+name: ZEB Player - FINAL CHECK (is every feature really working?)
+
+# No emulator, no APK. Start it by hand: Actions > this name > Run workflow.
+# 1) code scan   : is each feature really connected, or only written in code?
+# 2) logic tests : every feature's own tests, one by one, with a tick list
+# 3) screen walk : every settings page opened, every switch/slider used, saved and checked
+# Result: a score + the full report on the run's Summary page, and FINAL_REPORT.md as a download.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: zeb-final-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  final-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Run the full check
+        run: python3 tool/app_audit.py --full
+
+      - name: Keep the report (download from the run page)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZEB-final-check-report
+          path: build/audit/
+          if-no-files-found: warn

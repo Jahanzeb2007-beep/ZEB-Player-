@@ -64,11 +64,8 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
 
-      # Offline subtitles (English / Urdu / Hindi): puts the whole speech model INSIDE the app.
-      # Checked by SHA-256. If anything is missing or different the build STOPS, so an app without
-      # a speech model is never produced. After this the app needs no download and no internet.
-      - name: Add offline subtitle speech model
-        run: bash tool/fetch_speech_model.sh
+      - name: Remove old subtitle / speech-model leftovers (auto clean, no model is ever added)
+        run: bash tool/clean_removed_features.sh
 
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
@@ -189,11 +186,8 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
 
-      # Offline subtitles (English / Urdu / Hindi): puts the whole speech model INSIDE the app.
-      # Checked by SHA-256. If anything is missing or different the build STOPS, so an app without
-      # a speech model is never produced. After this the app needs no download and no internet.
-      - name: Add offline subtitle speech model
-        run: bash tool/fetch_speech_model.sh
+      - name: Remove old subtitle / speech-model leftovers (auto clean, no model is ever added)
+        run: bash tool/clean_removed_features.sh
 
       - name: Prepare Android project
         run: python3 tool/prepare_android.py
