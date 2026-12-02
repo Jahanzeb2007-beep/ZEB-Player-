@@ -15,9 +15,11 @@ class MethodChannelTranscodePlatform implements TranscodePlatform {
   MethodChannelTranscodePlatform({
     MethodChannel? channel,
     EventChannel? eventChannel,
-  })  : _channel = channel ?? const MethodChannel('zeb/cast_transcode'),
-        _events = eventChannel ??
-            const EventChannel('zeb/cast_transcode/events');
+  })  : _channel = channel ?? _defaultChannel,
+        _events = eventChannel ?? _defaultEvents;
+
+  static const MethodChannel _defaultChannel = MethodChannel('zeb/cast_transcode');
+  static const EventChannel _defaultEvents = EventChannel('zeb/cast_transcode/events');
 
   final MethodChannel _channel;
   final EventChannel _events;

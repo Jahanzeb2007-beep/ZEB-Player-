@@ -586,7 +586,7 @@ class CastV2Hub {
     ];
     final q = await quirk(CastDevice(id: ip, name: ip, host: ip));
     final first = q?.workingProtocol;
-    final order = <TvProtocol>[if (first != null) first, TvProtocol.cast, TvProtocol.roku, TvProtocol.dlna].toSet().toList();
+    final order = <TvProtocol>{if (first != null) first, TvProtocol.cast, TvProtocol.roku, TvProtocol.dlna}.toList();
     final r = await ProtocolSelector(factories).connect(TvDevice(id: ip, name: ip, host: ip), order: order);
     final session = r.value;
     if (!r.isSuccess || session == null) {

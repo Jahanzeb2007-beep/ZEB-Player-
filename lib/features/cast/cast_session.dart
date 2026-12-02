@@ -37,6 +37,22 @@ class CastSession implements CastLink {
   @override
   bool get isOpen => !_closed && _ready;
 
+  /// Id of the media the TV is playing now (null until the TV has reported it, or after a new load).
+  int? get mediaSessionId => _mediaSessionId;
+
+  /// Sends one raw Cast message and returns the TV's answer. Used by the Cast v2 helpers
+  /// (playback speed, audio track, volume). Receiver / connection messages go to the receiver,
+  /// everything else (media) goes to the running receiver app.
+  Future<Map<String, dynamic>> rawRequest(
+    String namespace,
+    Map<String, dynamic> message, {
+    Duration timeout = const Duration(seconds: 8),
+  }) {
+    if (!isOpen) return Future.error(CastException('lost', 'not connected'));
+    final toReceiver = namespace == _nsRecv || namespace == _nsConn || namespace == _nsHb;
+    return _request(namespace, message, dest: toReceiver ? 'receiver-0' : _transportId, timeout: timeout);
+  }
+
   // ------------------------------------------------------------- connect
 
   /// Opens the socket, joins (or starts) the receiver app. Throws [CastException].
