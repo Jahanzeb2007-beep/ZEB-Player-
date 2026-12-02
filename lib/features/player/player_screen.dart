@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,7 @@ import '../../data/services/video_library_service.dart';
 import '../../engines/zeb_engine.dart';
 import 'player_text.dart';
 import 'seek_preview.dart';
+import 'chapter_tools.dart';
 import 'zeb_auto_rotate.dart';
 import '../comfort/eye_comfort.dart';
 import '../../core/theme/zeb_motion.dart';
@@ -80,8 +82,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoEnhanceSettings enhanceSettings = const VideoEnhanceSettings();
   bool advAllowed = false, colorOn = false;
   double _audioDelay = 0; // seconds, set in the Audio sheet
-  List<ChapterInfo> _chapters = const <ChapterInfo>[]; // chapters inside the file (mpv / FFmpeg engine)
-  bool _chaptersTried = false;
+  List<ChapterInfo> _fileChapters = const <ChapterInfo>[]; // chapters inside the file (mpv / FFmpeg engine)
+  List<ChapterInfo> _myChapters = const <ChapterInfo>[]; // the viewer's own chapters (every engine)
+  bool _chaptersTried = false, _myChaptersLoaded = false;
+  List<ChapterInfo> get _chapters => mergeChapters(_fileChapters, _myChapters);
   Future<List<AudioTrackInfo>> _audioTracksFuture = Future.value(const <AudioTrackInfo>[]);
   bool _showRemaining = false; // seek bar right label: total time or time left
   bool compareOriginal = false;
@@ -265,7 +269,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_goodPos > Duration.zero) resume = _goodPos;
     _seekTarget = null;
     _chaptersTried = false;
-    _chapters = const <ChapterInfo>[];
+    _fileChapters = const <ChapterInfo>[];
     setState(() => engine = null);
     if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
@@ -349,6 +353,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
         _noticeUnsupported(e);
         _loadChapters(e);
+        _loadMyChapters();
       } else {
         final pos = e.position;
         if (e.failed) { _recover(); return; } // error in the middle of the movie
@@ -1283,58 +1288,181 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted || engine != e) return;
       final list = await e.chapters();
       if (list.isNotEmpty) {
-        if (mounted && engine == e) setState(() => _chapters = list);
+        if (mounted && engine == e) setState(() => _fileChapters = list);
         return;
       }
     }
   }
 
+  /// The viewer's own chapters for this video (saved on the phone).
+  Future<void> _loadMyChapters() async {
+    if (_myChaptersLoaded) return;
+    _myChaptersLoaded = true;
+    final list = await ChapterStore.load(widget.video.uri);
+    if (mounted && list.isNotEmpty) setState(() => _myChapters = list);
+  }
+
+  void _setMyChapters(List<ChapterInfo> list) {
+    setState(() => _myChapters = list);
+    ChapterStore.save(widget.video.uri, list);
+  }
+
+  /// Next chapter, or back to the start of this one (previous chapter if you are in its first 3 s).
+  void _jumpChapter(int delta) {
+    final e = engine;
+    final list = _chapters;
+    if (e == null || list.isEmpty) return;
+    _touch();
+    final pos = e.position;
+    final i = chapterIndexAt(list, pos);
+    final int target = delta > 0 ? i + 1 : ((i >= 0 && pos - list[i].start > const Duration(seconds: 3)) ? i : i - 1);
+    if (target >= list.length) return;
+    if (target < 0) {
+      e.seek(Duration.zero);
+      return;
+    }
+    e.seek(list[target].start);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 1),
+      content: Text('${target + 1}. ${list[target].title}'),
+    ));
+  }
+
+  Future<String?> _askChapterName(String initial) async {
+    final ctl = TextEditingController(text: initial);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Chapter name'),
+        content: TextField(controller: ctl, autofocus: true, maxLength: 40),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    return text;
+  }
+
+  Future<void> _addMyChapter(StateSetter set) async {
+    final e = engine;
+    if (e == null) return;
+    final at = e.position;
+    final name = await _askChapterName('Chapter ${fmtDur(at)}');
+    if (name == null || name.isEmpty || !mounted) return;
+    final list = <ChapterInfo>[..._myChapters, ChapterInfo(title: name, start: at)]
+      ..sort((a, b) => a.start.compareTo(b.start));
+    _setMyChapters(list);
+    set(() {});
+  }
+
+  bool _isMine(ChapterInfo c) =>
+      _myChapters.any((m) => m.title == c.title && (m.start - c.start).inMilliseconds.abs() < 1000);
+
+  /// Chapter list with a picture for each chapter. You can add your own chapters (every engine),
+  /// split a long movie into even parts, or long-press one of your chapters to delete it.
   void _chaptersSheet() {
     _touch();
     _sheet((set) {
+      final list = _chapters;
       final pos = engine?.position ?? Duration.zero;
-      int current = 0;
-      for (var i = 0; i < _chapters.length; i++) {
-        if (_chapters[i].start <= pos) current = i;
-      }
+      final dur = engine?.duration ?? Duration.zero;
+      final current = chapterIndexAt(list, pos);
       return Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('Chapters', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        for (var i = 0; i < _chapters.length; i++)
+        Wrap(spacing: 8, children: [
+          ActionChip(avatar: const Icon(Icons.add, size: 18), label: const Text('Add chapter here'), onPressed: () => _addMyChapter(set)),
+          if (list.isEmpty && dur >= const Duration(minutes: 4))
+            ActionChip(
+              avatar: const Icon(Icons.view_timeline_outlined, size: 18),
+              label: const Text('Split into 8 parts'),
+              onPressed: () { _setMyChapters(autoChapters(dur)); set(() {}); },
+            ),
+          if (_myChapters.isNotEmpty)
+            ActionChip(
+              avatar: const Icon(Icons.delete_outline, size: 18),
+              label: const Text('Clear my chapters'),
+              onPressed: () { _setMyChapters(const <ChapterInfo>[]); set(() {}); },
+            ),
+        ]),
+        if (list.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('This movie has no chapters. Add your own, or split it into parts.', style: TextStyle(fontSize: 12)),
+          ),
+        for (var i = 0; i < list.length; i++)
           ListTile(
             dense: true,
             selected: i == current,
-            leading: Text('${i + 1}'),
-            title: Text(_chapters[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(fmtDur(_chapters[i].start)),
+            leading: ChapterThumb(uri: widget.video.uri, ms: list[i].start.inMilliseconds),
+            title: Text('${i + 1}. ${list[i].title}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(_isMine(list[i]) ? 'My chapter (long-press to delete)' : 'From the file'),
+            trailing: Text(fmtDur(list[i].start)),
             onTap: () {
-              engine?.seek(_chapters[i].start);
+              engine?.seek(list[i].start);
               Navigator.pop(context);
               _touch();
             },
+            onLongPress: _isMine(list[i])
+                ? () {
+                    final c = list[i];
+                    _setMyChapters(_myChapters.where((m) => !(m.title == c.title && (m.start - c.start).inMilliseconds.abs() < 1000)).toList());
+                    set(() {});
+                  }
+                : null,
           ),
       ]);
     });
   }
 
-  /// Screenshot: saves the picture at this moment to Pictures/ZEB Player.
-  Future<void> _screenshot() async {
+  /// Screenshot. On the mpv/FFmpeg engine it is the exact picture the engine shows (PNG), and
+  /// [withSubs] burns the subtitles in. On other engines the frame is taken from the file.
+  Future<void> _screenshot({bool withSubs = false}) async {
     final e = engine;
     if (e == null) return;
     _touch();
+    HapticFeedback.mediumImpact();
+    const ch = MethodChannel('zeb/media');
+    final ms = e.position.inMilliseconds;
     String? saved;
     try {
-      saved = await const MethodChannel('zeb/media').invokeMethod<String>('saveFrame', {
-        'uri': widget.video.uri,
-        'timeMs': e.position.inMilliseconds,
-        'name': widget.video.name,
-      });
+      Uint8List? png;
+      if (e.supportsEngineScreenshot) png = await e.screenshot(withSubtitles: withSubs);
+      if (png != null && png.isNotEmpty) {
+        saved = await ch.invokeMethod<String>('saveImage', {'bytes': png, 'timeMs': ms, 'name': widget.video.name});
+      }
+      saved ??= await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': ms, 'name': widget.video.name});
     } catch (_) {
       saved = null;
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(saved != null && saved.isNotEmpty ? 'Screenshot saved: $saved' : 'Could not save a screenshot of this video.'),
+      content: Text(saved != null && saved.isNotEmpty
+          ? 'Screenshot saved: $saved${withSubs && e.supportsEngineScreenshot ? ' (with subtitles)' : ''}'
+          : 'Could not save a screenshot of this video.'),
+    ));
+  }
+
+  /// Burst: 5 pictures, one second apart, starting here. The video keeps playing.
+  Future<void> _burstScreenshots() async {
+    final e = engine;
+    if (e == null) return;
+    _touch();
+    HapticFeedback.mediumImpact();
+    const ch = MethodChannel('zeb/media');
+    final start = e.position.inMilliseconds;
+    var ok = 0;
+    for (var i = 0; i < 5; i++) {
+      try {
+        final r = await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': start + i * 1000, 'name': widget.video.name});
+        if (r != null && r.isNotEmpty) ok++;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok > 0 ? 'Burst saved: $ok pictures in Pictures/ZEB Player' : 'Could not save screenshots of this video.'),
     ));
   }
 
@@ -1614,7 +1742,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     }
                   case 'frame': _frameSheet();
                   case 'chapters': _chaptersSheet();
+                  case 'nextChapter': _jumpChapter(1);
+                  case 'prevChapter': _jumpChapter(-1);
                   case 'screenshot': _screenshot();
+                  case 'screenshot_subs': _screenshot(withSubs: true);
+                  case 'burst': _burstScreenshots();
                   case 'remaining': setState(() => _showRemaining = !_showRemaining);
                   case 'pip': _pip();
                   case 'bookmark': _addBookmark();
@@ -1634,7 +1766,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   PopupMenuItem(value: 'jump', child: const Text('Jump to time')),
                   PopupMenuItem(value: 'frame', child: const Text('Frame by frame')),
                   PopupMenuItem(value: 'screenshot', child: const Text('Screenshot')),
-                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'chapters', child: Text('Chapters (${_chapters.length})')),
+                  if (engine?.supportsEngineScreenshot == true) PopupMenuItem(value: 'screenshot_subs', child: const Text('Screenshot with subtitles')),
+                  PopupMenuItem(value: 'burst', child: const Text('Burst: 5 screenshots')),
+                  PopupMenuItem(value: 'chapters', child: Text(_chapters.isEmpty ? 'Chapters' : 'Chapters (${_chapters.length})')),
+                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'nextChapter', child: const Text('Next chapter')),
+                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'prevChapter', child: const Text('Previous chapter')),
                   PopupMenuItem(value: 'audio', child: const Text('Audio track & delay')),
                   PopupMenuItem(value: 'remaining', child: Text(_showRemaining ? 'Show total time' : 'Show remaining time')),
                   if (advAllowed) PopupMenuItem(value: 'advanced', child: const Text('Advanced Video')),
@@ -1678,7 +1814,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 constraints: BoxConstraints(minWidth: box.maxWidth),
                 child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               IconButton(icon: const Icon(Icons.lock_outline), onPressed: _lock),
-              IconButton(icon: const Icon(Icons.photo_camera_outlined), tooltip: 'Screenshot', onPressed: e == null ? null : _screenshot),
+              GestureDetector(
+                onLongPress: e == null ? null : () => _screenshot(withSubs: true),
+                child: IconButton(icon: const Icon(Icons.photo_camera_outlined), tooltip: 'Screenshot (hold: with subtitles)', onPressed: e == null ? null : () => _screenshot()),
+              ),
               if (_hasPrevious) IconButton(
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,

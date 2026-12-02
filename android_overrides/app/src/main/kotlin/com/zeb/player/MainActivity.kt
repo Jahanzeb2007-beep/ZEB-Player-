@@ -473,6 +473,20 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(bytes) }
                 }.start()
             }
+            "saveImage" -> {
+                // Screenshot of exactly what the engine shows (PNG bytes from Dart).
+                val bytes = call.argument<ByteArray>("bytes")
+                val atMs = (call.argument<Number>("timeMs") ?: 0).toLong()
+                val nm = call.argument<String>("name") ?: "video"
+                if (bytes == null || bytes.isEmpty()) {
+                    result.success(null)
+                } else {
+                    Thread {
+                        val saved = try { saveEncoded(bytes, nm, atMs) } catch (e: Throwable) { null }
+                        runOnUiThread { result.success(saved) }
+                    }.start()
+                }
+            }
             "saveFrame" -> {
                 // Screenshot: saves the picture at this moment of the video to Pictures/ZEB Player.
                 val u = call.argument<String>("uri") ?: ""
@@ -920,6 +934,33 @@ class MainActivity : FlutterActivity() {
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
         return out.toByteArray()
+    }
+
+    /** Saves finished PNG bytes to Pictures/ZEB Player. Returns where it was saved, or null. */
+    private fun saveEncoded(bytes: ByteArray, name: String, atMs: Long): String? {
+        val safe = name.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9 _-]"), "_").take(40).ifBlank { "video" }
+        val fileName = "ZEB_${safe}_${atMs}.png"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ZEB Player")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val target = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            val ok = contentResolver.openOutputStream(target)?.use { it.write(bytes); true } ?: false
+            if (!ok) { try { contentResolver.delete(target, null, null) } catch (_: Throwable) {}; return null }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            contentResolver.update(target, values, null, null)
+            return "Pictures/ZEB Player/" + fileName
+        }
+        val dir = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "ZEB Player")
+        dir.mkdirs()
+        val f = File(dir, fileName)
+        FileOutputStream(f).use { it.write(bytes) }
+        MediaScannerConnection.scanFile(this, arrayOf(f.absolutePath), arrayOf("image/png"), null)
+        return f.absolutePath
     }
 
     /** Screenshot: the full-size frame at [atMs] saved as a JPEG. Returns where it was saved, or null. */

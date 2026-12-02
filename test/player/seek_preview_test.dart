@@ -50,6 +50,10 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byIcon(Icons.movie_outlined), findsNothing);
     expect(t.takeException(), isNull);
+
+    // Close it so the quiet background timer is cancelled.
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 1));
   });
 
   test('ChapterInfo keeps its title and start', () {

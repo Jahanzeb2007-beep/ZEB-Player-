@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_vlc_player/flutter_vlc_player.dart';
@@ -154,6 +155,11 @@ abstract class PlayerEngine {
   /// Audio track choice and audio delay (engines that can do it say so here).
   bool get supportsAudioTracks => false;
   bool get supportsAudioDelay => false;
+
+  /// Exact picture of what the engine is showing (mpv/FFmpeg engine). PNG bytes, or null.
+  /// [withSubtitles] burns the subtitle text into the picture.
+  bool get supportsEngineScreenshot => false;
+  Future<Uint8List?> screenshot({bool withSubtitles = false}) async => null;
 
   /// Chapters stored inside the file (engines that can read them say so here).
   bool get supportsChapters => false;
@@ -431,6 +437,29 @@ class _MediaKit extends PlayerEngine {
   }
   @override
   Future<void> setAudioDelay(double seconds) => _set('audio-delay', seconds.toStringAsFixed(3));
+  @override
+  bool get supportsEngineScreenshot => _native != null;
+  @override
+  Future<Uint8List?> screenshot({bool withSubtitles = false}) async {
+    final n = _native;
+    if (n == null || _disposed) return null;
+    final File f = File('${Directory.systemTemp.path}/zeb_shot_${DateTime.now().microsecondsSinceEpoch}.png');
+    try {
+      await n.command(<String>['screenshot-to-file', f.path, withSubtitles ? 'subtitles' : 'video']);
+      // The file appears a moment after the command returns.
+      for (var i = 0; i < 20; i++) {
+        if (await f.exists() && await f.length() > 0) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      if (!await f.exists()) return null;
+      final Uint8List bytes = await f.readAsBytes();
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      return null;
+    } finally {
+      try { if (await f.exists()) await f.delete(); } catch (_) {}
+    }
+  }
   @override
   bool get supportsChapters => _native != null;
   @override
