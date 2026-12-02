@@ -95,30 +95,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ZebLogo(size: 88),
-            const SizedBox(height: 20),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

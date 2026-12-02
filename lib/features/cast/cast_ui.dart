@@ -485,7 +485,7 @@ class _CastSheetState extends State<_CastSheet> {
         label: Text(CastText.stop(l)),
         onPressed: () async {
           await c.disconnect();
-          if (mounted) Navigator.pop(ctx);
+          if (ctx.mounted) Navigator.pop(ctx);
         },
       ),
       TextButton(

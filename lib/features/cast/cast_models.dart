@@ -1,4 +1,4 @@
-/// Shared types of the Chromecast module (Part 5). Pure Dart: no Flutter, no plugins.
+// Shared types of the Chromecast module (Part 5). Pure Dart: no Flutter, no plugins.
 
 enum CastPhase { idle, connecting, connected, error }
 
@@ -70,7 +70,7 @@ class CastDevice {
   bool get isAudioOnly => !videoOut;
 
   @override
-  bool operator ==(Object o) => o is CastDevice && o.id == id && o.host == host && o.port == port && o.dlna == dlna && o.kodi == kodi && o.browser == browser && o.roku == roku;
+  bool operator ==(Object other) => other is CastDevice && other.id == id && other.host == host && other.port == port && other.dlna == dlna && other.kodi == kodi && other.browser == browser && other.roku == roku;
   @override
   int get hashCode => Object.hash(id, host, port, dlna, kodi, browser, roku);
   @override

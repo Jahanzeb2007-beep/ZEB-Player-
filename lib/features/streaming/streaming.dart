@@ -1,4 +1,4 @@
-/// Public surface of the ZEB streaming module.
+// Public surface of the ZEB streaming module.
 export 'buffer_policy.dart';
 export 'channel_catalog.dart';
 export 'channel_rules.dart';

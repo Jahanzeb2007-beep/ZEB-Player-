@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,7 +63,6 @@ class PlayerScreen extends StatefulWidget {
 
 class _PlayerScreenState extends State<PlayerScreen> {
   static const _sys = MethodChannel('zeb/system');
-  static const _media = MethodChannel('zeb/media');
   static const _remote = MethodChannel('zeb/remote');
 
   PlayerEngine? engine;
@@ -213,7 +211,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted) return;
     await _next();
     if (!mounted) return;
-    timer = Timer.periodic(Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
+    timer = Timer.periodic(const Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
     _loudTimer = Timer.periodic(const Duration(milliseconds: 700), (_) => _autoLoudTick());
   }
 
@@ -668,9 +666,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     try {
       final key = await VideoLibraryService.keyFor(widget.video);
       final added = await AppDatabases.instance.user.toggleFavorite(key);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(added ? 'Added to Favorites' : 'Removed from Favorites'),
-      ));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(added ? 'Added to Favorites' : 'Removed from Favorites'),
+        ));
+      }
     } catch (error) {
       debugPrint('Favorite update failed: $error');
     }
@@ -704,8 +704,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         ],
       ));
       c.dispose();
-      if (name != null && name.isNotEmpty) selected = await db.createPlaylist(name, type: 'video');
-      else selected = null;
+      if (name != null && name.isNotEmpty) {
+        selected = await db.createPlaylist(name, type: 'video');
+      } else {
+        selected = null;
+      }
     }
     if (selected != null && selected >= 0) {
       await VideoLibraryService.addCurrentToPlaylist(db, selected, widget.video);
@@ -1768,18 +1771,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),
                   PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B Repeat: set A' : (b == null ? 'A-B Repeat: set B' : 'A-B Repeat: clear'))),
-                  PopupMenuItem(value: 'jump', child: const Text('Jump to time')),
-                  PopupMenuItem(value: 'frame', child: const Text('Frame by frame')),
-                  PopupMenuItem(value: 'screenshot', child: const Text('Screenshot')),
-                  if (engine?.supportsEngineScreenshot == true) PopupMenuItem(value: 'screenshot_subs', child: const Text('Screenshot with subtitles')),
-                  PopupMenuItem(value: 'burst', child: const Text('Burst: 5 screenshots')),
+                  const PopupMenuItem(value: 'jump', child: Text('Jump to time')),
+                  const PopupMenuItem(value: 'frame', child: Text('Frame by frame')),
+                  const PopupMenuItem(value: 'screenshot', child: Text('Screenshot')),
+                  if (engine?.supportsEngineScreenshot == true) const PopupMenuItem(value: 'screenshot_subs', child: Text('Screenshot with subtitles')),
+                  const PopupMenuItem(value: 'burst', child: Text('Burst: 5 screenshots')),
                   PopupMenuItem(value: 'chapters', child: Text(_chapters.isEmpty ? 'Chapters' : 'Chapters (${_chapters.length})')),
-                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'nextChapter', child: const Text('Next chapter')),
-                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'prevChapter', child: const Text('Previous chapter')),
-                  PopupMenuItem(value: 'audio', child: const Text('Audio track & delay')),
+                  if (_chapters.isNotEmpty) const PopupMenuItem(value: 'nextChapter', child: Text('Next chapter')),
+                  if (_chapters.isNotEmpty) const PopupMenuItem(value: 'prevChapter', child: Text('Previous chapter')),
+                  const PopupMenuItem(value: 'audio', child: Text('Audio track & delay')),
                   PopupMenuItem(value: 'remaining', child: Text(_showRemaining ? 'Show total time' : 'Show remaining time')),
-                  if (advAllowed) PopupMenuItem(value: 'advanced', child: const Text('Advanced Video')),
-                  PopupMenuItem(value: 'info', child: const Text('Video info')),
+                  if (advAllowed) const PopupMenuItem(value: 'advanced', child: Text('Advanced Video')),
+                  const PopupMenuItem(value: 'info', child: Text('Video info')),
                   const PopupMenuDivider(),
                   PopupMenuItem(value: 'bookmark', child: Text(PlayerText.of(context, 'addBookmark'))),
                   PopupMenuItem(value: 'favorite', child: Text(PlayerText.of(context, 'toggleFav'))),

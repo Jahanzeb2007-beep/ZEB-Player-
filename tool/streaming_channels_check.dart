@@ -60,6 +60,7 @@ Future<void> main() async {
       shown++;
     }
 
+    final note = m['runnerNote'] as String?;
     var stream = '-', proof = '-';
     if (problem == null) {
       final r = LinkRepair.repair('${m['url']}');
@@ -68,8 +69,13 @@ Future<void> main() async {
         if (p.usable) {
           stream = 'ok (${p.kind.name}${p.hls?.isLive == true ? ', live' : ''})';
         } else {
-          stream = 'WARNING: ${p.notVideo ? 'not a video' : p.error.name}';
-          warnings++;
+          final why = p.notVideo ? 'not a video' : p.error.name;
+          if (note != null) {
+            stream = 'NOTE: $why (checked from a US server: $note)';
+          } else {
+            stream = 'WARNING: $why';
+            warnings++;
+          }
         }
       } else {
         stream = '**ERROR** link cannot be repaired';
@@ -77,8 +83,12 @@ Future<void> main() async {
       }
       proof = await proofStatus('${m['proof']}');
       if (!proof.startsWith('ok')) {
-        proof = 'WARNING: $proof';
-        warnings++;
+        if (note != null) {
+          proof = 'NOTE: $proof (checked from a US server: $note)';
+        } else {
+          proof = 'WARNING: $proof';
+          warnings++;
+        }
       }
     }
     lines.add('| ${name.replaceAll('|', '/')} | $country | $rule | $stream | $proof |');

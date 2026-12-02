@@ -38,16 +38,16 @@ class _Row {
   final bool ok;
 }
 
-final List<_Row> rows = [];
+final List<_Row> _rows = [];
 
 Future<void> check(String group, String name, FutureOr<String> Function() body) async {
   try {
     final detail = await body();
-    rows.add(_Row(group, name, true, detail));
+    _rows.add(_Row(group, name, true, detail));
   } on _Fail catch (e) {
-    rows.add(_Row(group, name, false, e.message));
+    _rows.add(_Row(group, name, false, e.message));
   } catch (e) {
-    rows.add(_Row(group, name, false, 'crashed: $e'));
+    _rows.add(_Row(group, name, false, 'crashed: $e'));
   }
 }
 
@@ -425,12 +425,12 @@ Future<void> main() async {
   await server.close(force: true);
 
   // ---------------- Report ----------------
-  final failed = rows.where((r) => !r.ok).length;
+  final failed = _rows.where((r) => !r.ok).length;
   final out = StringBuffer()
-    ..writeln('## Streaming self-check: ${failed == 0 ? 'ALL ${rows.length} CHECKS PASSED' : '$failed of ${rows.length} CHECKS FAILED'}')
+    ..writeln('## Streaming self-check: ${failed == 0 ? 'ALL ${_rows.length} CHECKS PASSED' : '$failed of ${_rows.length} CHECKS FAILED'}')
     ..writeln();
   String? group;
-  for (final r in rows) {
+  for (final r in _rows) {
     if (r.group != group) {
       group = r.group;
       out

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -465,7 +464,7 @@ class CastController extends ChangeNotifier {
     return false;
   }
 
-  String _cuesLang = 'und';
+  final String _cuesLang = 'und';
 
   /// Playback speed on the TV (Chromecast and TV-browser). A TV that refuses shows a note.
   Future<void> setSpeed(double rate) async {

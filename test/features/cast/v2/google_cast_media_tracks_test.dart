@@ -95,7 +95,7 @@ void main() {
   });
 
   test('supported command bit check', () {
-    final commands = GoogleCastMediaCommand.pause |
+    const commands = GoogleCastMediaCommand.pause |
         GoogleCastMediaCommand.seek |
         GoogleCastMediaCommand.playbackRate;
     expect(

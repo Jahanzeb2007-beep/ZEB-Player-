@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_vlc_player/flutter_vlc_player.dart';
@@ -394,7 +393,7 @@ class _MediaKit extends PlayerEngine {
       // plays restarts the decoder and makes the sound stutter. Only buffers and frame
       // dropping are adjusted live, and only when something really changed.
       var lastLive = '${t.demuxerMaxMb}|${t.readaheadSecs}|${t.framePacingFps}';
-      _tuneTimer = Timer.periodic(Duration(seconds: PlaybackTuningConstants.mpvRetuneSeconds), (_) async {
+      _tuneTimer = Timer.periodic(const Duration(seconds: PlaybackTuningConstants.mpvRetuneSeconds), (_) async {
         if (_disposed) return;
         final n = await PowerTuner.refresh(force: true);
         final sig = '${n.demuxerMaxMb}|${n.readaheadSecs}|${n.framePacingFps}';
@@ -689,7 +688,7 @@ class _Native extends PlayerEngine {
       if (_closed) { await _disposeNativeOnce(); return; }
       while (!_closed) {
         _s = await _ch.invokeMethod<Map>('state') ?? {};
-        await Future.delayed(Duration(milliseconds: PlaybackTuningConstants.nativeStatePollMs));
+        await Future.delayed(const Duration(milliseconds: PlaybackTuningConstants.nativeStatePollMs));
       }
     } catch (_) { _error = true; }
   }
