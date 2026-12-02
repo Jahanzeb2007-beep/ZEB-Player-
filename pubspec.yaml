@@ -47,3 +47,4 @@ flutter:
     - assets/branding/zeb_logo_1024.png
     # Streaming: channel list (only channels with proof of an official free stream are shown).
     - assets/streaming/channels.json
+    - assets/streaming/world_channels.json

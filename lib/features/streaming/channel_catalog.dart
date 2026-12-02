@@ -32,19 +32,27 @@ class ChannelCatalog {
 
   static const assetPath = 'assets/streaming/channels.json';
 
+  /// Filled by the WORLD CHANNELS workflow (tool/streaming_world.py). Same format and the
+  /// very same rules as [assetPath]; it only ever holds channels that already passed every check.
+  static const worldAssetPath = 'assets/streaming/world_channels.json';
+
   static Future<List<Channel>> loadLicensed() async {
-    try {
-      final raw = await rootBundle.loadString(assetPath);
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      final out = <Channel>[];
-      for (final m in (j['channels'] as List).cast<Map<String, dynamic>>()) {
-        if (!ChannelRules.isShowable(m)) continue; // licensed + proof + own country + safe link
-        out.add(Channel.fromJson(m));
+    final out = <Channel>[];
+    final seen = <String>{};
+    for (final path in const [assetPath, worldAssetPath]) {
+      try {
+        final raw = await rootBundle.loadString(path);
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        for (final m in (j['channels'] as List).cast<Map<String, dynamic>>()) {
+          if (!ChannelRules.isShowable(m)) continue; // licensed + proof + own country + safe link
+          final c = Channel.fromJson(m);
+          if (seen.add(c.id)) out.add(c);
+        }
+      } catch (_) {
+        // a missing or broken list file must never hide the other one
       }
-      return out;
-    } catch (_) {
-      return const [];
     }
+    return out;
   }
 }
 

@@ -1,0 +1,29 @@
+{
+  "note": "HUMAN-DECIDED list used by tool/streaming_world.py. A channel from the world index is shown ONLY if its website belongs to a domain in 'allow' (a broadcaster that itself offers this live stream for free to the public) and not to a domain in 'deny'. Add a domain only after opening the broadcaster's site and seeing that it streams live for free. Everything else (live check, proof page check, adult/blocklist filters) is automatic.",
+  "allow": [
+    { "domain": "dw.com", "name": "Deutsche Welle (Germany)" },
+    { "domain": "aljazeera.com", "name": "Al Jazeera (Qatar)" },
+    { "domain": "france24.com", "name": "FRANCE 24 (France)" },
+    { "domain": "nhk.or.jp", "name": "NHK WORLD-JAPAN (Japan)" },
+    { "domain": "trtworld.com", "name": "TRT World (Turkey)" },
+    { "domain": "nasa.gov", "name": "NASA (United States)" },
+    { "domain": "euronews.com", "name": "Euronews (France / Europe)" },
+    { "domain": "arirang.com", "name": "Arirang (South Korea)" },
+    { "domain": "channelnewsasia.com", "name": "CNA (Singapore)" },
+    { "domain": "abc.net.au", "name": "ABC Australia" },
+    { "domain": "africanews.com", "name": "Africanews" },
+    { "domain": "i24news.tv", "name": "i24NEWS" },
+    { "domain": "tvpworld.com", "name": "TVP World (Poland)" }
+  ],
+  "deny": [
+    { "domain": "rt.com", "name": "sanctioned / banned in many countries" },
+    { "domain": "rttv.com", "name": "sanctioned / banned in many countries" },
+    { "domain": "sputniknews.com", "name": "sanctioned / banned in many countries" },
+    { "domain": "presstv.ir", "name": "sanctioned / banned in many countries" },
+    { "domain": "irib.ir", "name": "sanctioned" },
+    { "domain": "almanar.com.lb", "name": "terror-designated outlet" },
+    { "domain": "almasirah.com.ye", "name": "sanctioned outlet" },
+    { "domain": "cgtn.com", "name": "licence revoked / restricted in several countries" },
+    { "domain": "tass.com", "name": "sanctioned" }
+  ]
+}
