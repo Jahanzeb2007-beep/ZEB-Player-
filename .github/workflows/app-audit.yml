@@ -32,6 +32,9 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
       - name: Run the full check
         run: python3 tool/app_audit.py --full
 
