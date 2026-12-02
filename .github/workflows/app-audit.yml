@@ -45,7 +45,7 @@ jobs:
 
       - name: Keep the report (download from the run page)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ZEB-final-check-report
           path: build/audit/
