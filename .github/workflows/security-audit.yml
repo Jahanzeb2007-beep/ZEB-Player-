@@ -1,0 +1,382 @@
+# ZEB Player - FULL SECURITY AUDIT
+# Put this file at: .github/workflows/security-audit.yml
+#
+# App type: Flutter (Dart) + Android native (Kotlin)
+# Runs on: every push / pull request to main, every Monday, and manually (Actions tab > Run workflow)
+# Output : "Security report" in the run summary + SECURITY_REPORT.md in the Artifacts
+#
+# What it checks
+#  1. Source code      : Semgrep (security-audit, secrets, Kotlin, Java rules)
+#  2. Hard-coded keys  : Gitleaks (whole git history)
+#  3. Dependencies     : OSV-Scanner (pubspec.lock, Gradle) + Trivy (vulnerabilities, secrets, misconfig)
+#  4. Dart analyzer    : flutter analyze
+#  5. App-specific     : custom checks (cleartext traffic, debuggable, exported components, trust-all SSL,
+#                        local servers, WebView, weak crypto, SQL injection, shell exec, secrets in logs ...)
+#  6. Built APK        : MobSF static analysis of the real release APK (manifest, permissions, network config)
+#
+# NOTE: a scanner finds KNOWN problems. "0 findings" is a good sign, not a guarantee of
+# "no security issue". Do not promise users "zero issues"; say "scanned with X tools, no high findings".
+
+name: Security audit
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      fail_on_high:
+        description: "Fail the run if any HIGH/CRITICAL finding exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FAIL_ON_HIGH: ${{ github.event.inputs.fail_on_high || 'false' }}
+
+jobs:
+  # ------------------------------------------------------------------
+  code-scan:
+    name: Code, secrets, dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare output folder
+        run: mkdir -p out
+
+      - name: Semgrep (code security rules)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep \
+            semgrep scan \
+              --config p/security-audit --config p/secrets \
+              --config p/kotlin --config p/java \
+              --exclude build --exclude .dart_tool --exclude test \
+              --json --output /src/out/semgrep.json /src || true
+
+      - name: Gitleaks (secrets, full history)
+        run: |
+          docker run --rm -v "$PWD:/src" zricethezav/gitleaks:latest \
+            detect --source /src --no-banner --exit-code 0 \
+            --report-format json --report-path /src/out/gitleaks.json || true
+
+      - name: OSV-Scanner (dependency vulnerabilities)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src ghcr.io/google/osv-scanner:latest \
+            scan source --recursive --format json /src > out/osv.json || true
+
+      - name: Trivy (vulnerabilities, secrets, misconfig)
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:latest \
+            fs --scanners vuln,secret,misconfig --format json \
+            --output /src/out/trivy.json /src || true
+
+      - name: Custom app-specific security checks
+        run: |
+          set +e
+          : > out/custom_summary.tsv
+          : > out/custom_details.md
+          INC=(--include='*.dart' --include='*.kt' --include='*.java' --include='*.xml' \
+               --include='*.gradle' --include='*.kts' --include='*.properties')
+          EXC=(--exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool \
+               --exclude-dir=.gradle --exclude-dir=out)
+
+          check() {
+            id="$1"; sev="$2"; desc="$3"; re="$4"
+            hits=$(grep -rnIiE "${INC[@]}" "${EXC[@]}" -e "$re" . 2>/dev/null \
+                   | grep -vE "${FILTER:-^\$}" | head -50)
+            if [ -n "$hits" ]; then
+              n=$(printf '%s\n' "$hits" | wc -l)
+              printf '%s\t%s\t%s\t%s\n' "$sev" "$id" "$desc" "$n" >> out/custom_summary.tsv
+              { echo "### [$sev] $id - $desc"; echo '```'; printf '%s\n' "$hits"; echo '```'; echo; } >> out/custom_details.md
+            fi
+          }
+
+          check CLEARTEXT_ALLOWED  HIGH   "Cleartext (http) traffic allowed in manifest" 'usesCleartextTraffic="true"'
+          check DEBUGGABLE         HIGH   "App marked debuggable"                          'android:debuggable="true"'
+          check TRUST_ALL_SSL      HIGH   "Certificate / hostname checks may be disabled"  'badCertificateCallback|TrustAllCerts|ALLOW_ALL_HOSTNAME_VERIFIER|checkServerTrusted'
+          check WORLD_READABLE     HIGH   "World readable/writable files"                  'MODE_WORLD_READABLE|MODE_WORLD_WRITEABLE'
+          check HARDCODED_SECRET   HIGH   "Possible hard-coded key/password/token"         '(api[_-]?key|secret|passwd|password|token)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9_./+=-]{12,}["'"'"']'
+          check ALLOW_BACKUP       MEDIUM "allowBackup enabled (data can be extracted)"    'android:allowBackup="true"'
+          check EXPORTED_COMPONENT MEDIUM "Exported component (review each one)"           'android:exported="true"'
+          check LOCAL_SERVER       MEDIUM "Local server / open port (needs token + limits)" 'HttpServer\.bind|ServerSocket\(|InternetAddress\.anyIPv4|0\.0\.0\.0'
+          check WEBVIEW_RISK       MEDIUM "Risky WebView settings"                         'setJavaScriptEnabled\(true\)|addJavascriptInterface|setAllowFileAccess\(true\)|setAllowUniversalAccessFromFileURLs'
+          check WEAK_CRYPTO        MEDIUM "Weak crypto (MD5 / SHA-1 / DES / AES-ECB)"      'getInstance\("(MD5|SHA-?1|DES|AES)"\)|AES/ECB|md5\.convert|sha1\.convert'
+          check SQL_INJECTION      MEDIUM "SQL built from variables"                       '(rawQuery|execSQL|rawInsert|rawUpdate|rawDelete)\(.*(\+|\$\{?[a-z])'
+          check SHELL_EXEC         MEDIUM "Runs external processes (check input is trusted)" 'Runtime\.getRuntime\(\)\.exec|ProcessBuilder\(|Process\.(run|start)\('
+          FILTER='schemas\.android|w3\.org|purl\.org|upnp-org|xmlsoap\.org|localhost|127\.0\.0\.1|10\.0\.2\.2|/test/' \
+          check PLAIN_HTTP_URL     MEDIUM "Hard-coded http:// URL"                         '["'"'"']http://[^"'"'"' ]+'
+          check INSECURE_RANDOM    LOW    "Non-secure Random (use Random.secure for tokens)" '[^a-zA-Z.]Random\(\)'
+          check SENSITIVE_LOG      LOW    "Possible secret printed to logs"                '(Log\.[dviwe]|print|debugPrint)\(.*(token|password|secret|cookie|authorization)'
+          check RISKY_PERMISSION   INFO   "Sensitive permission (confirm it is needed)"    'MANAGE_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_SMS|READ_CONTACTS|RECORD_AUDIO|ACCESS_FINE_LOCATION'
+          echo "custom checks done"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-code-scan
+          path: out/
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------
+  flutter-analyze:
+    name: Flutter / Dart analyzer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze
+        run: |
+          mkdir -p out
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings > out/analyze.log 2>&1 || true
+          cat out/analyze.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-analyze
+          path: out/
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------
+  apk-scan:
+    name: Built APK (MobSF)
+    runs-on: ubuntu-latest
+    continue-on-error: true   # a build problem must not hide the other results
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # If your build needs android_overrides/ copied into android/ first, add that step here:
+      # - run: cp -r android_overrides/* android/
+
+      - name: Build release APK
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Start MobSF
+        run: |
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=ci_key \
+            opensecurity/mobile-security-framework-mobsf:latest
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8000 >/dev/null && break
+            sleep 5
+          done
+
+      - name: Scan APK
+        run: |
+          mkdir -p out
+          APK=$(ls build/app/outputs/flutter-apk/*release*.apk | head -1)
+          echo "Scanning $APK"
+          UP=$(curl -s -F "file=@$APK" -H "Authorization: ci_key" http://localhost:8000/api/v1/upload)
+          HASH=$(echo "$UP" | jq -r .hash)
+          NAME=$(echo "$UP" | jq -r .file_name)
+          curl -s -X POST --data "hash=$HASH&scan_type=apk&file_name=$NAME" \
+            -H "Authorization: ci_key" http://localhost:8000/api/v1/scan > /dev/null
+          curl -s -X POST --data "hash=$HASH" -H "Authorization: ci_key" \
+            http://localhost:8000/api/v1/report_json > out/mobsf.json
+          curl -s -X POST --data "hash=$HASH" -H "Authorization: ci_key" \
+            http://localhost:8000/api/v1/download_pdf -o out/mobsf_report.pdf || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-apk
+          path: out/
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------
+  report:
+    name: Final security report
+    needs: [code-scan, flutter-analyze, apk-scan]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          merge-multiple: true
+          path: out
+
+      - name: Build report
+        run: |
+          python3 - <<'PY'
+          import json, os, collections
+
+          def load(p):
+              try:
+                  with open(p, encoding="utf8") as f:
+                      return json.load(f)
+              except Exception:
+                  return None
+
+          rows = []      # (tool, status, critical, high, medium, low)
+          details = []
+
+          def add(tool, ran, c=0, h=0, m=0, l=0):
+              rows.append((tool, "ran" if ran else "DID NOT RUN", c, h, m, l))
+
+          # Semgrep
+          s = load("out/semgrep.json")
+          if s is not None:
+              cnt = collections.Counter()
+              for r in s.get("results", []):
+                  cnt[r.get("extra", {}).get("severity", "INFO")] += 1
+                  if len(details) < 40 and r.get("extra", {}).get("severity") in ("ERROR", "WARNING"):
+                      details.append("- Semgrep [%s] %s  (%s:%s)" % (
+                          r["extra"]["severity"], r.get("check_id", "?").split(".")[-1],
+                          r.get("path"), r.get("start", {}).get("line")))
+              add("Semgrep (code)", True, 0, cnt["ERROR"], cnt["WARNING"], cnt["INFO"])
+          else:
+              add("Semgrep (code)", False)
+
+          # Gitleaks
+          g = load("out/gitleaks.json")
+          if g is not None:
+              add("Gitleaks (secrets)", True, 0, len(g), 0, 0)
+              for x in g[:20]:
+                  details.append("- Gitleaks secret: %s in %s:%s (commit %s)" % (
+                      x.get("RuleID"), x.get("File"), x.get("StartLine"), (x.get("Commit") or "")[:8]))
+          else:
+              add("Gitleaks (secrets)", False)
+
+          # Trivy
+          t = load("out/trivy.json")
+          if t is not None:
+              cnt = collections.Counter()
+              for res in (t.get("Results") or []):
+                  for key in ("Vulnerabilities", "Misconfigurations", "Secrets"):
+                      for v in (res.get(key) or []):
+                          cnt[v.get("Severity", "LOW")] += 1
+                          if v.get("Severity") in ("CRITICAL", "HIGH") and len(details) < 40:
+                              details.append("- Trivy [%s] %s in %s" % (
+                                  v["Severity"], v.get("VulnerabilityID") or v.get("ID") or v.get("RuleID"),
+                                  res.get("Target")))
+              add("Trivy (deps/misconfig)", True, cnt["CRITICAL"], cnt["HIGH"], cnt["MEDIUM"], cnt["LOW"] + cnt["UNKNOWN"])
+          else:
+              add("Trivy (deps/misconfig)", False)
+
+          # OSV
+          o = load("out/osv.json")
+          if o is not None:
+              cnt = collections.Counter()
+              for res in (o.get("results") or []):
+                  for pkg in (res.get("packages") or []):
+                      name = pkg.get("package", {}).get("name")
+                      for v in (pkg.get("vulnerabilities") or []):
+                          sev = str(v.get("database_specific", {}).get("severity", "")).upper()
+                          cnt[sev if sev in ("CRITICAL", "HIGH", "LOW") else "MEDIUM"] += 1
+                          if sev in ("CRITICAL", "HIGH") and len(details) < 40:
+                              details.append("- OSV [%s] %s in package %s" % (sev, v.get("id"), name))
+              add("OSV (dependencies)", True, cnt["CRITICAL"], cnt["HIGH"], cnt["MEDIUM"], cnt["LOW"])
+          else:
+              add("OSV (dependencies)", False)
+
+          # Dart analyzer
+          try:
+              lines = open("out/analyze.log", encoding="utf8").read().splitlines()
+              e = sum(1 for x in lines if x.strip().startswith("error"))
+              w = sum(1 for x in lines if x.strip().startswith("warning"))
+              i = sum(1 for x in lines if x.strip().startswith("info"))
+              add("flutter analyze", True, 0, e, w, i)
+          except Exception:
+              add("flutter analyze", False)
+
+          # Custom checks
+          try:
+              cnt = collections.Counter()
+              for line in open("out/custom_summary.tsv", encoding="utf8"):
+                  p = line.rstrip("\n").split("\t")
+                  if len(p) == 4:
+                      cnt[p[0]] += int(p[3])
+              add("Custom app checks", True, 0, cnt["HIGH"], cnt["MEDIUM"], cnt["LOW"] + cnt["INFO"])
+          except Exception:
+              add("Custom app checks", False)
+
+          # MobSF
+          m = load("out/mobsf.json")
+          if m is not None:
+              appsec = m.get("appsec") or {}
+              h = len(appsec.get("high", []) or [])
+              w = len(appsec.get("warning", []) or [])
+              i = len(appsec.get("info", []) or [])
+              add("MobSF (built APK)", True, 0, h, w, i)
+              for x in (appsec.get("high") or [])[:15]:
+                  details.append("- MobSF [high] %s" % (x.get("title") or x.get("description") or x))
+          else:
+              add("MobSF (built APK)", False)
+
+          ct = sum(r[2] for r in rows); ht = sum(r[3] for r in rows)
+          mt = sum(r[4] for r in rows); lt = sum(r[5] for r in rows)
+          skipped = [r[0] for r in rows if r[1] != "ran"]
+
+          out = []
+          out.append("# ZEB Player - Security report\n")
+          if ct + ht > 0:
+              out.append("## RESULT: ISSUES FOUND - %d critical/high finding(s) need review\n" % (ct + ht))
+          else:
+              out.append("## RESULT: no critical/high findings from the tools that ran\n")
+          out.append("This means the scanners found nothing serious. It is NOT proof that the app has zero security issues.\n")
+          if skipped:
+              out.append("WARNING - these checks did not run, so they are NOT covered: **%s**\n" % ", ".join(skipped))
+          out.append("| Check | Status | Critical | High | Medium | Low/Info |")
+          out.append("|---|---|---|---|---|---|")
+          for r in rows:
+              out.append("| %s | %s | %d | %d | %d | %d |" % r)
+          out.append("| **Total** | | **%d** | **%d** | **%d** | **%d** |\n" % (ct, ht, mt, lt))
+
+          if details:
+              out.append("## Top findings (critical/high)\n")
+              out.extend(details)
+              out.append("")
+
+          try:
+              cd = open("out/custom_details.md", encoding="utf8").read()
+              if cd.strip():
+                  out.append("## App-specific findings (where in the code)\n")
+                  out.append(cd[:60000])
+          except Exception:
+              pass
+
+          out.append("\n---\nFull raw results are in this run's Artifacts (semgrep.json, trivy.json, osv.json, "
+                     "gitleaks.json, mobsf.json / mobsf_report.pdf, analyze.log).")
+          report = "\n".join(out)
+          open("out/SECURITY_REPORT.md", "w", encoding="utf8").write(report)
+          summ = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summ:
+              open(summ, "a", encoding="utf8").write(report)
+          open("out/high_total.txt", "w").write(str(ct + ht))
+          print(report[:4000])
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SECURITY_REPORT
+          path: out/
+          if-no-files-found: error
+
+      - name: Fail on HIGH (only if requested)
+        run: |
+          N=$(cat out/high_total.txt 2>/dev/null || echo 0)
+          echo "critical+high findings: $N"
+          if [ "$FAIL_ON_HIGH" = "true" ] && [ "$N" -gt 0 ]; then
+            echo "Failing because fail_on_high is on."
+            exit 1
+          fi
