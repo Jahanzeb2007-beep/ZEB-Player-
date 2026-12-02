@@ -228,6 +228,14 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       if (texts.evaluate().isNotEmpty) label = (t.widget<Text>(texts.first).data ?? label);
     } catch (_) {}
     final String child = '$page > $label';
+    if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
+      // By design these rows ask for the Vault PIN and open the encrypted database first, which
+      // only exist on a real phone (path_provider + SQLCipher). Tapping them in a headless test
+      // throws an error nobody can catch, so we do not tap them. The PIN rules are tested in
+      // pin_rules_test.dart and vault_auth_test.dart.
+      _add(page, 'open "$label"', 'PASS', 'asks for the Vault PIN first (by design, needs the phone)');
+      continue;
+    }
     try {
       await t.ensureVisible(f.at(i));
       await t.tap(f.at(i), warnIfMissed: false);

@@ -162,14 +162,13 @@ class SmartSettings extends ChangeNotifier {
       _defaults[key]!,
     );
 
-    final prefs = await SharedPreferences.getInstance();
-
-    await _writePreference(prefs, key, normalized);
-
+    // Change the value in memory first so the switch flips at once, then save it.
     _assign(key, normalized);
-
     _loaded = true;
     notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    await _writePreference(prefs, key, normalized);
   }
 
   Object _normalize(String key, Object? value, Object fallback) {

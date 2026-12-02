@@ -130,7 +130,18 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   @override
   void initState() {
     super.initState();
+    _smart.addListener(_onSmartChanged);
     _load();
+  }
+
+  void _onSmartChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _smart.removeListener(_onSmartChanged);
+    super.dispose();
   }
 
   Future<void> _load() async {
