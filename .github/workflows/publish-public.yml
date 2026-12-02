@@ -17,6 +17,11 @@ concurrency:
   group: zeb-publish-public
   cancel-in-progress: false
 
+# GitHub is moving JavaScript actions from Node 20 to Node 24: run them on 24 now
+# (removes the "Node.js 20 is deprecated" warning).
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   publish:
     runs-on: ubuntu-latest
