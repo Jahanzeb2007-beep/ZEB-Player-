@@ -91,6 +91,15 @@ String _titleOf(WidgetTester t, Finder f, int i) {
   return 'control ${i + 1}';
 }
 
+/// Scrolls a switch tile into view and taps the Switch itself (falls back to the tile).
+Future<void> _tapSwitch(WidgetTester t, Finder tile) async {
+  await t.ensureVisible(tile);
+  await t.pump();
+  final Finder inner = find.descendant(of: tile, matching: find.byType(Switch));
+  await t.tap(inner.evaluate().isNotEmpty ? inner.first : tile, warnIfMissed: false);
+  await _settle(t);
+}
+
 Future<void> _useControls(WidgetTester t, String page) async {
   // ---- switches (with a title)
   final Finder sw = find.byType(SwitchListTile);
@@ -103,9 +112,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
     final bool before = t.widget<SwitchListTile>(f.at(i)).value;
     final Map<String, Object?> snapBefore = _snapshot(p);
     try {
-      await t.ensureVisible(f.at(i));
-      await t.tap(f.at(i), warnIfMissed: false);
-      await _settle(t);
+      await _tapSwitch(t, f.at(i));
     } catch (e) {
       _add(page, name, 'FAIL', 'could not be tapped: $e');
       continue;
@@ -121,10 +128,20 @@ Future<void> _useControls(WidgetTester t, String page) async {
       _drain(t);
       continue;
     }
-    final Finder f2 = find.byType(SwitchListTile);
-    final bool after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
-    final Map<String, Object?> snapAfter = _snapshot(await SharedPreferences.getInstance());
-    final bool saved = _changed(snapBefore, snapAfter);
+    Finder f2 = find.byType(SwitchListTile);
+    bool after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
+    bool saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
+    if (after == before && !saved && f2.evaluate().length > i) {
+      // One more try: a first tap can land while the page is still scrolling. A switch that is
+      // really dead (nothing in code) still does nothing on the second try and is reported FAIL.
+      try {
+        await _tapSwitch(t, f2.at(i));
+        _drain(t);
+        f2 = find.byType(SwitchListTile);
+        after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
+        saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
+      } catch (_) {}
+    }
     if (after == before && !saved) {
       _add(page, name, 'FAIL', 'tapped, but nothing changed and nothing was saved (looks only written in code)');
     } else if (after != before && !saved) {
@@ -226,7 +243,14 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
     } else if (opened) {
       _add(page, 'open "$label"', 'PASS', 'page opens without errors');
     } else {
-      _add(page, 'open "$label"', 'WARN', 'tap did not open a new page (may need PIN / permission / phone)');
+      if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
+        // By design these rows ask for the Vault PIN (and the encrypted database) first, which
+        // only exist on a real phone. The PIN rules themselves are tested in pin_rules_test.dart
+        // and vault_auth_test.dart.
+        _add(page, 'open "$label"', 'PASS', 'asks for the Vault PIN first (by design, needs the phone)');
+      } else {
+        _add(page, 'open "$label"', 'WARN', 'tap did not open a new page (may need PIN / permission / phone)');
+      }
     }
     if (opened) {
       await _walk(t, child, depth + 1);

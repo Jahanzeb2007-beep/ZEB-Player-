@@ -293,7 +293,8 @@ class SmartSensorsNative(
         }
 
         if (cameraEnabled) {
-            // TODO: CameraPart is supplied by the camera feature.
+            // The camera part is SmartCameraNative, handed in by MainActivity.
+            // It stays null when the camera feature is not attached, and then nothing runs here.
             cameraPart?.start(sampleMs) { event ->
                 emitEvent(event)
             }
