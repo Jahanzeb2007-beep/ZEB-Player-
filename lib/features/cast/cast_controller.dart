@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import '../../engines/auto_engine.dart' show AutoEngine;
 import '../../engines/player_engine.dart' show Video;
 import 'browser_link.dart';
 import 'cast_discovery.dart';
@@ -16,6 +17,7 @@ import 'dlna_session.dart';
 import 'kodi_session.dart';
 import 'roku_discovery.dart';
 import 'roku_session.dart';
+import 'v2/cast_v2_hub.dart';
 
 /// One place that owns casting: finding TVs, the connection, the phone-side file server and
 /// the playback state. The Cast button and sheet only read it and call it.
@@ -48,6 +50,11 @@ class CastController extends ChangeNotifier {
   StreamSubscription<List<CastDevice>>? _rokuSub;
   List<CastDevice> _rokuList = const [];
   final _server = CastMediaServer();
+  // Cast v2: checks the video against the TV and makes a TV-friendly copy when needed.
+  final CastV2Hub _hub = CastV2Hub();
+
+  /// 0..1 while the phone is converting the video for the TV; null otherwise.
+  double? convertProgress;
   CastLink? _session;
   StreamSubscription<CastEvent>? _evSub;
   StreamSubscription<List<CastDevice>>? _devSub;
@@ -426,8 +433,27 @@ class CastController extends ChangeNotifier {
         _lanIp = ip;
         await _server.start(ip);
         if (d.host.isNotEmpty) _server.allowOnly(d.host);
-        type = CastMime.forName(v.path);
-        url = _server.addFile(f, type);
+        var send = f;
+        try {
+          final prepared = await _hub.prepare(
+            v,
+            d,
+            await AutoEngine.analyze(v),
+            convert: true,
+            onProgress: (p) {
+              convertProgress = p;
+              notifyListeners();
+            },
+          );
+          final converted = prepared.file;
+          if (converted != null) send = converted;
+        } catch (_) {
+          // the original file is sent when the check or conversion fails
+        } finally {
+          convertProgress = null;
+        }
+        type = CastMime.forName(send.path);
+        url = _server.addFile(send, type);
       } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {
         url = v.uri; // a web stream: the TV fetches it directly, the phone is not in the middle
         type = CastMime.forName(Uri.tryParse(url)?.path ?? '');
@@ -539,6 +565,8 @@ class CastController extends ChangeNotifier {
     _userClosing = true;
     final p = position;
     if (p > Duration.zero) lastPosition = p;
+    await _hub.cancelConversion();
+    convertProgress = null;
     await _closeSession(stopApp: stopApp);
     await _server.stop();
     await _lockOff();

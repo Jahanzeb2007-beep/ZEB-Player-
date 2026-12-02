@@ -8,6 +8,9 @@ import 'cast_controller.dart';
 import 'cast_models.dart';
 import 'cast_text.dart';
 import 'cast_text2.dart';
+import 'v2/cast_tv_adapter.dart';
+import 'v2/cast_v2_panel.dart';
+import 'v2/cast_v2_text.dart';
 
 String _lang(BuildContext c) => Localizations.maybeLocaleOf(c)?.languageCode ?? 'en';
 
@@ -147,6 +150,18 @@ class _CastSheetState extends State<_CastSheet> {
 
   String get l => _lang(context);
 
+  /// Name of the TV in the status lines. The "TV browser" entry has no real name, so it
+  /// gets the translated Cast v2 label.
+  String get _tvName {
+    final d = c.device;
+    if (d == null) return '';
+    if (d.browser) {
+      final tag = castV2String('browser_link', language: l);
+      return d.host.isEmpty ? tag : '$tag (${d.host})';
+    }
+    return d.name;
+  }
+
   Future<void> _pick(CastDevice d) async {
     final v = widget.video;
     final ok = await c.connectTo(
@@ -255,10 +270,13 @@ class _CastSheetState extends State<_CastSheet> {
       };
 
   ({Color color, String text}) _status(BuildContext ctx) {
-    final name = c.device?.name ?? '';
+    final name = _tvName;
     if (c.reconnecting) return (color: Colors.orange, text: CastText.stReconnecting(l, name));
     return switch (c.phase) {
-      CastPhase.connecting => (color: Colors.orange, text: CastText.stConnecting(l, name)),
+      CastPhase.connecting => (
+          color: Colors.orange,
+          text: name.isEmpty ? castV2String('connecting', language: l) : CastText.stConnecting(l, name)
+        ),
       CastPhase.connected => (color: Colors.green, text: CastText.stConnected(l, name)),
       CastPhase.error => (color: Theme.of(ctx).colorScheme.error, text: _errorText(c.error)),
       CastPhase.idle => (color: Colors.grey, text: CastText.stIdle(l)),
@@ -339,7 +357,7 @@ class _CastSheetState extends State<_CastSheet> {
       if (c.scanning && c.devices.isEmpty)
         Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(CastText.scanning(l)))
       else if (c.devices.isEmpty && !c.connecting) ...[
-        Padding(padding: const EdgeInsets.only(top: 6), child: Text(CastText.noneFound(l), style: const TextStyle(fontWeight: FontWeight.w600))),
+        CastV2Panel(devices: c.devices.map(castDeviceToTv).toList(), language: l, showTitle: false),
         Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(CastText.tips(l))),
       ],
       for (final d in c.devices)
@@ -374,9 +392,11 @@ class _CastSheetState extends State<_CastSheet> {
   }
 
   String _stateText() {
-    if (c.reconnecting) return CastText.stReconnecting(l, c.device?.name ?? '');
+    if (c.reconnecting) return CastText.stReconnecting(l, _tvName);
     return switch (c.status.state) {
-      CastPlayerState.loading => CastText.sending(l),
+      CastPlayerState.loading => c.convertProgress == null
+          ? CastText.sending(l)
+          : '${CastText.sending(l)} ${(c.convertProgress! * 100).round()}%',
       CastPlayerState.buffering => CastText.buffering(l),
       CastPlayerState.playing => CastText.playing(l),
       CastPlayerState.paused => CastText.paused(l),

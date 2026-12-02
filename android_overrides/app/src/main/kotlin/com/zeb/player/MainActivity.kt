@@ -84,6 +84,8 @@ class MainActivity : FlutterActivity() {
     private var autoPip = false
     private var natives: NativeEngines? = null
     private var castNative: CastNative? = null
+    private var castRemux: CastRemuxNative? = null
+    private var castTranscode: CastTranscodeNative? = null
     private var smartSensors: SmartSensorsNative? = null
     private var smartCamera: SmartCameraNative? = null
     private var edgeColorNative: EdgeColorNative? = null
@@ -112,6 +114,8 @@ class MainActivity : FlutterActivity() {
         val m = engine.dartExecutor.binaryMessenger
         natives = NativeEngines(this, engine)
         castNative = CastNative(this, engine)
+        castRemux = CastRemuxNative(this, engine) // Cast v2: make a TV-friendly copy (container / audio to AAC)
+        castTranscode = CastTranscodeNative(this, engine) // Cast v2: re-encode AV1 / 10-bit HEVC to H.264 for the TV
         MusicNative.register(engine, this) // ZEB Music: library scan, widgets, DSP, lock screen
         // Smart features: Sleep-Smart sensors, Noise-Adaptive microphone level, Mood-Sync Edge Glow
         // (EdgeColorNative: Android 10+ only). SmartCameraNative = front camera eye check (Sleep-Smart).
@@ -286,6 +290,10 @@ class MainActivity : FlutterActivity() {
         PlaybackService.onAction = null
         natives?.release()
         castNative?.release()
+        castRemux?.dispose()
+        castRemux = null
+        castTranscode?.dispose()
+        castTranscode = null
         smartSensors?.release()
         smartSensors = null
         smartCamera?.release()

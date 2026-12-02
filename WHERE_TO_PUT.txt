@@ -1,0 +1,9 @@
+इस ज़िप की हर फाइल अपने ही path पर repo में डालें (मौजूद हो तो replace करें).
+ये 16 फाइलें FINAL हैं: CHANGES_FIND_REPLACE.md के सारे बदलाव (dlna_session, cast_ui, panel, text, adapter, didl, wiring test)
++ transcode वाली फाइलें (hub, controller, MainActivity, CastTranscodeNative, CastRemuxNative) सब इनमें पहले से लगे हुए हैं.
+अलग से FIND/REPLACE करने की ज़रूरत नहीं. (docs_CHANGES_FIND_REPLACE.md सिर्फ रिकॉर्ड के लिए है.)
+
+ज़रूरी: lib/features/cast/v2/ की बाकी 24 मूल फाइलें (browser_link_server, cast_queue, tv_session वगैरह) आपके repo में पहले से रहनी चाहिए -
+hub उन्हें import करता है. वो इस ज़िप में नहीं हैं.
+
+फिर चलाएँ:  bash verify.sh

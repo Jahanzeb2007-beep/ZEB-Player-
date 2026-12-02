@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'cast_link.dart';
 import 'cast_models.dart';
+import 'v2/dlna_didl.dart';
 
 /// One connection to a DLNA / UPnP TV (UPnP AVTransport + RenderingControl over SOAP).
 /// Pure Dart. Used for TVs and boxes that have no Chromecast receiver. Subtitles, subtitle
@@ -245,12 +246,14 @@ class DlnaSession implements CastLink {
   }
 
   /// DIDL-Lite description of the video (the TV shows the title from it).
-  static String didl(String url, String contentType, String title) =>
-      '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" '
-      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'
-      '<item id="0" parentID="-1" restricted="1"><dc:title>${esc(title)}</dc:title>'
-      '<upnp:class>object.item.${contentType.startsWith('audio') ? 'audioItem' : 'videoItem'}</upnp:class>'
-      '<res protocolInfo="http-get:*:${esc(contentType)}:*">${esc(url)}</res></item></DIDL-Lite>';
+  static String didl(String url, String contentType, String title) => DlnaDidl.item(DidlItem(
+        id: '0',
+        parentId: '-1',
+        title: title,
+        url: url,
+        mimeType: contentType,
+        isAudio: contentType.startsWith('audio'),
+      ));
 
   static String hms(Duration d) {
     String two(int n) => n.toString().padLeft(2, '0');
