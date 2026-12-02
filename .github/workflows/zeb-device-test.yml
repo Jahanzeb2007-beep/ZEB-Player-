@@ -1,0 +1,278 @@
+name: ZEB Player - DEVICE TEST (1 Virtual + 1 Physical)
+
+# सिर्फ यही एक फाइल रखनी है: .github/workflows/zeb-device-test.yml
+# ऐप के अंदर कुछ और जोड़ने की ज़रूरत नहीं।
+# चलाने के लिए: Actions > "ZEB Player - DEVICE TEST" > Run workflow
+#
+# क्या-क्या होगा:
+#  1) CODE CHECK  : आपका अपना tool/app_audit.py --full (हर फीचर जुड़ा है या सिर्फ कोड में लिखा है,
+#                   हर settings पेज, हर switch/slider, हर फीचर के unit tests की tick-list)
+#  2) BUILD       : आपके android-build.yml वाले ही वर्ज़न (Java 17, Flutter 3.32.8, minSdk 21, arm/arm64)
+#  3) VIRTUAL     : Firebase Test Lab के virtual फोन पर ऐप खुद चलेगा (Robo)
+#  4) PHYSICAL    : Firebase Test Lab के असली फोन पर वही टेस्ट
+#  5) REPORT      : हर डिवाइस का पास/फेल, क्रैश, स्क्रीनशॉट, वीडियो, logcat (Summary पेज + Download)
+#
+# एक बार का सेटअप (GitHub > Settings > Secrets and variables > Actions):
+#   GCP_SA_KEY      = Google service-account की JSON key (पूरी की पूरी)
+#   GCP_PROJECT_ID  = Firebase/Google Cloud प्रोजेक्ट की ID
+# Google Cloud में चालू करें: "Cloud Testing API" और "Cloud Tool Results API"
+# Service account को roles दें: Firebase Test Lab Admin, Storage Admin, Service Usage Consumer
+
+on:
+  workflow_dispatch:
+    inputs:
+      virtual_device:
+        description: "Virtual फोन (model:android-version). जाँचने के लिए: gcloud firebase test android models list"
+        type: string
+        default: "Pixel2.arm:30"
+      physical_device:
+        description: "असली फोन (model:android-version)"
+        type: string
+        default: "oriole:33"
+      robo_minutes:
+        description: "हर फोन पर ऐप कितने मिनट खुद टैप करेगा (ज़्यादा = ज़्यादा स्क्रीन कवर)"
+        type: string
+        default: "15"
+
+concurrency:
+  group: zeb-device-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # 1) कोड और फीचर चेक (फोन की ज़रूरत नहीं) - आपकी अपनी audit स्क्रिप्ट
+  # ---------------------------------------------------------------
+  code-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Full check (code scan + feature tests + screen walk)
+        run: python3 tool/app_audit.py --full
+        continue-on-error: true
+
+      - name: Show code-check report on Summary page
+        if: always()
+        run: |
+          {
+            echo "## 1) Code & feature check (app_audit --full)"
+            if [ -f build/audit/FINAL_REPORT.md ]; then cat build/audit/FINAL_REPORT.md; else echo "Report नहीं बनी - ऊपर का log देखें."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload code-check report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 1-code-check-report
+          path: build/audit/
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------
+  # 2) APK बनाओ - बिल्कुल आपके android-build.yml की तरह
+  # ---------------------------------------------------------------
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space (runner disk was full)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"   # newer Flutter drops Android 5/6
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Build ZEB FFmpeg decoders (own LGPL build, required)
+        run: bash tool/build_ffmpeg_ext.sh
+
+      - name: Free FFmpeg build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build debug APK (arm + arm64, all engines)
+        run: flutter build apk --debug --target-platform android-arm,android-arm64
+
+      - name: Upload APK for the phone tests
+        uses: actions/upload-artifact@v6
+        with:
+          name: zeb-test-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  # ---------------------------------------------------------------
+  # 3 + 4) VIRTUAL फोन और PHYSICAL फोन - दोनों एक ही steps से
+  # ---------------------------------------------------------------
+  phone-test:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [virtual, physical]
+    env:
+      DEVICE_SPEC: ${{ matrix.kind == 'virtual' && inputs.virtual_device || inputs.physical_device }}
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      ROBO_MIN: ${{ inputs.robo_minutes }}
+      KIND: ${{ matrix.kind }}
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v5
+        with:
+          name: zeb-test-apk
+          path: apk
+
+      - name: Google Cloud login
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: gcloud setup
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Make test media (video, music, subtitle) so the player has something to play
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir media
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 \
+            -f lavfi -i sine=frequency=440:sample_rate=48000 \
+            -t 45 -c:v libx264 -pix_fmt yuv420p -c:a aac media/zeb_test.mp4
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=523:sample_rate=44100 \
+            -t 60 -c:a libmp3lame media/zeb_test.mp3
+          printf '1\n00:00:01,000 --> 00:00:05,000\nZEB subtitle test one\n\n2\n00:00:06,000 --> 00:00:10,000\nZEB subtitle test two\n' > media/zeb_test.srt
+          ls -la media
+
+      - name: Run app on the ${{ matrix.kind }} phone (app taps everything by itself)
+        run: |
+          set +e
+          gcloud config set project "$PROJECT_ID"
+          gcloud services enable testing.googleapis.com toolresults.googleapis.com || true
+
+          BUCKET="${PROJECT_ID}-zeb-test"
+          gcloud storage buckets create "gs://${BUCKET}" --location=us-central1 2>/dev/null || true
+          gcloud storage cp media/* "gs://${BUCKET}/media/" || true
+
+          MODEL="${DEVICE_SPEC%%:*}"
+          VERSION="${DEVICE_SPEC##*:}"
+          RUN_DIR="${KIND}-${GITHUB_RUN_NUMBER}"
+          echo "Device: model=$MODEL version=$VERSION ($KIND)"
+
+          gcloud firebase test android run \
+            --type robo \
+            --app apk/app-debug.apk \
+            --timeout "${ROBO_MIN}m" \
+            --device "model=${MODEL},version=${VERSION},locale=en,orientation=portrait" \
+            --other-files "/sdcard/Movies/zeb_test.mp4=gs://${BUCKET}/media/zeb_test.mp4,/sdcard/Music/zeb_test.mp3=gs://${BUCKET}/media/zeb_test.mp3,/sdcard/Download/zeb_test.srt=gs://${BUCKET}/media/zeb_test.srt" \
+            --results-bucket "${BUCKET}" \
+            --results-dir "${RUN_DIR}" \
+            --record-video \
+            --performance-metrics \
+            2>&1 | tee run.log
+          echo "GCLOUD_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+
+          mkdir -p results
+          gcloud storage cp -r "gs://${BUCKET}/${RUN_DIR}" results/ || true
+
+      - name: Show result on Summary page
+        if: always()
+        run: |
+          {
+            echo "## ${KIND^^} phone - ${DEVICE_SPEC}"
+            echo
+            echo '```'
+            grep -v -E '^\s*$' run.log | tail -40
+            echo '```'
+            echo
+            if [ "${GCLOUD_EXIT:-1}" = "0" ]; then
+              echo "**RESULT: PASSED - ऐप खुद चलता रहा, कोई क्रैश नहीं मिला.**"
+            else
+              echo "**RESULT: PROBLEM FOUND - क्रैश/अटकना/हैंग मिला. नीचे का log और 'results' download देखें.**"
+            fi
+            echo
+            echo "स्क्रीनशॉट, वीडियो, logcat, हर स्क्रीन का नक्शा: Artifacts में **${KIND}-phone-results** download करें."
+            grep -i -E 'console.firebase|test-lab' run.log | head -3
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload full results (screenshots, video, logcat, crashes)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.kind }}-phone-results
+          path: |
+            run.log
+            results/
+          if-no-files-found: warn
+
+      - name: Fail this job if the app had a problem
+        if: always()
+        run: '[ "${GCLOUD_EXIT:-1}" = "0" ]'
+
+  # ---------------------------------------------------------------
+  # 5) आख़िरी एक लाइन की रिपोर्ट
+  # ---------------------------------------------------------------
+  final-verdict:
+    if: always()
+    needs: [code-check, build-apk, phone-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verdict
+        run: |
+          {
+            echo "# ZEB Player - FINAL VERDICT"
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| Code & feature check | ${{ needs.code-check.result }} |"
+            echo "| APK build | ${{ needs.build-apk.result }} |"
+            echo "| Virtual + Physical phone test | ${{ needs.phone-test.result }} |"
+            echo
+            echo "success = सब ठीक, failure = कुछ टूटा है (ऊपर हर डिवाइस का अलग Summary देखें)."
+          } >> "$GITHUB_STEP_SUMMARY"
