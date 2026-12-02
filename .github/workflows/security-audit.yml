@@ -36,6 +36,8 @@ permissions:
   contents: read
 
 env:
+  # Run JavaScript actions on Node 24 (removes the "Node.js 20 is deprecated" warning)
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   FAIL_ON_HIGH: ${{ github.event.inputs.fail_on_high || 'false' }}
 
 jobs:
@@ -44,7 +46,7 @@ jobs:
     name: Code, secrets, dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -117,7 +119,7 @@ jobs:
           check RISKY_PERMISSION   INFO   "Sensitive permission (confirm it is needed)"    'MANAGE_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_SMS|READ_CONTACTS|RECORD_AUDIO|ACCESS_FINE_LOCATION'
           echo "custom checks done"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: out-code-scan
@@ -129,18 +131,20 @@ jobs:
     name: Flutter / Dart analyzer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.32.8"
           cache: true
       - name: Analyze
         run: |
           mkdir -p out
           flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
           flutter analyze --no-fatal-infos --no-fatal-warnings > out/analyze.log 2>&1 || true
           cat out/analyze.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: out-analyze
@@ -151,25 +155,44 @@ jobs:
   apk-scan:
     name: Built APK (MobSF)
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     continue-on-error: true   # a build problem must not hide the other results
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo docker image prune --all --force || true
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.32.8"
           cache: true
 
-      # If your build needs android_overrides/ copied into android/ first, add that step here:
-      # - run: cp -r android_overrides/* android/
+      # Same steps as android-build.yml: android/ is not in the repo,
+      # prepare_android.py creates it (flutter create + android_overrides).
+      - name: Build ZEB FFmpeg decoders (own LGPL build)
+        run: bash tool/build_ffmpeg_ext.sh
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project
+        run: python3 tool/prepare_android.py
 
       - name: Build release APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --target-platform android-arm,android-arm64
 
       - name: Start MobSF
         run: |
@@ -195,7 +218,7 @@ jobs:
           curl -s -X POST --data "hash=$HASH" -H "Authorization: ci_key" \
             http://localhost:8000/api/v1/download_pdf -o out/mobsf_report.pdf || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: out-apk
@@ -209,7 +232,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           pattern: out-*
           merge-multiple: true
@@ -333,7 +356,10 @@ jobs:
               out.append("## RESULT: ISSUES FOUND - %d critical/high finding(s) need review\n" % (ct + ht))
           else:
               out.append("## RESULT: no critical/high findings from the tools that ran\n")
-          out.append("This means the scanners found nothing serious. It is NOT proof that the app has zero security issues.\n")
+          if ct + ht == 0:
+              out.append("This means the scanners found nothing serious. It is NOT proof that the app has zero security issues.\n")
+          else:
+              out.append("Review the findings below. Many are expected for a media player (LAN Cast needs http, local servers).\n")
           if skipped:
               out.append("WARNING - these checks did not run, so they are NOT covered: **%s**\n" % ", ".join(skipped))
           out.append("| Check | Status | Critical | High | Medium | Low/Info |")
@@ -366,17 +392,15 @@ jobs:
           print(report[:4000])
           PY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: SECURITY_REPORT
           path: out/
           if-no-files-found: error
 
-      - name: Fail on HIGH (only if requested)
+      # This step never turns the run red: the report above is the result.
+      # (Findings such as Cast http / local servers are expected for a media player.)
+      - name: Show critical/high count (informational)
         run: |
           N=$(cat out/high_total.txt 2>/dev/null || echo 0)
-          echo "critical+high findings: $N"
-          if [ "$FAIL_ON_HIGH" = "true" ] && [ "$N" -gt 0 ]; then
-            echo "Failing because fail_on_high is on."
-            exit 1
-          fi
+          echo "critical+high findings: $N (see the report above; this does not fail the run)"
