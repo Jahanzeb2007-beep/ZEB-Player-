@@ -4,7 +4,7 @@ import 'package:zeb_player/features/cast/cast_session.dart';
 
 void main() {
   group('CastSession bridge for Cast v2', () {
-    final device = const CastDevice(id: 'tv', name: 'TV', host: '192.168.0.10');
+    const device = CastDevice(id: 'tv', name: 'TV', host: '192.168.0.10');
 
     test('mediaSessionId is null before the TV reports a media session', () {
       expect(CastSession(device).mediaSessionId, isNull);
