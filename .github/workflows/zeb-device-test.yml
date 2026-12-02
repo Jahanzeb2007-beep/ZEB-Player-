@@ -68,8 +68,29 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Full check (code scan + feature tests + screen walk)
-        run: python3 tool/app_audit.py --full
+        run: python3 tool/app_audit.py --full 2>&1 | tee audit.log
         continue-on-error: true
+
+      # अगर कोई test फेल हुआ तो यह उसे अकेला दोबारा चलाकर असली वजह Summary पेज पर लिख देता है.
+      # (path_provider / MissingPluginException वाली लाइनें सिर्फ शोर हैं - बिना फोन के test में आती हैं)
+      - name: Find the exact reason for every failed test
+        if: always()
+        run: |
+          set +e
+          grep -E '^FAIL ' audit.log | sed 's/^FAIL *//' | sort -u > failed.txt
+          {
+            echo "## Failed tests - असली वजह"
+            if [ ! -s failed.txt ]; then echo "कोई test फेल नहीं हुआ."; fi
+            while read -r f; do
+              [ -z "$f" ] && continue
+              echo "### $f"
+              echo '```'
+              flutter test "$f" --reporter expanded 2>&1 \
+                | grep -B2 -A8 -E '\[E\]|EXCEPTION|Expected|Actual|Which:|Failed|Bad state|Null check|Error' \
+                | head -120
+              echo '```'
+            done < failed.txt
+          } | tee failed_detail.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Show code-check report on Summary page
         if: always()
@@ -84,7 +105,10 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: 1-code-check-report
-          path: build/audit/
+          path: |
+            build/audit/
+            failed_detail.md
+            audit.log
           if-no-files-found: warn
 
   # ---------------------------------------------------------------

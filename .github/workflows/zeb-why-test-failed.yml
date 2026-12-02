@@ -1,0 +1,60 @@
+name: ZEB Player - WHY did the test fail? (छोटा, तेज़)
+
+# सिर्फ वही test फाइलें चलाता है जो फेल हुई थीं और असली वजह Summary पेज पर लिख देता है.
+# चलाना: Actions > "ZEB Player - WHY did the test fail?" > Run workflow
+# (नीचे "tests" में कोई और फाइल भी लिख सकते हैं, space से अलग करके)
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Test फाइलें (space से अलग)"
+        type: string
+        default: "test/music/ui/music_screens_test.dart"
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  why:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Run the failed test(s) with full detail
+        run: |
+          set +e
+          {
+            echo "## Test failure detail"
+            for f in ${{ inputs.tests }}; do
+              echo "### $f"
+              flutter test "$f" --reporter expanded > "out_$(basename "$f").log" 2>&1
+              echo "exit code: $?"
+              echo '```'
+              grep -B2 -A10 -E '\[E\]|EXCEPTION|Expected|Actual|Which:|Failed|Bad state|Null check|Error' "out_$(basename "$f").log" | head -150
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep full logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-test-logs
+          path: out_*.log
+          if-no-files-found: warn
