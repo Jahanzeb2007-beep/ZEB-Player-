@@ -21,7 +21,7 @@ void main() {
   });
 
   test('Streams go to libVLC first and never to a removed engine', () {
-    final SongItem song = const SongItem(
+    const SongItem song = SongItem(
       mediaKey: 'k',
       uri: 'https://radio.example/live',
       path: '',

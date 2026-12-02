@@ -30,7 +30,12 @@ class ThumbLoader {
       final job = _Job(uri);
       _queue.add(job);
       _pump();
-      return job.completer.future.whenComplete(() => _inFlight.remove(uri));
+      // NOTE: the callback must NOT return the removed future. whenComplete waits for a
+      // returned future, and _inFlight.remove(uri) hands back this very future, so the
+      // load would wait for itself forever and never finish.
+      return job.completer.future.whenComplete(() {
+        _inFlight.remove(uri);
+      });
     });
   }
 

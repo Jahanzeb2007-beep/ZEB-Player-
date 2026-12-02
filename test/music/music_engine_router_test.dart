@@ -50,7 +50,7 @@ void main() {
   });
 
   test('Active AudioFx forces ffmpeg/mpv when platform AudioEffect unsupported', () {
-    final AudioFx fx = const AudioFx(bands: <double>[4, 2, 0, 0, 0]);
+    const AudioFx fx = AudioFx(bands: <double>[4, 2, 0, 0, 0]);
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('flac'),
       fx: fx,
