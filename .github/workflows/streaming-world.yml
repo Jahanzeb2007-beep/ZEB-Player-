@@ -1,0 +1,85 @@
+name: ZEB Player - WORLD CHANNELS (दुनिया के सुरक्षित चैनल खींचो + देश-वार गिनती)
+
+# यह सिर्फ़ चैनल खींचता और जाँचता है, ऐप का कोई कोड नहीं बदलता (जब तक आप commit_result न चुनें).
+#
+# क्या करता है:
+#  1. अपने ही unit tests चलाता है (offline) - साबित करता है कि छँटाई के नियम सही काम करते हैं
+#  2. दुनिया का public चैनल index (iptv-org) खींचता है - हर देश, छोटा या बड़ा
+#  3. हटाता है: बंद चैनल, adult, blocklist (takedown/कानूनी) वाले, banned/sanctioned publisher,
+#     खास header माँगने वाले stream, https के बिना वाले
+#  4. सिर्फ़ वो रखता है जिनकी वेबसाइट assets/streaming/official_broadcasters.json की "allow" list में है
+#     (यानी broadcaster खुद अपना stream मुफ़्त और officially देता है)
+#  5. हर stream को असल में चलाकर देखता है और broadcaster का अपना पेज (proof) जाँचता है
+#  6. बनाता है: world_channels.json (ऐप वाला ही format) + WORLD_REPORT.md (हर देश के कितने चैनल)
+#
+# चलाना: Actions > "ZEB Player - WORLD CHANNELS" > Run workflow
+#   commit_result = true  -> नतीजा खुद assets/streaming/world_channels.json में सेव हो जाएगा
+#   commit_result = false -> सिर्फ़ report और फाइल Artifacts में (पहले यही चुनें)
+# नतीजा: run के Summary पेज पर देश-वार गिनती, और WORLD_REPORT Artifacts में.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_result:
+        description: "world_channels.json को repo में सेव करूँ? (पहले false रखें)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 1) छँटाई के नियमों का test (offline)
+        run: python3 -I -m unittest discover -s tool -p 'test_streaming_world.py' -v
+
+      - name: 2) दुनिया के चैनल खींचो + जाँचो
+        run: python3 tool/streaming_world.py --out world_report
+
+      - name: 3) नतीजा पढ़ो
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open("world_report/world_channels.json", encoding="utf-8"))
+          ch = d["channels"]
+          by = {}
+          for c in ch:
+              by.setdefault(c["countryName"], []).append(c["name"])
+          print(f"कुल चैनल: {len(ch)} | देश: {len(by)}")
+          for k in sorted(by):
+              print(f"  {k}: {len(by[k])}  ->  {', '.join(by[k])}")
+          PY
+
+      - name: Keep the report and the channel file
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: WORLD_REPORT
+          path: world_report/
+          retention-days: 30
+
+      - name: 4) (चुना हो तो) repo में सेव करो
+        if: ${{ inputs.commit_result }}
+        run: |
+          cp world_report/world_channels.json assets/streaming/world_channels.json
+          git config user.name "zeb-world-channels"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/streaming/world_channels.json
+          if git diff --cached --quiet; then
+            echo "कोई बदलाव नहीं"
+          else
+            git commit -m "Update world channels (verified: official, live, no adult/blocklist)"
+            git push
+          fi
