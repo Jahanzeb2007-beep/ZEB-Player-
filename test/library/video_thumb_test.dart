@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeb_player/core/stability/stability_runtime.dart';
@@ -40,7 +38,7 @@ void main() {
   });
 
   test('a failing phone call gives no picture, is not cached, and later loads still work', () async {
-    mockNative((MethodCall call) async => throw const PlatformException(code: 'no_thumb'));
+    mockNative((MethodCall call) async => throw PlatformException(code: 'no_thumb'));
     expect(await ThumbLoader.load('content://media/t/bad'), isNull);
     expect(ThumbLoader.cached('content://media/t/bad'), isNull);
 
