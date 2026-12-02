@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../smart/edge_color_sampler.dart';
+
 /// Global switches for the "Advanced" video picture tools.
 ///
 /// The tools run inside the app's own video pipeline, so they need no Android
@@ -10,6 +12,13 @@ class AdvancedVideoPrefs {
 
   static const String _allowedKey = 'zeb_adv_video_allowed_v1';
   static const String _colorOnKey = 'zeb_adv_video_color_on_v1';
+
+  /// The picture tools need a phone that can run them smoothly: Android 10 or newer.
+  /// On older phones they cannot be turned on (and not off): the switches stay locked and
+  /// the player menu does not show them. An unknown Android version counts as not supported.
+  static Future<bool> isDeviceSupported() => EdgeColorSampler.isSupported();
+
+  static const String unsupportedText = 'Not available on this phone: the picture tools need Android 10 or newer.';
 
   static Future<bool> isAllowed() async {
     try {

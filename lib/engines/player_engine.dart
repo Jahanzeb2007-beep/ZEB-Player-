@@ -82,6 +82,14 @@ class Video {
   }
 }
 
+/// One audio track of the playing file (for the Audio sheet).
+class AudioTrackInfo {
+  const AudioTrackInfo({required this.id, required this.label, required this.selected});
+  final String id;
+  final String label;
+  final bool selected;
+}
+
 /// Every engine draws into the box it is given (it fills its constraints);
 /// the player screen decides the shape (fit / fill / 16:9 / reel).
 abstract class PlayerEngine {
@@ -136,6 +144,33 @@ abstract class PlayerEngine {
   bool get supportsVideoColor => false;
   Future<bool> applyVideoColor(VideoColorSettings settings) async => false;
   Future<bool> setVideoEnhancementCompare(bool original) async => false;
+  /// Audio track choice and audio delay (engines that can do it say so here).
+  bool get supportsAudioTracks => false;
+  bool get supportsAudioDelay => false;
+  Future<List<AudioTrackInfo>> audioTracks() async => const <AudioTrackInfo>[];
+  Future<void> selectAudioTrack(String id) async {}
+
+  /// Audio delay in seconds. Positive = sound later, negative = sound earlier.
+  Future<void> setAudioDelay(double seconds) async {}
+
+  /// True when [stepFrame] moves exactly one frame (mpv). Other engines move by 1/fps seconds.
+  bool get supportsExactFrameStep => false;
+
+  /// Pause and move one frame forward or back. Default: seek by one frame time.
+  Future<bool> stepFrame({required bool forward, double fps = 24}) async {
+    try {
+      await setPlaying(false);
+      final step = Duration(microseconds: (1000000 / (fps > 0 ? fps : 24)).round());
+      var to = position + (forward ? step : -step);
+      if (to < Duration.zero) to = Duration.zero;
+      final end = duration;
+      if (end > Duration.zero && to > end) to = end;
+      await seek(to);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
   Future<void> setEmbeddedSubtitles(bool on) async {}
   Future<void> applyPowerTuning() async {}
   Future<void> dispose();
@@ -213,6 +248,34 @@ class _Vlc extends PlayerEngine {
   @override
   Future<void> setEmbeddedSubtitles(bool on) async {
     try { await c.setSpuTrack(on ? 0 : -1); } catch (_) {}
+  }
+  @override
+  bool get supportsAudioTracks => true;
+  @override
+  bool get supportsAudioDelay => true;
+  @override
+  Future<List<AudioTrackInfo>> audioTracks() async {
+    try {
+      final Map<int, String> m = await c.getAudioTracks();
+      final int? cur = await c.getAudioTrack();
+      return [
+        for (final e in m.entries)
+          if (e.key >= 0) AudioTrackInfo(id: '${e.key}', label: e.value.isEmpty ? 'Track ${e.key}' : e.value, selected: e.key == cur),
+      ];
+    } catch (_) {
+      return const <AudioTrackInfo>[];
+    }
+  }
+  @override
+  Future<void> selectAudioTrack(String id) async {
+    final n = int.tryParse(id);
+    if (n == null) return;
+    try { await c.setAudioTrack(n); } catch (_) {}
+  }
+  @override
+  Future<void> setAudioDelay(double seconds) async {
+    // libVLC counts the delay in microseconds.
+    try { await c.setAudioDelay((seconds * 1000000).round()); } catch (_) {}
   }
   @override
   Future<void> dispose() async {
@@ -322,6 +385,52 @@ class _MediaKit extends PlayerEngine {
   Duration get position => p.state.position;
   @override
   Duration get duration => p.state.duration;
+  @override
+  bool get supportsAudioTracks => _native != null;
+  @override
+  bool get supportsAudioDelay => _native != null;
+  @override
+  bool get supportsExactFrameStep => _native != null;
+  @override
+  Future<List<AudioTrackInfo>> audioTracks() async {
+    try {
+      final cur = p.state.track.audio.id;
+      final out = <AudioTrackInfo>[];
+      var n = 0;
+      for (final t in p.state.tracks.audio) {
+        if (t.id == 'auto' || t.id == 'no') continue;
+        n++;
+        final title = (t.title ?? '').trim();
+        final lang = (t.language ?? '').trim();
+        final label = [if (title.isNotEmpty) title, if (lang.isNotEmpty) lang].join(' - ');
+        out.add(AudioTrackInfo(id: t.id, label: label.isEmpty ? 'Track $n' : label, selected: t.id == cur));
+      }
+      return out;
+    } catch (_) {
+      return const <AudioTrackInfo>[];
+    }
+  }
+  @override
+  Future<void> selectAudioTrack(String id) async {
+    try {
+      for (final t in p.state.tracks.audio) {
+        if (t.id == id) { await p.setAudioTrack(t); return; }
+      }
+    } catch (_) {}
+  }
+  @override
+  Future<void> setAudioDelay(double seconds) => _set('audio-delay', seconds.toStringAsFixed(3));
+  @override
+  Future<bool> stepFrame({required bool forward, double fps = 24}) async {
+    final n = _native;
+    if (n != null && !_disposed) {
+      try {
+        await n.command(<String>[forward ? 'frame-step' : 'frame-back-step']);
+        return true;
+      } catch (_) {}
+    }
+    return super.stepFrame(forward: forward, fps: fps);
+  }
   @override
   bool get supportsAudioFx => true;
   @override

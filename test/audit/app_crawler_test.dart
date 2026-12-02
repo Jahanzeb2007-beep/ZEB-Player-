@@ -203,7 +203,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
   for (int i = 0; i < n; i++) {
     final Finder f = find.byIcon(Icons.chevron_right);
     if (f.evaluate().length <= i) break;
-    final int scaffoldsBefore = find.byType(Scaffold).evaluate().length;
+    final int scaffoldsBefore = find.byType(Scaffold, skipOffstage: false).evaluate().length;
     String label = 'item ${i + 1}';
     try {
       final Finder texts = find.descendant(
@@ -220,7 +220,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       continue;
     }
     final List<String> errs = _drain(t);
-    final bool opened = find.byType(Scaffold).evaluate().length > scaffoldsBefore;
+    final bool opened = find.byType(Scaffold, skipOffstage: false).evaluate().length > scaffoldsBefore;
     if (errs.isNotEmpty) {
       _report(child, 'page opens', errs);
     } else if (opened) {
@@ -263,7 +263,11 @@ void main() {
     });
     for (final String c in _channels) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(MethodChannel(c), (MethodCall call) async => null);
+          .setMockMethodCallHandler(MethodChannel(c), (MethodCall call) async {
+        // The pretend phone runs Android 13, so pages that need Android 10+ are really walked.
+        if (c == 'zeb/system' && call.method == 'sdk') return 33;
+        return null;
+      });
     }
   });
 

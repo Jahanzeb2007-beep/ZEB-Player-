@@ -21,8 +21,10 @@ class AdvancedVideoEntry {
 
   static Future<void> open(BuildContext context) async {
     final allowed = await AdvancedVideoPrefs.isAllowed();
+    final deviceOk = await AdvancedVideoPrefs.isDeviceSupported();
     if (!context.mounted) return;
-    if (!allowed) {
+    // Old phones skip the Allow screen: the page itself explains that the tools are not available.
+    if (!allowed && deviceOk) {
       final ok = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
           fullscreenDialog: true,
@@ -119,6 +121,7 @@ class AdvancedVideoScreen extends StatefulWidget {
 class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   bool _loaded = false;
   bool _allowed = true;
+  bool _deviceOk = true; // picture tools: Android 10 or newer
   bool _sharpen = false, _enhance = false, _denoise = false, _deband = false, _color = false;
   // Smart features (Replay-Loop Learning, Sleep-Smart Playback, Noise-Adaptive Audio, Mood-Sync Edge Glow).
   final SmartSettings _smart = SmartSettings.instance;
@@ -139,9 +142,11 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
     final color = await AdvancedVideoPrefs.isColorOn();
     await _smart.load();
     final glowSupported = await EdgeColorSampler.isSupported();
+    final deviceOk = await AdvancedVideoPrefs.isDeviceSupported();
     if (!mounted) return;
     setState(() {
       _glowSupported = glowSupported;
+      _deviceOk = deviceOk;
       _allowed = allowed;
       _sharpen = sharpen.enabled;
       _enhance = enhance.enabled;
@@ -427,9 +432,9 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
     return SwitchListTile(
       secondary: Icon(icon),
       title: Text(title),
-      subtitle: Text(subtitle),
-      value: value,
-      onChanged: _allowed ? (v) => onChanged(v) : null,
+      subtitle: Text(_deviceOk ? subtitle : AdvancedVideoPrefs.unsupportedText),
+      value: value && _deviceOk,
+      onChanged: _allowed && _deviceOk ? (v) => onChanged(v) : null,
     );
   }
 
@@ -446,12 +451,14 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.auto_fix_high),
                   title: const Text('Advanced Video Enhancements'),
-                  subtitle: Text(_allowed ? 'Allowed' : 'Turned off'),
-                  value: _allowed,
-                  onChanged: (v) async {
-                    setState(() => _allowed = v);
-                    await AdvancedVideoPrefs.setAllowed(v);
-                  },
+                  subtitle: Text(!_deviceOk ? AdvancedVideoPrefs.unsupportedText : (_allowed ? 'Allowed' : 'Turned off')),
+                  value: _allowed && _deviceOk,
+                  onChanged: !_deviceOk
+                      ? null
+                      : (v) async {
+                          setState(() => _allowed = v);
+                          await AdvancedVideoPrefs.setAllowed(v);
+                        },
                 ),
                 const Divider(),
                 _tile(Icons.hd_outlined, 'Smart Sharpen', 'Crisper edges and fine detail', _sharpen, _setSharpen),

@@ -78,6 +78,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoColorSettings videoColorSettings = const VideoColorSettings();
   VideoEnhanceSettings enhanceSettings = const VideoEnhanceSettings();
   bool advAllowed = false, colorOn = false;
+  double _audioDelay = 0; // seconds, set in the Audio sheet
+  Future<List<AudioTrackInfo>> _audioTracksFuture = Future.value(const <AudioTrackInfo>[]);
+  bool _showRemaining = false; // seek bar right label: total time or time left
   bool compareOriginal = false;
   SharedPreferences? prefs;
   Timer? timer, sleepTimer, hudTimer;
@@ -170,7 +173,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     fx = await AudioFx.load();
     autoLoudOn = await AutoLoud.isOn();
     // Advanced picture tools are loaded only after the user allowed them in Settings > Advanced.
-    advAllowed = await AdvancedVideoPrefs.isAllowed();
+    // Picture tools exist only on Android 10 or newer (older phones: no menu item, nothing applied).
+    advAllowed = await AdvancedVideoPrefs.isAllowed() && await AdvancedVideoPrefs.isDeviceSupported();
     if (advAllowed) {
       sharpenSettings = await SmartSharpenSettings.load();
       enhanceSettings = await VideoEnhanceSettings.load();
@@ -196,7 +200,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     prof = await profFuture;
     if (!mounted) return;
     unawaited(SmartSettings.instance.load()); // not needed to start the film
-    queue = await ZebEngine.plan(widget.video, prof, _planFx());
+    queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
     if (!mounted) return;
     await _next();
     if (!mounted) return;
@@ -237,7 +241,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (mounted && !_replanned && _goodPos > Duration.zero) {
       _replanned = true;
       _attemptedEngines.clear();
-      queue = await ZebEngine.plan(widget.video, prof, _planFx());
+      queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
       if (mounted && queue.isNotEmpty) { await _next(); return; }
     }
     if (mounted) setState(() { engine = null; failedAll = true; });
@@ -300,6 +304,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _use(k);
   }
 
+  /// True when the user has turned on at least one Advanced Video effect.
+  bool get _videoFiltersWanted =>
+      advAllowed && (sharpenSettings.enabled || enhanceSettings.enabled || denoiseSettings.enabled || debandingSettings.enabled || videoColorSettings.enabled);
+
+  bool _unsupportedNoticeShown = false;
+
+  /// The settings the user turned on stay as they are. If this video's engine cannot do some of
+  /// them, one short message says so (the video cannot do it, the app is fine).
+  void _noticeUnsupported(PlayerEngine e) {
+    if (_unsupportedNoticeShown) return;
+    final names = <String>[
+      if (advAllowed && sharpenSettings.enabled && !e.supportsVideoSharpen) 'Smart Sharpen',
+      if (advAllowed && enhanceSettings.enabled && !e.supportsVideoEnhance) 'Video Enhance',
+      if (advAllowed && denoiseSettings.enabled && !e.supportsVideoDenoise) 'Video Denoise',
+      if (advAllowed && debandingSettings.enabled && !e.supportsVideoDebanding) 'Video Debanding',
+      if (advAllowed && videoColorSettings.enabled && !e.supportsVideoColor) 'Gamma & Color Temperature',
+      if (fx.active && !e.supportsAudioFx) 'Audio Studio',
+    ];
+    if (names.isEmpty) return;
+    _unsupportedNoticeShown = true;
+    _tellUnsupported(names.length == 1
+        ? '${names.first} is not supported on this video.'
+        : 'This video does not support: ${names.join(', ')}.');
+  }
+
   void _tick() {
     final e = engine;
     if (e == null || switching || !mounted) return;
@@ -313,6 +342,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
         if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
         EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
+        _noticeUnsupported(e);
       } else {
         final pos = e.position;
         if (e.failed) { _recover(); return; } // error in the middle of the movie
@@ -502,7 +532,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _noiseMoving = true;
             unawaited(() async {
               try {
-                queue = await ZebEngine.plan(widget.video, prof, _planFx());
+                queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
                 if (mounted) await _next();
               } finally {
                 _noiseMoving = false;
@@ -942,30 +972,60 @@ class _PlayerScreenState extends State<PlayerScreen> {
         },
       ));
 
+  /// Which engines can do each Advanced Video effect.
+  bool _advancedSupported(String id) {
+    final e = engine;
+    if (e == null) return false;
+    return switch (id) {
+      'sharpen' => e.supportsVideoSharpen,
+      'enhance' => e.supportsVideoEnhance,
+      'denoise' => e.supportsVideoDenoise,
+      'debanding' => e.supportsVideoDebanding,
+      'color' => e.supportsVideoColor,
+      _ => false,
+    };
+  }
+
+  static const Map<String, String> _advancedNames = {
+    'sharpen': 'Smart Sharpen',
+    'enhance': 'Video Enhance',
+    'denoise': 'Video Denoise',
+    'debanding': 'Video Debanding',
+    'color': 'Gamma & Color Temperature',
+  };
+
+  /// The user turned an effect on but the engine refused it: say so plainly (the video, not the app).
+  void _afterApply(Future<bool>? result, bool on, String id) {
+    if (result == null || !on) return;
+    result.then((ok) {
+      if (!ok) _tellUnsupported('${_advancedNames[id]} is not supported on this video.');
+    });
+  }
+
   void _toggleAdvanced(String id, bool on) {
     final e = engine;
     switch (id) {
       case 'sharpen':
         sharpenSettings = sharpenSettings.copyWith(enabled: on);
         sharpenSettings.save();
-        e?.applyVideoSharpen(sharpenSettings);
+        _afterApply(e?.applyVideoSharpen(sharpenSettings), on, id);
       case 'enhance':
         enhanceSettings = enhanceSettings.copyWith(enabled: on);
         enhanceSettings.save();
-        e?.applyVideoEnhance(enhanceSettings);
+        _afterApply(e?.applyVideoEnhance(enhanceSettings), on, id);
       case 'denoise':
         denoiseSettings = denoiseSettings.copyWith(enabled: on);
         denoiseSettings.save();
-        e?.applyVideoDenoise(denoiseSettings);
+        _afterApply(e?.applyVideoDenoise(denoiseSettings), on, id);
       case 'debanding':
         debandingSettings = debandingSettings.copyWith(enabled: on);
         debandingSettings.save();
-        e?.applyVideoDebanding(debandingSettings);
+        _afterApply(e?.applyVideoDebanding(debandingSettings), on, id);
       case 'color':
         colorOn = on;
         videoColorSettings = videoColorSettings.copyWith(enabled: on);
         AdvancedVideoPrefs.setColorOn(on);
-        e?.applyVideoColor(videoColorSettings);
+        _afterApply(e?.applyVideoColor(videoColorSettings), on, id);
     }
   }
 
@@ -980,7 +1040,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   tooltip: 'Fine-tune',
                   onPressed: () { Navigator.pop(context); tune(); },
                 ),
-                Switch(value: on, onChanged: (v) { _toggleAdvanced(id, v); set(() {}); }),
+                Switch(
+                  value: on,
+                  onChanged: (v) {
+                    if (v && !_advancedSupported(id)) {
+                      // Not turned on: this video's engine cannot do it.
+                      _tellUnsupported('$title is not supported on this video.');
+                      return;
+                    }
+                    _toggleAdvanced(id, v);
+                    set(() {});
+                  },
+                ),
               ]),
             );
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1110,6 +1181,169 @@ class _PlayerScreenState extends State<PlayerScreen> {
           for (final r in rows) ListTile(dense: true, title: Text(r.$1), trailing: Text(r.$2)),
         ]);
       });
+
+  /// Tells the user plainly that a feature is not available on this video's engine.
+  void _tellUnsupported(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 4)));
+  }
+
+  /// Audio track list + audio delay slider.
+  void _audioSheet() {
+    final first = engine;
+    _audioTracksFuture = first != null && first.supportsAudioTracks ? first.audioTracks() : Future.value(const <AudioTrackInfo>[]);
+    _sheet((set) {
+      final e = engine;
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Audio', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        if (e != null && e.supportsAudioTracks)
+          FutureBuilder<List<AudioTrackInfo>>(
+            future: _audioTracksFuture,
+            builder: (c, snap) {
+              final list = snap.data ?? const <AudioTrackInfo>[];
+              if (snap.connectionState != ConnectionState.done) {
+                return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+              }
+              if (list.isEmpty) return const ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('This file has one audio track only'));
+              return Column(children: [
+                for (final tr in list)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(tr.selected ? Icons.radio_button_checked : Icons.radio_button_off),
+                    title: Text(tr.label),
+                    onTap: () async {
+                      await e.selectAudioTrack(tr.id);
+                      _audioTracksFuture = e.audioTracks();
+                      set(() {});
+                    },
+                  ),
+              ]);
+            },
+          ),
+        if (e != null && e.supportsAudioDelay) ...[
+          const SizedBox(height: 8),
+          Text('Audio delay: ${_audioDelay >= 0 ? '+' : ''}${_audioDelay.toStringAsFixed(2)} s'),
+          Row(children: [
+            IconButton(
+              icon: const Icon(Icons.remove),
+              onPressed: () {
+                _audioDelay = ((_audioDelay - 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
+                e.setAudioDelay(_audioDelay);
+                set(() {});
+              },
+            ),
+            Expanded(
+              child: Slider(
+                min: -5, max: 5, divisions: 200,
+                value: _audioDelay.clamp(-5.0, 5.0),
+                label: '${_audioDelay.toStringAsFixed(2)} s',
+                onChanged: (v) => set(() => _audioDelay = (v * 100).round() / 100),
+                onChangeEnd: (v) => e.setAudioDelay(_audioDelay),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () {
+                _audioDelay = ((_audioDelay + 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
+                e.setAudioDelay(_audioDelay);
+                set(() {});
+              },
+            ),
+          ]),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Reset delay'),
+              onPressed: () { _audioDelay = 0; e.setAudioDelay(0); set(() {}); },
+            ),
+          ),
+          const Text('Plus = sound comes later. Minus = sound comes earlier.', style: TextStyle(fontSize: 12)),
+        ],
+      ]);
+    });
+  }
+
+  /// Step one frame back / forward (the video is paused while stepping).
+  void _frameSheet() {
+    final e0 = engine;
+    if (e0 != null) { _touch(); e0.setPlaying(false); }
+    _sheet((set) {
+      final e = engine;
+      final fps = prof.fps > 0 ? prof.fps : 24.0;
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Frame by frame', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton.filledTonal(
+            iconSize: 32,
+            icon: const Icon(Icons.skip_previous),
+            tooltip: 'Previous frame',
+            onPressed: e == null ? null : () async { await e.stepFrame(forward: false, fps: fps); set(() {}); },
+          ),
+          const SizedBox(width: 24),
+          Text(fmtDur(e?.position ?? Duration.zero)),
+          const SizedBox(width: 24),
+          IconButton.filledTonal(
+            iconSize: 32,
+            icon: const Icon(Icons.skip_next),
+            tooltip: 'Next frame',
+            onPressed: e == null ? null : () async { await e.stepFrame(forward: true, fps: fps); set(() {}); },
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+          e?.supportsExactFrameStep == true ? 'Exact: moves one frame.' : 'Approximate: moves about one frame (${(1000 / fps).toStringAsFixed(0)} ms).',
+          style: const TextStyle(fontSize: 12),
+        ),
+      ]);
+    });
+  }
+
+  /// Jump to a typed time: "75", "1:15" or "1:02:03".
+  Future<void> _jumpToTimeDialog() async {
+    final ctl = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Jump to time'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: TextInputType.datetime,
+          decoration: const InputDecoration(hintText: 'mm:ss  or  h:mm:ss'),
+          onSubmitted: (v) => Navigator.pop(c, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('Go')),
+        ],
+      ),
+    );
+    final target = _parseTime(text ?? '');
+    if (target == null) return;
+    final e = engine;
+    if (e == null) return;
+    final end = e.duration;
+    await e.seek(end > Duration.zero && target > end ? end : target);
+  }
+
+  static Duration? _parseTime(String raw) {
+    final parts = raw.trim().split(':');
+    if (raw.trim().isEmpty || parts.length > 3) return null;
+    final n = <int>[];
+    for (final x in parts) {
+      final v = int.tryParse(x.trim());
+      if (v == null || v < 0) return null;
+      n.add(v);
+    }
+    var sec = 0;
+    for (final v in n) { sec = sec * 60 + v; }
+    return Duration(seconds: sec);
+  }
 
   Future<void> _pip() async {
     try { await _sys.invokeMethod('pip', {'w': prof.displayAspect >= 1 ? 16 : 9, 'h': prof.displayAspect >= 1 ? 9 : 16}); } catch (_) {}
@@ -1300,6 +1534,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     });
                   case 'lock': _lock();
                   case 'info': _infoSheet();
+                  case 'jump': _jumpToTimeDialog();
+                  case 'audio':
+                    if (engine?.supportsAudioTracks == true || engine?.supportsAudioDelay == true) {
+                      _audioSheet();
+                    } else {
+                      _tellUnsupported('Audio track and audio delay are not supported on this video.');
+                    }
+                  case 'frame': _frameSheet();
+                  case 'remaining': setState(() => _showRemaining = !_showRemaining);
                   case 'pip': _pip();
                   case 'bookmark': _addBookmark();
                   case 'favorite': _toggleVideoFavorite();
@@ -1314,6 +1557,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   PopupMenuItem(value: 'speed', child: Text(t.speed)),
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),
+                  PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B Repeat: set A' : (b == null ? 'A-B Repeat: set B' : 'A-B Repeat: clear'))),
+                  PopupMenuItem(value: 'jump', child: const Text('Jump to time')),
+                  PopupMenuItem(value: 'frame', child: const Text('Frame by frame')),
+                  PopupMenuItem(value: 'audio', child: const Text('Audio track & delay')),
+                  PopupMenuItem(value: 'remaining', child: Text(_showRemaining ? 'Show total time' : 'Show remaining time')),
+                  if (advAllowed) PopupMenuItem(value: 'advanced', child: const Text('Advanced Video')),
+                  PopupMenuItem(value: 'info', child: const Text('Video info')),
                   const PopupMenuDivider(),
                   PopupMenuItem(value: 'bookmark', child: Text(PlayerText.of(context, 'addBookmark'))),
                   PopupMenuItem(value: 'favorite', child: Text(PlayerText.of(context, 'toggleFav'))),
@@ -1342,7 +1592,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   onChanged: max > 0 ? (v) { _touch(); e?.seek(Duration(milliseconds: v.round())); } : null,
                 ),
               ),
-              Text(fmtDur(dur)),
+              Text(_showRemaining && dur > pos ? '-${fmtDur(dur - pos)}' : fmtDur(dur)),
             ]),
             // FittedBox: on a narrow screen the row shrinks a little instead of overflowing.
             LayoutBuilder(builder: (context, box) => FittedBox(
