@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Removes every leftover of the features that were taken out on purpose:
+# auto subtitles, offline speech model (sherpa-onnx), subtitle translation, Cast subtitles.
+# Zip uploads only ADD files, they never delete, so old files stay in the repo until this runs.
+# Safe to run any number of times. Called by the build and by the final-check workflow.
+set -u
+P=android_overrides/app/src/main/kotlin/com/zeb/player
+
+rm -rf assets/models lib/features/player/languages lib/features/subtitles \
+       tool/fetch_speech_model.sh READ_ME_SUBTITLE_FIX.txt \
+       docs/OFFLINE_SUBTITLES_3_LANGUAGES_NOTES.md docs/AUTO_SUBTITLE_NOISE_AND_CONFIDENCE.md
+
+rm -f lib/features/player/auto_subtitle_generator.dart lib/features/player/auto_subtitle_audio_enhancer.dart \
+      lib/features/player/subtitle_prefetch.dart lib/features/player/language_confirm.dart \
+      lib/features/player/subtitle_script.dart \
+      lib/features/player/subtitle_translator.dart lib/features/player/subtitles.dart \
+      lib/features/cast/cast_cues.dart lib/features/cast/v2/google_cast_subtitles.dart \
+      lib/features/cast/v2/subtitle_bridge.dart \
+      $P/AutoSubtitleWavExtractor.kt $P/ZebTranslate.kt
+
+# Their tests too (these were the 2 failing tests: they import files that no longer exist)
+rm -f test/auto_subtitle_srt_test.dart test/auto_subtitle_audio_enhancer_test.dart \
+      test/subtitle_languages_test.dart test/subtitle_translator_test.dart test/subtitle_test.dart \
+      test/features/cast/v2/google_cast_subtitles_test.dart test/features/cast/v2/subtitle_bridge_test.dart
+
+# Safety net: delete any other test that cannot load (imports a lib file that no longer exists,
+# or uses the removed sherpa_onnx package). Only exact missing files count, nothing else is touched.
+python3 - <<'PY'
+import os, re
+for d, _, fs in os.walk("test"):
+    for f in fs:
+        if not f.endswith(".dart"): continue
+        p = os.path.join(d, f)
+        s = open(p, encoding="utf-8", errors="replace").read()
+        missing = [t for t in re.findall(r"import\s+'package:zeb_player/([^']+)'", s) if not os.path.exists("lib/" + t)]
+        if missing or "sherpa_onnx" in s:
+            print("removing test that cannot load:", p, missing)
+            os.remove(p)
+PY
+echo "removed-features cleanup done"

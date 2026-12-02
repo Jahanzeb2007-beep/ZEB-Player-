@@ -163,6 +163,8 @@ def patch_dependencies(extras: bool, ff: bool = False):
     block = [DEPS_BEGIN, "dependencies {"]
     for m in ("common", "exoplayer"):
         block.append(f'    implementation("androidx.media3:media3-{m}:{MEDIA3}")')
+    # Sleep-Smart front camera eye check: offline face model INSIDE the app (no download).
+    block.append('    implementation("com.google.mlkit:face-detection:16.1.6")')
     if ff:
         block.append('    implementation(project(":zebffmpeg"))')
     block.append("}")

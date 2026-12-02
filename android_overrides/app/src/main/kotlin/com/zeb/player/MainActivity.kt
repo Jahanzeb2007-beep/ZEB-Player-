@@ -82,6 +82,7 @@ class MainActivity : FlutterActivity() {
     private var natives: NativeEngines? = null
     private var castNative: CastNative? = null
     private var smartSensors: SmartSensorsNative? = null
+    private var smartCamera: SmartCameraNative? = null
     private var edgeColorNative: EdgeColorNative? = null
     private var lightNative: AmbientLightNative? = null
     private var remoteChannel: MethodChannel? = null
@@ -110,9 +111,10 @@ class MainActivity : FlutterActivity() {
         castNative = CastNative(this, engine)
         MusicNative.register(engine, this) // ZEB Music: library scan, widgets, DSP, lock screen
         // Smart features: Sleep-Smart sensors, Noise-Adaptive microphone level, Mood-Sync Edge Glow
-        // (EdgeColorNative: Android 10+ only). The camera part is not installed in this build.
+        // (EdgeColorNative: Android 10+ only). SmartCameraNative = front camera eye check (Sleep-Smart).
         edgeColorNative = EdgeColorNative(this)
-        smartSensors = SmartSensorsNative(this, engine, null, edgeColorNative)
+        smartCamera = SmartCameraNative(this)
+        smartSensors = SmartSensorsNative(this, engine, smartCamera, edgeColorNative)
         lightNative = AmbientLightNative(this, engine) // room light for the automatic Eye Comfort shades
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
@@ -269,6 +271,7 @@ class MainActivity : FlutterActivity() {
         cancelBiometricAuthentication()
         // Microphone / motion sensors never run while the app is in the background.
         try { smartSensors?.onPause() } catch (_: Throwable) {}
+        try { smartCamera?.stop() } catch (_: Throwable) {}
         try { lightNative?.stop() } catch (_: Throwable) {}
         super.onStop()
     }
@@ -282,6 +285,8 @@ class MainActivity : FlutterActivity() {
         castNative?.release()
         smartSensors?.release()
         smartSensors = null
+        smartCamera?.release()
+        smartCamera = null
         edgeColorNative?.release()
         edgeColorNative = null
         lightNative?.release()
@@ -1147,6 +1152,11 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(code, perms, grants)
         if (code == CastNative.REQ) {
             castNative?.onPermission(perms, grants)
+            return
+        }
+        if (code == SmartCameraNative.REQUEST_CODE) {
+            // Smart features: camera permission answer.
+            smartCamera?.onRequestPermissionsResult(code)
             return
         }
         if (code == 7421) {
