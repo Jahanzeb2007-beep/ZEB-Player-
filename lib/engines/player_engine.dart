@@ -83,6 +83,13 @@ class Video {
 }
 
 /// One audio track of the playing file (for the Audio sheet).
+/// One chapter of a movie (name + where it starts).
+class ChapterInfo {
+  const ChapterInfo({required this.title, required this.start});
+  final String title;
+  final Duration start;
+}
+
 class AudioTrackInfo {
   const AudioTrackInfo({required this.id, required this.label, required this.selected});
   final String id;
@@ -147,6 +154,10 @@ abstract class PlayerEngine {
   /// Audio track choice and audio delay (engines that can do it say so here).
   bool get supportsAudioTracks => false;
   bool get supportsAudioDelay => false;
+
+  /// Chapters stored inside the file (engines that can read them say so here).
+  bool get supportsChapters => false;
+  Future<List<ChapterInfo>> chapters() async => const <ChapterInfo>[];
   Future<List<AudioTrackInfo>> audioTracks() async => const <AudioTrackInfo>[];
   Future<void> selectAudioTrack(String id) async {}
 
@@ -420,6 +431,25 @@ class _MediaKit extends PlayerEngine {
   }
   @override
   Future<void> setAudioDelay(double seconds) => _set('audio-delay', seconds.toStringAsFixed(3));
+  @override
+  bool get supportsChapters => _native != null;
+  @override
+  Future<List<ChapterInfo>> chapters() async {
+    final n = _native;
+    if (n == null || _disposed) return const <ChapterInfo>[];
+    try {
+      final count = int.tryParse((await n.getProperty('chapter-list/count')).trim()) ?? 0;
+      final out = <ChapterInfo>[];
+      for (var i = 0; i < count && i < 500; i++) {
+        final title = (await n.getProperty('chapter-list/$i/title')).trim();
+        final secs = double.tryParse((await n.getProperty('chapter-list/$i/time')).trim()) ?? 0;
+        out.add(ChapterInfo(title: title.isEmpty ? 'Chapter ${i + 1}' : title, start: Duration(milliseconds: (secs * 1000).round())));
+      }
+      return out;
+    } catch (_) {
+      return const <ChapterInfo>[];
+    }
+  }
   @override
   Future<bool> stepFrame({required bool forward, double fps = 24}) async {
     final n = _native;

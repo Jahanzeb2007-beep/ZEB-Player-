@@ -47,6 +47,8 @@ import android.util.Rational
 import android.util.Size
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
+import java.io.FileOutputStream
 import java.io.ByteArrayOutputStream
 import android.view.WindowManager
 import android.view.OrientationEventListener
@@ -469,6 +471,16 @@ class MainActivity : FlutterActivity() {
                 Thread {
                     val bytes = try { thumbBytes(Uri.parse(u), w, h, atMs) } catch (e: Throwable) { null }
                     runOnUiThread { result.success(bytes) }
+                }.start()
+            }
+            "saveFrame" -> {
+                // Screenshot: saves the picture at this moment of the video to Pictures/ZEB Player.
+                val u = call.argument<String>("uri") ?: ""
+                val atMs = (call.argument<Number>("timeMs") ?: 0).toLong()
+                val nm = call.argument<String>("name") ?: "video"
+                Thread {
+                    val saved = try { saveFrame(u, atMs, nm) } catch (e: Throwable) { null }
+                    runOnUiThread { result.success(saved) }
                 }.start()
             }
             "hideMedia" -> hideMedia(call, result)
@@ -908,6 +920,44 @@ class MainActivity : FlutterActivity() {
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
         return out.toByteArray()
+    }
+
+    /** Screenshot: the full-size frame at [atMs] saved as a JPEG. Returns where it was saved, or null. */
+    private fun saveFrame(u: String, atMs: Long, name: String): String? {
+        val r = MediaMetadataRetriever()
+        var bmp: Bitmap? = null
+        try {
+            val uri = Uri.parse(u)
+            if (uri.scheme.isNullOrEmpty()) r.setDataSource(u) else r.setDataSource(this, uri)
+            bmp = r.getFrameAtTime(maxOf(0L, atMs) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
+        } finally {
+            try { r.release() } catch (_: Throwable) {}
+        }
+        val b = bmp ?: return null
+        val safe = name.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9 _-]"), "_").take(40).ifBlank { "video" }
+        val fileName = "ZEB_${safe}_${atMs}.jpg"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ZEB Player")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val target = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            val ok = contentResolver.openOutputStream(target)?.use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) } ?: false
+            if (!ok) { try { contentResolver.delete(target, null, null) } catch (_: Throwable) {}; return null }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            contentResolver.update(target, values, null, null)
+            return "Pictures/ZEB Player/" + fileName
+        }
+        // Android 9 and older: the app's own picture folder (no storage permission needed).
+        val dir = File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "ZEB Player")
+        dir.mkdirs()
+        val f = File(dir, fileName)
+        FileOutputStream(f).use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        MediaScannerConnection.scanFile(this, arrayOf(f.absolutePath), arrayOf("image/jpeg"), null)
+        return f.absolutePath
     }
 
     /** Looks for movie.srt / .vtt / .ass / .ssa next to movie.mp4 (when Android lets us read it). */

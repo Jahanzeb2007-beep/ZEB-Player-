@@ -12,6 +12,7 @@ import '../../data/app_databases.dart';
 import '../../data/services/video_library_service.dart';
 import '../../engines/zeb_engine.dart';
 import 'player_text.dart';
+import 'seek_preview.dart';
 import 'zeb_auto_rotate.dart';
 import '../comfort/eye_comfort.dart';
 import '../../core/theme/zeb_motion.dart';
@@ -79,6 +80,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoEnhanceSettings enhanceSettings = const VideoEnhanceSettings();
   bool advAllowed = false, colorOn = false;
   double _audioDelay = 0; // seconds, set in the Audio sheet
+  List<ChapterInfo> _chapters = const <ChapterInfo>[]; // chapters inside the file (mpv / FFmpeg engine)
+  bool _chaptersTried = false;
   Future<List<AudioTrackInfo>> _audioTracksFuture = Future.value(const <AudioTrackInfo>[]);
   bool _showRemaining = false; // seek bar right label: total time or time left
   bool compareOriginal = false;
@@ -261,6 +264,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // A broken engine can report 0, so use the last position that really played.
     if (_goodPos > Duration.zero) resume = _goodPos;
     _seekTarget = null;
+    _chaptersTried = false;
+    _chapters = const <ChapterInfo>[];
     setState(() => engine = null);
     if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
@@ -343,6 +348,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
         EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
         _noticeUnsupported(e);
+        _loadChapters(e);
       } else {
         final pos = e.position;
         if (e.failed) { _recover(); return; } // error in the middle of the movie
@@ -1267,6 +1273,71 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
+  /// Reads the chapters once per engine (only engines that can, say so).
+  Future<void> _loadChapters(PlayerEngine e) async {
+    if (_chaptersTried || !e.supportsChapters) return;
+    _chaptersTried = true;
+    // The file needs a moment after "ready" before the engine knows its chapters.
+    for (var i = 0; i < 4; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted || engine != e) return;
+      final list = await e.chapters();
+      if (list.isNotEmpty) {
+        if (mounted && engine == e) setState(() => _chapters = list);
+        return;
+      }
+    }
+  }
+
+  void _chaptersSheet() {
+    _touch();
+    _sheet((set) {
+      final pos = engine?.position ?? Duration.zero;
+      int current = 0;
+      for (var i = 0; i < _chapters.length; i++) {
+        if (_chapters[i].start <= pos) current = i;
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Chapters', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _chapters.length; i++)
+          ListTile(
+            dense: true,
+            selected: i == current,
+            leading: Text('${i + 1}'),
+            title: Text(_chapters[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Text(fmtDur(_chapters[i].start)),
+            onTap: () {
+              engine?.seek(_chapters[i].start);
+              Navigator.pop(context);
+              _touch();
+            },
+          ),
+      ]);
+    });
+  }
+
+  /// Screenshot: saves the picture at this moment to Pictures/ZEB Player.
+  Future<void> _screenshot() async {
+    final e = engine;
+    if (e == null) return;
+    _touch();
+    String? saved;
+    try {
+      saved = await const MethodChannel('zeb/media').invokeMethod<String>('saveFrame', {
+        'uri': widget.video.uri,
+        'timeMs': e.position.inMilliseconds,
+        'name': widget.video.name,
+      });
+    } catch (_) {
+      saved = null;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(saved != null && saved.isNotEmpty ? 'Screenshot saved: $saved' : 'Could not save a screenshot of this video.'),
+    ));
+  }
+
   /// Step one frame back / forward (the video is paused while stepping).
   void _frameSheet() {
     final e0 = engine;
@@ -1542,6 +1613,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       _tellUnsupported('Audio track and audio delay are not supported on this video.');
                     }
                   case 'frame': _frameSheet();
+                  case 'chapters': _chaptersSheet();
+                  case 'screenshot': _screenshot();
                   case 'remaining': setState(() => _showRemaining = !_showRemaining);
                   case 'pip': _pip();
                   case 'bookmark': _addBookmark();
@@ -1560,6 +1633,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B Repeat: set A' : (b == null ? 'A-B Repeat: set B' : 'A-B Repeat: clear'))),
                   PopupMenuItem(value: 'jump', child: const Text('Jump to time')),
                   PopupMenuItem(value: 'frame', child: const Text('Frame by frame')),
+                  PopupMenuItem(value: 'screenshot', child: const Text('Screenshot')),
+                  if (_chapters.isNotEmpty) PopupMenuItem(value: 'chapters', child: Text('Chapters (${_chapters.length})')),
                   PopupMenuItem(value: 'audio', child: const Text('Audio track & delay')),
                   PopupMenuItem(value: 'remaining', child: Text(_showRemaining ? 'Show total time' : 'Show remaining time')),
                   if (advAllowed) PopupMenuItem(value: 'advanced', child: const Text('Advanced Video')),
@@ -1586,9 +1661,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Row(children: [
               Text(fmtDur(pos)),
               Expanded(
-                child: Slider(
+                child: SeekPreviewSlider(
+                  uri: widget.video.uri,
                   max: max > 0 ? max : 1,
                   value: pos.inMilliseconds.toDouble().clamp(0, max > 0 ? max : 1),
+                  chapters: _chapters,
                   onChanged: max > 0 ? (v) { _touch(); e?.seek(Duration(milliseconds: v.round())); } : null,
                 ),
               ),
@@ -1601,6 +1678,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 constraints: BoxConstraints(minWidth: box.maxWidth),
                 child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               IconButton(icon: const Icon(Icons.lock_outline), onPressed: _lock),
+              IconButton(icon: const Icon(Icons.photo_camera_outlined), tooltip: 'Screenshot', onPressed: e == null ? null : _screenshot),
               if (_hasPrevious) IconButton(
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
