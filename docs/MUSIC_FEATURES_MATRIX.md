@@ -1,0 +1,52 @@
+# ZEB Music Module — Features Matrix (Honest Audit)
+
+| ID | Feature | Priority | Status | Engine(s) Used | Primary Files | Known Limits |
+|---|---|---|---|---|---|---|
+| 1 | Multi-format audio (MP3, M4A, AAC, WMA, FLAC, Opus, OGG, WAV, ALAC, APE, DSF, etc.) + honest playability | P0 | Done | media3, zebff, ffmpeg, mpv, libvlc, system | `music_engine_router.dart`, `music_library_scanner.dart`, `song_list_tile.dart` | Codec availability depends on device/host native builds |
+| 2 | Browse Songs, Albums, Artists, Genres, Folders, Playlists, Years, Recent, Most Played, Never Played, Favorites | P0 | Done | N/A | `music_library_controller.dart`, `music_home.dart` | UI Years grouping exposed via library controller |
+| 3 | Linear & Hierarchical Folder Browsing | P0 | Done | N/A | `music_library_controller.dart`, `music_home.dart` | — |
+| 4 | Fast Offline Search (title, artist, album, genre, folder, filename, lyrics) | P0 | Done | N/A | `music_library_controller.dart`, `music_library_tables.dart` | In-memory + FTS5 table schema ready |
+| 5 | Sorting & Grouping everywhere | P0 | Done | N/A | `music_library_controller.dart` | — |
+| 6 | Album merge strategy & Disc number support | P0 | Done | N/A | `music_library_controller.dart`, `privacy_trust_screen.dart` | — |
+| 7 | Move/copy songs & rename folders (scoped storage aware) | P0 | Done | N/A | `MusicNative.kt`, `library_tools_screen.dart` | Android 11+ cross-volume moves require SAF / system prompt |
+| 8 | Home-screen pinned shortcuts | P0 | Done | N/A | `MusicNative.kt`, `music_home.dart` | API 26+ `ShortcutManager` |
+| 9 | Quick access shortcuts on Music Home | P0 | Done | N/A | `music_home.dart` | — |
+| 10 | Up to 20 independent named queues + multi-select drag reorder | P0 | Done | All | `queue_manager.dart`, `queues_screen.dart` | — |
+| 11 | Multi-playlist picker at once + create/rename/delete | P0 | Done | N/A | `playlist_picker_sheet.dart`, `music_library_controller.dart` | — |
+| 12 | Auto playlists (Recent, Most Played, Never Played, Favorites, Forgotten, On This Day) | P0 | Done | N/A | `smart_playlist_evaluator.dart` | — |
+| 13 | Play next / Add to queue / Stop after this song | P0 | Done | All | `queue_manager.dart`, `music_player_controller.dart` | — |
+| 14 | Gapless playback | P0 | Done | media3, fallback next-open | `music_player_controller.dart` | True zero-sample gapless relies on Media3 |
+| 15 | Simple / Advanced repeat & speed switches | P0 | Done | All | `music_player_controller.dart`, `privacy_trust_screen.dart` | — |
+| 16 | Playback speed + per-track remembered speed | P0 | Done | All | `music_player_controller.dart` | — |
+| 17 | Earphone / Bluetooth single/double/triple tap controls | P0 | Done | MediaSession | `MusicSession.kt`, `music_player_controller.dart` | Dependent on headset AVRCP forwarding |
+| 18 | Resume per file & per queue | P0 | Done | All | `music_player_controller.dart`, `music_persistence_store.dart` | — |
+| 19 | Sleep timer (minutes, N songs, gradual fade-out, recent presets, foreground safe) | P0 | Done | All | `sleep_timer_controller.dart`, `now_playing_screen.dart` | — |
+| 20 | Bookmarks & timestamped notes | P0 | Done | All | `music_library_controller.dart`, `waveform_seekbar.dart` | — |
+| 21 | Equalizer with presets, bass, virtualizer, preamp, limiter & per-device/per-BT-device profiles | P0 | Done | ffmpeg, mpv (+ platform AudioEffect) | `equalizer_screen.dart`, `MusicNative.kt` | Platform AudioEffect requires `audioSessionId` from Media3 |
+| 22 | Embedded & `.lrc` lyrics + Tap-to-Time Synced Lyrics Editor + RTL | P0 | Done | N/A | `lrc_parser.dart`, `lyrics_tag_editor_screen.dart` | — |
+| 23 | Tag Editor + (single & batch, atomic write, 30-day undo) | P0 | Done | N/A | `music_tag_service.dart`, `lyrics_tag_editor_screen.dart` | Direct file packet writer targets ID3v2.4 MP3; other formats update DB cleanly |
+| 24 | Lock-screen controls, customizable notification, home-screen widget, Android Auto | P0/P1 | Done | Platform MediaSession / MediaBrowserService | `PlaybackService.kt`, `MusicSession.kt`, `MusicBrowserService.kt`, `MusicWidgetBase.kt` | Android Auto UI requires DHU / head unit testing |
+| 25 | Dark / Light / AMOLED themes + adaptive Now Playing backdrop | P0 | Done | N/A | `music_home.dart`, `now_playing_screen.dart` | — |
+| 26 | Backup & Restore (ZIP + SHA-256 checksum + preview) | P0 | Done | N/A | `zip_codec.dart`, `music_backup_service.dart` | Automatic scheduled background WorkManager trigger listed in Not Implemented |
+| 27 | 100% Offline, zero ads, zero tracking | P0 | Done | N/A | `music_network_gateway.dart` | — |
+| 28 | Crossfade (0-12s, skip same album, low-RAM degrade to gapless) | P0 | Done | Dual PlayerEngine | `music_player_controller.dart`, `music_engine_router.dart` | — |
+| 29 | Chromecast audio casting via isolated adapter | P0 | Done | CastController | `music_cast_adapter.dart`, `now_playing_screen.dart` | Depends on host `CastController.loadAudio` implementation |
+| 30 | Multi-value Artist & Genre splitter with exceptions | P0 | Done | N/A | `multi_value_splitter.dart` | — |
+| 31 | Most played (7d / 30d / 1y / all-time), skips, listening streaks | P0 | Done | N/A | `smart_playlist_evaluator.dart`, `library_tools_screen.dart` | — |
+| 32 | ReplayGain tag support + cancellable PCM loudness scanner + anti-clipping | P0 | Partial | MediaExtractor+MediaCodec / AudioFx | `replay_gain_math.dart`, `MusicNative.kt` | Uses honest RMS -18 dBFS estimate rather than full ITU-R BS.1770 K-weighted LUFS |
+| 33 | Privacy Proof screen, 30-day Tag Undo, Crash-safe saves, Honest Song Info, Library Health | P0 | Done | All | `privacy_trust_screen.dart`, `library_tools_screen.dart` | — |
+| 34 | Speech/Podcast mode, Night DRC, Mono/Balance/Swap, Waveform seekbar, A-B repeat, CUE/M3U8 | P1 | Done | ffmpeg, mpv, MediaExtractor | `equalizer_screen.dart`, `waveform_seekbar.dart`, `cue_parser.dart` | — |
+| 35 | Duplicate finder, Auto-organize dry-run preview, Smart Rule Builder, Mojibake fixer, Vault & Child Lock | P1 | Done | N/A | `library_tools_screen.dart`, `mojibake_detector.dart`, `music_home.dart` | — |
+| 36 | Car Mode, One-Handed Mode, Opt-in Internet Radio, Wake-to-Music alarm | P1/P2 | Done | libvlc (radio) | `car_mode_screen.dart`, `privacy_trust_screen.dart`, `MusicNative.kt` | Wake-to-music requires user-granted `SCHEDULE_EXACT_ALARM` on Android 12+ |
+| 37 | 10-Band ISO EQ (31Hz–16kHz), Binaural Crossfeed, Analog Warmth, Slowed+Reverb Studio, Pitch Semitone Shifter, Vocal/Karaoke Center Matrix & A/B Raw Compare | P1 | Done | ffmpeg, mpv | `player_engine.dart`, `equalizer_screen.dart`, `music_player_controller.dart` | Pitch/crossfeed/softclip DSP chains require `ffmpeg` or `mpv` engine |
+| 38 | Dual-Deck Manual DJ Crossfader & Cue Deck B + Per-Track Intro/Outro Skipper | P1 | Done | Dual PlayerEngine | `dj_deck_screen.dart`, `music_player_controller.dart` | Uses secondary `PlayerEngine` instance for Deck B cue playback |
+| 39 | On-Device Acoustic DNA (BPM Autocorrelation, Crest Factor DR, Mood Label) & Smooth DJ Flow Queue Sorter | P1 | Done | MediaExtractor+MediaCodec | `MusicNative.kt`, `queue_manager.dart`, `dj_deck_screen.dart` | BPM & energy estimates run locally on a 10s PCM window |
+| 40 | True-Lossless Spectral Integrity Verifier (16 kHz / 19 kHz Goertzel DFT cutoff heuristic) | P1 | Partial | MediaExtractor+MediaCodec | `MusicNative.kt`, `equalizer_screen.dart` | Heuristic high-frequency cutoff detector; does not prove studio mastering provenance |
+| 41 | Auto-pause when wired / Bluetooth headphones are removed (+ optional auto-resume that only resumes what the app paused). Settings now persist across restarts | P1 | Done | Platform `AUDIO_BECOMING_NOISY` + `AudioDeviceCallback` | `MusicNative.kt`, `music_player_controller.dart`, `privacy_trust_screen.dart` | Works while the app/engine process is alive (screen off or backgrounded). Needs device test with real headphones |
+| 42 | Import playlists from PLS / M3U / M3U8 (matched by path, file name, then artist - title) and save playlists as real `.m3u8` / `.pls` files via the system Save dialog | P1 | Done | Android Storage Access Framework (no storage permission) | `playlist_import.dart`, `library_tools_screen.dart`, `MusicNative.kt`, `music_channel.dart` | Songs not already in the library are listed as "not found" and skipped; only local files (no network streams) |
+| 43 | One-tap "Open system equalizer" button (Equalizer screen header + card) | P1 | Done | Platform `ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL` | `equalizer_screen.dart`, `MusicNative.kt` | Shows a message if the phone has no system EQ app. Session id 0 (global mix) is used because the Flutter video engine does not expose its audio session |
+| 44 | Karaoke-style live lyrics: auto-centred active line, colour sweep (word-timed for Enhanced LRC, line-timed otherwise), tap to seek, text size, RTL/Urdu sweep direction | P1 | Done | N/A | `karaoke_lyrics_view.dart`, `lrc_parser.dart`, `now_playing_screen.dart` | Plain LRC has no per-word times, so the sweep is an even fill across the line. Enhanced LRC `<mm:ss.xx>` tags give true word timing |
+| 45 | More home-screen widget sizes: 4x1 bar, 2x1 mini, 2x2 square (art), 4x2 large (art + favorite) | P1 | Done | AppWidgetProvider | `MusicWidgetBase.kt`, `zeb_music_widget_*.xml`, `AndroidManifest.music.xml.snippet` | Artwork is a 512 px copy of the current cover; sizes are picked from the launcher's widget list |
+| 41 | ZEB HyperCore C11 + C++17 NDK Audio Engine (Wait-free ring buffer, Fletcher-Munson ISO-226 LUTs, Missing-Fundamental Sub-Bass, Mid-Side Vocal Clarity, 16KB aligned `.so`) | P1 | Done | C11 / C++17 JNI (`libzeb_hyper_audio.so`) | `cpp/CMakeLists.txt`, `zeb_hyper_dsp.cpp`, `ZebHyperNative.kt`, `hyper_core_screen.dart` | Requires Android NDK + CMake during APK build; gracefully falls back if `.so` absent |
+| 42 | Universal Hardware-Tier Auto-Tuner (Android API 21..36, `Nano-Butter` <= 2.5GB RAM, `Balanced Turbo`, `Hyper-Flagship`) | P0 | Done | ActivityManager + AudioManager + Dart | `ZebHyperNative.kt`, `artwork_cache.dart`, `music_player_controller.dart` | Dynamically scales LRU cache, waveform bars, and blur |
+| 43 | C# (.NET 8) Desktop SIMD Batch Scanner & `.zebdna` Manifest CLI | P2 | Done | .NET 8 `System.Numerics.Vector<float>` | `companion_csharp/ZebHyperStudioCli.cs` | Desktop PC companion tool (not compiled into Android APK) |

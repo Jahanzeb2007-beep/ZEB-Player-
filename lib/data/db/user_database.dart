@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import 'music_user_tables.dart';
 import 'user_tables.dart';
 
 part 'user_database.g.dart';
@@ -29,24 +30,48 @@ class EffectiveProfile {
   SmartPlaylists, PlaybackQueue, FileProfiles, EqualizerPresets, GesturePresets, EngineCompatibility,
   MusicStats, DailyStats, StreamLinks, StreamHistory, StreamHealth, AppSettings,
   Collections, CollectionItems, UserProfiles,
+  // ZEB Music (schema v2, additive)
+  MusicQueues, MusicQueueItems, MusicPlayLogs, TagEditHistory,
+  DeviceEqProfiles, TrackSpeedPrefs, ReplayGainCache, MusicSettingsKv,
 ])
 class UserDatabase extends _$UserDatabase {
   UserDatabase(super.e);
 
   /// Numbered migrations only. NEVER delete user data in a migration.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
-          // if (from < 2) { await m.createTable(someNewTable); }   // add, never remove.
+          if (from < 2) {
+            // ZEB Music: only new tables, nothing existing is touched.
+            await MusicUserMigration.applyV2(m, [
+              musicQueues, musicQueueItems, musicPlayLogs, tagEditHistory,
+              deviceEqProfiles, trackSpeedPrefs, replayGainCache, musicSettingsKv,
+            ]);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  // ------------------------------------------------------------ ZEB Music key-value store
+
+  /// Music data (queues, playlists, EQ per device, settings, play log, tag history) is kept
+  /// here as one JSON text per key, inside this permanent, backed-up database.
+  Future<String?> getMusicKv(String key) async {
+    final row = await (select(musicSettingsKv)..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.valueJson;
+  }
+
+  Future<void> putMusicKv(String key, String valueJson) =>
+      into(musicSettingsKv).insertOnConflictUpdate(MusicSettingsKvCompanion.insert(key: key, valueJson: valueJson));
+
+  Future<void> deleteMusicKv(String key) =>
+      (delete(musicSettingsKv)..where((t) => t.key.equals(key))).go();
 
   // ------------------------------------------------------------ resume + history
 

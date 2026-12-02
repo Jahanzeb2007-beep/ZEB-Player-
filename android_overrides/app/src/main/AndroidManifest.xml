@@ -98,6 +98,73 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- ===== ZEB Music (Android Auto, lock screen browser, 4 home-screen widgets) ===== -->
+        <!-- ======================================================================= -->
+        <!-- ZEB Music Module — AndroidManifest.xml additions (insert inside <application>) -->
+        <!-- ======================================================================= -->
+
+        <!-- Android Auto discovery -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <service
+            android:name="com.zeb.player.MusicBrowserService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen Music Widgets (4 sizes: 4x1 bar, 2x1 mini, 2x2 square, 4x2 large) -->
+        <receiver
+            android:name="com.zeb.player.MusicWidgetProvider"
+            android:label="ZEB Music (4x1 bar)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zeb_music_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.zeb.player.MusicWidgetMiniProvider"
+            android:label="ZEB Music (2x1 mini)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zeb_music_widget_mini_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.zeb.player.MusicWidgetSquareProvider"
+            android:label="ZEB Music (2x2 square)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zeb_music_widget_square_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.zeb.player.MusicWidgetLargeProvider"
+            android:label="ZEB Music (4x2 large)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zeb_music_widget_large_info" />
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

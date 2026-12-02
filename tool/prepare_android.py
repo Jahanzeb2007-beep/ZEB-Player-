@@ -169,7 +169,10 @@ def patch_dependencies(extras: bool, ff: bool = False):
     # Several native plugins (libVLC, media_kit, sherpa-onnx ...) can each ship libc++_shared.so:
     # keep exactly one copy so the build never stops on "2 files found with path".
     block += ["android {", "    packaging {", "        jniLibs {",
-              '            pickFirsts.add("**/libc++_shared.so")', "        }", "    }", "}"]
+              '            pickFirsts.add("**/libc++_shared.so")', "        }", "    }",
+              # ZEB Music native audio library (C11 + C++17), 16 KB aligned in its CMakeLists.txt
+              "    externalNativeBuild {", "        cmake {",
+              '            path = file("src/main/cpp/CMakeLists.txt")', "        }", "    }", "}"]
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
     print(f"dependencies written (own FFmpeg: {'ON' if ff else 'OFF'}).")

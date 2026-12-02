@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'library_tables.dart';
+import 'music_library_tables.dart';
 
 part 'library_database.g.dart';
 
@@ -47,6 +48,8 @@ class SubtitleHit {
 @DriftDatabase(tables: [
   Folders, MediaItems, MediaTracks, SubtitleFiles, SubtitleCues, SceneMarkers,
   Thumbnails, Artists, Genres, Albums, Songs, LibraryMeta,
+  // ZEB Music (schema v2, additive)
+  MusicTrackMeta, CueSheets, CueTracks, WaveformPeaks, LibraryHealthIssues,
 ])
 class LibraryDatabase extends _$LibraryDatabase {
   LibraryDatabase(super.e);
@@ -58,7 +61,7 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// Every schema change is a numbered migration. Never drop user data here: user data
   /// lives in the other database, and this one can be rebuilt by a rescan anyway.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,8 +70,12 @@ class LibraryDatabase extends _$LibraryDatabase {
           await _createFts();
         },
         onUpgrade: (m, from, to) async {
-          // Example for the future:
-          // if (from < 2) { await m.addColumn(mediaItems, mediaItems.someNewColumn); }
+          if (from < 2) {
+            // ZEB Music: only new tables, nothing existing is touched.
+            await MusicLibraryMigration.applyV2(m, [
+              musicTrackMeta, cueSheets, cueTracks, waveformPeaks, libraryHealthIssues,
+            ]);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

@@ -116,6 +116,9 @@ abstract class PlayerEngine {
   Future<void> setPlaying(bool play);
   Future<void> seek(Duration to);
   Future<void> setSpeed(double speed) async {}
+
+  /// Player volume 0..1 (separate from the phone's volume). Used by ZEB Music for crossfade.
+  Future<void> setVolume(double volume) async {}
   Future<void> applyAudio(AudioFx fx) async {}
   bool get supportsVideoSharpen => false;
   Future<bool> applyVideoSharpen(SmartSharpenSettings settings) async => false;
@@ -158,6 +161,8 @@ class _Media3 extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) => c.setPlaybackSpeed(s);
   @override
+  Future<void> setVolume(double v) => c.setVolume(v.clamp(0.0, 1.0));
+  @override
   Future<void> dispose() async { if (_disposed) return; _disposed = true; await c.dispose(); }
 }
 
@@ -198,6 +203,8 @@ class _Vlc extends PlayerEngine {
   Future<void> seek(Duration to) => c.seekTo(to);
   @override
   Future<void> setSpeed(double s) async { await c.setPlaybackSpeed(s); }
+  @override
+  Future<void> setVolume(double v) async { try { await c.setVolume((v.clamp(0.0, 1.0) * 100).round()); } catch (_) {} }
   @override
   Future<void> setEmbeddedSubtitles(bool on) async {
     try { await c.setSpuTrack(on ? 0 : -1); } catch (_) {}
@@ -442,6 +449,8 @@ class _MediaKit extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) => p.setRate(s);
   @override
+  Future<void> setVolume(double v) async { try { await p.setVolume(v.clamp(0.0, 1.0) * 100); } catch (_) {} }
+  @override
   Future<void> applyAudio(AudioFx fx) async {
     if (_disposed) return;
     try {
@@ -512,6 +521,8 @@ class _Native extends PlayerEngine {
   Future<void> seek(Duration to) => _ch.invokeMethod('seek', {'ms': to.inMilliseconds});
   @override
   Future<void> setSpeed(double s) => _ch.invokeMethod('speed', {'speed': s});
+  @override
+  Future<void> setVolume(double v) async { try { await _ch.invokeMethod('volume', {'volume': v}); } catch (_) {} }
   Future<void> _disposeNativeOnce() async {
     if (_nativeDisposed || _id == null) return;
     _nativeDisposed = true;

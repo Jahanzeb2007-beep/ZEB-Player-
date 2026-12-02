@@ -6,6 +6,8 @@ import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../library/library_screen.dart';
+import '../music/ui/music_home.dart';
+import '../music/domain/services/music_strings.dart';
 import '../owner_info/owner_info_fixed_page.dart';
 import '../settings/settings_screen.dart';
 
@@ -22,6 +24,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+  // The Music tab is built from app start (kept alive offstage) so its library, background
+  // analysis and playback controller are ready before the user ever opens the tab.
+  final bool _musicOpened = true;
 
   @override
   void initState() {
@@ -52,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _ComingSoon(message: strings.comingSoon),
       // Built only while open: Settings asks for the PIN when it is created.
       if (_index == 2) SettingsScreen(settings: widget.settings) else const SizedBox.shrink(),
+      if (_musicOpened || _index == 3) const MusicHome() else const SizedBox.shrink(),
     ];
 
     return Scaffold(
@@ -77,6 +83,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.settings_outlined),
             selectedIcon: const Icon(Icons.settings),
             label: strings.settings,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.music_note_outlined),
+            selectedIcon: const Icon(Icons.music_note_rounded),
+            label: MusicStrings.of(context).t('musicTab'),
           ),
         ],
       ),

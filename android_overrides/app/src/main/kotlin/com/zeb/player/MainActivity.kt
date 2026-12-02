@@ -102,6 +102,7 @@ class MainActivity : FlutterActivity() {
         val m = engine.dartExecutor.binaryMessenger
         natives = NativeEngines(this, engine)
         castNative = CastNative(this, engine)
+        MusicNative.register(engine, this) // ZEB Music: library scan, widgets, DSP, lock screen
         // Smart features: Sleep-Smart sensors, Noise-Adaptive microphone level, Mood-Sync Edge Glow
         // (EdgeColorNative: Android 10+ only). The camera part is not installed in this build.
         edgeColorNative = EdgeColorNative(this)
@@ -1142,6 +1143,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(code: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(code, resultCode, data)
+        if (MusicNative.onActivityResult(code, resultCode, data)) return
         when (code) {
             7 -> {
                 val uri = if (resultCode == Activity.RESULT_OK) data?.data else null

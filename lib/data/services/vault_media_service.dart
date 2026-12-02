@@ -10,7 +10,8 @@ class VaultMediaService {
   static const _channel = MethodChannel('zeb/media');
   final _keys = VaultMediaKeyStore();
 
-  Future<void> hide(VaultDatabase db, {required String uri, required String name}) async {
+  /// [type] is the label stored in the vault index: 'video' (default, unchanged) or 'audio'.
+  Future<void> hide(VaultDatabase db, {required String uri, required String name, String type = 'video'}) async {
     final mediaKey = await _keys.getOrCreateBase64();
     final result = await _channel.invokeMapMethod<String, dynamic>('hideMedia', {
       'uri': uri,
@@ -29,7 +30,7 @@ class VaultMediaService {
         originalPath: uri,
         hiddenPath: path,
         displayName: name,
-        type: 'video',
+        type: type,
         size: size,
         hash: hash,
       );

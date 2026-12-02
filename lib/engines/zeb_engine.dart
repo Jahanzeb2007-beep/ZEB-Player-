@@ -88,8 +88,21 @@ class ZebEngine {
     }
   }
 
-  static Future<void> remember(Video v, EngineKind k) => AutoEngine.remember(v, k);
-  static Future<void> markBad(Video v, EngineKind k) => AutoEngine.markBad(v, k);
+  // Quick in-memory answers for ZEB Music (the learned, saved memory stays in AutoEngine).
+  static final Map<String, EngineKind> _lastGood = {};
+  static final Map<String, Set<EngineKind>> _bad = {};
+  static EngineKind? lastGoodFor(String uri) => _lastGood[uri];
+  static Set<EngineKind> badFor(String uri) => _bad[uri] ?? const <EngineKind>{};
+
+  static Future<void> remember(Video v, EngineKind k) {
+    _lastGood[v.uri] = k;
+    return AutoEngine.remember(v, k);
+  }
+
+  static Future<void> markBad(Video v, EngineKind k) {
+    (_bad[v.uri] ??= <EngineKind>{}).add(k);
+    return AutoEngine.markBad(v, k);
+  }
   static Future<void> forgetAll() => AutoEngine.forgetAll();
   static Future<VideoProfile> analyze(Video v) => AutoEngine.analyze(v);
   static Future<Set<EngineKind>> available() => PlayerEngine.available();
