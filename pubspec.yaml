@@ -26,6 +26,8 @@ dependencies:
   sqlcipher_flutter_libs: ^0.6.5   # SQLCipher for the vault (do NOT add sqlite3_flutter_libs)
   path_provider: ^2.1.5
   path: ^1.9.0
+  # Streaming: YouTube links play in YouTube's own official embedded player.
+  youtube_player_iframe: ^5.2.1
   crypto: ^3.0.6
   cryptography: ^2.7.0              # PBKDF2 + AES-GCM for PIN checks and backups
   flutter_secure_storage: ^9.2.4    # vault key in Android Keystore (v9 still supports old Android)
@@ -43,3 +45,5 @@ flutter:
     - shaders/edge_glow.frag
   assets:
     - assets/branding/zeb_logo_1024.png
+    # Streaming: channel list (only channels with proof of an official free stream are shown).
+    - assets/streaming/channels.json

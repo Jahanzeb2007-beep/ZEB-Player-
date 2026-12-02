@@ -10,6 +10,7 @@ import '../music/ui/music_home.dart';
 import '../music/domain/services/music_strings.dart';
 import '../owner_info/owner_info_fixed_page.dart';
 import '../settings/settings_screen.dart';
+import '../streaming/new_stream_screen.dart';
 
 /// App shell. The Library, Music and Settings tabs are real screens. Only the Network tab
 /// still shows a "coming soon" page; it is filled in by the streaming stage.
@@ -54,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final strings = AppStrings.of(context);
     final pages = <Widget>[
       const LibraryScreen(),
-      _ComingSoon(message: strings.comingSoon),
+      const NewStreamScreen(), // Network tab: paste a link, play it
       // Built only while open: Settings asks for the PIN when it is created.
       if (_index == 2) SettingsScreen(settings: widget.settings) else const SizedBox.shrink(),
       if (_musicOpened || _index == 3) const MusicHome() else const SizedBox.shrink(),

@@ -16,6 +16,8 @@ import '../features/video_debanding/video_debanding_settings.dart';
 import '../features/enhance/video_enhance_settings.dart';
 import '../features/video_color/video_color_settings.dart';
 import 'decode_mode.dart';
+import '../features/streaming/stream_registry.dart';
+import '../features/streaming/stream_tuning.dart';
 
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
@@ -194,7 +196,10 @@ abstract class PlayerEngine {
 }
 
 class _Media3 extends PlayerEngine {
-  _Media3(Video v) : c = VideoPlayerController.contentUri(Uri.parse(v.uri)) {
+  _Media3(Video v)
+      : c = StreamRegistry.isNetwork(v.uri)
+            ? VideoPlayerController.networkUrl(Uri.parse(v.uri), httpHeaders: StreamRegistry.headersFor(v.uri))
+            : VideoPlayerController.contentUri(Uri.parse(v.uri)) {
     c.initialize().then((_) async { if (!_disposed) await c.play(); }).catchError((Object _) { if (!_disposed) _error = true; });
   }
   final VideoPlayerController c;
@@ -227,19 +232,25 @@ class _Vlc extends PlayerEngine {
   // Caching + relaxed clock settings keep audio from cutting out on old cinema-print
   // files with broken timestamps. Values come from PowerTuner (RAM / battery / heat).
   _Vlc(Video v, DecodeMode mode)
-      : c = VlcPlayerController.file(File(v.path),
-            autoPlay: true,
-            // User's HW / SW choice (Settings > Player > Video decoding); auto = libVLC decides.
-            hwAcc: switch (mode) { DecodeMode.hardware => HwAcc.full, DecodeMode.software => HwAcc.disabled, DecodeMode.auto => HwAcc.auto },
-            options: VlcPlayerOptions(
-              advanced: VlcAdvancedOptions([
-                ':file-caching=${PowerTuner.last.vlcCachingMs}',
-                ':clock-jitter=${PlaybackTuningConstants.legacyVlcClockJitterMs}',
-                ':clock-synchro=${PlaybackTuningConstants.legacyVlcClockSyncMode}',
-                if (PowerTuner.last.fastDecode) ':avcodec-skiploopfilter=${PlaybackTuningConstants.legacySkipLoopFilter}',
-                if (PowerTuner.last.decoderThreads > 0) ':avcodec-threads=${PowerTuner.last.decoderThreads}',
-              ]),
-            ));
+      : c = StreamRegistry.isNetwork(v.uri)
+            ? VlcPlayerController.network(v.uri, autoPlay: true, hwAcc: _hwFor(mode), options: _optionsFor(v))
+            : VlcPlayerController.file(File(v.path), autoPlay: true, hwAcc: _hwFor(mode), options: _optionsFor(v));
+
+  // User's HW / SW choice (Settings > Player > Video decoding); auto = libVLC decides.
+  static HwAcc _hwFor(DecodeMode mode) =>
+      switch (mode) { DecodeMode.hardware => HwAcc.full, DecodeMode.software => HwAcc.disabled, DecodeMode.auto => HwAcc.auto };
+
+  static VlcPlayerOptions _optionsFor(Video v) => VlcPlayerOptions(
+        advanced: VlcAdvancedOptions([
+          ':file-caching=${PowerTuner.last.vlcCachingMs}',
+          ':clock-jitter=${PlaybackTuningConstants.legacyVlcClockJitterMs}',
+          ':clock-synchro=${PlaybackTuningConstants.legacyVlcClockSyncMode}',
+          if (PowerTuner.last.fastDecode) ':avcodec-skiploopfilter=${PlaybackTuningConstants.legacySkipLoopFilter}',
+          if (PowerTuner.last.decoderThreads > 0) ':avcodec-threads=${PowerTuner.last.decoderThreads}',
+          // Network streams only: headers, reconnect and the buffer plan (empty for local files).
+          ...StreamRegistry.vlcOptionsFor(v.uri),
+        ]),
+      );
   final VlcPlayerController c;
   bool _disposed = false;
   @override
@@ -312,7 +323,11 @@ class _MediaKit extends PlayerEngine {
     _vc = mkv.VideoController(p,
         configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !(software || mode == DecodeMode.software)));
     _errorSubscription = p.stream.error.listen((_) { if (!ready && !_disposed) _error = true; });
-    _setup(fx).then((_) async { if (!_disposed) await p.open(mk.Media(v.uri)); }).catchError((Object _) { if (!_disposed) _error = true; });
+    _setup(fx, v.uri).then((_) async {
+      if (_disposed) return;
+      final headers = StreamRegistry.headersFor(v.uri);
+      await p.open(headers.isEmpty ? mk.Media(v.uri) : mk.Media(v.uri, httpHeaders: headers));
+    }).catchError((Object _) { if (!_disposed) _error = true; });
   }
   final bool software;
 
@@ -343,7 +358,7 @@ class _MediaKit extends PlayerEngine {
     await _set('framedrop', t.framePacingFps <= 30 ? 'decoder' : 'vo');
   }
 
-  Future<void> _setup(AudioFx fx) async {
+  Future<void> _setup(AudioFx fx, String uri) async {
     if (_disposed) return;
     if (_native != null) {
       // Volume never goes above 100 % inside mpv; the Audio Studio boost has its own limiter.
@@ -370,6 +385,9 @@ class _MediaKit extends PlayerEngine {
       await _set('framedrop', 'vo');
       await _set('demuxer-lavf-o', 'fflags=+genpts+discardcorrupt');
       await _tune(t);
+      if (_disposed) return;
+      // Network streams only: buffer plan, reconnect and quiet-audio lift (does nothing for local files).
+      await StreamTuning.applyMpv(uri, _set, audioFxActive: fx.active);
       if (_disposed) return;
       // Adaptive scaling: re-check heat / battery / memory every 30 s while playing.
       // Decoder settings (threads, loop filter) are set ONCE: changing them while the film

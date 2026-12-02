@@ -8,6 +8,7 @@ import 'audio_fx.dart';
 import 'auto_engine.dart';
 import 'decode_mode.dart';
 import 'player_engine.dart';
+import '../features/streaming/stream_plan_hook.dart';
 
 /// ZebEngine is the single entry point the rest of the app talks to for
 /// playback. From the outside it looks like one engine: give it a video,
@@ -60,6 +61,8 @@ class ZebEngine {
       order = [...order.where(fxEngines.contains), ...order.where((k) => !fxEngines.contains(k))];
     }
     order = await _ownNativeFirst(order, v, fx, videoFilters: videoFilters);
+    // Network streams: the stream engine lab may re-order the engines. No effect on local files.
+    order = await StreamPlanHook.apply(v.uri, order, audioFxActive: fx.active || videoFilters);
     // The user's HW / SW choice comes last, so it wins over what was learned before.
     final mode = await modeFuture;
     return DecodePref.apply(order, mode,

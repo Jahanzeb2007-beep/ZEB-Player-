@@ -21,6 +21,8 @@ import '../../core/theme/zeb_motion.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
+import '../streaming/stream_cast.dart';
+import '../streaming/stream_plan_hook.dart';
 import '../video_sharpen/smart_sharpen_panel.dart';
 import '../video_sharpen/smart_sharpen_settings.dart';
 import '../video_denoise/video_denoise_panel.dart';
@@ -291,6 +293,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final k = kind;
     if (k != null) {
       ZebEngine.markBad(widget.video, k);
+      StreamPlanHook.recordFailed(widget.video.uri, k); // network streams only
       rec.engineResult(k.name, false, codecSignature: _codecSig());
       unawaited(ZebLog.add('engine-fail', engine: k.name, detail: _codecSig()));
     }
@@ -396,12 +399,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
           }
         }
         _smartOnTick(e, pos);
+        StreamCast.autoHandoff(widget.video, e, pos); // stream + TV already connected: show it on the TV too
         _lastPos = pos;
         if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
           _remembered = true;
           unawaited(CrashBreaker.markPlaying()); // from here a sudden death counts as a strike, not an instant verdict
           if (kind != null) {
             ZebEngine.remember(widget.video, kind!);
+            StreamPlanHook.recordStarted(widget.video.uri, kind!); // network streams only
             rec.engineResult(kind!.name, true, codecSignature: _codecSig());
             if (!_recBegun) { _recBegun = true; rec.begin(engine: kind!.name); }
           }
