@@ -15,7 +15,7 @@ Security: PIN screens (pin_gate.dart), PIN rules and lockout (pin_rules.dart), t
 - The app never reads or stores fingerprint/face templates. Only the owner's opt-in flag is stored locally. This is a convenience gate, not a cryptographic replacement for the Vault's encrypted database key.
 
 ## App Lock (PV4)
-`AppLockGuard` wraps the app home route. When enabled from Settings > Security, it requires the existing Vault authentication gate on cold start and after backgrounding. If biometric unlock was previously enrolled, the same PIN gate can offer it; PIN is always the fallback. The setting itself is a non-secret boolean in local preferences. Child Lock and protected settings are separate future work.
+Removed: the app now opens straight to the home page with no lock screen, and the unused `app_lock.dart` file was deleted. The PIN / fingerprint protects the Secure Vault, Owner Info and Settings (see below). Child Lock and protected settings are described in PV5.
 
 
 ## PV5 — Child Lock and Protected Settings
