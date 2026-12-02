@@ -1,0 +1,91 @@
+name: ZEB Player - APPLY FIX (DJ deck overflow)
+
+# वजह: test में "A RenderFlex overflowed by 132 pixels on the right" आया था.
+# जगह: lib/features/music/ui/screens/dj_deck_screen.dart, "Deck A | Manual DJ Crossfader | Deck B" वाली लाइन.
+# यह लाइन तंग स्क्रीन, बड़े फ़ॉन्ट या लंबी भाषा में असली फोन पर भी टूट सकती थी (पीली-काली पट्टी).
+# यह वर्कफ़्लो उसी एक जगह को ठीक करता है (बीच का नाम अब जगह के हिसाब से छोटा होकर "..." बन जाता है)
+# और बदलाव अपने आप commit कर देता है. आपको कुछ और नहीं करना.
+#
+# चलाना: Actions > "ZEB Player - APPLY FIX (DJ deck overflow)" > Run workflow
+# इसके बाद zeb-why-test-failed.yml या audit दोबारा चलाकर देखें.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Patch dj_deck_screen.dart
+        run: |
+          python3 - << 'PY'
+          import re, sys
+          path = "lib/features/music/ui/screens/dj_deck_screen.dart"
+          src = open(path, encoding="utf-8").read()
+
+          # पहले से ठीक है?
+          if re.search(r"Expanded\(\s*child:\s*Text\(\s*'Manual DJ Crossfader'", src):
+              print("पहले से ठीक है, कुछ बदलने की ज़रूरत नहीं.")
+              sys.exit(0)
+
+          old_tokens = [
+              "Row(", "mainAxisAlignment:", "MainAxisAlignment.spaceBetween,",
+              "children:", "<Widget>[", "const", "Text('Deck", "A'),", "Text(",
+              "'Manual", "DJ", "Crossfader',", "style:", "Theme.of(context).textTheme.titleSmall,",
+              "),", "const", "Text('Deck", "B'),", "],", "),",
+          ]
+          pattern = r"\s+".join(re.escape(t) for t in old_tokens)
+          m = re.search(pattern, src)
+          if not m:
+              print("::error::वह लाइन नहीं मिली - फाइल आपकी मौजूदा फाइल से अलग है. नीचे का हिस्सा मुझे भेजिए.")
+              i = src.find("Manual DJ Crossfader")
+              print(src[max(0, i - 600): i + 300])
+              sys.exit(1)
+
+          line_start = src.rfind("\n", 0, m.start()) + 1
+          base = src[line_start:m.start()]          # इस लाइन की मौजूदा indentation
+
+          template = [
+              "Row(",
+              "  children: <Widget>[",
+              "    const Text('Deck A'),",
+              "    Expanded(",
+              "      child: Text(",
+              "        'Manual DJ Crossfader',",
+              "        textAlign: TextAlign.center,",
+              "        maxLines: 1,",
+              "        overflow: TextOverflow.ellipsis,",
+              "        style: Theme.of(context).textTheme.titleSmall,",
+              "      ),",
+              "    ),",
+              "    const Text('Deck B'),",
+              "  ],",
+              "),",
+          ]
+          replacement = ("\n" + base).join(template)
+          open(path, "w", encoding="utf-8").write(src[:m.start()] + replacement + src[m.end():])
+          print("Patch लग गया.")
+          PY
+
+      - name: Show what changed
+        run: git --no-pager diff --stat && git --no-pager diff
+
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then
+            echo "कोई बदलाव नहीं."
+            exit 0
+          fi
+          git config user.name "zeb-fix-bot"
+          git config user.email "zeb-fix-bot@users.noreply.github.com"
+          git commit -am "fix(music): DJ deck crossfader title no longer overflows on narrow screens"
+          git push

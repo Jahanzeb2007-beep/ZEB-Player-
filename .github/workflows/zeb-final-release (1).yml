@@ -1,0 +1,285 @@
+name: ZEB Player - FINAL RELEASE (score gate + small signed APK/AAB)
+
+# कब चलाना है: जब ऐप परफेक्ट लगे और zeb-device-test.yml पास हो चुकी हो.
+# चलाना: Actions > "ZEB Player - FINAL RELEASE" > Run workflow
+#
+# क्या करता है (क्रम से, कोई भी स्टेप फेल हुआ तो आगे नहीं बढ़ता):
+#  1) GATE   : (a) इसी कोड पर zeb-device-test.yml पास हुई? (b) audit का स्कोर >= min_score और कोई test फेल नहीं?
+#  2) BUILD  : आख़िर में आपको ये 4 फाइलें मिलती हैं (नाम में ही लिखा है किसका क्या काम):
+#              PLAYSTORE.aab        -> सिर्फ Google Play Store पर अपलोड करें
+#              STORES-universal.apk -> APKPure, Huawei AppGallery, Galaxy Store, वेबसाइट वगैरह (हर फोन पर चलती है)
+#              SHARE-arm64.apk      -> WhatsApp / Telegram / Facebook पर शेयर (छोटी फाइल, नए फोन पर चलती है)
+#              DEBUG-symbols-KEEP   -> crash पढ़ने के लिए. किसी को देनी नहीं, अपने पास संभालकर रखें
+#  3) SIZE   : कोड-कंप्रेशन (R8) + Dart obfuscate + debug-symbols अलग (ऐप से बाहर) + unused icons हटाना
+#              ऐप का कोई फीचर नहीं हटता. सिर्फ बेकार बोझ हटता है.
+#  4) REPORT : हर फाइल का साइज़, सबसे भारी हिस्से कौन से हैं, 16 KB page-size check
+#
+# Secrets (आपके android-build.yml वाले ही): ZEB_KEYSTORE_BASE64, ZEB_KEYSTORE_PASSWORD,
+#                                           ZEB_KEY_ALIAS, ZEB_KEY_PASSWORD
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_score:
+        description: "कम से कम स्कोर (0-100) जिसके बिना release नहीं बनेगी"
+        type: string
+        default: "90"
+      require_device_test:
+        description: "इसी कोड पर zeb-device-test.yml का पास होना ज़रूरी है"
+        type: boolean
+        default: true
+      make_github_release:
+        description: "चारों फाइलें GitHub के Releases पेज पर भी रखो (draft, सीधे बिना zip के download)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: zeb-final-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # 1) GATE
+  # ---------------------------------------------------------------
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Device test इसी कोड पर पास हुई?
+        if: ${{ inputs.require_device_test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "zeb-device-test.yml" \
+                --commit "$GITHUB_SHA" --status success --json databaseId --jq 'length')
+          echo "इस commit पर सफल device-test runs: $N"
+          if [ "$N" -lt 1 ]; then
+            echo "::error::इस कोड पर zeb-device-test.yml पास नहीं हुई. पहले उसे चलाइए (या require_device_test बंद करें)."
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Full audit
+        run: python3 tool/app_audit.py --full 2>&1 | tee audit.log
+        continue-on-error: true
+
+      - name: Score check
+        env:
+          MIN_SCORE: ${{ inputs.min_score }}
+        run: |
+          python3 - << 'PY'
+          import json, os, sys
+          s = json.load(open("build/audit/score.json"))
+          score, unit_failed = float(s["score"]), int(s.get("unit_failed", 0))
+          need = float(os.environ["MIN_SCORE"])
+          line = f"SCORE {score:.0f}% (चाहिए >= {need:.0f}%), फेल हुए tests: {unit_failed}"
+          print(line)
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(f"## Release gate\n{line}\n")
+          if score < need or unit_failed > 0:
+              print("::error::Gate बंद: स्कोर कम है या कोई test फेल है. पहले उसे ठीक कीजिए.")
+              sys.exit(1)
+          print("Gate खुल गया: release बन सकती है.")
+          PY
+
+      - name: Keep gate report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-gate-report
+          path: |
+            build/audit/
+            audit.log
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------
+  # 2 + 3) छोटा, signed APK और AAB
+  # ---------------------------------------------------------------
+  build-release:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      KEYSTORE_B64: ${{ secrets.ZEB_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Signing secrets मौजूद हैं?
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Signing secrets नहीं मिले (ZEB_KEYSTORE_BASE64 / _PASSWORD / ZEB_KEY_ALIAS / _KEY_PASSWORD)."
+            exit 1
+          fi
+
+      - name: Free disk space (runner disk was full)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"   # newer Flutter drops Android 5/6
+          cache: true
+
+      - name: Restore keystore (never committed to the repository)
+        run: |
+          printf %s "$KEYSTORE_B64" | tr -d "[:space:]" | base64 --decode > "$RUNNER_TEMP/zeb-release.jks"
+          echo "ZEB_KEYSTORE_PATH=$RUNNER_TEMP/zeb-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build ZEB FFmpeg decoders (own LGPL build, required)
+        run: bash tool/build_ffmpeg_ext.sh
+
+      - name: Free FFmpeg build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project (R8 shrinking is on in release)
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      # --obfuscate + --split-debug-info : Dart कोड छोटा और छुपा; symbols अलग फाइल में (crash पढ़ने के लिए रखें)
+      - name: Build STORES APK (universal - हर फोन पर चलती है)
+        env:
+          ZEB_KEYSTORE_PASSWORD: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols/stores \
+            --build-number ${{ github.run_number }}
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk "out/ZEB-Player-build${{ github.run_number }}-STORES-universal.apk"
+
+      - name: Build SHARE APK (arm64 - छोटी, WhatsApp/Telegram/Facebook के लिए)
+        env:
+          ZEB_KEYSTORE_PASSWORD: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/symbols/share \
+            --build-number ${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk "out/ZEB-Player-build${{ github.run_number }}-SHARE-arm64.apk"
+
+      - name: Build PLAYSTORE AAB (Google Play - हर Android वर्ज़न और फोन के लिए)
+        env:
+          ZEB_KEYSTORE_PASSWORD: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols/aab \
+            --build-number ${{ github.run_number }}
+          cp build/app/outputs/bundle/release/app-release.aab "out/ZEB-Player-build${{ github.run_number }}-PLAYSTORE.aab"
+
+      - name: 16 KB page-size check (informational)
+        run: python3 tool/check_16kb.py build/app/outputs/bundle/release/app-release.aab
+        continue-on-error: true
+
+      # DEBUG फाइल: obfuscated crash को असली नाम में पढ़ने के लिए. इसे कभी किसी को शेयर न करें.
+      - name: Pack DEBUG symbols (crash पढ़ने के लिए)
+        run: |
+          mkdir -p debug_pack
+          cp -r build/symbols debug_pack/symbols
+          cp build/app/outputs/mapping/release/mapping.txt debug_pack/ 2>/dev/null || echo "mapping.txt नहीं मिली"
+          (cd debug_pack && zip -qr "../out/ZEB-Player-build${{ github.run_number }}-DEBUG-symbols-KEEP.zip" .)
+
+      - name: Size report (कौन सी फाइल कितनी भारी है)
+        run: |
+          {
+            echo "## Release files (build ${{ github.run_number }})"
+            echo '```'
+            ls -l --block-size=M out | awk 'NR>1 {print $5, $9}'
+            echo '```'
+            echo "### Heaviest parts inside the STORES APK"
+            echo '```'
+            unzip -lv out/*STORES-universal.apk | sort -k1 -n -r | head -15 | awk '{printf "%8.1f MB  %s\n", $1/1048576, $8}'
+            echo '```'
+          } | tee size_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload 1/4 - PLAYSTORE (.aab)
+        uses: actions/upload-artifact@v6
+        with:
+          name: 1-PLAYSTORE-aab
+          path: out/*-PLAYSTORE.aab
+          retention-days: 90
+
+      - name: Upload 2/4 - STORES universal (.apk)
+        uses: actions/upload-artifact@v6
+        with:
+          name: 2-STORES-universal-apk
+          path: out/*-STORES-universal.apk
+          retention-days: 90
+
+      - name: Upload 3/4 - SHARE arm64 (.apk)
+        uses: actions/upload-artifact@v6
+        with:
+          name: 3-SHARE-arm64-apk
+          path: out/*-SHARE-arm64.apk
+          retention-days: 90
+
+      - name: Upload 4/4 - DEBUG symbols (KEEP)
+        uses: actions/upload-artifact@v6
+        with:
+          name: 4-DEBUG-symbols-KEEP
+          path: out/*-DEBUG-symbols-KEEP.zip
+          retention-days: 365
+
+      # Artifacts हमेशा zip में आते हैं. Releases पेज से फाइलें सीधी, बिना zip के download होती हैं (फोन पर आसान).
+      - name: GitHub Releases पेज पर draft बनाओ (सीधे download)
+        if: ${{ inputs.make_github_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" out/* \
+            --draft --target "$GITHUB_SHA" \
+            --title "ZEB Player build ${{ github.run_number }}" \
+            --notes "PLAYSTORE.aab = Play Store | STORES-universal.apk = APKPure/AppGallery/Galaxy Store | SHARE-arm64.apk = WhatsApp/Telegram/Facebook | DEBUG-symbols-KEEP = सिर्फ अपने पास रखें"
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/zeb-release.jks"
