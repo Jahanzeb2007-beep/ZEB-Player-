@@ -1,12 +1,11 @@
 import 'package:zeb_player/engines/audio_fx.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zeb_player/engines/player_engine.dart';
 import 'package:zeb_player/features/music/domain/models/music_models.dart';
 import 'package:zeb_player/features/music/domain/services/queue_manager.dart';
 
 void main() {
   test('10-Band ISO EQ builds accurate ffmpeg equalizer chains', () {
-    final AudioFx fx = AudioFx(
+    final AudioFx fx = const AudioFx(
       use10Band: true,
       bands10: <double>[4.0, 0, -2.5, 0, 0, 1.5, 0, 0, 3.0, 2.0],
       crossfeed: 60,
@@ -27,7 +26,7 @@ void main() {
   });
 
   test('A/B Blind bypassAll cleanly disables all DSP filters', () {
-    final AudioFx fx = AudioFx(
+    final AudioFx fx = const AudioFx(
       use10Band: true,
       bands10: <double>[6, 4, 2, 0, 0, 0, 0, 2, 4, 6],
       bass: 80,
@@ -41,8 +40,8 @@ void main() {
   });
 
   test('Vocal & Karaoke modes output expected libmpv filter chains', () {
-    final AudioFx karaoke = AudioFx(vocalMode: VocalDspMode.karaokeInstrumental);
-    final AudioFx vocals = AudioFx(vocalMode: VocalDspMode.isolateVocals);
+    final AudioFx karaoke = const AudioFx(vocalMode: VocalDspMode.karaokeInstrumental);
+    final AudioFx vocals = const AudioFx(vocalMode: VocalDspMode.isolateVocals);
     expect(karaoke.filter, contains('stereotools=mlev=0.05'));
     expect(vocals.filter, contains('bandpass=f=1100'));
   });

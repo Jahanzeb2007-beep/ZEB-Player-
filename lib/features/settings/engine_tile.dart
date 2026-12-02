@@ -1,33 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../engines/player_engine.dart';
 
-class EngineSettings extends StatefulWidget {
+/// Lists the video engines this app can use. The app chooses and remembers the best engine
+/// for every video by itself (see PlayerSettings), so this list is for information.
+class EngineSettings extends StatelessWidget {
   const EngineSettings({super.key});
-  @override
-  State<EngineSettings> createState() => _EngineSettingsState();
-}
-
-class _EngineSettingsState extends State<EngineSettings> {
-  int selected = 0;
-  @override
-  void initState() {
-    super.initState();
-    SharedPreferences.getInstance().then((p) { if (mounted) setState(() => selected = p.getInt('engine') ?? 0); });
-  }
 
   @override
   Widget build(BuildContext context) => Column(children: [
+        const ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.memory),
+          title: Text('Video engines'),
+          subtitle: Text('The app picks the best engine for each video automatically.'),
+        ),
         for (final k in EngineKind.values)
-          RadioListTile<int>(
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.check_circle_outline, size: 18),
             title: Text(k.name),
-            value: k.index,
-            groupValue: selected,
-            onChanged: (v) async {
-              setState(() => selected = v!);
-              (await SharedPreferences.getInstance()).setInt('engine', v!);
-            },
           ),
-        const ListTile(title: Text('YouTube'), subtitle: SelectableText('https://youtube.com/@movexcinema')),
+        const ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.smart_display_outlined),
+          title: Text('YouTube'),
+          subtitle: SelectableText('https://youtube.com/@movexcinema'),
+        ),
       ]);
 }

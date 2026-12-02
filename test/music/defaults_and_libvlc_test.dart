@@ -21,7 +21,7 @@ void main() {
   });
 
   test('Streams go to libVLC first and never to a removed engine', () {
-    final SongItem song = SongItem(
+    final SongItem song = const SongItem(
       mediaKey: 'k',
       uri: 'https://radio.example/live',
       path: '',
@@ -34,7 +34,7 @@ void main() {
     );
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: song,
-      fx: AudioFx(),
+      fx: const AudioFx(),
       availableEngines: EngineKind.values.toSet(),
       power: const PowerSnapshot(),
       isNetworkStream: true,

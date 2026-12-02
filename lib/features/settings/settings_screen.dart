@@ -12,6 +12,7 @@ import '../security/biometric_vault_auth.dart';
 import '../security/change_pin_screen.dart';
 import '../security/new_recovery_key_screen.dart';
 import '../security/vault_access.dart';
+import 'engine_tile.dart';
 import 'player_settings.dart';
 
 /// Settings home: a short, clean list of groups. Nothing is open on this page; every group opens
@@ -300,12 +301,8 @@ class _AboutPage extends StatelessWidget {
         title: 'About',
         child: Column(children: [
           LicensesTile(),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.smart_display_outlined),
-            title: Text('YouTube'),
-            subtitle: SelectableText('https://youtube.com/@movexcinema'),
-          ),
+          // Engine list + the YouTube link (EngineSettings shows both).
+          EngineSettings(),
         ]),
       );
 }

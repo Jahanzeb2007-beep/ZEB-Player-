@@ -335,7 +335,7 @@ class _LyricsTagEditorScreenState extends State<LyricsTagEditorScreen>
       lastMsg = res.message;
     }
 
-    if (mounted) {
+    if (mounted && context.mounted) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Updated $successCount/${widget.songs.length}: $lastMsg')),

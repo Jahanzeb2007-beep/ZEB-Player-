@@ -58,12 +58,12 @@ class _VideoLibraryHubScreenState extends State<VideoLibraryHubScreen> with Sing
             controller: _tabs,
             isScrollable: true,
             tabs: [
-              Tab(icon: Icon(Icons.queue_play_next), text: PlayerText.of(context, 'playlists')),
-              Tab(icon: Icon(Icons.bookmark), text: PlayerText.of(context, 'bookmarks')),
-              Tab(icon: Icon(Icons.favorite), text: PlayerText.of(context, 'favorites')),
-              Tab(icon: Icon(Icons.play_circle_outline), text: PlayerText.of(context, 'continue')),
-              Tab(icon: Icon(Icons.check_circle), text: PlayerText.of(context, 'watched')),
-              Tab(icon: Icon(Icons.history), text: PlayerText.of(context, 'history')),
+              Tab(icon: const Icon(Icons.queue_play_next), text: PlayerText.of(context, 'playlists')),
+              Tab(icon: const Icon(Icons.bookmark), text: PlayerText.of(context, 'bookmarks')),
+              Tab(icon: const Icon(Icons.favorite), text: PlayerText.of(context, 'favorites')),
+              Tab(icon: const Icon(Icons.play_circle_outline), text: PlayerText.of(context, 'continue')),
+              Tab(icon: const Icon(Icons.check_circle), text: PlayerText.of(context, 'watched')),
+              Tab(icon: const Icon(Icons.history), text: PlayerText.of(context, 'history')),
             ],
           ),
           actions: [
@@ -174,7 +174,7 @@ class _PlaylistDetail extends StatefulWidget {
 }
 
 class _PlaylistDetailState extends State<_PlaylistDetail> {
-  late Future<List<Video>> _future = _load();
+  late final Future<List<Video>> _future = _load();
   Future<List<Video>> _load() async {
     final items = await AppDatabases.instance.user.playlistItemsOf(widget.playlist.id);
     final byKey = <String, Video>{};

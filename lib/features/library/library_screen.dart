@@ -1,5 +1,6 @@
 import '../../core/stability/isolate_work.dart';
 import '../onboarding/storage_choices.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
@@ -7,6 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n/ui_strings.dart';
+import '../../data/app_databases.dart';
+import '../../data/db/library_database.dart' show ScannedFile;
+import '../../data/services/library_scanner.dart';
 import '../../data/services/vault_media_service.dart';
 import '../../engines/player_engine.dart';
 import '../security/vault_access.dart';
@@ -83,6 +87,29 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (mounted) setState(() { videos = list; failed = false; });
   }
 
+  /// Keeps the library index (the LibraryDatabase) up to date from the same MediaStore list.
+  /// Only new or changed files are processed. Runs in the background and never blocks or
+  /// breaks the folder list, so any error here is ignored.
+  Future<void> _indexLibrary(List<Map<String, Object?>> rows) async {
+    try {
+      final files = <ScannedFile>[];
+      for (final row in rows) {
+        final v = Video(row);
+        final path = v.path.isNotEmpty ? v.path : v.uri;
+        final cut = path.lastIndexOf('/');
+        files.add(ScannedFile(
+          uri: v.uri,
+          fileName: v.name.isNotEmpty ? v.name : (cut >= 0 ? path.substring(cut + 1) : path),
+          folderPath: v.path.isNotEmpty && cut > 0 ? path.substring(0, cut) : v.bucket,
+          size: v.size,
+          modifiedAt: v.modifiedAt,
+          durationMs: v.durationMs,
+        ));
+      }
+      await LibraryScanner(AppDatabases.instance.library).scan(files);
+    } catch (_) {}
+  }
+
   Future<void> _refresh() async {
     if (_loading) {
       _again = true;
@@ -98,6 +125,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       await _show(rows);
       if (changed) {
         try { await (await _cacheFile()).writeAsString(text); } catch (_) {}
+        unawaited(_indexLibrary(rows));
       }
     } catch (_) {
       _shown = '';

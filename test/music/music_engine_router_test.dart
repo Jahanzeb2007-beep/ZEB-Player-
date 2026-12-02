@@ -30,7 +30,7 @@ void main() {
   test('Normal MP3 routes to media3 first', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('mp3'),
-      fx: AudioFx(),
+      fx: const AudioFx(),
       availableEngines: allEngines,
       power: const PowerSnapshot(),
     );
@@ -41,7 +41,7 @@ void main() {
   test('APE/DSF routes to zebff/ffmpeg before media3', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('ape'),
-      fx: AudioFx(),
+      fx: const AudioFx(),
       availableEngines: allEngines,
       power: const PowerSnapshot(),
     );
@@ -50,7 +50,7 @@ void main() {
   });
 
   test('Active AudioFx forces ffmpeg/mpv when platform AudioEffect unsupported', () {
-    final AudioFx fx = AudioFx(bands: <double>[4, 2, 0, 0, 0]);
+    final AudioFx fx = const AudioFx(bands: <double>[4, 2, 0, 0, 0]);
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('flac'),
       fx: fx,
@@ -65,7 +65,7 @@ void main() {
   test('User-started stream routes to libvlc first', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('mp3'),
-      fx: AudioFx(),
+      fx: const AudioFx(),
       availableEngines: allEngines,
       power: const PowerSnapshot(),
       isNetworkStream: true,
@@ -76,7 +76,7 @@ void main() {
   test('Crossfade degrades to gapless on <=2GB RAM or battery saver', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(
       song: makeSong('mp3'),
-      fx: AudioFx(),
+      fx: const AudioFx(),
       availableEngines: allEngines,
       power: const PowerSnapshot(totalRamMb: 2048, batterySaver: true),
       crossfadeRequested: true,

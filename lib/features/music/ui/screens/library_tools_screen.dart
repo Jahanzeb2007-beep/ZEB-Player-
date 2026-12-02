@@ -504,7 +504,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
             );
             final File file =
                 await MusicBackupService.writeBackupToAppDir(payload);
-            if (mounted) {
+            if (mounted && context.mounted) {
               setState(() => _lastBackupPath = file.path);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Backup saved: ${file.path}')),
