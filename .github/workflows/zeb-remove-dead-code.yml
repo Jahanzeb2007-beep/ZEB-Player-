@@ -1,0 +1,68 @@
+name: ZEB Player - REMOVE DEAD CODE (3 बेकार फाइलें, सुरक्षित सफ़ाई)
+
+# audit की रिपोर्ट में 3 फाइलें "कोई इस्तेमाल नहीं करता, कोई test नहीं" बताई गईं. जाँच में मिला:
+#  - lib/features/security/app_lock.dart      : App Lock आपने खुद हटा दिया था (उसका Guard अब सिर्फ खाली pass-through है)
+#  - lib/features/settings/engine_tile.dart   : player_settings.dart में लिखा है "जानबूझकर कोई engine picker नहीं"
+#  - lib/data/services/smart_playlists.dart   : कहीं से नहीं जुड़ी; Music का अपना SmartPlaylistEvaluator काम कर रहा है
+# यह वर्कफ़्लो इन्हें हटाता है, फिर जाँचता है कि कोड में कोई error नहीं आया.
+# error आया तो कुछ commit नहीं होता. सब ठीक हो तो अपने आप commit हो जाता है.
+#
+# चलाना: Actions > "ZEB Player - REMOVE DEAD CODE" > Run workflow
+# (Cast v2 की 24 फाइलें और library_scanner.dart को यह नहीं छूता. वे असली काम का कोड हैं जिनके test हैं.)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: जाँच - क्या सच में कोई इन्हें इस्तेमाल नहीं करता?
+        run: |
+          set -e
+          for n in app_lock engine_tile smart_playlists; do
+            # lib/ और test/ में इन फाइलों का कोई import बचा है? (फाइल खुद और README/docs को छोड़कर)
+            HITS=$(grep -rln "$n.dart" lib test --include=*.dart | grep -v -E "/${n}\.dart$" || true)
+            if [ -n "$HITS" ]; then
+              echo "::error::$n अब भी यहाँ इस्तेमाल हो रही है, हटाई नहीं जाएगी:"; echo "$HITS"; exit 1
+            fi
+          done
+          echo "तीनों फाइलें सच में बेकार हैं."
+
+      - name: फाइलें हटाओ
+        run: |
+          git rm -q lib/features/security/app_lock.dart \
+                    lib/features/settings/engine_tile.dart \
+                    lib/data/services/smart_playlists.dart
+          git status --short
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: जाँच - हटाने के बाद कोड में कोई error तो नहीं?
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Commit and push
+        run: |
+          git config user.name "zeb-fix-bot"
+          git config user.email "zeb-fix-bot@users.noreply.github.com"
+          git commit -m "chore: remove 3 dead files (app_lock, engine_tile, smart_playlists)"
+          git push
