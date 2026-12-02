@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../../features/vault/vault_item_kind.dart';
 import '../db/vault_database.dart';
 import '../db/vault_media_key_store.dart';
 
@@ -84,7 +85,44 @@ class VaultMediaService {
       'size': item.size,
       'sha256': item.hash,
       'mediaKey': mediaKey,
+      'type': vaultTypeLabel(vaultKindOf(item.type)),
     });
+    await db.forgetItemRecord(item.id);
+  }
+
+  /// Opens the gallery for [kind] and returns what the person picked (empty if they cancelled).
+  Future<List<({String uri, String name})>> pick(VaultKind kind) async {
+    final rows = await _channel.invokeListMethod<Map<dynamic, dynamic>>('pickMedia', {'kind': vaultTypeLabel(kind)});
+    return [
+      for (final r in rows ?? const <Map<dynamic, dynamic>>[])
+        if (r['uri'] is String) (uri: r['uri'] as String, name: (r['name'] as String?) ?? 'media'),
+    ];
+  }
+
+  /// Decrypts one item into the app cache and returns the temporary path. Call [clearPlayCache] when done.
+  Future<String> playablePath(VaultItemRow item) async {
+    final mediaKey = await _keys.readRequiredBase64();
+    final r = await _channel.invokeMapMethod<String, dynamic>('decryptForPlay', {
+      'hiddenPath': item.hiddenPath,
+      'name': item.displayName,
+      'size': item.size,
+      'sha256': item.hash ?? '',
+      'mediaKey': mediaKey,
+    });
+    final path = r?['path'] as String?;
+    if (path == null || path.isEmpty) throw StateError('Could not open this item.');
+    return path;
+  }
+
+  Future<void> clearPlayCache() async {
+    try {
+      await _channel.invokeMethod<bool>('clearPlayCache');
+    } catch (_) {/* cache is also cleared by Android when space is needed */}
+  }
+
+  /// Permanent delete: removes the encrypted private copy first, then the index row.
+  Future<void> deleteForever(VaultDatabase db, VaultItemRow item) async {
+    await _channel.invokeMethod<bool>('deleteVaultFile', {'hiddenPath': item.hiddenPath});
     await db.forgetItemRecord(item.id);
   }
 }

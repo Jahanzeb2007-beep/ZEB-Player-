@@ -75,6 +75,7 @@ class MainActivity : FlutterActivity() {
     private var pendingVaultName: String? = null
     private var pendingVaultSize: Long = 0L
     private var pendingVaultHash: String? = null
+    private var pendingPickResult: MethodChannel.Result? = null
     private var pendingBiometricResult: MethodChannel.Result? = null
     private var biometricCancellation: CancellationSignal? = null
     private var legacyFingerprintDialog: Dialog? = null
@@ -472,6 +473,10 @@ class MainActivity : FlutterActivity() {
             }
             "hideMedia" -> hideMedia(call, result)
             "unhideMedia" -> unhideMedia(call, result)
+            "pickMedia" -> pickMedia(call, result)
+            "decryptForPlay" -> decryptForPlay(call, result)
+            "deleteVaultFile" -> deleteVaultFile(call, result)
+            "clearPlayCache" -> clearPlayCache(result)
             "scanVaultOrphans" -> scanVaultOrphans(call, result)
             "verifyVaultFile" -> verifyVaultFile(call, result)
             "pickSafFolder" -> {
@@ -658,14 +663,27 @@ class MainActivity : FlutterActivity() {
                 openDecrypted(source, mediaKey).use { input -> clearFile!!.outputStream().buffered().use { output -> input.copyTo(output) } }
                 val plain = clearFile!!
                 if (plain.length() != expectedSize || sha256(plain) != expectedHash) error("Private media integrity check failed")
-                val ext = name.substringAfterLast('.', "mp4").lowercase()
-                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "video/mp4"
-                val values = ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME, name)
-                    put(MediaStore.Video.Media.MIME_TYPE, mime)
-                    if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ZEB Player")
+                // "type" is video (default, unchanged), audio or image: each goes back to its own gallery collection.
+                val kind = call.argument<String>("type") ?: "video"
+                val ext = name.substringAfterLast('.', if (kind == "audio") "mp3" else if (kind == "image") "jpg" else "mp4").lowercase()
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                    ?: (if (kind == "audio") "audio/mpeg" else if (kind == "image") "image/jpeg" else "video/mp4")
+                val collection = when (kind) {
+                    "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    "image" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    else -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 }
-                uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("Could not create Gallery entry")
+                val relDir = when (kind) {
+                    "audio" -> Environment.DIRECTORY_MUSIC + "/ZEB Player"
+                    "image" -> Environment.DIRECTORY_PICTURES + "/ZEB Player"
+                    else -> Environment.DIRECTORY_MOVIES + "/ZEB Player"
+                }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, relDir)
+                }
+                uri = contentResolver.insert(collection, values) ?: error("Could not create Gallery entry")
                 contentResolver.openOutputStream(uri!!, "w")?.use { out -> plain.inputStream().buffered().use { it.copyTo(out) } } ?: error("Could not write restored media")
                 val restoredUri = uri.toString()
                 if (!source.delete()) error("Restored media, but could not remove encrypted private copy; keep vault record")
@@ -675,6 +693,80 @@ class MainActivity : FlutterActivity() {
                 runOnUiThread { result.error("unhide_failed", e.message ?: "Could not restore media", null) }
             } finally { clearFile?.delete() }
         }.start()
+    }
+
+    /** Opens the gallery so the person can pick videos, songs or images (kind = video | audio | image).
+     *  Real MediaStore URIs are returned, so hideMedia can ask Android to remove the originals. */
+    private fun pickMedia(call: MethodCall, result: MethodChannel.Result) {
+        if (pendingPickResult != null) return result.error("busy", "A gallery picker is already open", null)
+        val collection = when (call.argument<String>("kind") ?: "video") {
+            "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            "image" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            else -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        }
+        val intent = Intent(Intent.ACTION_PICK, collection).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        pendingPickResult = result
+        try { startActivityForResult(intent, 31) }
+        catch (e: Throwable) { pendingPickResult = null; result.error("picker", e.message ?: "No gallery app found", null) }
+    }
+
+    private fun collectPicked(data: Intent?): List<Map<String, Any?>> {
+        val uris = ArrayList<Uri>()
+        data?.data?.let { uris.add(it) }
+        val clip = data?.clipData
+        if (clip != null) for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { if (!uris.contains(it)) uris.add(it) }
+        return uris.map { u ->
+            var display = "media_${System.currentTimeMillis()}"
+            try {
+                contentResolver.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) display = c.getString(0)
+                }
+            } catch (_: Throwable) { }
+            mapOf("uri" to u.toString(), "name" to display)
+        }
+    }
+
+    /** Decrypts one vault file into the app cache so it can be played or shown. Call clearPlayCache afterwards. */
+    private fun decryptForPlay(call: MethodCall, result: MethodChannel.Result) {
+        val source = call.argument<String>("hiddenPath")?.let { File(it) } ?: return result.error("argument", "Missing private media path", null)
+        val name = call.argument<String>("name")?.takeIf { it.isNotBlank() } ?: "media"
+        val mediaKey = call.argument<String>("mediaKey") ?: return result.error("key_missing", "Media encryption key is unavailable", null)
+        val expectedHash = call.argument<String>("sha256") ?: ""
+        val expectedSize = call.argument<Number>("size")?.toLong() ?: 0L
+        if (!source.isFile || !source.canonicalPath.startsWith(File(filesDir, "hidden_media").canonicalPath + File.separator))
+            return result.error("not_found", "Private media file is missing or outside the vault", null)
+        Thread {
+            var out: File? = null
+            try {
+                if (expectedHash.length == 64) ensureEncryptedInPlace(source, mediaKey, expectedHash, expectedSize)
+                val dir = File(cacheDir, "vault_play").apply { mkdirs() }
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
+                val target = File(dir, "${UUID.randomUUID()}_$safe")
+                out = target
+                openDecrypted(source, mediaKey).use { input -> target.outputStream().buffered().use { o -> input.copyTo(o) } }
+                if (expectedSize > 0 && target.length() != expectedSize) error("Private media integrity check failed")
+                runOnUiThread { result.success(mapOf("path" to target.absolutePath)) }
+            } catch (e: Throwable) {
+                out?.delete()
+                runOnUiThread { result.error("play_failed", e.message ?: "Could not open vault media", null) }
+            }
+        }.start()
+    }
+
+    private fun clearPlayCache(result: MethodChannel.Result) {
+        Thread {
+            try { File(cacheDir, "vault_play").listFiles()?.forEach { it.delete() } } catch (_: Throwable) { }
+            runOnUiThread { result.success(true) }
+        }.start()
+    }
+
+    /** Deletes the encrypted private copy for good (only inside the vault folder). The database row is removed by Dart. */
+    private fun deleteVaultFile(call: MethodCall, result: MethodChannel.Result) {
+        val source = call.argument<String>("hiddenPath")?.let { File(it) } ?: return result.error("argument", "Missing private media path", null)
+        val root = File(filesDir, "hidden_media").canonicalPath + File.separator
+        if (source.exists() && !source.canonicalPath.startsWith(root)) return result.error("not_found", "File is outside the vault", null)
+        val ok = !source.exists() || source.delete()
+        if (ok) result.success(true) else result.error("delete_failed", "Could not delete the private file", null)
     }
 
     /** Finds encrypted media files whose database rows were lost (for example after an interrupted index write).
@@ -1209,6 +1301,11 @@ class MainActivity : FlutterActivity() {
                     }
                 } else rollbackVault("consent_denied", "System deletion confirmation was denied")
                 pendingVaultResult = null; pendingVaultFile = null; pendingVaultUri = null; pendingVaultMode = null; pendingVaultName = null; pendingVaultSize = 0L; pendingVaultHash = null
+            }
+            31 -> {
+                val r = pendingPickResult
+                pendingPickResult = null
+                if (resultCode == Activity.RESULT_OK && data != null) r?.success(collectPicked(data)) else r?.success(emptyList<Map<String, Any?>>())
             }
             2 -> {
                 val uri = if (resultCode == Activity.RESULT_OK) data?.data else null

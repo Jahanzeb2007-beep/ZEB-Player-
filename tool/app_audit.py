@@ -311,6 +311,7 @@ if "--full" in sys.argv:
         ("auto_engine", "Audio effects"), ("video_", "Video picture"), ("eye_comfort", "Video picture"),
         ("gesture", "Gestures / keys"), ("media_key", "Gestures / keys"), ("music", "Music player"),
         ("power", "Stability / power"), ("battery", "Stability / power"), ("stability", "Stability / power"),
+        ("splash", "Splash screen"), ("library", "Library"),
         ("crash", "Stability / power"), ("engine", "Stability / power"), ("decode", "Stability / power"),
     ]
     def feat(path):

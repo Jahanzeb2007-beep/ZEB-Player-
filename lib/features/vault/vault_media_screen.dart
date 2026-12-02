@@ -6,6 +6,9 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../data/db/vault_database.dart';
+import '../../engines/player_engine.dart';
+import '../player/player_screen.dart';
+import 'vault_item_kind.dart';
 import '../../data/services/vault_media_service.dart';
 import '../../data/services/vault_media_backup_service.dart';
 import '../../data/services/vault_saf_backup_service.dart';
@@ -29,6 +32,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
   String? _error;
   bool _recovering = false;
   bool _backupBusy = false;
+  bool _adding = false;
 
   Future<void> _recoverOrphans() async {
     if (_recovering) return;
@@ -176,7 +180,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
       await _service.unhide(widget.database, item);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${item.displayName} restored to Movies/ZEB Player')),
+          SnackBar(content: Text('${item.displayName} restored to ${vaultRestoreFolder(vaultKindOf(item.type))}')),
         );
       }
     } catch (e) {
@@ -186,8 +190,133 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
     }
   }
 
+  // ---- play / long-press menu / add ----
+
+  IconData _iconFor(VaultItemRow item) {
+    switch (vaultKindOf(item.type)) {
+      case VaultKind.audio:
+        return Icons.music_note;
+      case VaultKind.image:
+        return Icons.image_outlined;
+      case VaultKind.video:
+        return Icons.play_circle_outline;
+    }
+  }
+
+  /// Normal tap: play it right here. Nothing leaves the vault.
+  Future<void> _open(VaultItemRow item) async {
+    if (_busy.contains(item.id)) return;
+    setState(() { _busy.add(item.id); _error = null; });
+    try {
+      final path = await _service.playablePath(item);
+      if (!mounted) return;
+      if (vaultKindOf(item.type) == VaultKind.image) {
+        await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(item.displayName, overflow: TextOverflow.ellipsis)),
+            backgroundColor: Colors.black,
+            body: Center(child: InteractiveViewer(child: Image.file(File(path)))),
+          ),
+        ));
+      } else {
+        final video = Video({'name': item.displayName, 'uri': 'file://$path', 'path': path, 'size': item.size});
+        await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PlayerScreen(video: video)));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not open: $e');
+    } finally {
+      await _service.clearPlayCache();
+      if (mounted) setState(() => _busy.remove(item.id));
+    }
+  }
+
+  /// Long-press (or the three dots): Restore or Delete.
+  Future<void> _menu(VaultItemRow item) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(item.displayName, maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: Text(vaultSizeText(item.size))),
+          ListTile(leading: const Icon(Icons.restore), title: const Text('Restore'), subtitle: Text('Back to ${vaultRestoreFolder(vaultKindOf(item.type))}'), onTap: () => Navigator.pop(sheet, 'restore')),
+          ListTile(leading: Icon(Icons.delete_outline, color: Theme.of(sheet).colorScheme.error), title: const Text('Delete'), subtitle: const Text('Removes it for good'), onTap: () => Navigator.pop(sheet, 'delete')),
+        ]),
+      ),
+    );
+    if (choice == 'restore') {
+      await _restore(item);
+    } else if (choice == 'delete') {
+      await _confirmDelete(item);
+    }
+  }
+
+  Future<void> _confirmDelete(VaultItemRow item) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete for good?'),
+        content: Text('"${item.displayName}" will be deleted from the Vault and will not come back. To keep it, choose Restore instead.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() { _busy.add(item.id); _error = null; });
+    try {
+      await _service.deleteForever(widget.database, item);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Delete failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy.remove(item.id));
+    }
+  }
+
+  /// The + button at the bottom: pick videos, songs or images from the gallery and move them in.
+  Future<void> _add() async {
+    final kind = await showModalBottomSheet<VaultKind>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.videocam_outlined), title: const Text('Videos'), onTap: () => Navigator.pop(sheet, VaultKind.video)),
+          ListTile(leading: const Icon(Icons.music_note), title: const Text('Songs'), onTap: () => Navigator.pop(sheet, VaultKind.audio)),
+          ListTile(leading: const Icon(Icons.image_outlined), title: const Text('Images'), onTap: () => Navigator.pop(sheet, VaultKind.image)),
+        ]),
+      ),
+    );
+    if (kind == null || !mounted) return;
+    setState(() { _adding = true; _error = null; });
+    var done = 0, failed = 0;
+    try {
+      final picked = await _service.pick(kind);
+      // One at a time: Android asks to confirm each removal from the gallery.
+      for (final m in picked) {
+        try {
+          await _service.hide(widget.database, uri: m.uri, name: m.name, type: vaultTypeLabel(kind));
+          done++;
+        } catch (_) {
+          failed++;
+        }
+      }
+      if (mounted && (done > 0 || failed > 0)) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          failed == 0 ? '$done moved into the Vault' : '$done moved, $failed could not be moved',
+        )));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not add: $e');
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
+        floatingActionButton: FloatingActionButton(
+          tooltip: 'Add to Vault',
+          onPressed: _adding ? null : _add,
+          child: _adding ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add),
+        ),
         appBar: AppBar(
           title: Text(UiStrings.of(context).privateVault),
           actions: [
@@ -233,16 +362,19 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
                 final items = snapshot.data!;
                 if (items.isEmpty) return Center(child: Text(UiStrings.of(context).noHidden));
                 return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = items[index];
                     return ListTile(
-                      leading: const Icon(Icons.lock),
+                      leading: Icon(_iconFor(item)),
                       title: Text(item.displayName, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${(item.size / (1024 * 1024)).toStringAsFixed(1)} MB'),
+                      subtitle: Text(vaultSizeText(item.size)),
+                      onTap: () => _open(item),
+                      onLongPress: () => _menu(item),
                       trailing: _busy.contains(item.id)
                           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                          : IconButton(tooltip: UiStrings.of(context).restoreGallery, icon: const Icon(Icons.restore), onPressed: () => _restore(item)),
+                          : IconButton(tooltip: 'Restore or delete', icon: const Icon(Icons.more_vert), onPressed: () => _menu(item)),
                     );
                   },
                 );
