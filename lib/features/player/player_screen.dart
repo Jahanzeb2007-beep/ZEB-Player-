@@ -11,11 +11,10 @@ import '../../data/services/playback_recorder.dart';
 import '../../data/app_databases.dart';
 import '../../data/services/video_library_service.dart';
 import '../../engines/zeb_engine.dart';
-import 'subtitles.dart';
 import 'player_text.dart';
 import 'zeb_auto_rotate.dart';
-import 'auto_subtitle_generator.dart';
-import 'subtitle_prefetch.dart';
+import '../comfort/eye_comfort.dart';
+import '../../core/theme/zeb_motion.dart';
 import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
@@ -80,18 +79,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoEnhanceSettings enhanceSettings = const VideoEnhanceSettings();
   bool advAllowed = false, colorOn = false;
   bool compareOriginal = false;
-  List<Cue> cues = [];
   SharedPreferences? prefs;
   Timer? timer, sleepTimer, hudTimer;
-
-  // Subtitles: ONE switch (the CC button) = ON / OFF. Nothing else.
-  // OFF hides the subtitle file next to the video (movie.srt) AND the subtitle
-  // track inside the video. Text size / background still come from Settings.
-  bool subsOn = true, subBg = true;
-  double subSize = 20;
-  // Subtitle style (Subtitle settings sheet): delay in ms, ARGB colour, extra lift in pixels.
-  int subDelayMs = 0, subColor = 0xFFFFFFFF;
-  double subLift = 0;
 
   // Gestures and options (all switchable in Settings)
   // What each swipe / double-tap does is chosen by the user (Settings > Player > Gesture Studio).
@@ -106,6 +95,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // While the screen is locked nothing is drawn. One tap shows only a lock icon for a moment;
   // tapping that icon unlocks.
   bool _lockIconShown = false;
+  // Automatic Eye Comfort shades (follow the room light; no button).
+  final EyeComfort _comfort = EyeComfort();
   Timer? _lockIconTimer;
   bool _remembered = false, _applied = false, _fallbackInProgress = false;
   final EngineAttemptTracker _attemptedEngines = EngineAttemptTracker();
@@ -127,7 +118,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Duration? _seekTarget;
   int _seekChecks = 0, _recoveries = 0, _healthy = 0;
   bool _replanned = false;
-  SubtitlePrefetcher? _prefetch; // recognizes the sound in the background from the first second
   Duration? _lastPos, a, b, seekPreview;
   int _waited = 0, _stall = 0, _tickN = 0, sdk = 21;
   String? hud;
@@ -153,6 +143,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.initState();
     StabilityRuntime.onMemoryPressure = _onMemoryPressure;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    unawaited(ZebAutoRotate.lockPortrait()); // upright until the screen button is pressed
+    unawaited(_comfort.start());
     _init();
   }
 
@@ -171,12 +163,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (widget.startAtMs != null && widget.startAtMs! >= 0) {
       resume = Duration(milliseconds: widget.startAtMs!);
     }
-    subsOn = p.getBool('subs_on') ?? true;
-    subBg = p.getBool('sub_bg') ?? true;
-    subSize = p.getDouble('sub_size') ?? 20;
-    subDelayMs = p.getInt('sub_delay_${key}') ?? 0;
-    subColor = p.getInt('sub_color') ?? 0xFFFFFFFF;
-    subLift = p.getDouble('sub_lift') ?? 0;
     gmap = GestureMap.load(p);
     gZoom = p.getBool('g_zoom') ?? true;
     bgPlay = p.getBool('bg_play') ?? false;
@@ -212,8 +198,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(SmartSettings.instance.load()); // not needed to start the film
     queue = await ZebEngine.plan(widget.video, prof, _planFx());
     if (!mounted) return;
-    _autoSubtitle();
-    if (!mounted) return;
     await _next();
     if (!mounted) return;
     timer = Timer.periodic(Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
@@ -240,193 +224,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await _sys.invokeMethod('autoPip', {'on': autoPip});
       if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
     } catch (_) {}
-  }
-
-  Future<List<Cue>> _parseSubtitleCached(String raw) async {
-    final key = '${raw.length}:${raw.hashCode}';
-    final cached = StabilityCaches.subtitles.get(key);
-    if (cached is List<Cue>) return cached;
-    final parsed = raw.length > 64 * 1024 ? await parseSubtitlesOffThread(raw) : parseSubtitles(raw);
-    StabilityCaches.subtitles.put(key, parsed);
-    return parsed;
-  }
-
-  /// Gets the subtitle speech model (inside the app) ready in the background, once, a few seconds
-  /// after the film starts, so that tapping CC shows subtitles at once. Needs no internet.
-  Future<void> _warmUpSubtitleModel() async {
-    try {
-      await Future<void>.delayed(const Duration(seconds: 1));
-      if (!mounted) return;
-      await AutoSubtitleGenerator.prepareModels();
-    } catch (_) {}
-  }
-
-  /// One background recognizer per film. It starts by itself as soon as the film plays, so the
-  /// language of the sound is already known and the first lines are ready before CC is tapped.
-  SubtitlePrefetcher _ensurePrefetcher() {
-    return _prefetch ??= SubtitlePrefetcher(
-      videoUri: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri,
-      videoName: widget.video.name,
-      position: () => engine?.ready == true ? engine!.position : Duration.zero,
-      duration: () => engine?.ready == true ? engine!.duration : Duration.zero,
-      isReady: () => engine?.ready == true,
-      allowBackground: () => !_powerSave,
-      onCues: (list) { if (mounted) setState(() => cues = list); },
-      onMessage: (m) {
-        if (!mounted) return;
-        _showHud(m);
-        // The on-screen hint disappears in under a second, so a real failure also gets a dialog
-        // that stays until it is closed, with text that can be copied and sent to the developer.
-        if (m.startsWith('Live subtitles stopped') || m.startsWith('Speech model') || m.startsWith('Not enough free memory')) {
-          _showSubtitleProblem(m);
-        }
-      },
-      onComplete: (list) {
-        if (list.isNotEmpty) unawaited(AutoSubtitleGenerator.saveSrt(widget.video.uri, list));
-      },
-    );
-  }
-
-  Future<void> _autoSubtitle() async {
-    unawaited(_warmUpSubtitleModel());
-    _ensurePrefetcher().start();
-    try {
-      final t = await _media.invokeMethod<String>('findSubtitle', {'path': widget.video.path});
-      final saved = (t == null || t.isEmpty)
-          ? await AutoSubtitleGenerator.loadSavedSrt(widget.video.uri)
-          : t;
-      if (saved != null && saved.isNotEmpty && mounted) {
-        final parsed = await _parseSubtitleCached(saved);
-        if (mounted) setState(() => cues = parsed);
-      }
-    } catch (e) { debugPrint('Subtitle load failed: $e'); }
-  }
-
-  /// The three subtitle languages. Nothing else exists: no other language, no translation.
-  static const _subtitleChoices = <(String, String, String)>[
-    ('en', 'English', 'International English'),
-    ('ur', 'Urdu', 'Pakistani Urdu  -  اردو'),
-    ('hi', 'Hindi', 'हिन्दी'),
-  ];
-
-  Future<String?> _pickSubtitleLanguage() {
-    final running = _prefetch?.language != null;
-    return showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('Subtitles in', style: Theme.of(ctx).textTheme.titleMedium),
-                ),
-              ),
-              for (final c in _subtitleChoices)
-                ListTile(
-                  leading: Icon(running && _prefetch?.language == c.$1
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off),
-                  title: Text(c.$2),
-                  subtitle: Text(c.$3),
-                  onTap: () => Navigator.pop(ctx, c.$1),
-                ),
-              if (running)
-                ListTile(
-                  leading: const Icon(Icons.subtitles_off),
-                  title: const Text('Turn off subtitles'),
-                  onTap: () => Navigator.pop(ctx, 'off'),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showSubtitleProblem(String message) {
-    if (!mounted) return;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Subtitles problem'),
-        content: SelectableText(message),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-      ),
-    );
-  }
-
-  /// CC button: three choices (English, Urdu, Hindi). One tap on a language and the subtitles
-  /// start. The speech model is inside the app, so there is no download, no permission to
-  /// download, no language pack and no internet.
-  Future<void> _generateAutoSubtitles() async {
-    if (!await AutoSubtitleGenerator.isSupported()) {
-      _showHud('Offline subtitle audio decoder is unavailable on this device');
-      return;
-    }
-    if (!mounted) return;
-
-    final choice = await _pickSubtitleLanguage();
-    if (choice == null || !mounted) return;
-
-    if (choice == 'off') {
-      _prefetch?.off();
-      _showHud('Subtitles stopped');
-      return;
-    }
-    final language = AutoSubtitleGenerator.safeLanguage(choice);
-    final languageName = AutoSubtitleGenerator.languages[language] ?? 'English';
-
-    // The model is already inside the app. If it has not been copied to private storage yet
-    // (first use only, a few seconds), do it now; no internet is involved.
-    if (!await AutoSubtitleGenerator.modelsReady()) {
-      BuildContext? dialogCtx;
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) {
-          dialogCtx = ctx;
-          return const PopScope(
-            canPop: false,
-            child: AlertDialog(
-              title: Text('Getting subtitles ready'),
-              content: Column(mainAxisSize: MainAxisSize.min, children: [
-                LinearProgressIndicator(),
-                SizedBox(height: 12),
-                Text('Only the first time. No internet needed.'),
-              ]),
-            ),
-          );
-        },
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      String? error;
-      try {
-        await AutoSubtitleGenerator.prepareModels();
-      } catch (e) {
-        error = e.toString().replaceFirst('Bad state: ', '');
-      }
-      final c = dialogCtx;
-      if (c != null && c.mounted) Navigator.of(c).pop();
-      if (error != null) {
-        _showSubtitleProblem(error);
-        return;
-      }
-      if (!mounted) return;
-    }
-
-    // The background recognizer has been listening since the film started: the lines that are
-    // already recognized appear in this very moment, and recognition carries on from there.
-    final prefetch = _ensurePrefetcher();
-    setState(() { subsOn = true; });
-    prefs?.setBool('subs_on', true);
-    prefetch.select(language);
-    _showHud('$languageName subtitles');
   }
 
   Future<void> _next() async {
@@ -515,7 +312,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         }
         if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
         if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
-        EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(subsOn));
+        EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
       } else {
         final pos = e.position;
         if (e.failed) { _recover(); return; } // error in the middle of the movie
@@ -586,8 +383,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void dispose() {
     _remote.setMethodCallHandler(null);
     StabilityRuntime.onMemoryPressure = null;
-    _prefetch?.dispose();
-    _prefetch = null;
     unawaited(CrashBreaker.clear());
     timer?.cancel(); _loudTimer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
     final smartSleep = _sleep;
@@ -604,6 +399,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final closingEngine = engine;
     engine = null;
     if (closingEngine != null) EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose', closingEngine.dispose);
+    _comfort.dispose();
     unawaited(ZebAutoRotate.stop());
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -887,7 +683,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _autoLoudTick() async {
     if (!autoLoudOn || _loudBusy || !mounted || switching) return;
     final e = engine;
-    if (e == null || !e.ready || !e.supportsAudioFx || _muted) return;
+    if (e == null || !e.ready || _muted) return;
+    final viaFilter = e.supportsAudioFx;
+    if (!viaFilter && !e.supportsNativeGain) return;
     _loudBusy = true;
     try {
       final v = await _sys.invokeMethod<double>('getVolume');
@@ -897,7 +695,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (boost == _loudBoost) return;
       final wasLoud = _loudBoost > 100;
       _loudBoost = boost;
-      await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.applyAudio(AutoLoud.apply(fx, boost)));
+      if (viaFilter) {
+        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.applyAudio(AutoLoud.apply(fx, boost)));
+      } else {
+        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.setNativeGain(AutoLoud.gainDbFor(v)));
+      }
       if (boost > 100 && !wasLoud) _showHud('Volume ${(volume * 100).round()}% +${boost - 100}%');
     } catch (_) {
       // Auto Loud is a comfort feature: a failure must never disturb playback.
@@ -909,7 +711,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Volume text for the on-screen hint (shows the extra gain when Auto Loud is adding some).
   String _volumeText() {
     final base = 'Volume ${(volume * 100).round()}%';
-    final extra = autoLoudOn && engine?.supportsAudioFx == true ? AutoLoud.boostFor(volume) - 100 : 0;
+    final extra = autoLoudOn && (engine?.supportsAudioFx == true || engine?.supportsNativeGain == true) ? AutoLoud.boostFor(volume) - 100 : 0;
     return extra > 0 ? '$base +$extra%' : base;
   }
 
@@ -1012,16 +814,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // ---------- screen size (one tap) ----------
   /// One tap on the screen button: enlarge the picture to fill the whole screen; tap again and
   /// it goes back to its original (normal) shape. No menu. Long-press opens the old options.
-  Future<void> _toggleAppAutoRotate() async {
-    final next = !appAutoRotateOn;
-    final enabled = await ZebAutoRotate.setEnabled(next);
-    if (!mounted) return;
-    setState(() => appAutoRotateOn = enabled);
-    _showHud(enabled
-        ? 'App Auto Rotate ON (Android setting not required)'
-        : 'App Auto Rotate OFF');
-  }
-
   void _toggleEnlarge() {
     _touch();
     final t = UiStrings.of(context);
@@ -1045,11 +837,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // ---------- lock ----------
-  void _lock() => setState(() { locked = true; controls = false; _lockIconShown = false; });
+  void _lock() {
+    setState(() { locked = true; controls = false; _lockIconShown = false; });
+    unawaited(ZebAutoRotate.setLocked(true)); // locked: the screen direction is frozen
+  }
 
   void _unlock() {
     _lockIconTimer?.cancel();
     setState(() { locked = false; _lockIconShown = false; controls = true; });
+    unawaited(ZebAutoRotate.setLocked(false));
     _touch();
   }
 
@@ -1065,57 +861,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
         isScrollControlled: true,
         builder: (_) => StatefulBuilder(builder: (c, set) => SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: SingleChildScrollView(child: body(set))))),
       );
-
-  // Subtitle settings: delay (per video), colour and position (for all videos).
-  void _subStyleSheet() => _sheet((set) {
-        String t(String k) => PlayerText.of(context, k);
-        void delay(int d) {
-          setState(() => subDelayMs = (subDelayMs + d).clamp(-30000, 30000));
-          prefs?.setInt('sub_delay_${key}', subDelayMs);
-          set(() {});
-        }
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(t('subDelay'), style: const TextStyle(fontWeight: FontWeight.w600)),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            TextButton(onPressed: () => delay(-1000), child: const Text('-1s')),
-            TextButton(onPressed: () => delay(-100), child: const Text('-0.1s')),
-            Text('${(subDelayMs / 1000).toStringAsFixed(1)}s', style: const TextStyle(fontSize: 18)),
-            TextButton(onPressed: () => delay(100), child: const Text('+0.1s')),
-            TextButton(onPressed: () => delay(1000), child: const Text('+1s')),
-          ]),
-          Text(t('subDelayHint'), style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 12),
-          Text(t('subColor'), style: const TextStyle(fontWeight: FontWeight.w600)),
-          Wrap(spacing: 10, children: [
-            for (final c in const [0xFFFFFFFF, 0xFFFFEB3B, 0xFF80DEEA, 0xFFA5D6A7, 0xFFFFAB91])
-              GestureDetector(
-                onTap: () { setState(() => subColor = c); prefs?.setInt('sub_color', c); set(() {}); },
-                child: Container(
-                  width: 36, height: 36,
-                  decoration: BoxDecoration(
-                    color: Color(c), shape: BoxShape.circle,
-                    border: Border.all(color: subColor == c ? Colors.white : Colors.white24, width: subColor == c ? 3 : 1),
-                  ),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 12),
-          Text(t('subPos'), style: const TextStyle(fontWeight: FontWeight.w600)),
-          Slider(
-            min: 0, max: 200, value: subLift.clamp(0, 200),
-            onChanged: (v) { setState(() => subLift = v); set(() {}); },
-            onChangeEnd: (v) => prefs?.setDouble('sub_lift', v),
-          ),
-          TextButton(
-            onPressed: () {
-              setState(() { subDelayMs = 0; subColor = 0xFFFFFFFF; subLift = 0; });
-              prefs?.setInt('sub_delay_${key}', 0); prefs?.setInt('sub_color', 0xFFFFFFFF); prefs?.setDouble('sub_lift', 0);
-              set(() {});
-            },
-            child: Text(t('reset')),
-          ),
-        ]);
-      });
 
   void _speedSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
         Text(UiStrings.of(context).speed),
@@ -1152,13 +897,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ]),
       ]));
-
-  void _toggleSubs(bool v) {
-    setState(() => subsOn = v);
-    prefs?.setBool('subs_on', v);
-    final current = engine;
-    if (current != null) EngineGuard.run(current.runtimeType.toString(), 'toggle-subtitles', () => current.setEmbeddedSubtitles(v));
-  }
 
   Future<void> _applySavedVideoFilters(PlayerEngine target) async {
     var ok = true;
@@ -1428,7 +1166,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final pos = seekPreview ?? e?.position ?? Duration.zero;
     final dur = e?.duration ?? Duration.zero;
     final max = dur.inMilliseconds.toDouble();
-    final sub = activeSubtitleText(cues, pos - Duration(milliseconds: subDelayMs), on: subsOn);
     final isPip = MediaQuery.of(context).size.height < 260;
 
     return Theme(
@@ -1444,6 +1181,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // Mood-Sync Edge Glow sits behind the picture and shows in the empty space around it.
             _glowLayer(size, isPip),
             if (e != null && e.ready) Transform.scale(scale: zoom, child: _video(size)),
+            // Eye Comfort shade: one flat colour layer over the picture, under the controls.
+            if (e != null && e.ready && !isPip) Positioned.fill(child: EyeComfortOverlay(comfort: _comfort)),
             // Offscreen but alive: lets the engine create its surface while loading.
             if (e != null && !e.ready) Opacity(opacity: 0, child: SizedBox(width: 2, height: 2, child: e.view)),
             if (e == null || !e.ready)
@@ -1459,25 +1198,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   onScaleStart: (d) => _onScaleStart(d, size.width),
                   onScaleUpdate: (d) => _onScaleUpdate(d, size),
                   onScaleEnd: _onScaleEnd,
-                ),
-              ),
-            if (sub.isNotEmpty && !isPip)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: (controls ? 96 : 28) + subLift, left: 16, right: 16),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (sub.isNotEmpty)
-                      Text(
-                        sub,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: subSize, color: Color(subColor), fontWeight: FontWeight.w600,
-                          backgroundColor: subBg ? Colors.black54 : null,
-                          shadows: const [Shadow(blurRadius: 4, color: Colors.black)],
-                        ),
-                      ),
-                  ]),
                 ),
               ),
             if (hud != null || seekPreview != null)
@@ -1514,7 +1234,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                 ),
               ),
-            if (controls && !locked && !isPip) ..._controls(pos, dur, max),
+            if (!isPip)
+              Positioned.fill(
+                child: ZebFade(
+                  visible: controls && !locked,
+                  child: controls && !locked
+                      ? Stack(fit: StackFit.expand, children: _controls(pos, dur, max))
+                      : const SizedBox.shrink(),
+                ),
+              ),
           
             // Sleep-Smart: "Are you awake?" countdown (always on top).
             if (_sleep != null && (_sleep!.phase == SleepPhase.warning || _sleep!.phase == SleepPhase.fading))
@@ -1542,26 +1270,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
               video: widget.video,
               profile: prof,
               position: () => engine?.position ?? Duration.zero,
-              subtitlesOn: () => subsOn,
-              // Subtitles on the phone (also the offline-made ones) can be sent to the TV.
-              phoneCues: () => cues,
               // Keep the player bar on screen while the Cast sheet is open.
               onSheetOpened: () { menuOpen = true; _touch(); },
               onSheetClosed: () { menuOpen = false; _touch(); },
               onCastStarted: () { engine?.setPlaying(false); },
               onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
-            ),
-            // CC: live offline subtitles in English, Urdu or Hindi.
-            IconButton(
-              tooltip: PlayerText.of(context, 'autoSubsTip'),
-              color: Colors.white,
-              icon: const Icon(Icons.closed_caption),
-              onPressed: _generateAutoSubtitles,
-            ),
-            // Subtitles: one tap = ON / OFF. No file picker, no sheet, no other options.
-            IconButton(
-              icon: Icon(subsOn ? Icons.subtitles : Icons.subtitles_off),
-              onPressed: () { _toggleSubs(!subsOn); _showHud(subsOn ? UiStrings.of(context).subsOn : UiStrings.of(context).subsOff); },
             ),
             GestureDetector(
               onLongPress: _aspectSheet,
@@ -1578,9 +1291,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 menuOpen = false;
                 _touch();
                 switch (v) {
-                  case 'app_auto_rotate': _toggleAppAutoRotate();
-                  case 'autosubs': _generateAutoSubtitles();
-                  case 'substyle': _subStyleSheet();
                   case 'speed': _speedSheet();
                   case 'sleep': _sleepSheet();
                   case 'advanced': _advancedSheet();
@@ -1601,18 +1311,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
               itemBuilder: (_) {
                 final t = UiStrings.of(context);
                 return [
-                  PopupMenuItem(
-                    value: 'app_auto_rotate',
-                    child: Row(
-                      children: [
-                        Icon(appAutoRotateOn ? Icons.screen_rotation : Icons.screen_lock_rotation, size: 20),
-                        const SizedBox(width: 10),
-                        Text(PlayerText.of(context, appAutoRotateOn ? 'rotOn' : 'rotOff')),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(value: 'autosubs', child: Text(PlayerText.of(context, 'genAi'))),
-                  PopupMenuItem(value: 'substyle', child: Text(PlayerText.of(context, 'subStyle'))),
                   PopupMenuItem(value: 'speed', child: Text(t.speed)),
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),

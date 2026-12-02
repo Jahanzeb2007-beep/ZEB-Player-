@@ -8,7 +8,6 @@ import 'cast_controller.dart';
 import 'cast_models.dart';
 import 'cast_text.dart';
 import 'cast_text2.dart';
-import '../player/subtitles.dart' show Cue;
 
 String _lang(BuildContext c) => Localizations.maybeLocaleOf(c)?.languageCode ?? 'en';
 
@@ -20,16 +19,11 @@ class CastButton extends StatelessWidget {
     this.video,
     this.profile,
     this.position,
-    this.subtitlesOn,
     this.onCastStarted,
     this.onCastEnded,
-    this.phoneCues,
     this.onSheetOpened,
     this.onSheetClosed,
   });
-
-  /// The subtitles on the phone right now (offered to the TV by "Send phone subtitles").
-  final List<Cue> Function()? phoneCues;
 
   /// The player keeps its controls on screen while the Cast sheet is open.
   final VoidCallback? onSheetOpened, onSheetClosed;
@@ -39,7 +33,6 @@ class CastButton extends StatelessWidget {
 
   /// Where the phone player is now (the TV starts from here).
   final Duration Function()? position;
-  final bool Function()? subtitlesOn;
 
   /// The TV started playing: pause the phone player.
   final VoidCallback? onCastStarted;
@@ -64,10 +57,8 @@ class CastButton extends StatelessWidget {
             video: video,
             profile: profile,
             position: position,
-            subtitlesOn: subtitlesOn,
             onCastStarted: onCastStarted,
             onCastEnded: onCastEnded,
-            phoneCues: phoneCues,
             onOpened: onSheetOpened,
             onClosed: onSheetClosed,
           ),
@@ -82,10 +73,8 @@ Future<void> showCastSheet(
   Video? video,
   VideoProfile? profile,
   Duration Function()? position,
-  bool Function()? subtitlesOn,
   VoidCallback? onCastStarted,
   void Function(Duration at)? onCastEnded,
-  List<Cue> Function()? phoneCues,
   VoidCallback? onOpened,
   VoidCallback? onClosed,
 }) async {
@@ -104,8 +93,6 @@ Future<void> showCastSheet(
         video: video,
         profile: profile,
         position: position,
-        subtitlesOn: subtitlesOn,
-        phoneCues: phoneCues,
         onStarted: () {
           casting = true;
           onCastStarted?.call();
@@ -119,12 +106,10 @@ Future<void> showCastSheet(
 }
 
 class _CastSheet extends StatefulWidget {
-  const _CastSheet({this.video, this.profile, this.position, this.subtitlesOn, this.phoneCues, this.onStarted});
-  final List<Cue> Function()? phoneCues;
+  const _CastSheet({this.video, this.profile, this.position, this.onStarted});
   final Video? video;
   final VideoProfile? profile;
   final Duration Function()? position;
-  final bool Function()? subtitlesOn;
   final VoidCallback? onStarted;
   @override
   State<_CastSheet> createState() => _CastSheetState();
@@ -168,7 +153,6 @@ class _CastSheetState extends State<_CastSheet> {
       d,
       video: v,
       start: widget.position?.call() ?? Duration.zero,
-      subsOn: widget.subtitlesOn?.call() ?? true,
     );
     if (ok && v != null) widget.onStarted?.call();
   }
@@ -195,7 +179,7 @@ class _CastSheetState extends State<_CastSheet> {
     if (text == null || text.trim().isEmpty) return;
     final v = widget.video;
     final ok = await c.connectManual(text,
-        video: v, start: widget.position?.call() ?? Duration.zero, subsOn: widget.subtitlesOn?.call() ?? true);
+        video: v, start: widget.position?.call() ?? Duration.zero);
     if (ok && v != null) widget.onStarted?.call();
   }
 
@@ -224,13 +208,13 @@ class _CastSheetState extends State<_CastSheet> {
     ctl.dispose();
     if (text == null || text.trim().isEmpty) return;
     final v = widget.video;
-    final ok = await c.connectKodi(text, video: v, start: widget.position?.call() ?? Duration.zero, subsOn: widget.subtitlesOn?.call() ?? true);
+    final ok = await c.connectKodi(text, video: v, start: widget.position?.call() ?? Duration.zero);
     if (ok && v != null) widget.onStarted?.call();
   }
 
   Future<void> _useBrowser() async {
     final v = widget.video;
-    final ok = await c.connectBrowser(video: v, start: widget.position?.call() ?? Duration.zero, subsOn: widget.subtitlesOn?.call() ?? true);
+    final ok = await c.connectBrowser(video: v, start: widget.position?.call() ?? Duration.zero);
     if (ok && v != null) widget.onStarted?.call();
   }
 
@@ -405,35 +389,13 @@ class _CastSheetState extends State<_CastSheet> {
     return '${d.inHours > 0 ? '${d.inHours}:' : ''}${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
 
-  String _note = '';
-
-  Future<void> _sendPhoneSubs() async {
-    final cues = widget.phoneCues?.call() ?? const <Cue>[];
-    if (cues.isEmpty) {
-      setState(() => _note = CastText2.noPhoneSubs(l));
-      return;
-    }
-    final ok = await c.sendPhoneSubtitles(cues, lang: l);
-    if (mounted) setState(() => _note = ok ? CastText2.sent(l) : CastText2.sendFailed(l));
-  }
-
-  static const _colors = <(int, String)>[(0xFFFFFF, 'white'), (0xFFEB3B, 'yellow'), (0x00E5FF, 'cyan'), (0x69F0AE, 'green')];
-
-  String _colorName(String k) => switch (k) {
-        'white' => CastText2.white(l),
-        'yellow' => CastText2.yellow(l),
-        'cyan' => CastText2.cyan(l),
-        _ => CastText2.green(l),
-      };
-
-  /// Extras only a Chromecast offers: send the phone's own subtitles, change how they look
-  /// on the TV, choose the audio track. A DLNA TV gets a short note instead.
+  /// Extras only a Chromecast offers: choose the audio track and the playback speed.
+  /// A DLNA TV gets a short note instead.
   List<Widget> _advancedPanel(BuildContext ctx) {
     if (!c.canSendSubtitles) {
       return [Padding(padding: const EdgeInsets.only(top: 8), child: Text(c.isRoku ? CastText2.rokuNote(l) : CastText2.dlnaNote(l)))];
     }
     final chromecast = c.isChromecast;
-    final st = c.subStyle;
     final audio = c.status.audioTracks;
     final activeAudio = c.status.activeTrackIds.where((id) => audio.any((t) => t.id == id)).toList();
     return [
@@ -442,24 +404,6 @@ class _CastSheetState extends State<_CastSheet> {
         leading: const Icon(Icons.auto_awesome),
         title: Text(CastText2.advanced(l)),
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(CastText2.sendSubsHelp(l), style: Theme.of(ctx).textTheme.bodySmall),
-          ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.closed_caption),
-              label: Text(CastText2.sendSubs(l)),
-              onPressed: _sendPhoneSubs,
-            ),
-          ),
-          if (_note.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Align(alignment: AlignmentDirectional.centerStart, child: Text(_note, style: TextStyle(color: Theme.of(ctx).colorScheme.primary))),
-            ),
           if (!chromecast && !c.canSetSpeed)
             Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.kodiNote(l)))),
           if (c.canSetSpeed) ...[
@@ -472,38 +416,6 @@ class _CastSheetState extends State<_CastSheet> {
             if (c.speedNote.isNotEmpty) Text(CastText2.speedNo(l), style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
           ],
           if (chromecast) ...[
-          const SizedBox(height: 12),
-          Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.styleTitle(l), style: Theme.of(ctx).textTheme.titleSmall)),
-          Row(children: [
-            Text(CastText2.size(l)),
-            Expanded(
-              child: Slider(
-                min: 0.6,
-                max: 2.0,
-                divisions: 14,
-                label: st.scale.toStringAsFixed(1),
-                value: st.scale.clamp(0.6, 2.0).toDouble(),
-                onChanged: (v) => c.setSubStyle(st.copyWith(scale: v)),
-              ),
-            ),
-          ]),
-          Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.textColor(l))),
-          Wrap(spacing: 8, children: [
-            for (final col in _colors)
-              ChoiceChip(
-                avatar: CircleAvatar(backgroundColor: Color(0xFF000000 | col.$1), radius: 8),
-                label: Text(_colorName(col.$2)),
-                selected: st.textColor == col.$1,
-                onSelected: (_) => c.setSubStyle(st.copyWith(textColor: col.$1)),
-              ),
-          ]),
-          const SizedBox(height: 6),
-          Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.background(l))),
-          Wrap(spacing: 8, children: [
-            ChoiceChip(label: Text(CastText2.bgNone(l)), selected: st.bgOpacity < 0.2, onSelected: (_) => c.setSubStyle(st.copyWith(bgOpacity: 0.0))),
-            ChoiceChip(label: Text(CastText2.bgDim(l)), selected: st.bgOpacity >= 0.2 && st.bgOpacity < 0.8, onSelected: (_) => c.setSubStyle(st.copyWith(bgOpacity: 0.55))),
-            ChoiceChip(label: Text(CastText2.bgSolid(l)), selected: st.bgOpacity >= 0.8, onSelected: (_) => c.setSubStyle(st.copyWith(bgOpacity: 1.0))),
-          ]),
           if (audio.length > 1) ...[
             const SizedBox(height: 10),
             Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.audioTrack(l), style: Theme.of(ctx).textTheme.titleSmall)),
@@ -566,13 +478,6 @@ class _CastSheetState extends State<_CastSheet> {
           ),
         ),
       ]),
-      if (c.subtitleAvailable)
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(CastText.subtitles(l)),
-          value: c.subtitlesOn,
-          onChanged: c.setSubtitles,
-        ),
       ..._advancedPanel(ctx),
       const SizedBox(height: 8),
       FilledButton.icon(

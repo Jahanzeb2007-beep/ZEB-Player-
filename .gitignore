@@ -25,4 +25,3 @@ key.properties
 /third_party/zebffmpeg/
 
 # Speech model decoder for offline subtitles: fetched and verified in CI by tool/fetch_speech_model.sh
-/assets/models/tiny-decoder.int8.onnx

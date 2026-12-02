@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/settings/settings_controller.dart';
+import '../../core/theme/zeb_motion.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_flow.dart';
 
@@ -21,5 +22,6 @@ class _SplashScreenState extends State<SplashScreen> {
       : OnboardingFlow(settings: widget.settings);
 
   @override
-  Widget build(BuildContext context) => _first;
+  // Soft fade + tiny zoom once when the app opens (one 650 ms animation, nothing repeating).
+  Widget build(BuildContext context) => ZebEntrance(child: _first);
 }

@@ -17,10 +17,6 @@ void registerNativeNotices() {
     yield const LicenseEntryWithLineBreaks(['libmpv (via media_kit)'],
         'libmpv is used through the media_kit package in its LGPL configuration. '
         'Source code and licence text: https://mpv.io  and  https://github.com/media-kit/media-kit');
-    yield const LicenseEntryWithLineBreaks(['Whisper tiny (OpenAI) via sherpa-onnx'],
-        'The offline subtitle speech model is OpenAI Whisper tiny (MIT License), converted to ONNX by the '
-        'sherpa-onnx project (Apache License 2.0). It runs fully on the phone. '
-        'https://github.com/openai/whisper  and  https://github.com/k2-fsa/sherpa-onnx');
     yield const LicenseEntryWithLineBreaks(['AndroidX Media3 / ExoPlayer'],
         'Licensed under the Apache License 2.0. https://github.com/androidx/media');
   });
@@ -34,7 +30,7 @@ class LicensesTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.gavel_outlined),
         title: const Text('Open source licenses'),
-        subtitle: const Text('Credits for FFmpeg, libVLC, libmpv, Whisper, Media3 and more'),
+        subtitle: const Text('Credits for FFmpeg, libVLC, libmpv, Media3 and more'),
         onTap: () => showLicensePage(context: context, applicationName: 'ZEB Player'),
       );
 }

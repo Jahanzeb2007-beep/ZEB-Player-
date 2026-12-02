@@ -1,13 +1,39 @@
 import 'package:flutter/services.dart';
 
-/// Controls app-owned orientation using Android's physical orientation sensor.
+/// Controls app-owned orientation for the player screen.
 ///
-/// This does not read or change Android's Auto-rotate quick setting. The native
-/// activity listens to the device sensor and requests the matching orientation.
+/// Rules (all enforced natively, Android's Auto-rotate quick setting is never needed):
+///  1. Film opened: upright (portrait). Turning the phone sideways changes NOTHING by itself.
+///  2. Screen button pressed (big picture): landscape at once. From then on the two landscape
+///     sides follow the phone by themselves (hands-free on the other side needs no button).
+///     Turning the phone upright does NOT leave landscape: only the screen button does.
+///  3. Player lock pressed: nothing rotates until it is unlocked.
 class ZebAutoRotate {
   ZebAutoRotate._();
 
   static const MethodChannel _channel = MethodChannel('zeb/orientation');
+
+  /// Film opened (or back to the small picture): upright, no sensor following.
+  static Future<void> lockPortrait() async {
+    try {
+      await _channel.invokeMethod<bool>('portraitLock');
+    } on PlatformException {
+      // The activity may already be closing.
+    } on MissingPluginException {
+      // The native overlay may not have been installed yet.
+    }
+  }
+
+  /// Player lock button: freeze the screen direction (true) or release it (false).
+  static Future<void> setLocked(bool locked) async {
+    try {
+      await _channel.invokeMethod<bool>('setLocked', {'locked': locked});
+    } on PlatformException {
+      // The activity may already be closing.
+    } on MissingPluginException {
+      // The native overlay may not have been installed yet.
+    }
+  }
 
   static Future<bool> setEnabled(bool enabled) async {
     try {

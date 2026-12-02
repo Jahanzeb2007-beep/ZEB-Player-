@@ -5,7 +5,9 @@
 // headset gestures, PlaybackService media session sync, and crash-safe saves.
 // =============================================================================
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:zeb_player/engines/audio_fx.dart';
+import 'package:zeb_player/engines/auto_loud.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:zeb_player/engines/player_engine.dart';
@@ -334,7 +336,7 @@ class MusicPlayerController extends ChangeNotifier {
     _fadeOutEngine = null;
 
     final PlayerEngine? started =
-        await _openWithFallback(song, fx, decision.order, resumeTarget);
+        await _openWithFallback(song, fx, await _loudOrder(decision.order, fx, isNetworkStream), resumeTarget);
     if (started == null) {
       _playing = false;
       _statusNotice = 'Unable to decode ${song.fileName} with any available engine.';
@@ -362,6 +364,69 @@ class MusicPlayerController extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  // ---------- Auto Loud (clean extra loudness, behind a peak limiter) ----------
+  static const MethodChannel _sysChannel = MethodChannel('zeb/system');
+  PlayerEngine? _loudEngine;
+  int _loudBoost = 100;
+  bool _loudBusy = false;
+  DateTime _loudAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// ZEB's own Media3+FFmpeg engine (same hardware decoder as Media3) can lift the sound cleanly, so it is
+  /// tried just BEFORE plain Media3. Not while Crossfade is on (the native engine plays one song at a time),
+  /// not for streams, and not when Audio Studio effects need the libmpv filter engines.
+  Future<List<EngineKind>> _loudOrder(List<EngineKind> order, AudioFx fx, bool network) async {
+    try {
+      if (fx.active || network || _crossfade.enabled || !await AutoLoud.isOn()) return order;
+      final int zi = order.indexOf(EngineKind.zebff), mi = order.indexOf(EngineKind.media3);
+      if (zi < 0 || mi < 0 || zi < mi) return order;
+      final List<EngineKind> out = order.where((EngineKind k) => k != EngineKind.zebff).toList();
+      out.insert(out.indexOf(EngineKind.media3), EngineKind.zebff);
+      return out;
+    } catch (_) {
+      return order;
+    }
+  }
+
+  /// Follows the phone volume (about twice a second) and sets the extra gain on the playing engine.
+  Future<void> _autoLoudTick(DateTime now) async {
+    if (_loudBusy || now.difference(_loudAt).inMilliseconds < 700) return;
+    final PlayerEngine? e = _engine;
+    if (e == null || !e.ready || _currentSong == null || (!e.supportsAudioFx && !e.supportsNativeGain)) return;
+    _loudBusy = true;
+    _loudAt = now;
+    try {
+      if (!await AutoLoud.isOn()) {
+        if (_loudBoost > 100) {
+          _loudBoost = 100;
+          if (e.supportsAudioFx) {
+            await e.applyAudio(_buildAudioFxForSong(_currentSong!));
+          } else {
+            await e.setNativeGain(0);
+          }
+        }
+        return;
+      }
+      if (!identical(_loudEngine, e)) {
+        _loudEngine = e; // a new engine starts clean
+        _loudBoost = 100;
+      }
+      final double? v = await _sysChannel.invokeMethod<double>('getVolume');
+      if (v == null || !identical(_engine, e)) return;
+      final int boost = AutoLoud.boostFor(v);
+      if (boost == _loudBoost) return;
+      _loudBoost = boost;
+      if (e.supportsAudioFx) {
+        if (!_powerRestFx) await e.applyAudio(AutoLoud.apply(_buildAudioFxForSong(_currentSong!), boost));
+      } else {
+        await e.setNativeGain(AutoLoud.gainDbFor(v));
+      }
+    } catch (_) {
+      // Loudness is a comfort feature: a failure must never disturb the music.
+    } finally {
+      _loudBusy = false;
+    }
   }
 
   Future<PlayerEngine?> _openWithFallback(
@@ -700,7 +765,10 @@ class MusicPlayerController extends ChangeNotifier {
     _deckBEngine = null;
     _deckBSong = song;
     final AudioFx fx = _buildAudioFxForSong(song);
-    final EngineKind kind = _activeEngineKind ?? EngineKind.media3;
+    // The native engines play one song at a time (a second one would stop deck A): deck B uses Media3.
+    final EngineKind kind = (_activeEngineKind == EngineKind.zebff || _activeEngineKind == EngineKind.system)
+        ? EngineKind.media3
+        : (_activeEngineKind ?? EngineKind.media3);
     final PlayerEngine deckB = PlayerEngine.create(kind, song.toVideo(), fx);
     await deckB.applyPowerTuning();
     await deckB.setVolume(_deckCrossfader.clamp(0.0, 1.0));
@@ -882,7 +950,7 @@ class MusicPlayerController extends ChangeNotifier {
     if (_currentSong == null || _engine == null) return;
     final AudioFx fx = _buildAudioFxForSong(_currentSong!);
     if (_engine!.supportsAudioFx) {
-      await _engine!.applyAudio(fx);
+      await _engine!.applyAudio(AutoLoud.apply(fx, _loudBoost));
     } else if (fx.active) {
       // Re-route silently to libmpv/ffmpeg engine so Audio Studio takes effect immediately
       await playSong(_currentSong!, startPosition: _position);
@@ -901,6 +969,7 @@ class MusicPlayerController extends ChangeNotifier {
       return;
     }
 
+    unawaited(_autoLoudTick(now));
     _listenAccumulated += dt;
     final Duration engPos = _engine!.position;
     if (engPos > Duration.zero || _position == Duration.zero) {
@@ -980,7 +1049,10 @@ class MusicPlayerController extends ChangeNotifier {
     _isCrossfading = true;
     try {
       final AudioFx fx = _buildAudioFxForSong(nextSong);
-      final EngineKind kind = _activeEngineKind ?? EngineKind.media3;
+      // The native engines play one song at a time (a second one would cut the first): crossfade uses Media3.
+      final EngineKind kind = (_activeEngineKind == EngineKind.zebff || _activeEngineKind == EngineKind.system)
+          ? EngineKind.media3
+          : (_activeEngineKind ?? EngineKind.media3);
       final PlayerEngine incoming =
           PlayerEngine.create(kind, nextSong.toVideo(), fx);
       await incoming.setVolume(0.05);

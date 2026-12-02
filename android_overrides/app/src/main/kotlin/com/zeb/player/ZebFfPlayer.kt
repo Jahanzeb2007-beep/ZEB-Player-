@@ -34,6 +34,8 @@ class ZebFfPlayer(
     private val entry: TextureRegistry.SurfaceTextureEntry,
 ) : ZebNativePlayer {
     private val player: ExoPlayer
+    private val loud = ZebLoudness()
+    @Volatile private var wantedGainDb = 0f
     @Volatile private var error = false
     @Volatile private var everReady = false
     @Volatile private var aspect = 16.0 / 9
@@ -50,6 +52,12 @@ class ZebFfPlayer(
             }
 
             override fun onPlayerError(e: PlaybackException) { error = true }
+
+            // The audio session appears (or changes) after the audio track is prepared:
+            // the loudness effect follows it.
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                try { loud.attach(audioSessionId); loud.setGainDb(wantedGainDb) } catch (_: Throwable) {}
+            }
 
             override fun onVideoSizeChanged(size: VideoSize) {
                 if (size.width > 0 && size.height > 0) {
@@ -86,7 +94,19 @@ class ZebFfPlayer(
     override fun pause() { player.pause() }
     override fun seek(ms: Long) { player.seekTo(ms) }
     override fun speed(s: Float) { player.setPlaybackSpeed(s) }
-    override fun release() { try { player.release() } catch (e: Throwable) {} }
+    override fun loudness(db: Float) {
+        wantedGainDb = db
+        try {
+            val id = player.audioSessionId
+            if (id > 0) loud.attach(id)
+            loud.setGainDb(db)
+        } catch (_: Throwable) {}
+    }
+    override fun volume(v: Float) { try { player.volume = v.coerceIn(0f, 1f) } catch (_: Throwable) {} }
+    override fun release() {
+        try { loud.release() } catch (e: Throwable) {}
+        try { player.release() } catch (e: Throwable) {}
+    }
 
     companion object {
         /** True only when the FFmpeg native library of this build loaded on this phone. */

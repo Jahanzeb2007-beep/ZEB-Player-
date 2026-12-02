@@ -51,10 +51,6 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => _open(context, _SubPage(title: t.playerH, child: const PlayerSettings(section: PlayerSection.player))),
             ),
             _GroupTile(
-              icon: Icons.closed_caption_outlined, color: const Color(0xFF8E24AA), title: t.subtitles,
-              onTap: () => _open(context, _SubPage(title: t.subtitles, child: const PlayerSettings(section: PlayerSection.subtitles))),
-            ),
-            _GroupTile(
               icon: Icons.tune_rounded, color: const Color(0xFF00897B), title: t.playbackH,
               onTap: () => _open(context, _SubPage(title: t.playbackH, child: const PlayerSettings(section: PlayerSection.playback))),
             ),

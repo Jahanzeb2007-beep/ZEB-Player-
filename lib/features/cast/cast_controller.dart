@@ -6,10 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import '../../engines/player_engine.dart' show Video;
-import '../player/auto_subtitle_generator.dart';
-import '../player/subtitles.dart' show Cue;
 import 'browser_link.dart';
-import 'cast_cues.dart';
 import 'cast_discovery.dart';
 import 'cast_link.dart';
 import 'cast_media_server.dart';
@@ -60,12 +57,7 @@ class CastController extends ChangeNotifier {
   List<CastDevice> _mdnsList = const [], _nsdList = const [], _dlnaList = const [];
   int _scanId = 0;
 
-  /// How subtitles look on the TV (Chromecast). Kept for the whole casting session.
   CastSubStyle subStyle = const CastSubStyle();
-
-  /// Phone-made subtitles (offline speech model: English, Urdu or Hindi) pushed to the TV, as WebVTT.
-  String? _cuesVtt;
-  bool get hasPhoneSubtitles => _cuesVtt != null;
 
   /// The TV connected through Chromecast (not DLNA): subtitle style and tracks work.
   bool get isChromecast => _session is CastSession;
@@ -420,11 +412,6 @@ class CastController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    // Subtitles pushed from the phone belong to ONE video: a different video drops them.
-    if (_video != null && _video!.uri != v.uri) {
-      _cuesVtt = null;
-      _cuesLang = 'und';
-    }
     _video = v;
     error = CastError.none;
     status = CastMediaStatus(state: CastPlayerState.loading, at: DateTime.now());
@@ -433,7 +420,6 @@ class CastController extends ChangeNotifier {
     notifyListeners();
     try {
       String url, type;
-      String? sub;
       final f = v.path.isNotEmpty ? File(v.path) : null;
       if (f != null && await f.exists()) {
         final ip = _lanIp ?? await CastNet.lanIp();
@@ -443,7 +429,6 @@ class CastController extends ChangeNotifier {
         if (d.host.isNotEmpty) _server.allowOnly(d.host);
         type = CastMime.forName(v.path);
         url = _server.addFile(f, type);
-        sub = (d.dlna || d.roku) ? null : await _subtitleFor(v);
       } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {
         url = v.uri; // a web stream: the TV fetches it directly, the phone is not in the middle
         type = CastMime.forName(Uri.tryParse(url)?.path ?? '');
@@ -456,13 +441,13 @@ class CastController extends ChangeNotifier {
         title: v.title,
         streamType: (type == 'application/x-mpegURL' && v.durationMs == 0) ? 'LIVE' : 'BUFFERED',
         startSec: start.inMilliseconds / 1000.0,
-        subtitleUrl: sub,
+        subtitleUrl: null,
         subtitleLang: _cuesLang,
         subtitleOn: subsOn,
         subtitleStyle: subStyle,
       );
       nowTitle = v.title;
-      subtitleAvailable = sub != null;
+      subtitleAvailable = false;
       subtitlesOn = subsOn;
       notifyListeners();
       return true;
@@ -481,57 +466,6 @@ class CastController extends ChangeNotifier {
   }
 
   String _cuesLang = 'und';
-
-  /// Subtitles for the TV, best first:
-  ///  1. the phone-made subtitles the owner pushed with [sendPhoneSubtitles]
-  ///  2. movie.srt / movie.vtt next to the video
-  ///  3. the subtitles this app already generated offline for this video (English, Urdu or Hindi)
-  Future<String?> _subtitleFor(Video v) async {
-    try {
-      final pushed = _cuesVtt;
-      if (pushed != null) return _server.addText(pushed, 'text/vtt', 'vtt');
-      final path = v.path;
-      final dot = path.lastIndexOf('.');
-      if (dot > 0) {
-        final base = path.substring(0, dot);
-        for (final ext in const ['srt', 'vtt', 'SRT', 'VTT']) {
-          final f = File('$base.$ext');
-          if (!await f.exists()) continue;
-          final bytes = await f.readAsBytes();
-          String text;
-          try { text = utf8.decode(bytes); } on FormatException { text = latin1.decode(bytes); }
-          final vtt = ext.toLowerCase() == 'srt' ? CastMime.srtToVtt(text) : text;
-          return _server.addText(vtt, 'text/vtt', 'vtt');
-        }
-      }
-      final saved = await AutoSubtitleGenerator.loadSavedSrt(v.uri);
-      if (saved != null && saved.trim().isNotEmpty) {
-        return _server.addText(CastMime.srtToVtt(saved), 'text/vtt', 'vtt');
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  /// Sends the subtitles that are on the phone right now (made offline by the speech model,
-  /// in any language, or translated) to the TV. The video restarts on the TV at the same
-  /// second, because a Chromecast takes a new subtitle track only with a new load.
-  Future<bool> sendPhoneSubtitles(List<Cue> cues, {String lang = 'und'}) async {
-    final v = _video;
-    if (v == null || cues.isEmpty || !canSendSubtitles) return false;
-    _cuesVtt = cuesToVtt(cues);
-    _cuesLang = lang;
-    return loadVideo(v, start: position, subsOn: true);
-  }
-
-  /// Subtitle size / colour / background on the TV. Applied at once, no restart.
-  Future<void> setSubStyle(CastSubStyle style) async {
-    subStyle = style;
-    notifyListeners();
-    final s = _session;
-    if (s is CastSession) {
-      try { await s.setSubtitleStyle(style); } catch (e) { debugPrint('cast style: $e'); }
-    }
-  }
 
   /// Playback speed on the TV (Chromecast and TV-browser). A TV that refuses shows a note.
   Future<void> setSpeed(double rate) async {
@@ -601,12 +535,6 @@ class CastController extends ChangeNotifier {
     try { await _session?.setMuted(muted); } catch (e) { debugPrint('cast mute: $e'); }
   }
 
-  Future<void> setSubtitles(bool on) async {
-    subtitlesOn = on;
-    notifyListeners();
-    try { await _session?.setSubtitles(on); } catch (e) { debugPrint('cast subtitles: $e'); }
-  }
-
   /// Ends casting. [stopApp] also closes the receiver app on the TV (back to its home screen).
   Future<void> disconnect({bool stopApp = true}) async {
     _userClosing = true;
@@ -622,8 +550,6 @@ class CastController extends ChangeNotifier {
     error = CastError.none;
     reconnecting = false;
     _video = null;
-    _cuesVtt = null;
-    _cuesLang = 'und';
     notifyListeners();
   }
 

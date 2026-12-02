@@ -80,18 +80,24 @@ class MainActivity : FlutterActivity() {
     private var legacyFingerprintDialog: Dialog? = null
     private var autoPip = false
     private var natives: NativeEngines? = null
-    private var autoSubtitleExtractor: AutoSubtitleWavExtractor? = null
     private var castNative: CastNative? = null
     private var smartSensors: SmartSensorsNative? = null
     private var edgeColorNative: EdgeColorNative? = null
+    private var lightNative: AmbientLightNative? = null
     private var remoteChannel: MethodChannel? = null
     private var systemChannel: MethodChannel? = null
     private var orientationChannel: MethodChannel? = null
-    private var appAutoRotateEnabled = false
+    private var appAutoRotateEnabled = false   // true while the sensor listener is running
     private var savedRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var appOrientationListener: OrientationEventListener? = null
-    // After the screen button: stay landscape until the phone itself has been seen sideways once.
-    private var waitingForLandscape = false
+    // Player rotation rules (the player screen owns the orientation while a film is open):
+    //  - before the screen button: upright (portrait) only, the phone turning sideways changes nothing;
+    //  - after the screen button: big picture; the two landscape sides follow the phone by themselves,
+    //    but turning the phone upright does NOT leave landscape (only the button does);
+    //  - player lock pressed: nothing rotates at all.
+    private var playerOrientationActive = false
+    private var landscapeMode = false
+    private var orientationLocked = false
 
     private val mediaPermission
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
@@ -107,7 +113,7 @@ class MainActivity : FlutterActivity() {
         // (EdgeColorNative: Android 10+ only). The camera part is not installed in this build.
         edgeColorNative = EdgeColorNative(this)
         smartSensors = SmartSensorsNative(this, engine, null, edgeColorNative)
-        autoSubtitleExtractor = AutoSubtitleWavExtractor(this, m)
+        lightNative = AmbientLightNative(this, engine) // room light for the automatic Eye Comfort shades
 
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         systemChannel = MethodChannel(m, "zeb/system")
@@ -115,36 +121,46 @@ class MainActivity : FlutterActivity() {
         orientationChannel = MethodChannel(m, "zeb/orientation")
         orientationChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
-                "setEnabled" -> {
-                    val enabled = call.argument<Boolean>("enabled") == true
-                    setAppAutoRotate(enabled)
-                    result.success(appAutoRotateEnabled)
+                "portraitLock" -> {
+                    beginPlayerOrientation()
+                    landscapeMode = false
+                    stopOrientationListener()
+                    applyPlayerOrientation()
+                    result.success(true)
                 }
                 "enterLandscape" -> {
-                    // Turn to landscape right now (works with Android Auto-rotate OFF too),
-                    // then follow the phone's real position.
-                    if (!appAutoRotateEnabled) setAppAutoRotate(true)
-                    if (appAutoRotateEnabled) {
-                        waitingForLandscape = true
-                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    } else {
-                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    }
-                    result.success(appAutoRotateEnabled)
+                    // Big picture right now (works with Android Auto-rotate OFF too).
+                    beginPlayerOrientation()
+                    landscapeMode = true
+                    applyPlayerOrientation()
+                    startOrientationListener()
+                    result.success(true)
                 }
                 "exitToPortrait" -> {
-                    waitingForLandscape = false
-                    setAppAutoRotate(false)
-                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    // After the turn, hand control back to Android again.
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        if (!appAutoRotateEnabled) requestedOrientation = savedRequestedOrientation
-                    }, 700)
+                    beginPlayerOrientation()
+                    landscapeMode = false
+                    stopOrientationListener()
+                    applyPlayerOrientation()
                     result.success(null)
                 }
+                "setLocked" -> {
+                    beginPlayerOrientation()
+                    orientationLocked = call.argument<Boolean>("locked") == true
+                    if (orientationLocked) stopOrientationListener() else startOrientationListener()
+                    applyPlayerOrientation()
+                    result.success(orientationLocked)
+                }
+                "setEnabled" -> {
+                    // Old menu switch: on = same as the screen button, off = back to upright.
+                    val enabled = call.argument<Boolean>("enabled") == true
+                    beginPlayerOrientation()
+                    landscapeMode = enabled
+                    if (enabled) startOrientationListener() else stopOrientationListener()
+                    applyPlayerOrientation()
+                    result.success(landscapeMode)
+                }
                 "stop" -> {
-                    waitingForLandscape = false
-                    setAppAutoRotate(false)
+                    endPlayerOrientation()
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -166,51 +182,64 @@ class MainActivity : FlutterActivity() {
     }
 
 
-    /**
-     * App-owned rotation. OrientationEventListener reads the physical sensor directly,
-     * so the Android quick-settings "Auto-rotate" switch is not required.
-     */
-    private fun setAppAutoRotate(enabled: Boolean) {
-        if (enabled == appAutoRotateEnabled) return
-        if (enabled) {
-            savedRequestedOrientation = requestedOrientation
-            appAutoRotateEnabled = true
-            val listener = object : OrientationEventListener(this) {
-                override fun onOrientationChanged(degrees: Int) {
-                    if (!appAutoRotateEnabled || degrees == ORIENTATION_UNKNOWN) return
-                    if (waitingForLandscape) {
-                        // Phone still upright: keep the landscape the button asked for.
-                        val sideways = (degrees in 60..120) || (degrees in 240..300)
-                        if (!sideways) return
-                        waitingForLandscape = false
-                    }
-                    val target = when {
-                        degrees >= 315 || degrees < 45 ->
-                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        degrees >= 45 && degrees < 135 ->
-                            ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-                        degrees >= 135 && degrees < 225 ->
-                            ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
-                        else ->
-                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    }
-                    if (requestedOrientation != target) requestedOrientation = target
-                }
-            }
-            appOrientationListener = listener
-            if (listener.canDetectOrientation()) {
-                listener.enable()
-            } else {
-                appAutoRotateEnabled = false
-                appOrientationListener = null
-                requestedOrientation = savedRequestedOrientation
-            }
-        } else {
-            appAutoRotateEnabled = false
-            appOrientationListener?.disable()
-            appOrientationListener = null
+    private fun beginPlayerOrientation() {
+        if (playerOrientationActive) return
+        savedRequestedOrientation = requestedOrientation
+        playerOrientationActive = true
+    }
+
+    /** The player screen closed: hand the orientation back to Android exactly as it was. */
+    private fun endPlayerOrientation() {
+        stopOrientationListener()
+        landscapeMode = false
+        orientationLocked = false
+        if (playerOrientationActive) {
+            playerOrientationActive = false
             requestedOrientation = savedRequestedOrientation
         }
+    }
+
+    /** Sets the screen direction that matches the current player rules (see the state comment above). */
+    private fun applyPlayerOrientation() {
+        if (!playerOrientationActive) return
+        requestedOrientation = when {
+            orientationLocked -> ActivityInfo.SCREEN_ORIENTATION_LOCKED
+            landscapeMode -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+
+    /**
+     * App-owned landscape following. OrientationEventListener reads the physical sensor directly,
+     * so the Android quick-settings "Auto-rotate" switch is not required. It only runs in big-picture
+     * mode and never while locked. It only ever picks one of the two landscape sides: turning the phone
+     * upright does not leave landscape (the screen button does that).
+     */
+    private fun startOrientationListener() {
+        if (!landscapeMode || orientationLocked || appOrientationListener != null) return
+        val listener = object : OrientationEventListener(this) {
+            override fun onOrientationChanged(degrees: Int) {
+                if (!landscapeMode || orientationLocked || degrees == ORIENTATION_UNKNOWN) return
+                // A clear sideways position only (the dead zone stops flickering near upright).
+                val target = when {
+                    degrees in 60..120 -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                    degrees in 240..300 -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    else -> return
+                }
+                if (requestedOrientation != target) requestedOrientation = target
+            }
+        }
+        if (listener.canDetectOrientation()) {
+            appOrientationListener = listener
+            appAutoRotateEnabled = true
+            listener.enable()
+        }
+    }
+
+    private fun stopOrientationListener() {
+        appOrientationListener?.disable()
+        appOrientationListener = null
+        appAutoRotateEnabled = false
     }
 
     // Forward Android memory pressure to the existing Dart system channel.
@@ -240,6 +269,7 @@ class MainActivity : FlutterActivity() {
         cancelBiometricAuthentication()
         // Microphone / motion sensors never run while the app is in the background.
         try { smartSensors?.onPause() } catch (_: Throwable) {}
+        try { lightNative?.stop() } catch (_: Throwable) {}
         super.onStop()
     }
 
@@ -254,7 +284,8 @@ class MainActivity : FlutterActivity() {
         smartSensors = null
         edgeColorNative?.release()
         edgeColorNative = null
-        autoSubtitleExtractor?.release()
+        lightNative?.release()
+        lightNative = null
         super.onDestroy()
     }
 
@@ -1008,6 +1039,8 @@ class MainActivity : FlutterActivity() {
                 "pause" -> { n.pause(); result.success(null) }
                 "seek" -> { n.seek((call.argument<Number>("ms") ?: 0).toLong()); result.success(null) }
                 "speed" -> { n.speed((call.argument<Double>("speed") ?: 1.0).toFloat()); result.success(null) }
+                "loudness" -> { n.loudness((call.argument<Double>("db") ?: 0.0).toFloat()); result.success(null) }
+                "volume" -> { n.volume((call.argument<Double>("volume") ?: 1.0).toFloat()); result.success(null) }
                 "dispose" -> { n.release(); result.success(null) }
                 else -> result.notImplemented()
             }

@@ -15,6 +15,7 @@ import '../controller/music_player_controller.dart';
 import 'package:zeb_player/data/services/music_channel.dart';
 import '../domain/models/music_models.dart';
 import '../domain/services/music_strings.dart';
+import '../domain/services/smart_playlist_evaluator.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/music_scope.dart';
 import 'widgets/playlist_picker_sheet.dart';

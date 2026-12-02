@@ -15,6 +15,10 @@ interface ZebNativePlayer {
     fun seek(ms: Long)
     fun speed(s: Float)
     fun release()
+    /** Extra clean loudness in dB (0 = none), added before a peak limiter. Engines without it ignore it. */
+    fun loudness(db: Float) {}
+    /** Player-internal volume 0..1 (mute, sleep fade). */
+    fun volume(v: Float) {}
 }
 
 /**
@@ -52,6 +56,8 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
     fun pause() = player?.pause()
     fun seek(ms: Long) = player?.seek(ms)
     fun speed(s: Float) = player?.speed(s)
+    fun loudness(db: Float) = player?.loudness(db)
+    fun volume(v: Float) = player?.volume(v)
 
     fun release() {
         try { player?.release() } catch (e: Throwable) {}
@@ -63,6 +69,7 @@ class NativeEngines(private val ctx: Context, private val flutter: FlutterEngine
 
 class SystemPlayer(ctx: Context, uri: String, surface: Surface, entry: TextureRegistry.SurfaceTextureEntry) : ZebNativePlayer {
     private val mp = MediaPlayer()
+    private val loud = ZebLoudness()
     @Volatile private var ready = false
     @Volatile private var error = false
 
@@ -96,5 +103,12 @@ class SystemPlayer(ctx: Context, uri: String, surface: Surface, entry: TextureRe
             if (!was) mp.pause()
         } catch (e: Exception) {}
     }
-    override fun release() { try { mp.release() } catch (e: Exception) {} }
+    override fun loudness(db: Float) {
+        try { loud.attach(mp.audioSessionId); loud.setGainDb(db) } catch (e: Throwable) {}
+    }
+    override fun volume(v: Float) { try { val x = v.coerceIn(0f, 1f); mp.setVolume(x, x) } catch (e: Throwable) {} }
+    override fun release() {
+        try { loud.release() } catch (e: Throwable) {}
+        try { mp.release() } catch (e: Exception) {}
+    }
 }

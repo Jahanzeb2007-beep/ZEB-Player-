@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeb_player/features/cast/browser_link.dart';
-import 'package:zeb_player/features/cast/cast_cues.dart';
 import 'package:zeb_player/features/cast/cast_media_server.dart';
 import 'package:zeb_player/features/cast/cast_models.dart';
 import 'package:zeb_player/features/cast/dlna_discovery.dart';
@@ -43,26 +42,6 @@ void main() {
       expect(body, contains('<u:Seek xmlns:u="urn:schemas-upnp-org:service:AVTransport:1">'));
       expect(body, contains('<Target>0:00:05</Target>'));
       expect(DlnaSession.didl('http://a/b?x=1&y=2', 'video/mp4', 'A & B'), contains('A &amp; B'));
-    });
-  });
-
-  group('Subtitles for the TV', () {
-    test('cues become WebVTT (any language)', () {
-      final vtt = cuesToVtt([
-        (start: const Duration(seconds: 1, milliseconds: 500), end: const Duration(seconds: 3), text: 'یہ ایک ٹیسٹ ہے'),
-        (start: Duration.zero, end: const Duration(seconds: 1), text: 'Tom & Jerry'),
-      ]);
-      expect(vtt.startsWith('WEBVTT'), isTrue);
-      expect(vtt, contains('00:00:01.500 --> 00:00:03.000'));
-      expect(vtt, contains('Tom &amp; Jerry'));
-      expect(vtt.indexOf('Tom'), lessThan(vtt.indexOf('یہ')));
-    });
-
-    test('subtitle style uses the Cast protocol names', () {
-      final j = const CastSubStyle(scale: 1.4, textColor: 0xFFEB3B, bgOpacity: 1).toJson();
-      expect(j['foregroundColor'], '#FFEB3BFF');
-      expect(j['backgroundColor'], '#000000FF');
-      expect(j['fontScale'], 1.4);
     });
   });
 

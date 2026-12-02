@@ -8,6 +8,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:zeb_player/core/music_host.dart';
+import 'package:zeb_player/data/services/music_cast_adapter.dart' show CastDevice;
 import '../../controller/music_library_controller.dart';
 import '../../controller/music_player_controller.dart';
 import '../../domain/models/music_models.dart';

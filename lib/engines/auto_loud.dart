@@ -1,31 +1,49 @@
+import 'dart:math' as math;
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'audio_fx.dart';
 
-/// "Auto Loud": the user never picks a boost. When the phone volume is turned (nearly) full,
-/// the player adds a little extra gain by itself, always behind the peak limiter, so the sound
-/// gets louder than the phone's own maximum but does not crack or distort.
+/// "Auto Loud": the user never picks a boost. The player adds clean extra gain by itself, ALWAYS behind
+/// a peak limiter, so the sound is louder than the phone's own maximum but does not crack, puff or distort.
 ///
-/// - Below [startAt] of the phone volume nothing is added (boost stays 100 %).
-/// - From [startAt] to full volume the extra gain rises smoothly to [maxBoost].
-/// - The value moves in steps of [step] so the audio filter is not rebuilt for tiny changes.
-/// - The limiter is always on while the boost is above 100 %.
+/// The gain is bigger when the phone volume is low and smaller when it is high ("volume compensation"):
+/// a film played at volume 10 sounds far closer to a film played at 100 than before, and at full volume
+/// there is still a clean extra push. A limiter cannot create loudness out of nothing, so a very quiet
+/// recording stays quieter than a loud one, but speech and effects come up a lot.
 ///
-/// It never changes the engine: the boost is applied only on an engine that already has audio
-/// filters (see PlayerEngine.supportsAudioFx). Pure functions, unit-tested.
+/// - Gain: [lowVolumeDb] (at or below [lowVolumeAt] of the phone volume) falling in a straight line to
+///   [fullVolumeDb] at full volume.
+/// - Engines with libmpv filters get it as a percentage in the filter chain ([boostFor]); the native
+///   engines (ZEB Media3+FFmpeg, system player) get it in dB inside the audio session ([gainDbFor]).
+/// - The value moves in steps so the audio filter is not rebuilt for tiny changes.
+///
+/// Pure functions, unit-tested.
 class AutoLoud {
   AutoLoud._();
 
   static const prefKey = 'auto_loud';
-  static const double startAt = 0.80;
-  static const int maxBoost = 200;
+
+  /// Extra gain at low phone volume / at full phone volume, in dB.
+  static const double lowVolumeDb = 12.0;
+  static const double fullVolumeDb = 8.0;
+  static const double lowVolumeAt = 0.10;
+
+  /// Largest boost in percent (matches [AudioFx.maxBoost]) and its step.
+  static const int maxBoost = 400;
   static const int step = 10;
+
+  /// Extra gain in dB (0..[lowVolumeDb]) for a phone volume from 0.0 to 1.0, in whole-dB steps.
+  static double gainDbFor(double systemVolume) {
+    final v = systemVolume.isNaN ? 0.0 : systemVolume.clamp(0.0, 1.0);
+    final t = v <= lowVolumeAt ? 0.0 : (v - lowVolumeAt) / (1 - lowVolumeAt);
+    final db = lowVolumeDb + (fullVolumeDb - lowVolumeDb) * t;
+    return db.roundToDouble();
+  }
 
   /// Boost in percent (100..[maxBoost]) for a phone volume from 0.0 to 1.0.
   static int boostFor(double systemVolume) {
-    final v = systemVolume.isNaN ? 0.0 : systemVolume.clamp(0.0, 1.0);
-    if (v <= startAt) return 100;
-    final t = (v - startAt) / (1 - startAt);
-    final raw = 100 + t * (maxBoost - 100);
+    final db = gainDbFor(systemVolume);
+    final raw = math.pow(10.0, db / 20.0) * 100;
     final stepped = (raw / step).round() * step;
     return stepped.clamp(100, maxBoost);
   }
@@ -46,9 +64,9 @@ class AutoLoudText {
   static const _t = <String, Map<String, String>>{
     'title': {'en': 'Auto Loud', 'ur': 'آٹو لاؤڈ', 'hi': 'ऑटो लाउड'},
     'sub': {
-      'en': 'When the phone volume is full, adds a little clean extra loudness by itself. No settings needed.',
-      'ur': 'فون کی آواز فل ہونے پر خود تھوڑی صاف اضافی آواز دیتا ہے۔ کوئی سیٹنگ نہیں چاہیے۔',
-      'hi': 'फ़ोन की आवाज़ फुल होने पर खुद थोड़ी साफ़ अतिरिक्त आवाज़ देता है। कोई सेटिंग नहीं चाहिए।',
+      'en': 'Makes every film and song louder than the phone speaker alone, clean and without cracking. Works at any phone volume. No settings needed.',
+      'ur': 'ہر فلم اور گانے کی آواز فون کے اسپیکر سے زیادہ تیز اور صاف کرتا ہے، بغیر پھٹے۔ ہر والیوم پر کام کرتا ہے۔ کوئی سیٹنگ نہیں چاہیے۔',
+      'hi': 'हर फ़िल्म और गाने की आवाज़ फ़ोन के स्पीकर से ज़्यादा तेज़ और साफ़ करता है, बिना फटे। हर वॉल्यूम पर काम करता है। कोई सेटिंग नहीं चाहिए।',
     },
   };
   static String of(String key, String lang) => _t[key]![_t[key]!.containsKey(lang) ? lang : 'en']!;

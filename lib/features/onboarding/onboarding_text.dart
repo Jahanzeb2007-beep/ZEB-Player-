@@ -38,9 +38,9 @@ class OnboardingText {
         'hi': 'आपकी आम मीडिया फ़ाइलें (वीडियो और ऑडियो) अपने आप मिल जाएँगी।',
       }, l);
   static String permAll(String l) => _p(const {
-        'en': 'You will be able to auto-discover all your files to play all types of media, even unusual ones, and subtitle files next to your videos.',
-        'ur': 'آپ کی تمام فائلیں خود بخود مل جائیں گی، ہر طرح کی میڈیا، عجیب فارمیٹ والی بھی، اور ویڈیو کے ساتھ رکھی subtitle فائلیں بھی چلیں گی۔',
-        'hi': 'आपकी सारी फ़ाइलें अपने आप मिल जाएँगी, हर तरह की मीडिया, अजीब फ़ॉर्मेट वाली भी, और वीडियो के साथ रखी subtitle फ़ाइलें भी चलेंगी।',
+        'en': 'You will be able to auto-discover all your files to play all types of media, even unusual ones.',
+        'ur': 'آپ کی تمام فائلیں خود بخود مل جائیں گی، ہر طرح کی میڈیا، عجیب فارمیٹ والی بھی چلیں گی۔',
+        'hi': 'आपकी सारी फ़ाइलें अपने आप मिल जाएँगी, हर तरह की मीडिया, अजीब फ़ॉर्मेट वाली भी चलेंगी।',
       }, l);
 
   // ---- All files access page
@@ -50,9 +50,9 @@ class OnboardingText {
         'hi': 'सभी फ़ाइलें मैनेज करने की अनुमति दें',
       }, l);
   static String allBody(String l) => _p(const {
-        'en': 'To find every video on your phone, including unusual folders, and to load subtitle files that sit next to a video, ZEB Player needs "All files access". Tap OK: the phone settings open by themselves. Turn the switch on, then come back.',
-        'ur': 'فون کی ہر ویڈیو، عجیب فولڈرز سمیت، اور ویڈیو کے ساتھ رکھی subtitle فائلیں ڈھونڈنے کے لیے ZEB Player کو "All files access" چاہیے۔ ٹھیک ہے دبائیں: فون کی سیٹنگز خود کھل جائیں گی۔ سوئچ آن کر کے واپس آ جائیں۔',
-        'hi': 'फ़ोन की हर वीडियो, अजीब फ़ोल्डर समेत, और वीडियो के साथ रखी subtitle फ़ाइलें ढूँढने के लिए ZEB Player को "All files access" चाहिए। ठीक है दबाएँ: फ़ोन की सेटिंग्स अपने आप खुल जाएँगी। स्विच चालू करके वापस आ जाएँ।',
+        'en': 'To find every video on your phone, including unusual folders, ZEB Player needs "All files access". Tap OK: the phone settings open by themselves. Turn the switch on, then come back.',
+        'ur': 'فون کی ہر ویڈیو، عجیب فولڈرز سمیت، ڈھونڈنے کے لیے ZEB Player کو "All files access" چاہیے۔ ٹھیک ہے دبائیں: فون کی سیٹنگز خود کھل جائیں گی۔ سوئچ آن کر کے واپس آ جائیں۔',
+        'hi': 'फ़ोन की हर वीडियो, अजीब फ़ोल्डर समेत, ढूँढने के लिए ZEB Player को "All files access" चाहिए। ठीक है दबाएँ: फ़ोन की सेटिंग्स अपने आप खुल जाएँगी। स्विच चालू करके वापस आ जाएँ।',
       }, l);
   static String allGranted(String l) => _p(const {
         'en': 'All files access is ON. Thank you!',

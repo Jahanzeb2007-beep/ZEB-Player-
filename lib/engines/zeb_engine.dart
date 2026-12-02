@@ -1,4 +1,7 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/power/power_tuner.dart';
+import 'auto_loud.dart';
 import '../data/app_databases.dart';
 import '../data/db/media_key.dart';
 import 'audio_fx.dart';
@@ -54,10 +57,33 @@ class ZebEngine {
       const fxEngines = [EngineKind.ffmpeg, EngineKind.mpv];
       order = [...order.where(fxEngines.contains), ...order.where((k) => !fxEngines.contains(k))];
     }
+    order = await _ownNativeFirst(order, v, fx);
     // The user's HW / SW choice comes last, so it wins over what was learned before.
     final mode = await modeFuture;
     return DecodePref.apply(order, mode,
         softAudio: AutoEngine.needsSoftAudio(p.audioMime), liveStream: AutoEngine.isLiveStream(v.uri), fxActive: fx.active);
+  }
+
+  /// Auto Loud needs an engine whose sound the app can lift cleanly. ZEB's own Media3 + FFmpeg engine
+  /// (zebff) is the same hardware decoder as Media3 (same battery, same heat) but it lets the app add
+  /// clean gain behind a peak limiter, so it is tried right BEFORE plain Media3. Nothing else moves:
+  /// legacy formats, live streams, Audio Studio effects and a file where zebff failed before keep
+  /// their order, and a failure of zebff still falls through to the next engine.
+  static Future<List<EngineKind>> _ownNativeFirst(List<EngineKind> order, Video v, AudioFx fx) async {
+    try {
+      if (fx.active || AutoEngine.isLiveStream(v.uri)) return order;
+      if (!await AutoLoud.isOn()) return order;
+      final zi = order.indexOf(EngineKind.zebff), mi = order.indexOf(EngineKind.media3);
+      if (zi < 0 || mi < 0 || zi < mi) return order;
+      final prefs = await SharedPreferences.getInstance();
+      final bad = prefs.getStringList('autobad:${v.uri}') ?? const <String>[];
+      if (bad.contains(EngineKind.zebff.name)) return order;
+      final out = order.where((k) => k != EngineKind.zebff).toList();
+      out.insert(out.indexOf(EngineKind.media3), EngineKind.zebff);
+      return out;
+    } catch (_) {
+      return order;
+    }
   }
 
   /// Engine memory (User Data database): engines that worked for this file or this codec mix

@@ -335,3 +335,8 @@ Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning, Mood-Sync Edge
 - [x] Settings is a clean list of groups (Player, Subtitles, Playback, Advanced, Appearance, Language, Security, About). Nothing is open on the main page. All languages are inside Language (with search). Every option reads the same preference the player uses (checked in the code; not run on a phone).
 - [x] Owner Info: no password any more. Seven taps on the ZEB brand open it. The record and copyright line are sealed (SHA-256) and locked by test/owner_info_lock_test.dart.
 - [ ] Not compiled here (no Flutter toolchain): run the GitHub build once and send the log if anything stops.
+
+## Premium / Loud / Eye Comfort / Rotation (latest)
+- [x] Subtitle features removed (DELETE_LIST applied), 2 build errors fixed (missing imports)
+- [x] Rotation rules, Eye Comfort shades, Auto Loud for native engines + music, premium motion. See docs/PREMIUM_LOUD_COMFORT_NOTES.md
+- NOT yet checked on a real phone: loudness feel on your devices, DynamicsProcessing on very cheap phones.

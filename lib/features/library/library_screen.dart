@@ -11,6 +11,7 @@ import '../../engines/player_engine.dart';
 import '../security/vault_access.dart';
 import '../player/player_screen.dart';
 import 'folder_card.dart';
+import '../../core/theme/zeb_motion.dart';
 import 'video_thumb.dart';
 import 'video_library_hub.dart';
 import 'stats_screen.dart';
@@ -184,14 +185,19 @@ class _FolderList extends StatelessWidget {
         final list = folders[keys[i]]!;
         final raw = list.first.folderName;
         final name = raw.isEmpty ? t.storage : raw;
-        return FolderCard(
-          name: name,
-          subtitle: t.videosCount(list.length),
-          cover: list.first,
-          count: list.length,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => FolderScreen(title: name, videos: list, onChanged: onChanged)),
+        return ZebReveal(
+          index: i,
+          child: ZebPressable(
+            child: FolderCard(
+              name: name,
+              subtitle: t.videosCount(list.length),
+              cover: list.first,
+              count: list.length,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => FolderScreen(title: name, videos: list, onChanged: onChanged)),
+              ),
+            ),
           ),
         );
       },
@@ -313,7 +319,7 @@ class VideoList extends StatelessWidget {
         final size = sizeText(v.size);
         final duration = v.durationMs > 0 ? _formatVideoDuration(v.durationMs) : '';
         final details = [if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
-        return InkWell(
+        return ZebReveal(index: i, dy: 10, child: InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
             PlayerScreen(video: v, playQueue: videos, queueIndex: i))),
           onLongPress: () => _hideMenu(context, v),
@@ -338,7 +344,7 @@ class VideoList extends StatelessWidget {
               ),
             ]),
           ),
-        );
+        ));
       },
     );
   }

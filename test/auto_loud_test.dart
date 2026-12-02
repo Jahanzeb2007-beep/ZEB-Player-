@@ -3,29 +3,35 @@ import 'package:zeb_player/engines/audio_fx.dart';
 import 'package:zeb_player/engines/auto_loud.dart';
 
 void main() {
-  group('AutoLoud.boostFor', () {
-    test('adds nothing at normal phone volume', () {
-      expect(AutoLoud.boostFor(0), 100);
-      expect(AutoLoud.boostFor(0.5), 100);
-      expect(AutoLoud.boostFor(0.8), 100);
+  group('AutoLoud.gainDbFor / boostFor', () {
+    test('more gain at low volume, less at full volume, always some', () {
+      expect(AutoLoud.gainDbFor(0), AutoLoud.lowVolumeDb);
+      expect(AutoLoud.gainDbFor(0.1), AutoLoud.lowVolumeDb);
+      expect(AutoLoud.gainDbFor(1.0), AutoLoud.fullVolumeDb);
+      expect(AutoLoud.boostFor(0), AutoLoud.maxBoost);
+      expect(AutoLoud.boostFor(1.0), 250);
     });
-    test('rises smoothly to the maximum at full volume', () {
-      expect(AutoLoud.boostFor(0.9), 150);
-      expect(AutoLoud.boostFor(1.0), AutoLoud.maxBoost);
-    });
-    test('never goes down when the volume goes up', () {
-      var last = 0;
+    test('never goes up when the phone volume goes up (compensation)', () {
+      var last = 1000.0;
+      var lastBoost = 1000;
       for (var i = 0; i <= 100; i++) {
+        final g = AutoLoud.gainDbFor(i / 100);
         final b = AutoLoud.boostFor(i / 100);
-        expect(b >= last, isTrue);
+        expect(g <= last, isTrue);
+        expect(b <= lastBoost, isTrue);
+        expect(g >= AutoLoud.fullVolumeDb && g <= AutoLoud.lowVolumeDb, isTrue);
         expect(b >= 100 && b <= AutoLoud.maxBoost, isTrue);
-        last = b;
+        last = g;
+        lastBoost = b;
       }
     });
+    test('the native gain never goes above what the native limiter chain allows', () {
+      expect(AutoLoud.lowVolumeDb <= 12.0, isTrue);
+    });
     test('bad input is safe', () {
-      expect(AutoLoud.boostFor(double.nan), 100);
-      expect(AutoLoud.boostFor(-1), 100);
-      expect(AutoLoud.boostFor(5), AutoLoud.maxBoost);
+      expect(AutoLoud.boostFor(double.nan), AutoLoud.maxBoost);
+      expect(AutoLoud.boostFor(-1), AutoLoud.maxBoost);
+      expect(AutoLoud.boostFor(5), 250);
     });
   });
 

@@ -10,8 +10,8 @@ import '../../engines/auto_loud.dart';
 
 String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
-/// The three groups of player settings. Each one opens on its own page in Settings.
-enum PlayerSection { player, subtitles, playback }
+/// The groups of player settings. Each one opens on its own page in Settings.
+enum PlayerSection { player, playback }
 
 /// Player settings. There is deliberately no engine picker: the app chooses
 /// and remembers the best engine for every video by itself.
@@ -115,18 +115,6 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             subtitle: Text(BatteryGuideText.tileSub(_gl(lang))),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BatteryGuideScreen())),
-          ),
-        ],
-      PlayerSection.subtitles => <Widget>[
-          sw(t.showSubs, 'subs_on', true),
-          sw(t.subBg, 'sub_bg', true),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(t.textSize),
-            subtitle: Slider(
-              min: 12, max: 44, value: p!.getDouble('sub_size') ?? 20,
-              onChanged: (v) async { await p!.setDouble('sub_size', v); setState(() {}); },
-            ),
           ),
         ],
       PlayerSection.playback => <Widget>[

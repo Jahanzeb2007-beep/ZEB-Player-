@@ -113,6 +113,11 @@ abstract class PlayerEngine {
   Duration get position;
   Duration get duration;
   bool get supportsAudioFx => false;
+
+  /// Auto Loud for the native engines (no libmpv filters): clean extra gain in dB, added before a
+  /// peak limiter inside the player's own audio session. See auto_loud.dart.
+  bool get supportsNativeGain => false;
+  Future<void> setNativeGain(double db) async {}
   Future<void> setPlaying(bool play);
   Future<void> seek(Duration to);
   Future<void> setSpeed(double speed) async {}
@@ -523,6 +528,13 @@ class _Native extends PlayerEngine {
   Future<void> setSpeed(double s) => _ch.invokeMethod('speed', {'speed': s});
   @override
   Future<void> setVolume(double v) async { try { await _ch.invokeMethod('volume', {'volume': v}); } catch (_) {} }
+  @override
+  bool get supportsNativeGain => name == 'zebff' || name == 'system';
+  @override
+  Future<void> setNativeGain(double db) async {
+    if (_closed || _disposed) return;
+    try { await _ch.invokeMethod('loudness', {'db': db}); } catch (_) {}
+  }
   Future<void> _disposeNativeOnce() async {
     if (_nativeDisposed || _id == null) return;
     _nativeDisposed = true;
