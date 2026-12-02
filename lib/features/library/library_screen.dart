@@ -1,3 +1,4 @@
+import '../../core/stability/isolate_work.dart';
 import '../onboarding/storage_choices.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -66,7 +67,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   /// Last saved list first (instant), then Android's own index in the background.
   Future<void> _start() async {
     try {
-      final saved = jsonDecode(await (await _cacheFile()).readAsString()) as List;
+      final saved = await decodeJsonOffThread(await (await _cacheFile()).readAsString()) as List;
       await _show([for (final r in saved) Map<String, Object?>.from(r as Map)]);
     } catch (_) {}
     await _refresh();

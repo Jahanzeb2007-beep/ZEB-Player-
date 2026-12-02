@@ -7,6 +7,8 @@ import '../../engines/zeb_engine.dart';
 import 'battery_guide.dart';
 import '../player/gesture_actions.dart';
 import '../../engines/auto_loud.dart';
+import '../../engines/audio_fx.dart';
+import '../audio/audio_studio_panel.dart';
 
 String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
@@ -27,6 +29,7 @@ class _PlayerSettingsState extends State<PlayerSettings> {
   bool autoLoud = true;
   DecodeMode decode = DecodeMode.auto;
   int sdk = 21;
+  AudioFx fx = const AudioFx();
 
   @override
   void initState() {
@@ -34,9 +37,10 @@ class _PlayerSettingsState extends State<PlayerSettings> {
     SharedPreferences.getInstance().then((v) async {
       final f = await AutoLoud.isOn();
       final dm = await DecodePref.load();
+      final afx = await AudioFx.load();
       int s = 21;
       try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } catch (_) {}
-      if (mounted) setState(() { p = v; autoLoud = f; decode = dm; sdk = s; });
+      if (mounted) setState(() { p = v; autoLoud = f; decode = dm; sdk = s; fx = afx; });
     });
   }
 
@@ -63,12 +67,18 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(GestureText.slot(slot, lang)),
-          trailing: DropdownButton<GestureAction>(
+          // Full-width dropdown under the title: long Urdu / Hindi action names can never
+          // overflow the row (the old trailing dropdown did on narrow screens / big fonts).
+          subtitle: DropdownButton<GestureAction>(
+            isExpanded: true,
             value: map.of(slot),
             underline: const SizedBox(),
             items: [
               for (final a in slot.allowed)
-                DropdownMenuItem(value: a, child: Text(GestureText.action(a, lang))),
+                DropdownMenuItem(
+                  value: a,
+                  child: Text(GestureText.action(a, lang), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
             ],
             onChanged: (a) async {
               if (a == null) return;
@@ -163,6 +173,15 @@ class _PlayerSettingsState extends State<PlayerSettings> {
           const SizedBox(height: 6),
           Text(DecodeText.sub(decode, lang), style: Theme.of(context).textTheme.bodySmall),
           Text(DecodeText.note(lang), style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 16),
+          // Audio Studio (boost, limiter, bass, equalizer ...). Saved here, applied by the
+          // player the next time a video opens.
+          ...audioStudioControls(
+            fx: fx,
+            lang: lang,
+            onChange: (n) => setState(() => fx = n),
+            onCommit: () { fx.save(); },
+          ),
         ],
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);

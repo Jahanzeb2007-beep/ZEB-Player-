@@ -11,8 +11,8 @@ import '../music/domain/services/music_strings.dart';
 import '../owner_info/owner_info_fixed_page.dart';
 import '../settings/settings_screen.dart';
 
-/// App shell. The Library and Network tabs are placeholders in this build
-/// stage; they are filled in by the player and streaming stages.
+/// App shell. The Library, Music and Settings tabs are real screens. Only the Network tab
+/// still shows a "coming soon" page; it is filled in by the streaming stage.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.settings});
 

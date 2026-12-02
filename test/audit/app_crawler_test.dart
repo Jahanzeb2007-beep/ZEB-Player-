@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,15 +41,36 @@ Future<void> _settle(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 120));
 }
 
+/// Every Flutter error reported since the last drain (first line only). The test binding hides
+/// them behind one "Multiple exceptions (N)" message, so we keep our own list to show the real cause.
+final List<String> _flutterErrors = <String>[];
+
+/// Chains our recorder in front of the test's own error handler. Give the returned handler back
+/// to FlutterError.onError when the test ends.
+FlutterExceptionHandler? _hookErrors() {
+  final FlutterExceptionHandler? previous = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails d) {
+    _flutterErrors.add(d.exceptionAsString().split('\n').first);
+    previous?.call(d);
+  };
+  return previous;
+}
+
 /// Collects every pending Flutter exception. MissingPlugin = needs a real phone, not an app bug.
 List<String> _drain(WidgetTester t) {
   final List<String> out = <String>[];
   Object? e = t.takeException();
   int guard = 0;
   while (e != null && guard++ < 20) {
-    out.add(e.toString().split('\n').first);
+    final String first = e.toString().split('\n').first;
+    if (first.startsWith('Multiple exceptions') && _flutterErrors.isNotEmpty) {
+      out.addAll(_flutterErrors.toSet());
+    } else {
+      out.add(first);
+    }
     e = t.takeException();
   }
+  _flutterErrors.clear();
   return out;
 }
 
@@ -254,6 +276,7 @@ void main() {
     await _phoneSize(t);
     final SettingsController settings = SettingsController();
     await settings.load();
+    final FlutterExceptionHandler? restoreHandler = _hookErrors();
     try {
       await t.pumpWidget(_app(Scaffold(body: SettingsScreen(settings: settings))));
       await _settle(t);
@@ -262,6 +285,8 @@ void main() {
       await _walk(t, 'Settings', 0);
     } catch (e) {
       _add('Settings', 'walker', 'FAIL', 'settings crawl stopped: $e');
+    } finally {
+      FlutterError.onError = restoreHandler;
     }
   }, timeout: const Timeout(Duration(minutes: 8)));
 
@@ -269,6 +294,7 @@ void main() {
     await _phoneSize(t);
     final SettingsController settings = SettingsController();
     await settings.load();
+    final FlutterExceptionHandler? restoreHandler = _hookErrors();
     try {
       await t.pumpWidget(_app(HomeScreen(settings: settings)));
       await _settle(t);
@@ -288,6 +314,8 @@ void main() {
       }
     } catch (e) {
       _add('Home', 'walker', 'FAIL', 'home crawl stopped: $e');
+    } finally {
+      FlutterError.onError = restoreHandler;
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

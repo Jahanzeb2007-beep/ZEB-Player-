@@ -122,6 +122,13 @@ class ReplayStore {
     await _writeMoments(prefs, moments);
   }
 
+  /// The damaged replay data that was set aside (null when nothing was ever damaged).
+  /// Kept so the data can be recovered or inspected instead of being lost.
+  static Future<String?> damagedBackup() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_backupKey);
+  }
+
   static Future<void> clearAll() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove(_storageKey);
