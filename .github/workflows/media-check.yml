@@ -1,0 +1,83 @@
+name: ZEB Player - MEDIA PLAYER CHECK
+
+# वीडियो/फ़िल्म प्लेयर की पूरी जाँच: player, library, engines, decode mode, gestures, video enhance/denoise/sharpen/debanding, eye comfort + report.
+# कोड में कुछ बदलता नहीं, सिर्फ़ जाँचता है. फोन या secret की ज़रूरत नहीं.
+# 1) Analyzer  2) हर test फाइल अलग  3) Static audit (ऐप से जुड़ा है या नहीं)  4) Report
+# चलाना: Actions > "ZEB Player - MEDIA PLAYER CHECK" > Run workflow
+# नतीजा: run के Summary पेज पर, और REPORT.md + REPORT.html (विजुअल) Artifacts में.
+# कुछ फेल हुआ तो run लाल (Failed) दिखेगा, और Summary में लिखा होगा कौन सा हिस्सा नहीं चला.
+
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) Analyzer
+        run: |
+          mkdir -p media_report
+          TARGETS=""
+          for p in lib/features/player lib/features/library lib/features/enhance lib/features/comfort lib/features/video_color lib/features/video_debanding lib/features/video_denoise lib/features/video_sharpen lib/engines lib/data/services/video_library_service.dart lib/data/services/library_scanner.dart test/player test/library; do [ -e "$p" ] && TARGETS="$TARGETS $p"; done
+          flutter analyze --no-fatal-infos --no-fatal-warnings $TARGETS > media_report/analyze.log 2>&1 || true
+          tail -5 media_report/analyze.log
+
+      - name: 2) Static audit - कौन सी फाइलें ऐप से जुड़ी हैं
+        run: python3 tool/app_audit.py || true
+
+      - name: 3) हर test फाइल अलग-अलग चलाओ
+        run: |
+          mkdir -p media_report
+          : > media_report/tests.tsv
+          FILES=$( { find test/player test/library test/features/video_color test/features/video_debanding test/features/video_sharpen -name '*_test.dart' 2>/dev/null; ls test/advanced_video_prefs_test.dart test/decode_mode_test.dart test/engine_guard_test.dart test/engine_kinds_test.dart test/gesture_actions_test.dart test/eye_comfort_test.dart test/video_denoise_test.dart test/video_enhance_test.dart test/crash_breaker_test.dart test/stability_lru_test.dart test/stability_parsing_test.dart test/power_tuner_test.dart test/media_key_test.dart 2>/dev/null; } | sort -u )
+          for f in $FILES; do
+            [ -f "$f" ] || continue
+            log="media_report/$(echo "$f" | tr '/' '_').log"
+            flutter test "$f" --reporter expanded > "$log" 2>&1
+            code=$?
+            printf '%s\t%s\t%s\n' "$f" "$code" "$log" >> media_report/tests.tsv
+            if [ "$code" = "0" ]; then echo "OK   $f"; else echo "FAIL $f"; fi
+          done
+
+      - name: 4) Report बनाओ
+        if: always()
+        run: |
+          mkdir -p media_report
+          python3 tool/check_report.py --title "Media (video) Player check" --out media_report --keywords "player,library,video,engine" --libdir "features/" 
+
+      - name: Keep the report and all logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: MEDIA_REPORT
+          path: |
+            media_report/
+            build/audit/
+          retention-days: 30
+
+      - name: Verdict (कुछ फेल हुआ तो run लाल)
+        if: always()
+        run: |
+          echo "verdict: $(cat media_report/verdict.txt 2>/dev/null || echo FAIL)"
+          [ "$(cat media_report/verdict.txt 2>/dev/null)" = "PASS" ]

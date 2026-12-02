@@ -1,0 +1,83 @@
+name: ZEB Player - MUSIC PLAYER CHECK
+
+# म्यूज़िक प्लेयर की हर चीज़ (library, queue, lyrics, DSP, sleep timer, UI, backup, cast adapter) की पूरी जाँच + report.
+# कोड में कुछ बदलता नहीं, सिर्फ़ जाँचता है. फोन या secret की ज़रूरत नहीं.
+# 1) Analyzer  2) हर test फाइल अलग  3) Static audit (ऐप से जुड़ा है या नहीं)  4) Report
+# चलाना: Actions > "ZEB Player - MUSIC PLAYER CHECK" > Run workflow
+# नतीजा: run के Summary पेज पर, और REPORT.md + REPORT.html (विजुअल) Artifacts में.
+# कुछ फेल हुआ तो run लाल (Failed) दिखेगा, और Summary में लिखा होगा कौन सा हिस्सा नहीं चला.
+
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) Analyzer
+        run: |
+          mkdir -p music_report
+          TARGETS=""
+          for p in lib/features/music lib/data/services/music_*.dart lib/engines/audio_fx.dart lib/engines/auto_loud.dart test/music test/audio_fx_test.dart test/audio_fx_clean_test.dart test/audio_fx_limiter_test.dart; do [ -e "$p" ] && TARGETS="$TARGETS $p"; done
+          flutter analyze --no-fatal-infos --no-fatal-warnings $TARGETS > music_report/analyze.log 2>&1 || true
+          tail -5 music_report/analyze.log
+
+      - name: 2) Static audit - कौन सी फाइलें ऐप से जुड़ी हैं
+        run: python3 tool/app_audit.py || true
+
+      - name: 3) हर test फाइल अलग-अलग चलाओ
+        run: |
+          mkdir -p music_report
+          : > music_report/tests.tsv
+          FILES=$( { find test/music -name '*_test.dart'; ls test/audio_fx_test.dart test/audio_fx_clean_test.dart test/audio_fx_limiter_test.dart test/auto_loud_test.dart test/auto_engine_audio_test.dart test/databases_test.dart 2>/dev/null; } | sort -u )
+          for f in $FILES; do
+            [ -f "$f" ] || continue
+            log="music_report/$(echo "$f" | tr '/' '_').log"
+            flutter test "$f" --reporter expanded > "$log" 2>&1
+            code=$?
+            printf '%s\t%s\t%s\n' "$f" "$code" "$log" >> music_report/tests.tsv
+            if [ "$code" = "0" ]; then echo "OK   $f"; else echo "FAIL $f"; fi
+          done
+
+      - name: 4) Report बनाओ
+        if: always()
+        run: |
+          mkdir -p music_report
+          python3 tool/check_report.py --title "Music Player check" --out music_report --keywords "music" --libdir "features/music" 
+
+      - name: Keep the report and all logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: MUSIC_REPORT
+          path: |
+            music_report/
+            build/audit/
+          retention-days: 30
+
+      - name: Verdict (कुछ फेल हुआ तो run लाल)
+        if: always()
+        run: |
+          echo "verdict: $(cat music_report/verdict.txt 2>/dev/null || echo FAIL)"
+          [ "$(cat music_report/verdict.txt 2>/dev/null)" = "PASS" ]
