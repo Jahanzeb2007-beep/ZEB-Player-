@@ -83,7 +83,7 @@ void main() {
       }
     });
     test('one bad link among many refuses the whole playlist', () {
-      final String t = '#EXTM3U\n#EXTINF:6,\na.ts\n#EXTINF:6,\nb.ts\n#EXTINF:6,\nhttps://example.com/x.apk\n';
+      const String t = '#EXTM3U\n#EXTINF:6,\na.ts\n#EXTINF:6,\nb.ts\n#EXTINF:6,\nhttps://example.com/x.apk\n';
       expect(StreamSecurity.vetPlaylist(t, base, strict: true).allowed, isFalse);
     });
     test('a huge playlist is refused', () {
