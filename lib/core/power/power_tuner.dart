@@ -28,7 +28,7 @@ class DeviceState {
   /// 3 severe, 4 critical, 5 emergency (API 29+; 0 on older phones).
   final int thermal;
 
-  factory DeviceState.fromMap(Map? m) {
+  factory DeviceState.fromMap(Map<dynamic, dynamic>? m) {
     if (m == null) return const DeviceState();
     int? i(String k) {
       final v = m[k];
@@ -145,7 +145,7 @@ class PowerTuner {
     final now = DateTime.now();
     if (!force && _at != null && now.difference(_at!) < _ttl) return last;
     try {
-      final m = await _ch.invokeMethod<Map>('deviceState');
+      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('deviceState');
       lastState = DeviceState.fromMap(m);
       if (_memoryPressure && !lastState.lowMemory &&
           (lastState.availRamMb ?? 0) > PlaybackTuningConstants.tightAvailableRamMb * 2) {

@@ -7,7 +7,7 @@ import '../core/stability/stability_runtime.dart';
 /// What the analyzer learned about a video (all read on-device, offline).
 class VideoProfile {
   VideoProfile(this.m);
-  final Map m;
+  final Map<dynamic, dynamic> m;
   static VideoProfile empty() => VideoProfile({});
 
   String get videoMime => (m['videoMime'] as String?) ?? '';
@@ -94,7 +94,7 @@ class AutoEngine {
     if (cached is Map) return VideoProfile(cached);
     try {
       final r = await const MethodChannel('zeb/media')
-          .invokeMethod<Map>('analyze', {'uri': v.uri, 'name': v.name})
+          .invokeMethod<Map<dynamic, dynamic>>('analyze', {'uri': v.uri, 'name': v.name})
           .timeout(const Duration(milliseconds: 1500));
       final metadata = Map.from(r ?? {});
       StabilityCaches.metadata.put(v.uri, metadata);

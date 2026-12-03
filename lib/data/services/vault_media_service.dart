@@ -39,7 +39,7 @@ class VaultMediaService {
       // If the encrypted index cannot be committed, put the media back rather
       // than leaving the user with an unlisted private file.
       try {
-        await _channel.invokeMethod<Map>('unhideMedia', {'hiddenPath': path, 'name': name, 'size': size, 'sha256': hash, 'mediaKey': mediaKey});
+        await _channel.invokeMethod<Map<dynamic, dynamic>>('unhideMedia', {'hiddenPath': path, 'name': name, 'size': size, 'sha256': hash, 'mediaKey': mediaKey});
       } catch (_) {}
       rethrow;
     }
@@ -79,7 +79,7 @@ class VaultMediaService {
 
   Future<void> unhide(VaultDatabase db, VaultItemRow item) async {
     final mediaKey = await _keys.readRequiredBase64();
-    await _channel.invokeMethod<Map>('unhideMedia', {
+    await _channel.invokeMethod<Map<dynamic, dynamic>>('unhideMedia', {
       'hiddenPath': item.hiddenPath,
       'name': item.displayName,
       'size': item.size,

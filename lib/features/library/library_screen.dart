@@ -117,8 +117,8 @@ class _LibraryScreenState extends State<LibraryScreen>
     }
     _loading = true;
     try {
-      final result = await const MethodChannel('zeb/media').invokeListMethod<Map>('videos');
-      final rows = [for (final r in result ?? <Map>[]) Map<String, Object?>.from(r)];
+      final result = await const MethodChannel('zeb/media').invokeListMethod<Map<dynamic, dynamic>>('videos');
+      final rows = [for (final r in result ?? <Map<dynamic, dynamic>>[]) Map<String, Object?>.from(r)];
       final text = jsonEncode(rows);
       final changed = text != _shown;
       _shown = text;

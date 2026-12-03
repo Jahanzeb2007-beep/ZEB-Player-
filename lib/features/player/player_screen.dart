@@ -569,7 +569,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _powerCheckedAt = DateTime.now();
         unawaited(() async {
           try {
-            final m = await _sys.invokeMethod<Map>('batteryInfo');
+            final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
             _powerSave = m?['powerSave'] == true;
           } catch (_) {
             _powerSave = false;

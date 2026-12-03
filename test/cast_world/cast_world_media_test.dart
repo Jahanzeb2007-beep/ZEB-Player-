@@ -81,7 +81,7 @@ void main() {
           final bool containerOk = p.containers.contains(f.container);
           final bool audioOk = p.audioCodecs.contains((f.audioCodec ?? '').toLowerCase());
           final DoctorReport r = doctor.diagnose(f,
-              tvSupportsContainer: containerOk, tvSupportsVideo: videoOk, tvSupportsAudio: audioOk);
+              tvSupportsContainer: containerOk, tvSupportsVideo: videoOk, tvSupportsAudio: audioOk, tvCapabilitiesKnown: true);
           // A "good / direct" verdict for something the TV cannot play = false green (a black screen).
           if (!videoOk && r.verdict != DoctorVerdict.bad) {
             report.add(p.id, 'doctor $name', 'fail', 'TV cannot decode this video but doctor said ${r.verdict.name}');
@@ -95,6 +95,7 @@ void main() {
             facts: f,
             failedCodecs: const <String>[],
             caps: const TranscodeCapabilities(h264Encoder: true, hardware: true, maxEncodeHeight: 1080),
+            tv: TvLimits(videoCodecs: p.videoCodecs, maxHeight: p.maxHeight, maxBitDepth: p.maxBitDepth, containers: p.containers),
           );
           if (!videoOk && !plan.needed) {
             report.add(p.id, 'transcode $name', 'warn',

@@ -127,10 +127,12 @@ class CastMediaServer {
       if (!await file.exists()) return _notFound(res);
       final len = await file.length();
       res.headers.set('Content-Type', type);
-      // DLNA TVs ask for these two headers (getcontentFeatures.dlna.org); several refuse to seek without them.
-      res.headers.set('transferMode.dlna.org', 'Streaming', preserveHeaderCase: true);
-      res.headers.set('contentFeatures.dlna.org',
-          'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000', preserveHeaderCase: true);
+      // DLNA TVs (older Samsung / LG / Sony) ask for this header and refuse to play or seek without it.
+      // OP=01 = byte ranges are supported; FLAGS = streaming + background transfer + DLNA v1.5.
+      res.headers.set('transferMode.dlna.org', 'Streaming');
+      if (r.headers.value('getcontentFeatures.dlna.org') == '1') {
+        res.headers.set('contentFeatures.dlna.org', 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
+      }
       final range = CastRange.parse(r.headers.value(HttpHeaders.rangeHeader), len);
       if (range != null && !range.satisfiable) {
         res.statusCode = HttpStatus.requestedRangeNotSatisfiable;

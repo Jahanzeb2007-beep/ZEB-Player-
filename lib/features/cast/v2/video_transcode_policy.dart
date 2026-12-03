@@ -22,6 +22,7 @@ class VideoTranscodePolicy {
     required MediaFacts facts,
     required List<String> failedCodecs,
     required TranscodeCapabilities caps,
+    TvLimits? tv,
   }) {
     final codec = (facts.videoCodec ?? '').toLowerCase();
     final failed = failedCodecs.map((value) => value.toLowerCase()).toSet();
@@ -30,6 +31,26 @@ class VideoTranscodePolicy {
       return const TranscodePlan(
         needed: false,
         reason: 'Transcoding is unavailable because no H.264 encoder was found.',
+      );
+    }
+
+    // The TV's limits are known: it decides. Direct when everything fits, otherwise re-encode to H.264
+    // at a size the TV can show (also an H.264 file that is bigger than the TV can handle, e.g. 1080p on a 720p TV).
+    if (tv != null) {
+      if (tv.fits(facts)) {
+        return const TranscodePlan(needed: false, reason: 'The TV can play this video directly.');
+      }
+      final srcHeight = facts.height ?? 1080;
+      var limit = srcHeight < 1080 ? srcHeight : 1080;
+      final tvMax = tv.maxHeight;
+      if (tvMax != null && tvMax > 0 && tvMax < limit) limit = tvMax;
+      if (caps.maxEncodeHeight > 0 && caps.maxEncodeHeight < limit) limit = caps.maxEncodeHeight;
+      final rate = limit <= 480 ? 1500000 : limit <= 720 ? 3500000 : 6000000;
+      return TranscodePlan(
+        needed: true,
+        maxHeight: limit,
+        videoBitrate: rate,
+        reason: 'This TV cannot play the video as it is (codec, bit depth or size); it will be transcoded to H.264 at ${limit}p.',
       );
     }
 

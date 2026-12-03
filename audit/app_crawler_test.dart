@@ -289,6 +289,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues(<String, Object>{
       'language_onboarded': true,
       'zeb_adv_video_allowed_v1': true,

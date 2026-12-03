@@ -107,6 +107,11 @@ void main() {
             return;
           }
           for (final _Stream s in streams.where((_Stream x) => x.shouldCast && x.kind != 'other').take(8)) {
+            // The app checks the TV first: a stream kind the TV cannot play is not sent at all.
+            if (!StreamCast.tvCanPlay(s.url, tvContainers: p.containers)) {
+              report.add(p.id, s.label, 'ok', 'not sent: ${p.tier}-class TV cannot play ${s.kind.toUpperCase()}; stays on the phone / browser link');
+              continue;
+            }
             final DlnaSession sess = DlnaSession(dev);
             try {
               await sess.connect();

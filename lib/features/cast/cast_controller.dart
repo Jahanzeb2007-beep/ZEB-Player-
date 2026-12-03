@@ -171,10 +171,10 @@ class CastController extends ChangeNotifier {
 
   Future<void> _nsdScan(int scan) async {
     try {
-      final raw = await _native.invokeListMethod<Map>('nsdScan', {'ms': 8000});
+      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>('nsdScan', {'ms': 8000});
       if (scan != _scanId) return;
       final list = <CastDevice>[];
-      for (final m in raw ?? const <Map>[]) {
+      for (final m in raw ?? const <Map<dynamic, dynamic>>[]) {
         final host = '${m['host'] ?? ''}';
         if (host.isEmpty) continue;
         final ca = int.tryParse('${m['ca'] ?? ''}') ?? 1;
@@ -200,10 +200,10 @@ class CastController extends ChangeNotifier {
   /// via HTTP" on in Kodi. Found ones appear in the list; others can be typed by address.
   Future<void> _kodiScan(int scan) async {
     try {
-      final raw = await _native.invokeListMethod<Map>('nsdScan', {'ms': 8000, 'type': '_xbmc-jsonrpc-h._tcp'});
+      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>('nsdScan', {'ms': 8000, 'type': '_xbmc-jsonrpc-h._tcp'});
       if (scan != _scanId) return;
       final list = <CastDevice>[];
-      for (final m in raw ?? const <Map>[]) {
+      for (final m in raw ?? const <Map<dynamic, dynamic>>[]) {
         final host = '${m['host'] ?? ''}';
         if (host.isEmpty) continue;
         list.add(CastDevice(

@@ -104,6 +104,8 @@ if a.tests and os.path.exists(a.tests):
             e = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(e, dict):  # some lines are JSON lists (e.g. [{"event":"test.startedProcess"...}]), not events
+            continue
         t = e.get("type")
         if t == "testStart":
             names[e["test"]["id"]] = e["test"]["name"]

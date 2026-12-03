@@ -40,5 +40,4 @@ linter:
     - discarded_futures
     - avoid_catches_without_on_clauses
     - no_adjacent_strings_in_list
-    - unsafe_html
     - avoid_returning_null_for_future

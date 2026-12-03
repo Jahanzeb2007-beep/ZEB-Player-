@@ -19,6 +19,24 @@ class StreamCast {
     return web && StreamRegistry.headersFor(uri).isEmpty;
   }
 
+  /// Can this TV play this kind of web stream (HLS / DASH)? [tvContainers] is what the TV reports it can
+  /// play ("hls", "dash", "mp4" ...). Not known (null / empty) = allowed, so nothing is blocked by guessing.
+  /// When this says false the stream is NOT sent: it stays on the phone (or goes through the TV browser link).
+  static bool tvCanPlay(String uri, {Set<String>? tvContainers}) {
+    if (tvContainers == null || tvContainers.isEmpty) return true;
+    final path = (Uri.tryParse(uri)?.path ?? '').toLowerCase();
+    if (path.contains('.m3u8')) return tvContainers.contains('hls');
+    if (path.contains('.mpd')) return tvContainers.contains('dash');
+    return true;
+  }
+
+  static Set<String>? _containersFor(CastController cast) {
+    final d = cast.device;
+    if (d == null) return null;
+    final plainDlna = d.dlna && !d.kodi && !d.roku && !d.browser;
+    return plainDlna ? const <String>{'mp4', 'mp3'} : null;
+  }
+
   /// Called from the player's regular tick (every ~500 ms). Does nothing for local files.
   static void autoHandoff(Video v, PlayerEngine engine, Duration pos) {
     if (StreamRegistry.lookup(v.uri) == null) return; // not a stream opened by the streaming module
@@ -33,6 +51,9 @@ class StreamCast {
     if (!engine.playing || pos < const Duration(milliseconds: 800)) return;
     _handled.add(v.uri);
     if (pos > const Duration(seconds: 15) || !castable(v.uri)) return;
+    // A plain DLNA TV usually cannot play HLS / DASH: the stream then stays on the phone instead of
+    // being sent to a TV that would show a black screen. Other TV kinds report nothing, so nothing is blocked.
+    if (!tvCanPlay(v.uri, tvContainers: _containersFor(cast))) return;
     () async {
       final ok = await cast.loadVideo(v, start: pos);
       if (ok) await engine.setPlaying(false);

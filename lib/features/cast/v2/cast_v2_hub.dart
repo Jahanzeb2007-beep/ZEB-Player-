@@ -238,6 +238,7 @@ class CastV2Hub {
     VideoProfile? profile, {
     required bool convert,
     void Function(double progress)? onProgress,
+    TvLimits? tvLimits,
   }) async {
     final facts = _facts(v, profile);
     _lastCodec = (facts.videoCodec ?? '').toLowerCase();
@@ -249,7 +250,8 @@ class CastV2Hub {
     final report = doctor.diagnose(
       facts,
       tvSupportsContainer: containerOk,
-      tvSupportsVideo: _lastCodec.isEmpty || !failed.contains(_lastCodec),
+      tvSupportsVideo: (_lastCodec.isEmpty || !failed.contains(_lastCodec)) && (tvLimits?.fits(facts) ?? true),
+      tvCapabilitiesKnown: tvLimits != null,
     );
     lastReport = report;
     log.add('info', 'format check ${report.verdict.name}/${report.path.name}: ${report.reason}');
@@ -257,7 +259,7 @@ class CastV2Hub {
     // A video the TV cannot decode at all (AV1, 10-bit HEVC, a codec that failed before):
     // re-encode it to H.264 on the phone when the phone has an H.264 encoder.
     if (convert && chromecast && v.path.isNotEmpty && report.path == FormatPath.incompatible) {
-      return _transcode(v, report, facts, failed, onProgress);
+      return _transcode(v, report, facts, failed, onProgress, tvLimits);
     }
     if (!convert || !chromecast || v.path.isEmpty || !needs) return CastPrepared(report: report);
     return _convert(v, report, onProgress);
@@ -315,13 +317,14 @@ class CastV2Hub {
     DoctorReport report,
     MediaFacts facts,
     List<String> failedCodecs,
-    void Function(double progress)? onProgress,
-  ) async {
+    void Function(double progress)? onProgress, [
+    TvLimits? tvLimits,
+  ]) async {
     StreamSubscription<TranscodeProgress>? sub;
     File? out;
     try {
       final caps = await transcoder.capabilities();
-      final plan = _tcPolicy.decide(facts: facts, failedCodecs: failedCodecs, caps: caps);
+      final plan = _tcPolicy.decide(facts: facts, failedCodecs: failedCodecs, caps: caps, tv: tvLimits);
       log.add('info', 'transcode check: ${plan.reason}');
       if (!plan.needed) return CastPrepared(report: report);
 

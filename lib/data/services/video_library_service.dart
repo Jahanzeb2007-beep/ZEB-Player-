@@ -9,7 +9,7 @@ class VideoLibraryService {
   static const _channel = MethodChannel('zeb/media');
 
   static Future<List<Video>> loadVideos() async {
-    final rows = await _channel.invokeListMethod<Map>('videos') ?? <Map>[];
+    final rows = await _channel.invokeListMethod<Map<dynamic, dynamic>>('videos') ?? <Map<dynamic, dynamic>>[];
     return rows.map((row) => Video(Map<String, Object?>.from(row))).toList();
   }
 

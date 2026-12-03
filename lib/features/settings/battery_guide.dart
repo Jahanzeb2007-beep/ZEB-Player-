@@ -281,7 +281,7 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
 
   Future<void> _load() async {
     try {
-      final m = await _sys.invokeMethod<Map>('batteryInfo');
+      final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
       if (!mounted || m == null) return;
       setState(() {
         brand = detectBrand('${m['manufacturer'] ?? ''}', '${m['brand'] ?? ''}');

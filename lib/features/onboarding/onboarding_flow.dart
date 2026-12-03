@@ -64,7 +64,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   Future<void> _readAccess() async {
     try {
-      final m = await _sys.invokeMethod<Map>('storageAccess');
+      final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('storageAccess');
       if (!mounted || m == null) return;
       setState(() {
         sdkInt = (m['sdk'] as num?)?.toInt() ?? 21;

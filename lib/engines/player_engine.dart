@@ -25,10 +25,10 @@ import '../features/streaming/stream_tuning.dart';
 enum EngineKind { media3, libvlc, ffmpeg, mpv, zebff, system }
 
 class Video {
-  Video(Map m)
-      : name = m['name'] ?? '',
-        uri = m['uri'],
-        path = m['path'] ?? '',
+  Video(Map<dynamic, dynamic> m)
+      : name = '${m['name'] ?? ''}',
+        uri = '${m['uri'] ?? ''}',
+        path = '${m['path'] ?? ''}',
         durationMs = int.tryParse('${m['duration'] ?? ''}') ?? 0,
         size = int.tryParse('${m['size'] ?? ''}') ?? 0,
         modifiedAt = int.tryParse('${m['modifiedAt'] ?? m['dateModified'] ?? ''}') ?? 0,
@@ -408,7 +408,7 @@ class _MediaKit extends PlayerEngine {
   }
 
   @override
-  Widget get view => mkv.Video(controller: _vc, controls: mkv.NoVideoControls, fit: BoxFit.fill);
+  Widget get view => mkv.Video(controller: _vc, controls: (mkv.VideoState state) => const SizedBox.shrink(), fit: BoxFit.fill);
   @override
   bool get ready => p.state.duration > Duration.zero;
   @override
@@ -679,7 +679,7 @@ class _Native extends PlayerEngine {
   static const _ch = MethodChannel('zeb/native_engine');
   final String name;
   int? _id;
-  Map _s = {};
+  Map<dynamic, dynamic> _s = {};
   bool _error = false, _closed = false, _disposed = false, _nativeDisposed = false;
 
   Future<void> _open(String uri) async {
@@ -687,7 +687,7 @@ class _Native extends PlayerEngine {
       _id = await _ch.invokeMethod<int>('create', {'engine': name, 'uri': uri});
       if (_closed) { await _disposeNativeOnce(); return; }
       while (!_closed) {
-        _s = await _ch.invokeMethod<Map>('state') ?? {};
+        _s = await _ch.invokeMethod<Map<dynamic, dynamic>>('state') ?? {};
         await Future.delayed(const Duration(milliseconds: PlaybackTuningConstants.nativeStatePollMs));
       }
     } catch (_) { _error = true; }

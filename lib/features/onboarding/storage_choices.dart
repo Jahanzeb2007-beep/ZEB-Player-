@@ -9,7 +9,7 @@ class ExternalVolume {
   const ExternalVolume({required this.uuid, required this.label, required this.path});
   final String uuid, label, path;
 
-  factory ExternalVolume.fromMap(Map m) =>
+  factory ExternalVolume.fromMap(Map<dynamic, dynamic> m) =>
       ExternalVolume(uuid: '${m['uuid'] ?? ''}', label: '${m['label'] ?? ''}', path: '${m['path'] ?? ''}');
 }
 
@@ -32,7 +32,7 @@ class ExternalStorageChoices {
 
   static Future<List<ExternalVolume>> volumes() async {
     try {
-      final rows = await _sys.invokeListMethod<Map>('externalVolumes') ?? <Map>[];
+      final rows = await _sys.invokeListMethod<Map<dynamic, dynamic>>('externalVolumes') ?? <Map<dynamic, dynamic>>[];
       return [for (final r in rows) ExternalVolume.fromMap(r)];
     } catch (_) {
       return const [];
