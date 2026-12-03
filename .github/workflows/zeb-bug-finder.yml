@@ -1,0 +1,76 @@
+name: ZEB Player - BUG FINDER (every bug, error, warning - one English report with fixes)
+
+# Think of a very strict senior engineer reading the WHOLE app. It finds every problem it can, big or small,
+# and writes ONE report (BUG_REPORT.md) in English: where it is (file:line), what it is, why it matters and
+# how to fix it. Nothing in your code is changed.
+#
+# Sources merged into the one report:
+#   1. Dart analyzer in STRICT mode (tool/strict_analysis_options.yaml - used only inside this run)
+#   2. The app's own tests (all of them; every failing test is listed with its error)
+#   3. Our own scanner (tool/bug_finder.py): silent errors, possible leaks, setState after await, hard-coded secrets,
+#      cleartext http, trust-all certificates, risky process calls, blocking disk access, huge files, TODOs ...
+# It also gives a rough "quality indicator" (0-100) so you can see how basic or strong the app is.
+# Honest limit: a scanner finds KNOWN kinds of problems. For deeper security checks also run the existing
+# "Security audit" workflow (Semgrep, Gitleaks, OSV, Trivy, MobSF).
+#
+# Run:    Actions > "ZEB Player - BUG FINDER" > Run workflow
+# Result: Summary page (top part) + BUG_REPORT.md (everything, line by line) + findings.json in Artifacts.
+# After that, run "ZEB Player - BUG FIXER" to fix what can be fixed safely.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Also run ALL the app's tests (slower, finds more)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - run: bash tool/clean_removed_features.sh
+      - run: flutter pub get
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) Strict analyzer
+        run: |
+          mkdir -p bug_report
+          cp analysis_options.yaml /tmp/analysis_options.original
+          cp tool/strict_analysis_options.yaml analysis_options.yaml
+          dart analyze --format=machine . > bug_report/analyze.machine 2> bug_report/analyze.err || true
+          cp /tmp/analysis_options.original analysis_options.yaml
+          echo "analyzer lines: $(wc -l < bug_report/analyze.machine)"
+
+      - name: 2) All the app's tests
+        if: ${{ inputs.run_tests }}
+        run: |
+          flutter test --machine --concurrency=2 > bug_report/tests.jsonl 2> bug_report/tests.err || true
+          echo "test events: $(wc -l < bug_report/tests.jsonl)"
+
+      - name: 3) Build the one report
+        run: |
+          python3 tool/bug_finder.py --analyze bug_report/analyze.machine --tests bug_report/tests.jsonl --out bug_report
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: BUG_REPORT
+          path: bug_report/
+          retention-days: 30

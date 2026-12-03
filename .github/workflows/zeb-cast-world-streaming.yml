@@ -1,0 +1,79 @@
+name: ZEB Player - CAST WORLD (streaming on ~180 virtual TVs)
+
+# Nothing is changed in your code; this only checks and reports.
+# Live channels and web streams (HLS, MP4, DASH, rtmp, rtsp ...) are "cast" to about 180 virtual TVs; the app's REAL cast code decides and talks to a pretend TV for each one.
+# Honest limit: the pretend TV never downloads the stream, so a channel that is dead on the internet is found by the STREAMING CHECK workflow, not here.
+#
+# Run:    Actions > "ZEB Player - CAST WORLD (streaming...)" > Run workflow
+# Result: Summary page + CAST_WORLD_REPORT.md / .html (one coloured tile per TV) in Artifacts.
+# green = ok, yellow = finding (may break on a real TV), red = the app is wrong. Takes a while: that is fine.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fail_on_warn:
+        description: "Findings (yellow) should also make the run red?"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  streaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyzer (cast folder + the new test folder)
+        run: |
+          mkdir -p cast_world_report
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/cast lib/features/streaming test/cast_world > cast_world_report/analyze.log 2>&1 || true
+          tail -15 cast_world_report/analyze.log
+
+      - name: Streaming on every virtual TV
+        run: |
+          mkdir -p build/cast_world cast_world_report
+          flutter test test/cast_world/cast_world_streaming_test.dart --reporter expanded --concurrency=1 2>&1 | tee cast_world_report/streaming_test.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Report
+        if: always()
+        run: |
+          ARGS=""
+          [ "${{ inputs.fail_on_warn }}" = "true" ] && ARGS="--fail-on-warn"
+          python3 tool/cast_world_report.py --title "Cast world: streaming" --out cast_world_report $ARGS || true
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: CAST_WORLD_STREAMING_REPORT
+          path: |
+            cast_world_report/
+            build/cast_world/
+          retention-days: 30
+
+      - name: Verdict
+        if: always()
+        run: |
+          echo "verdict: $(cat cast_world_report/verdict.txt 2>/dev/null || echo FAIL)"
+          [ "$(cat cast_world_report/verdict.txt 2>/dev/null)" = "PASS" ]

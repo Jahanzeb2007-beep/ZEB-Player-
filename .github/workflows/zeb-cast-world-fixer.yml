@@ -1,0 +1,115 @@
+name: ZEB Player - CAST WORLD FIXER (fix what can be fixed safely, then test again)
+
+# 1) runs both cast world checks (BEFORE)          2) applies safe fixes:
+#      - tool/cast_world_fix.py  (exact-text fixes, e.g. DLNA headers on the phone's media server)
+#      - dart fix --apply        (only in lib/features/cast and lib/features/streaming)
+# 3) runs both checks again (AFTER)                4) FIXER_REPORT.md: before / after + what is left for a human
+# A fix is kept only if the analyzer shows no NEW errors; otherwise everything is undone.
+# Run it, then run it again if you like. apply = false -> only a report, nothing saved.
+# What it does NOT touch: player code, rules, features. Anything not safely fixable is listed as "needs hand fix".
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Save the fixes into the repo? (false = report only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  fixer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - run: bash tool/clean_removed_features.sh
+      - run: flutter pub get
+      - name: Generate database code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyzer error count BEFORE
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings > before_analyze.log 2>&1 || true
+          grep -cE "^\s*error " before_analyze.log > before_errors.txt || echo 0 > before_errors.txt
+          echo "errors before: $(cat before_errors.txt)"
+
+      - name: BEFORE - media + streaming checks
+        run: |
+          mkdir -p build/cast_world fixer_report/before
+          flutter test test/cast_world/cast_world_media_test.dart test/cast_world/cast_world_streaming_test.dart --concurrency=1 > fixer_report/before/tests.log 2>&1 || true
+          python3 tool/cast_world_report.py --title "BEFORE fixes" --out fixer_report/before || true
+          cp -r build/cast_world fixer_report/before/json
+
+      - name: Apply safe fixes
+        run: |
+          python3 tool/cast_world_fix.py | tee fixer_report/applied.txt
+          dart fix --apply lib/features/cast lib/features/streaming 2>&1 | tee -a fixer_report/applied.txt || true
+
+      - name: Analyzer error count AFTER (undo everything if it got worse)
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings > after_analyze.log 2>&1 || true
+          grep -cE "^\s*error " after_analyze.log > after_errors.txt || echo 0 > after_errors.txt
+          echo "errors after: $(cat after_errors.txt)"
+          if [ "$(cat after_errors.txt)" -gt "$(cat before_errors.txt)" ]; then
+            echo "UNDONE: the fixes added analyzer errors" | tee -a fixer_report/applied.txt
+            git checkout -- lib test
+            echo undone > fixer_report/undone.txt
+          fi
+
+      - name: AFTER - media + streaming checks
+        run: |
+          rm -rf build/cast_world; mkdir -p build/cast_world fixer_report/after
+          flutter test test/cast_world/cast_world_media_test.dart test/cast_world/cast_world_streaming_test.dart --concurrency=1 > fixer_report/after/tests.log 2>&1 || true
+          python3 tool/cast_world_report.py --title "AFTER fixes" --out fixer_report/after || true
+          cp -r build/cast_world fixer_report/after/json
+
+      - name: FIXER_REPORT.md
+        if: always()
+        run: |
+          {
+            echo "# ZEB Player - CAST WORLD FIXER report"
+            echo
+            echo "## What was changed"
+            echo '```'; cat fixer_report/applied.txt 2>/dev/null; echo '```'
+            [ -f fixer_report/undone.txt ] && echo "**Everything was undone** because the analyzer got worse. Nothing was saved."
+            echo
+            echo "## Before"; grep -E "^- (Virtual|Checks)" fixer_report/before/CAST_WORLD_REPORT.md
+            echo
+            echo "## After";  grep -E "^- (Virtual|Checks)" fixer_report/after/CAST_WORLD_REPORT.md
+            echo
+            echo "## Still open after the fixer (needs a hand fix - see the lists below)"
+            sed -n '/^## FAILED/,/^## Per TV/p' fixer_report/after/CAST_WORLD_REPORT.md | sed '$d'
+            echo
+            echo "Run the fixer again after you fix those, then run the two CAST WORLD checks for the final report."
+          } > fixer_report/FIXER_REPORT.md
+          cat fixer_report/FIXER_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the fixes into the repo
+        if: ${{ inputs.apply }}
+        run: |
+          if [ -f fixer_report/undone.txt ] || [ -z "$(git status --porcelain lib test)" ]; then echo "nothing to save"; exit 0; fi
+          git config user.name "zeb-cast-world-fixer"
+          git config user.email "actions@users.noreply.github.com"
+          git add lib test
+          git commit -m "Cast world fixer: safe fixes (DLNA headers, dart fix)"
+          git push
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: CAST_WORLD_FIXER_REPORT
+          path: fixer_report/
+          retention-days: 30

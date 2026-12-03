@@ -1,0 +1,143 @@
+name: ZEB Player - BUG FIXER (fix what can be fixed safely, then report what is left)
+
+# The partner of "BUG FINDER". Run the finder first, read its report, then run this.
+#   1) BEFORE : the full finder (strict analyzer + all tests + own scanner)
+#   2) FIX    : `dart fix --apply` with the strict rules (safe, tool-made fixes only: remove unused imports/variables,
+#               add const, add return types, remove needless !, ...). It never rewrites logic and never removes a feature.
+#   3) CHECK  : analyzer errors and failing tests must NOT get worse - if they do, EVERYTHING is undone.
+#   4) AFTER  : the full finder again; FIXER_REPORT.md compares before and after and lists what is still open
+#               (those need a hand fix: send the finder report to Claude and ask for those files only).
+# apply = false -> report only, nothing saved. apply = true -> the fixes are committed to the repo.
+# Run it again after you (or Claude) fix the rest - each run takes the app further.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Save the fixes into the repo? (false = report only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  fixer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - run: bash tool/clean_removed_features.sh
+      - run: flutter pub get
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) BEFORE - full finder
+        run: |
+          mkdir -p fixer_report/before
+          cp analysis_options.yaml /tmp/analysis_options.original
+          cp tool/strict_analysis_options.yaml analysis_options.yaml
+          dart analyze --format=machine . > fixer_report/before/analyze.machine 2>/dev/null || true
+          cp /tmp/analysis_options.original analysis_options.yaml
+          flutter test --machine --concurrency=2 > fixer_report/before/tests.jsonl 2>/dev/null || true
+          python3 tool/bug_finder.py --analyze fixer_report/before/analyze.machine --tests fixer_report/before/tests.jsonl --out fixer_report/before
+
+      - name: 2) FIX - dart fix with the strict rules
+        run: |
+          cp tool/strict_analysis_options.yaml analysis_options.yaml
+          dart fix --apply lib test 2>&1 | tee fixer_report/dart_fix.log || true
+          cp /tmp/analysis_options.original analysis_options.yaml
+          git diff --stat -- lib test | tail -5 | tee -a fixer_report/dart_fix.log || true
+
+      - name: 3) CHECK - must not get worse
+        run: |
+          dart run build_runner build --delete-conflicting-outputs > /dev/null 2>&1 || true
+          flutter analyze --no-fatal-infos --no-fatal-warnings > fixer_report/after_flutter_analyze.log 2>&1 || true
+          ERR_AFTER=$(grep -cE "^\s*error " fixer_report/after_flutter_analyze.log || true)
+          if git diff --quiet -- lib test; then
+            echo "dart fix changed nothing"
+            ERR_BEFORE=$ERR_AFTER
+          else
+            git stash push -q -- lib test
+            flutter analyze --no-fatal-infos --no-fatal-warnings > fixer_report/before_flutter_analyze.log 2>&1 || true
+            ERR_BEFORE=$(grep -cE "^\s*error " fixer_report/before_flutter_analyze.log || true)
+            git stash pop -q
+          fi
+          echo "analyzer errors: before=$ERR_BEFORE after=$ERR_AFTER"
+          echo "$ERR_BEFORE $ERR_AFTER" > fixer_report/errors.txt
+          if [ "${ERR_AFTER:-0}" -gt "${ERR_BEFORE:-0}" ]; then
+            echo "The fixes added analyzer errors -> undoing everything" | tee fixer_report/undone.txt
+            git checkout -- lib test
+          fi
+
+      - name: 4) AFTER - full finder again
+        run: |
+          mkdir -p fixer_report/after
+          cp tool/strict_analysis_options.yaml analysis_options.yaml
+          dart analyze --format=machine . > fixer_report/after/analyze.machine 2>/dev/null || true
+          cp /tmp/analysis_options.original analysis_options.yaml
+          flutter test --machine --concurrency=2 > fixer_report/after/tests.jsonl 2>/dev/null || true
+          python3 tool/bug_finder.py --analyze fixer_report/after/analyze.machine --tests fixer_report/after/tests.jsonl --out fixer_report/after
+          python3 - <<'PY'
+          import json
+          b = json.load(open("fixer_report/before/findings.json")); a = json.load(open("fixer_report/after/findings.json"))
+          if a["tests_failed"] > b["tests_failed"] and not __import__("os").path.exists("fixer_report/undone.txt"):
+              open("fixer_report/undone.txt", "w").write("more failing tests after the fixes -> undone\n")
+              print("MORE TESTS FAIL AFTER THE FIXES -> undo")
+          PY
+          if [ -f fixer_report/undone.txt ]; then git checkout -- lib test; fi
+
+      - name: FIXER_REPORT.md
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, collections
+          b = json.load(open("fixer_report/before/findings.json")); a = json.load(open("fixer_report/after/findings.json"))
+          undone = os.path.exists("fixer_report/undone.txt")
+          L = ["# ZEB Player - BUG FIXER report", ""]
+          if undone:
+              L += ["**All fixes were undone** (they made the app worse: " + open("fixer_report/undone.txt").read().strip() + "). Nothing was saved.", ""]
+          L += [f"- Quality indicator: **{b['score']} ({b['label']})  ->  {a['score']} ({a['label']})**", "",
+                "| Severity | Before | After |", "|---|---|---|"]
+          for s in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]:
+              L.append(f"| {s} | {b['by_severity'].get(s, 0)} | {a['by_severity'].get(s, 0)} |")
+          L += ["", f"Tests failing: {b['tests_failed']} -> {a['tests_failed']}", "", "## Fixed, by rule", "", "| Rule | Before | After |", "|---|---|---|"]
+          br, ar = b["by_rule"], a["by_rule"]
+          for r in sorted(br, key=lambda r: br[r] - ar.get(r, 0), reverse=True):
+              if br[r] > ar.get(r, 0):
+                  L.append(f"| {r} | {br[r]} | {ar.get(r, 0)} |")
+          L += ["", "## Still open (needs a hand fix) - top 60, worst first", ""]
+          for f in a["findings"][:60]:
+              L.append(f"- **{f['id']}** [{f['sev']}] `{f['file']}:{f['line']}` {f['rule']} - {f['msg'][:140]}  \n  Fix: {f['fix']}")
+          L += ["", "The complete list is fixer_report/after/BUG_REPORT.md. Send it to Claude and ask for the files with the most problems first."]
+          open("fixer_report/FIXER_REPORT.md", "w").write("\n".join(L))
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("\n".join(L))
+          PY
+
+      - name: Save the fixes into the repo
+        if: ${{ inputs.apply }}
+        run: |
+          git checkout -- analysis_options.yaml 2>/dev/null || true
+          if [ -f fixer_report/undone.txt ] || [ -z "$(git status --porcelain lib test)" ]; then echo "nothing to save"; exit 0; fi
+          git config user.name "zeb-bug-fixer"
+          git config user.email "actions@users.noreply.github.com"
+          git add lib test
+          git commit -m "Bug fixer: safe automatic fixes (dart fix with strict rules)"
+          git push
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: BUG_FIXER_REPORT
+          path: fixer_report/
+          retention-days: 30
