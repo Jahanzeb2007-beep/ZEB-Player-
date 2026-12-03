@@ -217,8 +217,12 @@ jobs:
           cp build/app/outputs/bundle/release/app-release.aab "out/ZEB-Player-build${{ github.run_number }}-PLAYSTORE.aab"
 
       - name: 16 KB page-size check (informational)
-        run: python3 tool/check_16kb.py build/app/outputs/bundle/release/app-release.aab
-        continue-on-error: true
+        run: |
+          if python3 tool/check_16kb.py build/app/outputs/bundle/release/app-release.aab; then
+            echo "- 16 KB page-size check: **ok**" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- 16 KB page-size check: some native libraries are not 16 KB aligned (see step log)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # DEBUG फाइल: obfuscated crash को असली नाम में पढ़ने के लिए. इसे कभी किसी को शेयर न करें.
       - name: Pack DEBUG symbols (crash पढ़ने के लिए)
