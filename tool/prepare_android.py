@@ -111,13 +111,17 @@ def install_adaptive(dst):
 HEADER = f'''{MARKER}
 // Release signing comes ONLY from environment variables (GitHub Secrets).
 // Nothing secret is stored in the source code.
-val zebKeystorePath: String? = System.getenv("ZEB_KEYSTORE_PATH")
+val zebKeystorePath: String = System.getenv("ZEB_KEYSTORE_PATH") ?: ""
 val zebSigningReady: Boolean =
-    !zebKeystorePath.isNullOrBlank() &&
-    File(zebKeystorePath!!).exists() &&
+    zebKeystorePath.isNotBlank() &&
+    File(zebKeystorePath).exists() &&
     !System.getenv("ZEB_KEYSTORE_PASSWORD").isNullOrBlank() &&
     !System.getenv("ZEB_KEY_ALIAS").isNullOrBlank() &&
     !System.getenv("ZEB_KEY_PASSWORD").isNullOrBlank()
+// `flutter build apk --split-per-abi` makes Flutter set splits.abi itself, and Gradle refuses
+// ndk.abiFilters at the same time ("Conflicting configuration"). So the filter is set only
+// when the build is NOT split per ABI. (Plain builds keep the arm-only filter, as before.)
+val zebSplitPerAbi: Boolean = project.findProperty("split-per-abi")?.toString() == "true"
 
 '''
 
@@ -125,7 +129,7 @@ SIGNING_BLOCK = '''
     signingConfigs {
         if (zebSigningReady) {
             create("zebRelease") {
-                storeFile = File(zebKeystorePath!!)
+                storeFile = File(zebKeystorePath)
                 storePassword = System.getenv("ZEB_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ZEB_KEY_ALIAS")
                 keyPassword = System.getenv("ZEB_KEY_PASSWORD")
@@ -169,7 +173,7 @@ def patch_gradle():
     sub(r'minSdk\s*=\s*[^\n]+', f'minSdk = {MIN_SDK}')
     abis = ", ".join(f'"{a}"' for a in ABIS)
     sub(r'defaultConfig\s*\{',
-        lambda m: m.group(0) + f"\n        ndk {{ abiFilters += listOf({abis}) }}")
+        lambda m: m.group(0) + f"\n        if (!zebSplitPerAbi) {{\n            ndk {{ abiFilters += listOf({abis}) }}\n        }}")
     sub(r'^android\s*\{', lambda m: HEADER + "android {" + SIGNING_BLOCK
         + "\n    lint { checkReleaseBuilds = false; abortOnError = false }\n", re.M)
     sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', RELEASE_LINES)
