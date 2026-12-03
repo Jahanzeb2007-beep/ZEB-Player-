@@ -39,9 +39,11 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
     setState(() { _recovering = true; _error = null; });
     try {
       final count = await _service.recoverOrphanedMedia(widget.database);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(count == 0 ? 'No recoverable orphan files found' : 'Recovered $count encrypted file(s) into the Vault index')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(count == 0 ? 'No recoverable orphan files found' : 'Recovered $count encrypted file(s) into the Vault index')),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Recovery scan failed: $e');
     } finally {
@@ -106,11 +108,13 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
       } catch (_) { /* Recovery phrase is optional until the owner creates one. */ }
       final treeUri = await _saf.pickFolder();
       await _saf.exportDirectory(destination, treeUri);
-      if (mounted) await showDialog<void>(context: context, builder: (context) => AlertDialog(
-        title: const Text('Portable backup exported'),
-        content: SelectableText('$count encrypted media item(s) plus encrypted User/Vault database backup exported to the folder you selected.\n\nKeep the backup password and recovery phrase separately. Do not delete the source until you verify the exported folder.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
-      ));
+      if (mounted) {
+        await showDialog<void>(context: context, builder: (context) => AlertDialog(
+          title: const Text('Portable backup exported'),
+          content: SelectableText('$count encrypted media item(s) plus encrypted User/Vault database backup exported to the folder you selected.\n\nKeep the backup password and recovery phrase separately. Do not delete the source until you verify the exported folder.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+        ));
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Backup failed: $e');
     } finally { if (mounted) setState(() => _backupBusy = false); }

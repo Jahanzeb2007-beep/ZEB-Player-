@@ -61,7 +61,6 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
   List<Color> _fromColors = <Color>[];
   List<Color> _toColors = <Color>[];
 
-  ui.FragmentProgram? _program;
   ui.FragmentShader? _shader;
 
   bool _shaderFailed = false;
@@ -120,7 +119,6 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       }
 
       setState(() {
-        _program = program;
         _shader = shader;
         _shaderFailed = false;
       });
@@ -128,7 +126,6 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       if (!mounted) return;
 
       setState(() {
-        _program = null;
         _shader = null;
         _shaderFailed = true;
       });
@@ -368,10 +365,10 @@ class _ShaderGlowPainter extends CustomPainter {
       final color = colors[i];
       final base = i * 4;
 
-      shader.setFloat(base, color.red / 255.0);
-      shader.setFloat(base + 1, color.green / 255.0);
-      shader.setFloat(base + 2, color.blue / 255.0);
-      shader.setFloat(base + 3, color.opacity);
+      shader.setFloat(base, color.r);
+      shader.setFloat(base + 1, color.g);
+      shader.setFloat(base + 2, color.b);
+      shader.setFloat(base + 3, color.a);
     }
 
     // Uniform order must match the shader declarations.
@@ -526,7 +523,7 @@ class _FallbackGlowPainter extends CustomPainter {
     }
 
     final edgeColors = colors
-        .map((color) => color.withOpacity(opacity))
+        .map((color) => color.withValues(alpha: opacity))
         .toList(growable: false);
 
     final start = horizontal

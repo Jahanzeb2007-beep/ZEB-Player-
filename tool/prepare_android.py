@@ -175,6 +175,11 @@ def patch_dependencies(extras: bool, ff: bool = False):
               # ZEB Music native audio library (C11 + C++17), 16 KB aligned in its CMakeLists.txt
               "    externalNativeBuild {", "        cmake {",
               '            path = file("src/main/cpp/CMakeLists.txt")', "        }", "    }", "}"]
+    # The only Kotlin compiler message left was "unknown enum constant MigrationStatus.STRICT": it comes from
+    # a library's metadata (a newer JetBrains annotation), it is harmless and not in ZEB code. Real Kotlin
+    # ERRORS still stop the build; only warnings are hidden.
+    block += ["tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {",
+              "    compilerOptions {", '        freeCompilerArgs.add("-nowarn")', "    }", "}"]
     block.append(DEPS_END)
     kts.write_text(text.rstrip() + "\n\n" + "\n".join(block) + "\n", encoding="utf-8")
     print(f"dependencies written (own FFmpeg: {'ON' if ff else 'OFF'}).")

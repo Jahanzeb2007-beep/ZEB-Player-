@@ -46,7 +46,7 @@ class CastRemuxNative(
         var lastProgress = 0.0
     }
 
-    private class ProgressTracker(
+    private inner class ProgressTracker(
         private val jobId: String,
         private val job: Job,
         private val totalDurationUs: Long,

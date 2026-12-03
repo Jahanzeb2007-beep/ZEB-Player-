@@ -158,7 +158,7 @@ class PureZipCodec {
           ? rawPayload
           : method == 8
               ? Uint8List.fromList(rawInflate.decode(rawPayload))
-              : throw UnsupportedError('Unsupported ZIP compression method: $method');
+              : throw FormatException('Unsupported ZIP compression method: $method');
 
       if (crc32(content) != expectedCrc) {
         throw FormatException('Checksum mismatch for ZIP entry $name');

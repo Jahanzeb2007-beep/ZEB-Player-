@@ -20,6 +20,23 @@ Future<void> main() async {
       FlutterError.presentError(details);
     }
   };
+  // A broken widget shows a small calm message instead of the red/grey error screen.
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return const Material(
+      color: Color(0xFF101820),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Something went wrong on this screen. Go back and try again.',
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 16),
+          ),
+        ),
+      ),
+    );
+  };
   StabilityRuntime.install();
   // If a native engine killed the app last time, that engine is skipped for that file now.
   unawaited(CrashBreaker.recover());

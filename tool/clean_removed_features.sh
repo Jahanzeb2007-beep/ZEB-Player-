@@ -18,6 +18,12 @@ rm -f lib/features/player/auto_subtitle_generator.dart lib/features/player/auto_
       lib/features/cast/v2/subtitle_bridge.dart \
       $P/AutoSubtitleWavExtractor.kt $P/ZebTranslate.kt
 
+# Dead files (nothing in the app uses them) and stray files that were uploaded by mistake.
+rm -f lib/data/services/smart_playlists.dart lib/features/security/app_lock.dart \
+      lib/features/streaming/streaming.dart DELETE_THIS_FILE.txt \
+      tree_sitter_dart-*.whl .github/workflows/streaming-check.yml.txt \
+      .github/workflows/zeb-remove-dead-code.yml
+
 # Their tests too (these were the 2 failing tests: they import files that no longer exist)
 rm -f test/auto_subtitle_srt_test.dart test/auto_subtitle_audio_enhancer_test.dart \
       test/subtitle_languages_test.dart test/subtitle_translator_test.dart test/subtitle_test.dart \

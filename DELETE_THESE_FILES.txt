@@ -1,0 +1,33 @@
+A zip upload can only ADD files. These old files must not stay in the repo.
+They are removed automatically by tool/clean_removed_features.sh in every build, so nothing is needed from you.
+If you want the repo itself clean, delete them on GitHub once:
+
+lib/data/services/smart_playlists.dart
+lib/features/security/app_lock.dart
+lib/features/streaming/streaming.dart
+lib/features/player/auto_subtitle_generator.dart
+lib/features/player/auto_subtitle_audio_enhancer.dart
+lib/features/player/subtitle_prefetch.dart
+lib/features/player/language_confirm.dart
+lib/features/player/subtitle_script.dart
+lib/features/player/subtitles.dart
+lib/features/player/languages/        (folder)
+lib/features/subtitles/               (folder)
+lib/features/cast/cast_cues.dart
+lib/features/cast/v2/google_cast_subtitles.dart
+lib/features/cast/v2/subtitle_bridge.dart
+assets/models/                        (folder)
+tool/fetch_speech_model.sh
+DELETE_THIS_FILE.txt
+READ_ME_SUBTITLE_FIX.txt
+tree_sitter_dart-0.1.0-cp38-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
+test/auto_subtitle_srt_test.dart
+test/auto_subtitle_audio_enhancer_test.dart
+test/subtitle_languages_test.dart
+test/subtitle_test.dart
+test/subtitle_translator_test.dart
+test/features/cast/v2/google_cast_subtitles_test.dart
+test/features/cast/v2/subtitle_bridge_test.dart
+android_overrides/app/src/main/kotlin/com/zeb/player/AutoSubtitleWavExtractor.kt
+.github/workflows/streaming-check.yml.txt
+.github/workflows/zeb-remove-dead-code.yml

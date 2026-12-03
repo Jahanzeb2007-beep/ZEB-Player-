@@ -57,9 +57,16 @@ def unsafe_link(url):
     return bool(tokens & BAD_TOKENS)
 
 
+def _only_web(url):
+    """Only http/https may be opened: never file:// or ftp:// (this is why the urllib calls below are safe)."""
+    if not str(url).lower().startswith(("http://", "https://")):
+        raise ValueError("blocked non-web URL")
+    return url
+
+
 def fetch(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    req = urllib.request.Request(_only_web(url), headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         return r.read()
 
 
@@ -161,8 +168,8 @@ def review_domains(index, allow_domains, deny_domains, limit=300):
 def probe_stream(url, timeout=10):
     """(ok, why). A real playlist or video must come back."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        req = urllib.request.Request(_only_web(url), headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             ctype = (r.headers.get("Content-Type") or "").lower()
             head = r.read(4096)
         if b"#EXTM3U" in head[:2048] or b"<MPD" in head or "mpegurl" in ctype or ctype.startswith("video/"):
@@ -177,8 +184,8 @@ def probe_stream(url, timeout=10):
 def probe_proof(url, timeout=12):
     """(status, why). status: ok | note | bad.  404/410/no DNS = bad. 403/429/5xx = note (site refuses robots)."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        req = urllib.request.Request(_only_web(url), headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             return "ok", str(r.status)
     except urllib.error.HTTPError as e:
         if e.code in (404, 410):

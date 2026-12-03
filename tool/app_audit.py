@@ -293,10 +293,11 @@ build_static_report()
 
 # ================================================================ FULL MODE (used by the workflow)
 if "--full" in sys.argv:
-    import subprocess, time
+    import subprocess, time, shlex
     def sh(cmd, timeout=1500):
         try:
-            r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+            # No shell: the command is split into a list, so nothing in a file name can be run as a command.
+            r = subprocess.run(shlex.split(cmd), capture_output=True, text=True, timeout=timeout)
             return r.returncode, (r.stdout or "") + (r.stderr or "")
         except subprocess.TimeoutExpired:
             return 124, "timeout"

@@ -55,12 +55,11 @@ class ReplayMoment {
 class ReplayTracker {
   ReplayTracker({
     required int triggerCount,
-    required void Function(ReplayMoment) onMoment,
+    required this.onMoment,
     this.videoKey = '',
     this.videoName = '',
     this.videoUri = '',
-  })  : triggerCount = triggerCount.clamp(2, 5),
-        onMoment = onMoment;
+  }) : triggerCount = triggerCount.clamp(2, 5);
 
   final int triggerCount;
   final void Function(ReplayMoment) onMoment;

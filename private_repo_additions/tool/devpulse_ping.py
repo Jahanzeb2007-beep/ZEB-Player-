@@ -19,7 +19,7 @@ body = json.dumps({"host": host, "key": key, "keyLocation": f"{site}{key}.txt", 
 req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body, method="POST",
                              headers={"Content-Type": "application/json; charset=utf-8"})
 try:
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=30) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         print("IndexNow response:", r.status)
 except Exception as exc:  # never fail the build because of a ping
     print("::warning::IndexNow ping failed:", exc)

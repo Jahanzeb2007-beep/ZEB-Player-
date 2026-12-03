@@ -299,14 +299,6 @@ class _PinGatePageState extends State<_PinGatePage> {
     _pinController.clear();
   }
 
-  void _showError(String message) {
-    if (!mounted) return;
-
-    setState(() {
-      _errorMessage = message;
-    });
-  }
-
   Future<void> _offerBiometricEnrollment() async {
     if (!_biometricAvailable || _biometricEnabled || !mounted) return;
     final enable = await showDialog<bool>(

@@ -27,6 +27,7 @@ class VaultAccess {
     try {
       db = await AppDatabases.instance.openVault();
     } on VaultKeyMissingException {
+      if (!context.mounted) return null;
       final restored = await _offerKeyRecovery(context);
       if (!restored || !context.mounted) return null;
       db = await AppDatabases.instance.openVault();
@@ -73,10 +74,12 @@ class VaultAccess {
 
         if (await envelope.exists()) {
           await recovery.importEnvelopeText(await envelope.readAsString());
+          if (!context.mounted) return false;
           final phrase = await _askRecoveryPhrase(context);
           if (phrase == null || phrase.isEmpty || !context.mounted) return false;
           await recovery.recover(phrase, allowReplaceExistingKeys: false);
         } else if (await databaseBackup.exists()) {
+          if (!context.mounted) return false;
           final confirmed = await _confirmDatabaseReplacement(context);
           if (!confirmed || !context.mounted) return false;
           final password = await _askBackupPassword(context);

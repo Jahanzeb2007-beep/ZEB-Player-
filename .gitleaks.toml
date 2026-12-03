@@ -1,0 +1,23 @@
+# ZEB Player - Gitleaks settings.
+# These 3 reports were checked by hand and are NOT secrets:
+#  1. 'zeb.cast.v2.tv_quirks' is only the NAME of a local preference key.
+#  2. The IndexNow key is public on purpose (it must be served at https://<site>/<key>.txt).
+#  3. auto_subtitle_generator.dart was a file name / model checksum; the feature and file are removed.
+title = "ZEB Player gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+paths = [
+  '''lib/features/cast/v2/tv_quirks\.dart''',
+  '''private_repo_additions/public_meta/features\.yaml''',
+  '''preview_of_public_site/.*''',
+  '''lib/features/player/auto_subtitle_generator\.dart''',
+]
+regexes = [
+  '''zeb\.cast\.v2\.tv_quirks''',
+  '''463c7dab54b7f4a19b132c4c4803f8f1''',
+  '''b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126''',
+]

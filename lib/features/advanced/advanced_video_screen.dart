@@ -259,6 +259,7 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
       if (!mounted) return;
       if (!supported) {
         await _smart.setValue(SmartKeys.glowOn, false);
+        if (!mounted) return;
         setState(() => _glowSupported = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

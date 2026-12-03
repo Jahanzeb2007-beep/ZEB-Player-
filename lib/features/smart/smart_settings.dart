@@ -128,33 +128,47 @@ class SmartSettings extends ChangeNotifier {
     SmartKeys.glowThickness: [0, 100],
   };
 
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void>? _loading;
 
-    final prefs = await SharedPreferences.getInstance();
+  /// Loads the saved values once. Calls made while loading wait for the same load, so a switch
+  /// tapped during start-up can never be overwritten by the older saved value.
+  Future<void> load() {
+    if (_loaded) return Future<void>.value();
+    return _loading ??= _loadOnce();
+  }
 
-    for (final key in SmartKeys.all) {
-      final Object? stored = prefs.get(key);
-      final Object fallback = _defaults[key]!;
+  Future<void> _loadOnce() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
 
-      final Object value = _normalize(key, stored, fallback);
+      for (final key in SmartKeys.all) {
+        final Object? stored = prefs.get(key);
+        final Object fallback = _defaults[key]!;
 
-      _assign(key, value);
+        final Object value = _normalize(key, stored, fallback);
 
-      // Repair invalid stored values.
-      if (stored != value) {
-        await _writePreference(prefs, key, value);
+        _assign(key, value);
+
+        // Repair invalid stored values.
+        if (stored != value) {
+          await _writePreference(prefs, key, value);
+        }
       }
-    }
 
-    _loaded = true;
-    notifyListeners();
+      _loaded = true;
+      notifyListeners();
+    } finally {
+      _loading = null;
+    }
   }
 
   Future<void> setValue(String key, Object value) async {
     if (!SmartKeys.all.contains(key)) {
       throw ArgumentError.value(key, 'key', 'Unknown smart setting');
     }
+
+    // Wait for the first load (only if it has not finished) so it cannot overwrite this change.
+    if (!_loaded) await load();
 
     final Object normalized = _normalize(
       key,
@@ -164,7 +178,6 @@ class SmartSettings extends ChangeNotifier {
 
     // Change the value in memory first so the switch flips at once, then save it.
     _assign(key, normalized);
-    _loaded = true;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();

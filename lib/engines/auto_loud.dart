@@ -69,5 +69,9 @@ class AutoLoudText {
       'hi': 'हर फ़िल्म और गाने की आवाज़ फ़ोन के स्पीकर से ज़्यादा तेज़ और साफ़ करता है, बिना फटे। हर वॉल्यूम पर काम करता है। कोई सेटिंग नहीं चाहिए।',
     },
   };
-  static String of(String key, String lang) => _t[key]![_t[key]!.containsKey(lang) ? lang : 'en']!;
+  static String of(String key, String lang) {
+    final Map<String, String>? texts = _t[key];
+    if (texts == null) return '';
+    return texts[lang] ?? texts['en'] ?? '';
+  }
 }

@@ -32,6 +32,12 @@ android {
     }
 }
 
+// FfmpegAudioRenderer (copied from Media3) overrides an API that Media3 itself marks deprecated.
+// It still works, so the compiler note is switched off for this module.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:-deprecation", "-nowarn"))
+}
+
 dependencies {
     api("androidx.media3:media3-decoder:1.8.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")

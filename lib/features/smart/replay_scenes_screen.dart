@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,7 +71,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
 
   Map<String, List<ReplayMoment>> _groupMoments() {
     final Map<String, List<ReplayMoment>> groups =
-        LinkedHashMap<String, List<ReplayMoment>>();
+        <String, List<ReplayMoment>>{};
 
     for (final ReplayMoment moment in _moments) {
       final String name = moment.videoName.trim().isEmpty
