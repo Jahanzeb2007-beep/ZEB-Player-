@@ -1,6 +1,8 @@
 """Offline tests for tool/streaming_world.py (no internet). Run: python3 -m unittest discover -s tool -p 'test_streaming_world.py'"""
 import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(__file__))
+# The tests call the tools' main(); never let them write fake reports into the real GitHub run summary.
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
 import streaming_world as w
 
 ALLOW = ["dw.com", "aljazeera.com"]

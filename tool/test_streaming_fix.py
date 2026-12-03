@@ -3,6 +3,8 @@
 import json, os, shutil, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# The tests call the tools' main(); never let them write fake reports into the real GitHub run summary.
+os.environ.pop("GITHUB_STEP_SUMMARY", None)
 import streaming_fix as fx
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'channel_catalog.dart';
@@ -19,6 +21,12 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   final List<Channel> _alive = [];
   List<Channel> _all = [];
   ChannelWatcher? _watcher;
+  Timer? _listTimer;
+
+  /// The channel the person is watching right now. It is never hidden or removed while they watch:
+  /// the re-checks pause until they come back, then everything is checked again.
+  String? _watchingId;
+  DateTime _lastListRefresh = DateTime.fromMillisecondsSinceEpoch(0);
   bool _checking = true;
   String _country = 'ALL';
 
@@ -33,13 +41,15 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _watcher?.stop();
+    _listTimer?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_checking) _startWatching();
+      if (!_checking && _watchingId == null) _startWatching();
+      if (DateTime.now().difference(_lastListRefresh) >= RemoteChannelList.refreshEvery) _refreshList();
     } else if (state == AppLifecycleState.paused) {
       _watcher?.stop(); // no network checks while the app is in the background
     }
@@ -53,12 +63,32 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
     });
     if (mounted) setState(() => _checking = false);
     _startWatching();
+    // New or removed channels arrive by themselves (no new APK): now, then every 30 minutes while this screen is open.
+    unawaited(_refreshList());
+    _listTimer = Timer.periodic(RemoteChannelList.refreshEvery, (_) => _refreshList());
+  }
+
+  Future<void> _refreshList() async {
+    if (_watchingId != null) return; // never change the list under someone who is watching
+    _lastListRefresh = DateTime.now();
+    if (!await RemoteChannelList.refresh()) return;
+    final all = await ChannelCatalog.loadLicensed();
+    if (!mounted || _watchingId != null) return;
+    final alive = await ChannelHealth.alive(all);
+    if (!mounted || _watchingId != null) return;
+    setState(() {
+      _all = all;
+      _alive
+        ..clear()
+        ..addAll(alive);
+    });
+    _startWatching();
   }
 
   /// Every 30 seconds the channels are checked again: a channel whose link breaks disappears
   /// from the list (and is never opened), and it comes back by itself when the link works again.
   void _startWatching() {
-    if (!mounted || _all.isEmpty) return;
+    if (!mounted || _all.isEmpty || _watchingId != null) return;
     _watcher?.stop();
     final byId = <String, Channel>{for (final c in _all) c.id: c};
     _watcher = ChannelWatcher(
@@ -78,10 +108,15 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   }
 
   Future<void> _open(Channel c) async {
+    _watchingId = c.id;
+    _watcher?.stop(); // while someone watches, nothing may hide this channel or touch the list
     final msg = await StreamOpener.openRaw(context, c.url, fromCatalog: true);
-    if (msg != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    }
+    if (!mounted) return;
+    _watchingId = null;
+    if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    // The person is back: now check every channel again (a channel that broke meanwhile disappears now).
+    _startWatching();
+    unawaited(_refreshList());
   }
 
   @override
