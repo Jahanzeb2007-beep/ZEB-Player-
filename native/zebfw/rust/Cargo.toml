@@ -1,6 +1,6 @@
 [package]
 name = "zebfw_rust"
-version = "1.0.0"
+version = "6.0.0"
 edition = "2021"
 description = "ZEB Firewall rule engine (no dependencies, no network, no unsafe beyond the C ABI edge)"
 publish = false

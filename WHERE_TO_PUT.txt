@@ -1,22 +1,18 @@
-ZEB Firewall - new / changed files only. Copy this zip's folders over your repo (same paths).
+ZEB Firewall V6 - changed files only. Copy this zip's folders over your repo (same paths).
 
-NEW
-  native/zebfw/rust/                    Rust address-rule engine (Cargo.toml + src/lib.rs)
-  android_overrides/app/src/main/cpp/zebfw/   C probe + scanner (+ tests)
-  lib/core/security/zeb_firewall.dart, zeb_firewall_rules.dart, zeb_firewall_native.dart
-  test/zeb_firewall_rules_test.dart
-  .github/workflows/zeb-firewall-build.yml    (add this one by hand on GitHub: Add file > Create new file)
-  docs/ZEB_FIREWALL.md
+CHANGED
+  native/zebfw/rust/src/lib.rs, native/zebfw/rust/Cargo.toml   Rust rule engine V6 (ABI 2)
+  lib/core/security/zeb_firewall_rules.dart                    Dart twin of the rules, same V6 answers
+  lib/core/security/zeb_firewall.dart                          version v6, fewer false findings in deep scan
+  lib/core/security/zeb_firewall_native.dart                   Rust library must be ABI 2
+  test/zeb_firewall_rules_test.dart                            V6 tests
+  docs/ZEB_FIREWALL.md                                         what changed
+  .github/workflows/zeb-firewall-build.yml                     (replace the old one by hand on GitHub)
 
-CHANGED (small)
-  lib/main.dart                                 3 lines: import + installGuard() + start after 25 s
-  android_overrides/app/src/main/cpp/CMakeLists.txt   + a separate zebfw_c library (appended at the end)
-
-ALSO ADD ONE LINE to pubspec.yaml, under dependencies (next to crypto):
-  ffi: ^2.1.0
+NOT CHANGED: C part (zebfw.c / zebfw.h / CMakeLists.txt), main.dart, pubspec.yaml.
 
 ORDER
-  1. Upload everything above, then run: Actions > "ZEB FIREWALL build (Rust + C)" > Run workflow.
-     It tests Rust and C first; only if all pass does it build and save the Rust libraries.
-  2. Then run the normal Android build. If anything fails, send me the red text.
-Until step 1 has run, the app still works: it uses the Dart rules (the native parts are optional).
+  1. Upload the files above.
+  2. Actions > "ZEB FIREWALL build (Rust + C)" > Run workflow (tests first, then rebuilds the Rust libraries and commits them).
+  3. Run the normal Android build.
+Until step 2 has run, the app still works: the old library is refused and the Dart rules (same answers) are used.

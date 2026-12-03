@@ -16,6 +16,7 @@ class FwCode {
   static const int dangerousPort = 10;
   static const int disguisedIp = 12;
   static const int reservedIp = 13;
+  static const int badHost = 14;
 
   static String text(int code) {
     switch (code) {
@@ -24,11 +25,11 @@ class FwCode {
       case badLength:
         return 'empty or too long address';
       case badChars:
-        return 'spaces or control characters in the address';
+        return 'control characters, or a space / backslash in the host part';
       case badScheme:
         return 'address type not allowed (file, intent, javascript ...)';
       case userInfo:
-        return 'name@host trick in the address';
+        return 'fake host in the login part (good.com@evil.com trick)';
       case noHost:
         return 'no real host name';
       case badPort:
@@ -45,6 +46,8 @@ class FwCode {
         return 'disguised IP address';
       case reservedIp:
         return 'reserved / multicast address';
+      case badHost:
+        return 'host name with characters a real name never has';
       default:
         return 'blocked ($code)';
     }
@@ -65,15 +68,19 @@ class FwVector {
 class ZebFwRules {
   ZebFwRules._();
 
-  static const int maxUrlLength = 2048;
+  /// Signed CDN / token links are often longer than 2048, so V6 allows up to 8192.
+  static const int maxUrlLength = 8192;
   static const Set<String> _schemes = <String>{
-    'http', 'https', 'ws', 'wss', 'rtsp', 'rtsps', 'rtmp', 'rtmps', 'rtp', 'udp', 'srt', 'mms',
+    'http', 'https', 'ws', 'wss', 'rtsp', 'rtsps', 'rtsph', 'rtspt', 'rtspu', 'rtmp', 'rtmps', 'rtmpe',
+    'rtmpt', 'rtmpte', 'rtp', 'udp', 'srt', 'mms', 'mmsh', 'mmst',
   };
   static const Set<int> _badPorts = <int>{
     1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
     103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 445,
     465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 556, 563, 587, 601, 636, 993, 995, 3389,
     5060, 5061,
+    // V6: databases, remote desktop and container/admin ports. No media server ever uses these.
+    873, 1433, 1521, 2049, 2375, 2376, 3306, 5432, 5900, 6379, 9200, 11211, 27017,
   };
 
   static final RegExp _digits = RegExp(r'^[0-9]+$');
@@ -92,7 +99,8 @@ class ZebFwRules {
     FwVector('javascript:alert(1)', false, false),
     FwVector('intent://x#Intent;end', false, false),
     FwVector('https://good.com@evil.com/x', false, false),
-    FwVector('https://a.com/x y', false, false),
+    FwVector('https://a.com/x\ty', false, false),
+    FwVector('https://a.com x/y', false, false),
     FwVector('https://a.com:22/', false, false),
     FwVector('http://localhost/x', false, false),
     FwVector('http://127.0.0.1:8080/', true, false),
@@ -104,13 +112,81 @@ class ZebFwRules {
     FwVector('http://127.1/', false, false),
     FwVector('http://010.0.0.1/', false, false),
     FwVector('http://224.0.0.1/', false, false),
+    FwVector('https://example.com/my video.mp4', false, true),
+    FwVector('rtsp://admin:pass@cam.example.com/stream', false, true),
+    FwVector('rtsp://admin:12345@192.168.1.10:554/s', true, true),
+    FwVector('rtsp://admin:12345@192.168.1.10:554/s', false, false),
+    FwVector('http://user:pw@127.0.0.1/', true, false),
+    FwVector('https://good.com:443@evil.com/x', false, false),
+    FwVector('http://127%2e0%2e0%2e1/', false, false),
+    FwVector('http://[64:ff9b::7f00:1]/', false, false),
+    FwVector('http://[2002:7f00:1::]/', false, false),
+    FwVector('http://127.0.0.1.nip.io/', false, false),
+    FwVector('http://localtest.me/', false, false),
+    FwVector('https://a.com:6379/', false, false),
+    FwVector('rtmpe://live.example.com/app/key', false, true),
   ];
 
+  /// Control characters are never allowed anywhere. (A space inside a path or query is normal in
+  /// playlists; spaces and backslashes in the HOST part are checked in [checkUrl].)
   static bool hasBadChars(String url) {
     for (final u in url.codeUnits) {
-      if (u <= 0x20 || u == 0x7f || u == 0x5c) return true;
+      if (u < 0x20 || u == 0x7f) return true;
     }
     return false;
+  }
+
+  /// `good.com@evil.com` and `good.com:443@evil.com` are fake hosts. Normal logins such as
+  /// `admin:pass@camera` pass: the REAL host (after the last '@') is still checked in full.
+  static bool _deceptiveUserInfo(String u) {
+    if (u.contains('@')) return true;
+    final i = u.indexOf(':');
+    final user = i >= 0 ? u.substring(0, i) : u;
+    final String? pass = i >= 0 ? u.substring(i + 1) : null;
+    if (!user.contains('.')) return false;
+    if (pass == null) return true;
+    return pass.isNotEmpty && pass.length <= 5 && _digits.hasMatch(pass);
+  }
+
+  static const Set<String> _loopbackNames = <String>{
+    'localhost', 'ip6-localhost', 'ip6-loopback', 'localtest.me', 'lvh.me', 'vcap.me',
+  };
+  static const List<String> _loopbackSuffixes = <String>['.localhost', '.localtest.me', '.lvh.me', '.vcap.me'];
+  static const List<String> _wildcardDns = <String>['.nip.io', '.sslip.io', '.xip.io'];
+
+  static int? _octet(String l) {
+    if (l.isEmpty || l.length > 3 || !_digits.hasMatch(l)) return null;
+    if (l.length > 1 && l.startsWith('0')) return null;
+    final n = int.parse(l);
+    return n > 255 ? null : n;
+  }
+
+  static List<int>? _lastFour(List<String> parts) {
+    if (parts.length < 4) return null;
+    final t = parts.sublist(parts.length - 4);
+    final out = <int>[];
+    for (final p in t) {
+      final n = _octet(p);
+      if (n == null) return null;
+      out.add(n);
+    }
+    return out;
+  }
+
+  /// `127.0.0.1.nip.io` / `10-0-0-5.sslip.io` simply point at the IP written inside them.
+  static List<int>? _wildcardDnsIp(String host) {
+    String? name;
+    for (final suffix in _wildcardDns) {
+      if (host.endsWith(suffix)) {
+        name = host.substring(0, host.length - suffix.length);
+        break;
+      }
+    }
+    if (name == null) return null;
+    final labels = name.split('.');
+    final dotted = _lastFour(labels);
+    if (dotted != null) return dotted;
+    return _lastFour(labels.last.split('-'));
   }
 
   /// Returns a [FwCode]. 0 means the address may be opened.
@@ -131,12 +207,20 @@ class ZebFwRules {
         break;
       }
     }
-    final authority = rest.substring(0, end);
-    if (authority.contains('@')) return FwCode.userInfo;
+    final authorityFull = rest.substring(0, end);
+    if (authorityFull.contains(' ') || authorityFull.contains('\\')) return FwCode.badChars;
+    var authority = authorityFull;
+    final at = authorityFull.lastIndexOf('@');
+    if (at >= 0) {
+      if (_deceptiveUserInfo(authorityFull.substring(0, at))) return FwCode.userInfo;
+      authority = authorityFull.substring(at + 1);
+    }
 
     String hostRaw;
     String? portRaw;
+    var bracketed = false;
     if (authority.startsWith('[')) {
+      bracketed = true;
       final close = authority.indexOf(']');
       if (close < 0) return FwCode.noHost;
       final after = authority.substring(close + 1);
@@ -173,17 +257,33 @@ class ZebFwRules {
     }
     host = host.toLowerCase();
     if (host.isEmpty) return FwCode.noHost;
-    if (host == 'localhost' || host.endsWith('.localhost')) return FwCode.loopback;
 
-    if (host.contains(':')) {
-      final a = InternetAddress.tryParse(host);
-      if (a != null && a.type == InternetAddressType.IPv6) {
-        return _classifyV6(a.rawAddress, allowLan);
+    if (bracketed) {
+      final a6 = InternetAddress.tryParse(host);
+      if (a6 != null && a6.type == InternetAddressType.IPv6) {
+        return _classifyV6(a6.rawAddress, allowLan);
       }
       return FwCode.noHost;
     }
+    // Real host names only contain letters, digits, '-', '_' and '.'. Other ASCII characters are a
+    // way to confuse a filter. Non-ASCII (international names) is fine.
+    for (final u in host.codeUnits) {
+      final ok = u >= 0x80 ||
+          (u >= 0x30 && u <= 0x39) ||
+          (u >= 0x61 && u <= 0x7a) ||
+          u == 0x2d ||
+          u == 0x2e ||
+          u == 0x5f;
+      if (!ok) return FwCode.badHost;
+    }
+    if (_loopbackNames.contains(host) || _loopbackSuffixes.any(host.endsWith)) return FwCode.loopback;
     final v4 = _parseV4(host);
     if (v4 != null) return _classifyV4(v4, allowLan);
+    final wild = _wildcardDnsIp(host);
+    if (wild != null) {
+      final w = _classifyV4(wild, allowLan);
+      if (w != FwCode.allowed) return w;
+    }
     if (_looksDisguised(host)) return FwCode.disguisedIp;
     return FwCode.allowed;
   }
@@ -229,6 +329,8 @@ class ZebFwRules {
 
   static int _classifyV6(List<int> b, bool allowLan) {
     if (b.length != 16) return FwCode.noHost;
+    int seg(int i) => (b[i * 2] << 8) | b[i * 2 + 1];
+    List<int> v4of(int hi, int lo) => <int>[hi >> 8, hi & 0xff, lo >> 8, lo & 0xff];
     var zeroPrefix = true;
     for (var i = 0; i < 10; i++) {
       if (b[i] != 0) zeroPrefix = false;
@@ -241,9 +343,22 @@ class ZebFwRules {
       if (b[i] != 0) allZeroButLast = false;
     }
     if (allZeroButLast && (b[15] == 0 || b[15] == 1)) return FwCode.loopback;
+    // V6: an IPv4 address hidden inside an IPv6 one (NAT64, 6to4, IPv4-compatible) is judged as the
+    // IPv4 address it really is.
+    if (seg(0) == 0x0064 && seg(1) == 0xff9b && seg(2) == 0 && seg(3) == 0 && seg(4) == 0 && seg(5) == 0) {
+      return _classifyV4(v4of(seg(6), seg(7)), allowLan);
+    }
+    if (seg(0) == 0x2002) return _classifyV4(v4of(seg(1), seg(2)), allowLan);
+    var firstSixZero = true;
+    for (var i = 0; i < 6; i++) {
+      if (seg(i) != 0) firstSixZero = false;
+    }
+    if (firstSixZero) return _classifyV4(v4of(seg(6), seg(7)), allowLan);
     if (b[0] == 0xfe && (b[1] & 0xc0) == 0x80) return FwCode.linkLocal;
     if (b[0] == 0xff) return FwCode.reservedIp;
-    if ((b[0] & 0xfe) == 0xfc) return allowLan ? FwCode.allowed : FwCode.privateLan;
+    if ((b[0] & 0xfe) == 0xfc || (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0)) {
+      return allowLan ? FwCode.allowed : FwCode.privateLan;
+    }
     return FwCode.allowed;
   }
 

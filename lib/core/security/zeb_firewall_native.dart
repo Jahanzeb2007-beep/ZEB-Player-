@@ -62,7 +62,12 @@ class ZebFwNative {
   final _ScanD? _scan;
   final _CheckD? _check;
 
+  /// ABI of libzebfw_c.so (unchanged in V6).
   static const int abiVersion = 1;
+
+  /// ABI of libzebfw_rust.so. V6 changed the rules, so the version is 2: an old (V1) library is
+  /// refused at load time and the identical Dart rules are used until the library is rebuilt.
+  static const int rustAbiVersion = 2;
   static ZebFwNative? _instance;
   static bool _tried = false;
 
@@ -97,7 +102,7 @@ class ZebFwNative {
     try {
       final lib = ffi.DynamicLibrary.open('libzebfw_rust.so');
       final ver = lib.lookupFunction<_VerC, _VerD>('zebfw_rs_abi_version');
-      if (ver() == abiVersion) {
+      if (ver() == rustAbiVersion) {
         check = lib.lookupFunction<_CheckC, _CheckD>('zebfw_rs_check_url');
       }
     } catch (_) {}

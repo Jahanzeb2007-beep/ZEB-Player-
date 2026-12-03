@@ -9,8 +9,9 @@
 use std::ffi::{c_char, CStr};
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-pub const ABI_VERSION: i32 = 1;
-pub const MAX_URL_LEN: usize = 2048;
+pub const ABI_VERSION: i32 = 2;
+/// Signed CDN / token links are often longer than 2048 characters, so V6 allows up to 8192.
+pub const MAX_URL_LEN: usize = 8192;
 
 #[repr(i32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,18 +29,22 @@ pub enum Verdict {
     DangerousPort = 10,
     DisguisedIp = 12,
     ReservedIp = 13,
+    BadHost = 14,
 }
 
-const ALLOWED_SCHEMES: [&str; 12] = [
-    "http", "https", "ws", "wss", "rtsp", "rtsps", "rtmp", "rtmps", "rtp", "udp", "srt", "mms",
+const ALLOWED_SCHEMES: &[&str] = &[
+    "http", "https", "ws", "wss", "rtsp", "rtsps", "rtsph", "rtspt", "rtspu", "rtmp", "rtmps", "rtmpe",
+    "rtmpt", "rtmpte", "rtp", "udp", "srt", "mms", "mmsh", "mmst",
 ];
 
 /// Ports that are used by mail, file sharing, remote login and similar services. A media player
 /// never needs them. (554 for RTSP and 1935 for RTMP are NOT in this list on purpose.)
-const DANGEROUS_PORTS: [u16; 62] = [
+const DANGEROUS_PORTS: &[u16] = &[
     1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
     103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 445,
     465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 556, 563, 587, 601, 636, 993, 995, 3389,
+    // V6: databases, remote desktop and container/admin ports. No media server ever uses these.
+    873, 1433, 1521, 2049, 2375, 2376, 3306, 5432, 5900, 6379, 9200, 11211, 27017,
 ];
 
 fn is_dangerous_port(p: u16) -> bool {
@@ -65,6 +70,10 @@ fn classify_v4(ip: Ipv4Addr, allow_lan: bool) -> Verdict {
     Verdict::Allowed
 }
 
+fn v4_from_segments(hi: u16, lo: u16) -> Ipv4Addr {
+    Ipv4Addr::new((hi >> 8) as u8, (hi & 0xff) as u8, (lo >> 8) as u8, (lo & 0xff) as u8)
+}
+
 fn classify_v6(ip: Ipv6Addr, allow_lan: bool) -> Verdict {
     if let Some(v4) = ip.to_ipv4_mapped() {
         return classify_v4(v4, allow_lan);
@@ -73,13 +82,24 @@ fn classify_v6(ip: Ipv6Addr, allow_lan: bool) -> Verdict {
         return Verdict::Loopback;
     }
     let seg = ip.segments();
+    // V6: an IPv4 address hidden inside an IPv6 one (NAT64, 6to4, IPv4-compatible) is judged as
+    // the IPv4 address it really is.
+    if seg[0] == 0x0064 && seg[1] == 0xff9b && seg[2..6].iter().all(|s| *s == 0) {
+        return classify_v4(v4_from_segments(seg[6], seg[7]), allow_lan);
+    }
+    if seg[0] == 0x2002 {
+        return classify_v4(v4_from_segments(seg[1], seg[2]), allow_lan);
+    }
+    if seg[0..6].iter().all(|s| *s == 0) {
+        return classify_v4(v4_from_segments(seg[6], seg[7]), allow_lan);
+    }
     if (seg[0] & 0xffc0) == 0xfe80 {
         return Verdict::LinkLocal;
     }
     if ip.is_multicast() {
         return Verdict::ReservedIp;
     }
-    if (seg[0] & 0xfe00) == 0xfc00 {
+    if (seg[0] & 0xfe00) == 0xfc00 || (seg[0] & 0xffc0) == 0xfec0 {
         return if allow_lan { Verdict::Allowed } else { Verdict::PrivateLan };
     }
     Verdict::Allowed
@@ -103,13 +123,75 @@ fn looks_like_disguised_ip(host: &str) -> bool {
     false
 }
 
+/// A `name@host` part is only refused when it is shaped like a fake host (`good.com@evil.com`,
+/// `good.com:443@evil.com`). Normal logins such as `admin:pass@camera` (IP cameras, IPTV panels)
+/// pass, because the REAL host (after the last `@`) is still checked in full.
+fn deceptive_userinfo(u: &str) -> bool {
+    if u.contains('@') {
+        return true;
+    }
+    let (user, pass) = match u.find(':') {
+        Some(i) => (&u[..i], Some(&u[i + 1..])),
+        None => (u, None),
+    };
+    if !user.contains('.') {
+        return false;
+    }
+    match pass {
+        None => true,
+        Some(p) => !p.is_empty() && p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()),
+    }
+}
+
+fn is_loopback_alias(host: &str) -> bool {
+    const NAMES: &[&str] = &["localhost", "ip6-localhost", "ip6-loopback"];
+    const SUFFIXES: &[&str] = &[".localhost", ".localtest.me", ".lvh.me", ".vcap.me"];
+    const BARE: &[&str] = &["localtest.me", "lvh.me", "vcap.me"];
+    NAMES.contains(&host) || BARE.contains(&host) || SUFFIXES.iter().any(|s| host.ends_with(s))
+}
+
+fn octet(l: &str) -> Option<u8> {
+    if l.is_empty() || l.len() > 3 || !l.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if l.len() > 1 && l.starts_with('0') {
+        return None;
+    }
+    l.parse::<u8>().ok()
+}
+
+/// Wildcard-DNS names such as `127.0.0.1.nip.io` or `10-0-0-5.sslip.io` simply point at the IP
+/// written inside them. Returns that IP, if there is one.
+fn wildcard_dns_ip(host: &str) -> Option<Ipv4Addr> {
+    const SUFFIXES: &[&str] = &[".nip.io", ".sslip.io", ".xip.io"];
+    let name = SUFFIXES.iter().find_map(|s| host.strip_suffix(s))?;
+    let labels: Vec<&str> = name.split('.').collect();
+    if labels.len() >= 4 {
+        let t = &labels[labels.len() - 4..];
+        if let (Some(a), Some(b), Some(c), Some(d)) = (octet(t[0]), octet(t[1]), octet(t[2]), octet(t[3])) {
+            return Some(Ipv4Addr::new(a, b, c, d));
+        }
+    }
+    let last = labels.last()?;
+    let parts: Vec<&str> = last.split('-').collect();
+    if parts.len() >= 4 {
+        let t = &parts[parts.len() - 4..];
+        if let (Some(a), Some(b), Some(c), Some(d)) = (octet(t[0]), octet(t[1]), octet(t[2]), octet(t[3])) {
+            return Some(Ipv4Addr::new(a, b, c, d));
+        }
+    }
+    None
+}
+
 /// Checks one web address. `allow_lan` = true lets home-network addresses through (needed for
 /// casting to a TV); the dangerous ones (loopback, link-local/metadata, reserved) stay blocked.
 pub fn check_url(url: &str, allow_lan: bool) -> Verdict {
     if url.is_empty() || url.len() > MAX_URL_LEN {
         return Verdict::BadLength;
     }
-    if url.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b'\\') {
+    // V6: spaces inside a path or query are normal in playlists and are allowed there.
+    // Control characters are never allowed.
+    if url.bytes().any(|b| b < 0x20 || b == 0x7f) {
         return Verdict::BadCharacters;
     }
     let sep = match url.find("://") {
@@ -122,32 +204,43 @@ pub fn check_url(url: &str, allow_lan: bool) -> Verdict {
     }
     let rest = &url[sep + 3..];
     let end = rest.find(|c| c == '/' || c == '?' || c == '#').unwrap_or(rest.len());
-    let authority = &rest[..end];
-    if authority.contains('@') {
-        return Verdict::UserInfo;
+    let authority_full = &rest[..end];
+    // A space or backslash in the host part is a parsing trick, never a real address.
+    if authority_full.bytes().any(|b| b == b' ' || b == b'\\') {
+        return Verdict::BadCharacters;
     }
-
-    let (host_raw, port_raw): (&str, Option<&str>) = if let Some(stripped) = authority.strip_prefix('[') {
-        match stripped.find(']') {
-            None => return Verdict::NoHost,
-            Some(close) => {
-                let after = &stripped[close + 1..];
-                let port = if after.is_empty() {
-                    None
-                } else if let Some(p) = after.strip_prefix(':') {
-                    Some(p)
-                } else {
-                    return Verdict::BadPort;
-                };
-                (&stripped[..close], port)
+    let authority = match authority_full.rfind('@') {
+        Some(at) => {
+            if deceptive_userinfo(&authority_full[..at]) {
+                return Verdict::UserInfo;
             }
+            &authority_full[at + 1..]
         }
-    } else {
-        match authority.rfind(':') {
-            Some(i) => (&authority[..i], Some(&authority[i + 1..])),
-            None => (authority, None),
-        }
+        None => authority_full,
     };
+
+    let (host_raw, port_raw, bracketed): (&str, Option<&str>, bool) =
+        if let Some(stripped) = authority.strip_prefix('[') {
+            match stripped.find(']') {
+                None => return Verdict::NoHost,
+                Some(close) => {
+                    let after = &stripped[close + 1..];
+                    let port = if after.is_empty() {
+                        None
+                    } else if let Some(p) = after.strip_prefix(':') {
+                        Some(p)
+                    } else {
+                        return Verdict::BadPort;
+                    };
+                    (&stripped[..close], port, true)
+                }
+            }
+        } else {
+            match authority.rfind(':') {
+                Some(i) => (&authority[..i], Some(&authority[i + 1..]), false),
+                None => (authority, None, false),
+            }
+        };
 
     if let Some(p) = port_raw {
         if p.is_empty() || p.len() > 5 || !p.bytes().all(|b| b.is_ascii_digit()) {
@@ -167,20 +260,34 @@ pub fn check_url(url: &str, allow_lan: bool) -> Verdict {
     if host.is_empty() {
         return Verdict::NoHost;
     }
-    if host == "localhost" || host.ends_with(".localhost") {
-        return Verdict::Loopback;
+    if bracketed {
+        return match host.parse::<Ipv6Addr>() {
+            Ok(v6) => classify_v6(v6, allow_lan),
+            Err(_) => Verdict::NoHost,
+        };
     }
-    if let Ok(v6) = host.parse::<Ipv6Addr>() {
-        return classify_v6(v6, allow_lan);
+    // Real host names only contain letters, digits, '-', '_' and '.'. Anything else in ASCII
+    // (for example %2e, '*', ':') is a way to confuse a filter. Non-ASCII (international names) is fine.
+    if host
+        .bytes()
+        .any(|b| b.is_ascii() && !(b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_'))
+    {
+        return Verdict::BadHost;
+    }
+    if is_loopback_alias(&host) {
+        return Verdict::Loopback;
     }
     if let Ok(v4) = host.parse::<Ipv4Addr>() {
         return classify_v4(v4, allow_lan);
     }
+    if let Some(v4) = wildcard_dns_ip(&host) {
+        let v = classify_v4(v4, allow_lan);
+        if v != Verdict::Allowed {
+            return v;
+        }
+    }
     if looks_like_disguised_ip(&host) {
         return Verdict::DisguisedIp;
-    }
-    if host.contains(':') {
-        return Verdict::NoHost;
     }
     Verdict::Allowed
 }
@@ -242,7 +349,8 @@ mod tests {
     #[test]
     fn tricks_blocked() {
         bad("https://good.com@evil.com/x", Verdict::UserInfo);
-        bad("https://a.com/x y", Verdict::BadCharacters);
+        bad("https://a.com/x\ty", Verdict::BadCharacters);
+        bad("https://a.com x/y", Verdict::BadCharacters);
         bad("https://a.com\\@b.com/", Verdict::BadCharacters);
         bad("https://", Verdict::NoHost);
         bad("https://a.com:99999/", Verdict::BadPort);
@@ -285,6 +393,62 @@ mod tests {
         // even with LAN allowed these stay blocked
         assert_eq!(check_url("http://127.0.0.1/", true), Verdict::Loopback);
         assert_eq!(check_url("http://169.254.169.254/", true), Verdict::LinkLocal);
+    }
+
+    #[test]
+    fn v6_normal_links_that_used_to_break_now_pass() {
+        ok("https://example.com/my video.mp4");
+        ok("https://example.com/a b?x=1 2");
+        ok("rtsp://admin:pass@cam.example.com/stream");
+        ok("http://user:p%40ss@example.com/live");
+        ok("rtmpe://live.example.com/app/key");
+        ok("mmsh://radio.example.com/live");
+        ok(&format!("https://cdn.example.com/a.m3u8?token={}", "t".repeat(3000)));
+        assert_eq!(check_url("rtsp://admin:12345@192.168.1.10:554/s", false), Verdict::PrivateLan);
+        assert_eq!(check_url("rtsp://admin:12345@192.168.1.10:554/s", true), Verdict::Allowed);
+        // the real host after '@' is still checked
+        bad("http://user:pw@127.0.0.1/", Verdict::Loopback);
+    }
+
+    #[test]
+    fn v6_fake_host_tricks_still_blocked() {
+        bad("https://good.com@evil.com/x", Verdict::UserInfo);
+        bad("https://good.com:443@evil.com/x", Verdict::UserInfo);
+        bad("https://a@b@evil.com/", Verdict::UserInfo);
+        bad("http://127%2e0%2e0%2e1/", Verdict::BadHost);
+        bad("http://*.example.com/", Verdict::BadHost);
+        bad("http://a:b:c/", Verdict::BadPort);
+        bad("http://::1/", Verdict::DangerousPort);
+    }
+
+    #[test]
+    fn v6_hidden_ip_forms() {
+        bad("http://[64:ff9b::7f00:1]/", Verdict::Loopback);
+        bad("http://[64:ff9b::a9fe:a9fe]/", Verdict::LinkLocal);
+        bad("http://[2002:7f00:1::]/", Verdict::Loopback);
+        bad("http://[::7f00:1]/", Verdict::Loopback);
+        bad("http://[fec0::1]/", Verdict::PrivateLan);
+        bad("http://[127.0.0.1]/", Verdict::NoHost);
+        ok("http://[64:ff9b::808:808]/");
+        ok("http://[2002:808:808::]/");
+        bad("http://localtest.me/", Verdict::Loopback);
+        bad("http://app.lvh.me/", Verdict::Loopback);
+        bad("http://127.0.0.1.nip.io/", Verdict::Loopback);
+        bad("http://169-254-169-254.sslip.io/", Verdict::LinkLocal);
+        bad("http://10.0.0.5.nip.io/", Verdict::PrivateLan);
+        assert_eq!(check_url("http://10-0-0-5.sslip.io/", true), Verdict::Allowed);
+        ok("https://8.8.8.8.nip.io/");
+        ok("https://plex.example.com/");
+    }
+
+    #[test]
+    fn v6_new_dangerous_ports() {
+        for p in [3306, 5432, 6379, 11211, 27017, 5900, 2375] {
+            bad(&format!("https://a.com:{p}/"), Verdict::DangerousPort);
+        }
+        ok("http://iptv.example.com:8080/live");
+        ok("http://iptv.example.com:25461/live");
+        ok("http://radio.example.com:8000/");
     }
 
     #[test]

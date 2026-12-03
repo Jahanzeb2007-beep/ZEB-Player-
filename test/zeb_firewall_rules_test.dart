@@ -22,7 +22,38 @@ void main() {
       expect(ZebFwRules.checkUrl('https://a.com:99999/'), FwCode.badPort);
       expect(ZebFwRules.checkUrl('ftp://a.com/x'), FwCode.badScheme);
       expect(ZebFwRules.checkUrl(''), FwCode.badLength);
-      expect(ZebFwRules.checkUrl('https://a.com/${'x' * 2100}'), FwCode.badLength);
+      expect(ZebFwRules.checkUrl('https://a.com/${'x' * 8300}'), FwCode.badLength);
+    });
+  });
+
+  group('ZebFwRules V6 - normal links must pass, real tricks must not', () {
+    int c(String u, {bool lan = false}) => ZebFwRules.checkUrl(u, allowLan: lan);
+
+    test('links that used to break now pass', () {
+      expect(c('https://example.com/my video.mp4'), FwCode.allowed);
+      expect(c('rtsp://admin:pass@cam.example.com/stream'), FwCode.allowed);
+      expect(c('http://user:p%40ss@example.com/live'), FwCode.allowed);
+      expect(c('rtmpe://live.example.com/app/key'), FwCode.allowed);
+      expect(c('https://cdn.example.com/a.m3u8?token=${'t' * 3000}'), FwCode.allowed);
+      expect(c('rtsp://admin:12345@192.168.1.10:554/s', lan: true), FwCode.allowed);
+    });
+
+    test('the real host after the login part is still checked', () {
+      expect(c('rtsp://admin:12345@192.168.1.10:554/s'), FwCode.privateLan);
+      expect(c('http://user:pw@127.0.0.1/', lan: true), FwCode.loopback);
+    });
+
+    test('fake hosts and hidden addresses are blocked', () {
+      expect(c('https://good.com:443@evil.com/x'), FwCode.userInfo);
+      expect(c('https://a@b@evil.com/'), FwCode.userInfo);
+      expect(c('http://127%2e0%2e0%2e1/'), FwCode.badHost);
+      expect(c('https://a.com x/y'), FwCode.badChars);
+      expect(c('http://[64:ff9b::7f00:1]/'), FwCode.loopback);
+      expect(c('http://[2002:7f00:1::]/'), FwCode.loopback);
+      expect(c('http://127.0.0.1.nip.io/'), FwCode.loopback);
+      expect(c('http://localtest.me/'), FwCode.loopback);
+      expect(c('https://a.com:6379/'), FwCode.dangerousPort);
+      expect(c('http://[64:ff9b::808:808]/'), FwCode.allowed);
     });
   });
 

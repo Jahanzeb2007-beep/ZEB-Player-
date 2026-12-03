@@ -43,6 +43,11 @@ class FwResult {
 class ZebFirewall {
   ZebFirewall._();
 
+  /// V6: fewer false alarms (spaces in paths, normal logins, long signed links, zip/html in the cache
+  /// are no longer treated as trouble) and more real checks (hidden IPv4 inside IPv6, wildcard-DNS
+  /// names, fake hosts, database/admin ports).
+  static const String version = 'v6';
+
   static const String _prefLastDeep = 'zeb_fw_last_deep';
   static const String _prefReport = 'zeb_fw_report';
 
@@ -114,7 +119,6 @@ class ZebFirewall {
     try {
       installGuard();
       await _refreshProfile();
-      _lightTimer?.cancel();
       _lightTimer = Timer.periodic(Duration(minutes: _lightMinutes()), (_) => unawaited(_lightTick()));
       unawaited(_scheduleDeep());
       unawaited(ZebLog.add('firewall-start',
@@ -214,7 +218,12 @@ class ZebFirewall {
                 final raf = await e.open();
                 final Uint8List head = await raf.read(16).whenComplete(raf.close);
                 final kind = scanHeader(head);
-                if (kind != 0 && findings.length < 20) {
+                // V6: only real program code in the cache is worth a finding. A zip or an html page
+                // there is normal (subtitles, guides, cached pages); a zip is reported only if it is an .apk.
+                final lower = name.toLowerCase();
+                final worrying = kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6 ||
+                    (kind == 3 && lower.endsWith('.apk'));
+                if (worrying && findings.length < 20) {
                   findings.add('${ZebFwRules.scanKind(kind)}: $name');
                 }
               } catch (_) {}
@@ -224,6 +233,7 @@ class ZebFirewall {
       }
       final report = <String, Object?>{
         'at': DateTime.now().millisecondsSinceEpoch,
+        'version': version,
         'selfTestOk': selfOk,
         'rust': usingRust,
         'c': usingC,
