@@ -1,0 +1,199 @@
+# ZEB Adaptive hardware database  (embedded into libzeb_brain.so, works fully offline)
+#
+# This is only a HINT. The real decision mixes it with what the phone measures about itself
+# (RAM, cores, frequency, Android version, a tiny speed test) and is then corrected live by the
+# frame governor. A phone that is NOT listed here is still handled correctly.
+#
+# S|id|vendor|name|class|year|flags|alias,alias,...
+#   class: 0 very weak, 1 weak, 2 mid, 3 strong, 4 flagship  (rough GeekBench-6-multi bands:
+#          <400, 400-1000, 1000-1900, 1900-4500, >4500)
+#   flags: T = known to throttle (gets hot fast)   G = weak GPU   E = emulator / virtual device
+#          X = x86 based   "-" = none
+#   aliases are matched on Build.SOC_MODEL, ro.board.platform, Build.BOARD, Build.HARDWARE and the
+#   /proc/cpuinfo "Hardware" line. Case, spaces and punctuation are ignored.
+# B|brand|score_delta     small penalty for brands that mostly ship entry-level phones
+
+# ------------------------------ Qualcomm Snapdragon ------------------------------
+S|sd200|Qualcomm|Snapdragon 200|0|2013|G|msm8610,msm8210,msm8212,snapdragon200
+S|sd210|Qualcomm|Snapdragon 210/212|0|2014|G|msm8909,msm8208,snapdragon210,snapdragon212
+S|sd400|Qualcomm|Snapdragon 400|0|2013|G|msm8226,msm8626,msm8926,msm8228,msm8628,msm8928,snapdragon400
+S|sd410|Qualcomm|Snapdragon 410/412|0|2014|G|msm8916,apq8016,msm8216,msm8616,snapdragon410,snapdragon412
+S|sd415|Qualcomm|Snapdragon 415|1|2015|-|msm8929,snapdragon415
+S|sd425|Qualcomm|Snapdragon 425/427|1|2016|-|msm8917,msm8920,snapdragon425,snapdragon427
+S|sd43x|Qualcomm|Snapdragon 430/435|1|2016|-|msm8937,msm8940,snapdragon430,snapdragon435
+S|sd450|Qualcomm|Snapdragon 450|1|2017|-|sdm450,snapdragon450
+S|sd625|Qualcomm|Snapdragon 625/626|1|2016|-|msm8953,snapdragon625,snapdragon626
+S|sd600|Qualcomm|Snapdragon 600|1|2013|-|apq8064,msm8064,msm8960,snapdragon600
+S|sd800|Qualcomm|Snapdragon 800/801|2|2013|-|msm8974,apq8074,msm8274,msm8674,snapdragon800,snapdragon801
+S|sd805|Qualcomm|Snapdragon 805|2|2014|T|apq8084,snapdragon805
+S|sd808|Qualcomm|Snapdragon 808|2|2015|T|msm8992,snapdragon808
+S|sd810|Qualcomm|Snapdragon 810|2|2015|T|msm8994,snapdragon810
+S|sd61x|Qualcomm|Snapdragon 615/616|1|2014|T|msm8939,msm8936,snapdragon615,snapdragon616
+S|sd617|Qualcomm|Snapdragon 617|1|2015|-|msm8952,snapdragon617
+S|sd65x|Qualcomm|Snapdragon 650/652/653|2|2016|-|msm8956,msm8976,snapdragon650,snapdragon652,snapdragon653
+S|sd820|Qualcomm|Snapdragon 820/821|2|2016|-|msm8996,snapdragon820,snapdragon821
+S|sd835|Qualcomm|Snapdragon 835|3|2017|-|msm8998,snapdragon835
+S|sd63x|Qualcomm|Snapdragon 630/636|1|2017|-|sdm630,sdm636,snapdragon630,snapdragon636
+S|sd660|Qualcomm|Snapdragon 660|2|2017|-|sdm660,snapdragon660
+S|sd670|Qualcomm|Snapdragon 670|2|2018|-|sdm670,snapdragon670
+S|sd710|Qualcomm|Snapdragon 710/712|2|2018|-|sdm710,sdm712,snapdragon710,snapdragon712
+S|sd675|Qualcomm|Snapdragon 675|2|2019|-|sm6150,snapdragon675
+S|sd845|Qualcomm|Snapdragon 845|3|2018|-|sdm845,snapdragon845
+S|sd855|Qualcomm|Snapdragon 855/855+|3|2019|-|msmnile,sm8150,snapdragon855
+S|sd865|Qualcomm|Snapdragon 865/870|3|2020|-|kona,sm8250,snapdragon865,snapdragon870
+S|sd888|Qualcomm|Snapdragon 888|3|2021|T|lahaina,sm8350,snapdragon888
+S|sd8g1|Qualcomm|Snapdragon 8 Gen 1 / 8+ Gen 1|3|2022|-|taro,sm8450,sm8475,cape,snapdragon8gen1,snapdragon8plusgen1
+S|sd8g2|Qualcomm|Snapdragon 8 Gen 2|4|2023|-|kalama,sm8550,snapdragon8gen2
+S|sd8g3|Qualcomm|Snapdragon 8 Gen 3|4|2024|-|pineapple,sm8650,snapdragon8gen3
+S|sd8elite|Qualcomm|Snapdragon 8 Elite|4|2024|-|sun,sm8750,snapdragon8elite
+S|sd8elite5|Qualcomm|Snapdragon 8 Elite Gen 5|4|2025|-|canoe,sm8850,snapdragon8elitegen5
+S|sd460|Qualcomm|Snapdragon 460/462|1|2020|-|sm4250,snapdragon460,snapdragon462
+S|sd480|Qualcomm|Snapdragon 480|1|2021|-|holi,sm4350,snapdragon480
+S|sd4g1|Qualcomm|Snapdragon 4 Gen 1/2|1|2022|-|sm4375,sm4450,snapdragon4gen1,snapdragon4gen2
+S|sd662|Qualcomm|Snapdragon 662|1|2020|-|bengal,sm6115,snapdragon662
+S|sd665|Qualcomm|Snapdragon 665|2|2019|-|trinket,sm6125,snapdragon665
+S|sd680|Qualcomm|Snapdragon 680/685|2|2021|-|sm6225,snapdragon680,snapdragon685
+S|sd690|Qualcomm|Snapdragon 690|2|2020|-|lagoon,sm6350,snapdragon690
+S|sd695|Qualcomm|Snapdragon 695|2|2021|-|blair,sm6375,snapdragon695
+S|sd720g|Qualcomm|Snapdragon 720G|2|2020|-|atoll,sm7125,snapdragon720g
+S|sd730|Qualcomm|Snapdragon 730/732G|2|2019|-|sm7150,sdm730,snapdragon730,snapdragon730g,snapdragon732g
+S|sd765|Qualcomm|Snapdragon 750G/765/768G|2|2020|-|lito,sm7250,sm7225,snapdragon750g,snapdragon765,snapdragon765g,snapdragon768g
+S|sd778|Qualcomm|Snapdragon 778G/780G|3|2021|-|sm7325,snapdragon778g,snapdragon780g
+S|sd7g1|Qualcomm|Snapdragon 7 Gen 1/2|3|2022|-|sm7450,sm7475,snapdragon7gen1,snapdragon7gen2
+S|sd7g3|Qualcomm|Snapdragon 7 Gen 3 / 7+ Gen 3|3|2024|-|sm7550,sm7675,snapdragon7gen3,snapdragon7plusgen3
+S|sd7s|Qualcomm|Snapdragon 7s Gen 2/3/4|2|2023|-|sm7435,sm7635,sm7735,snapdragon7sgen2,snapdragon7sgen3,snapdragon7sgen4
+S|sd8s|Qualcomm|Snapdragon 8s Gen 3/4|3|2024|-|sm8635,sm8735,snapdragon8sgen3,snapdragon8sgen4
+
+# ------------------------------ MediaTek ------------------------------
+S|mt657x|MediaTek|MT6571/6572|0|2013|G|mt6571,mt6572,mt8312
+S|mt6580|MediaTek|MT6580|0|2015|G|mt6580
+S|mt658x|MediaTek|MT6582/6589/6592|0|2013|G|mt6582,mt6589,mt6592
+S|mt6595|MediaTek|MT6595|1|2014|T|mt6595
+S|mt6735|MediaTek|MT6735/6737|0|2015|G|mt6735,mt6737
+S|mt6739|MediaTek|MT6739|0|2017|G|mt6739
+S|mt6750|MediaTek|MT6750/6753/Helio P10|1|2016|-|mt6750,mt6752,mt6753,mt6755,heliop10
+S|mt6761|MediaTek|Helio A22|0|2019|G|mt6761,helioa22
+S|mt6762|MediaTek|Helio P22/G25|1|2018|-|mt6762,heliop22,heliog25
+S|mt6763|MediaTek|Helio P23/P30|1|2017|-|mt6763,mt6758,heliop23,heliop30
+S|mt6765|MediaTek|Helio P35/G35|1|2018|-|mt6765,heliop35,heliog35
+S|mt6757|MediaTek|Helio P20/P25|1|2016|-|mt6757,heliop20,heliop25
+S|mt6768|MediaTek|Helio G70/G80/G85|2|2020|-|mt6768,mt6769,heliog70,heliog80,heliog85,heliog88
+S|mt6771|MediaTek|Helio P60/P70|2|2018|-|mt6771,heliop60,heliop70
+S|mt6779|MediaTek|Helio P90|2|2018|-|mt6779,heliop90
+S|mt6785|MediaTek|Helio G90/G95|2|2019|-|mt6785,heliog90,heliog95
+S|mt6789|MediaTek|Helio G96/G99|2|2022|-|mt6789,heliog96,heliog99
+S|mt6795|MediaTek|Helio X10|1|2015|T|mt6795,heliox10
+S|mt6797|MediaTek|Helio X20/X25|1|2016|T|mt6797,heliox20,heliox25
+S|mt6799|MediaTek|Helio X30|2|2017|T|mt6799,heliox30
+S|mt8127|MediaTek|MT8127 (Fire tablets)|0|2014|G|mt8127
+S|mt8163|MediaTek|MT8163 (tablets)|0|2016|G|mt8163
+S|mt8173|MediaTek|MT8173 (tablets)|1|2015|-|mt8173
+S|mt6833|MediaTek|Dimensity 700/6020/6100+|2|2021|-|mt6833,dimensity700,dimensity6020,dimensity6100plus
+S|mt6853|MediaTek|Dimensity 720|2|2020|-|mt6853,dimensity720
+S|mt6873|MediaTek|Dimensity 800/820|2|2020|-|mt6873,mt6875,dimensity800,dimensity800u,dimensity820
+S|mt6dim6|MediaTek|Dimensity 6300/6400|2|2023|-|dimensity6300,dimensity6400,mt6835
+S|mt7020|MediaTek|Dimensity 7020|2|2022|-|dimensity7020
+S|mt6877|MediaTek|Dimensity 900/1080|3|2021|-|mt6877,dimensity900,dimensity1080
+S|mt6893|MediaTek|Dimensity 1000-1300|3|2020|-|mt6893,mt6891,mt6885,mt6883,dimensity1000,dimensity1000plus,dimensity1100,dimensity1200,dimensity1300
+S|mt6895|MediaTek|Dimensity 8000/8100|3|2022|-|mt6895,dimensity8000,dimensity8100
+S|mt7xxx|MediaTek|Dimensity 7050-7400|3|2023|-|dimensity7050,dimensity7200,dimensity7300,dimensity7400
+S|mt8200|MediaTek|Dimensity 8200/8300|3|2023|-|mt6896,mt6897,dimensity8200,dimensity8300
+S|mt8400|MediaTek|Dimensity 8400/8450|4|2025|-|mt6899,dimensity8400,dimensity8450
+S|mt6983|MediaTek|Dimensity 9000/9000+|4|2022|-|mt6983,dimensity9000,dimensity9000plus
+S|mt6985|MediaTek|Dimensity 9200/9200+|4|2022|-|mt6985,dimensity9200,dimensity9200plus
+S|mt6989|MediaTek|Dimensity 9300/9300+|4|2023|-|mt6989,dimensity9300,dimensity9300plus
+S|mt6991|MediaTek|Dimensity 9400/9400+|4|2024|-|mt6991,dimensity9400,dimensity9400plus
+S|mt6993|MediaTek|Dimensity 9500|4|2025|-|mt6993,dimensity9500
+
+# ------------------------------ Samsung Exynos ------------------------------
+S|exy3475|Samsung|Exynos 3475/3470|0|2014|G|exynos3475,exynos3470,universal3475
+S|exy54xx|Samsung|Exynos 5410/5420/5422|1|2013|T|universal5410,universal5420,universal5422,exynos5410,exynos5420,exynos5422
+S|exy7570|Samsung|Exynos 7570|0|2016|G|exynos7570,universal7570
+S|exy7580|Samsung|Exynos 7580|1|2015|-|exynos7580,universal7580
+S|exy7870|Samsung|Exynos 7870/7880|1|2016|-|exynos7870,exynos7880,universal7870,universal7880
+S|exy7885|Samsung|Exynos 7884/7885/7904|2|2018|-|exynos7885,exynos7884,exynos7904,universal7885,universal7904
+S|exy7420|Samsung|Exynos 7420|2|2015|T|exynos7420,universal7420
+S|exy8890|Samsung|Exynos 8890|2|2016|T|exynos8890,universal8890
+S|exy8895|Samsung|Exynos 8895|3|2017|-|exynos8895,universal8895
+S|exy9610|Samsung|Exynos 9609/9610/9611|2|2018|-|exynos9609,exynos9610,exynos9611,universal9609,universal9610,universal9611
+S|exy9810|Samsung|Exynos 9810|3|2018|T|exynos9810,universal9810
+S|exy982x|Samsung|Exynos 9820/9825|3|2019|-|exynos9820,exynos9825,universal9820,universal9825
+S|exy980|Samsung|Exynos 980|3|2019|-|exynos980,s5e9630
+S|exy990|Samsung|Exynos 990|3|2020|T|exynos990,universal990,s5e9830
+S|exy850|Samsung|Exynos 850|1|2020|-|exynos850,s5e3830
+S|exy21xx|Samsung|Exynos 1080/2100|3|2021|T|exynos1080,exynos2100
+S|exy2200|Samsung|Exynos 2200|3|2022|T|exynos2200,s5e9925
+S|exy12xx|Samsung|Exynos 1280/1330/1380|2|2022|-|exynos1280,exynos1330,exynos1380,s5e8825,s5e8535,s5e8835
+S|exy14xx|Samsung|Exynos 1480/1580|3|2024|-|exynos1480,exynos1580,s5e8845
+S|exy2400|Samsung|Exynos 2400|4|2024|-|exynos2400,s5e9945
+S|exy25xx|Samsung|Exynos 2500/2600|4|2025|-|exynos2500,exynos2600
+
+# ------------------------------ HiSilicon Kirin ------------------------------
+S|k3v2|HiSilicon|K3V2|0|2012|T|k3v2,k3v2e
+S|kirin620|HiSilicon|Kirin 620|0|2014|G|hi6210sft,kirin620
+S|kirin65x|HiSilicon|Kirin 650-659|1|2016|-|hi6250,kirin650,kirin655,kirin658,kirin659
+S|kirin95x|HiSilicon|Kirin 930/935/950/955|2|2015|T|hi3635,hi3650,kirin935,kirin950,kirin955
+S|kirin960|HiSilicon|Kirin 960|2|2016|-|hi3660,kirin960
+S|kirin970|HiSilicon|Kirin 970|3|2017|-|hi3670,kirin970
+S|kirin980|HiSilicon|Kirin 980|3|2018|-|hi3680,kirin980
+S|kirin990|HiSilicon|Kirin 990|3|2019|-|hi3690,kirin990,kirin990e
+S|kirin71x|HiSilicon|Kirin 710/712|2|2018|-|kirin710,kirin710a,kirin710f,kirin712
+S|kirin81x|HiSilicon|Kirin 810/820/985|2|2019|-|kirin810,kirin820,kirin820e,kirin985
+S|kirin9000|HiSilicon|Kirin 9000 series|3|2020|-|kirin9000,kirin9000e,kirin9000s,kirin9010,kirin9020
+
+# ------------------------------ Google Tensor ------------------------------
+S|tensor1|Google|Tensor G1|3|2021|T|gs101,tensorg1
+S|tensor2|Google|Tensor G2|3|2022|T|gs201,tensorg2
+S|tensor3|Google|Tensor G3|3|2023|-|zuma,tensorg3
+S|tensor4|Google|Tensor G4|3|2024|-|zumapro,tensorg4
+S|tensor5|Google|Tensor G5|4|2025|-|laguna,tensorg5
+S|tensor6|Google|Tensor G6|4|2026|-|tensorg6
+
+# ------------------------------ Unisoc / Spreadtrum ------------------------------
+S|sc7731|Unisoc|SC7731/SC8830|0|2014|G|sc7731,sp7731,sc8830,sc7715,spreadtrumsc7731
+S|sc9832|Unisoc|SC9830/SC9832E|0|2017|G|sc9832e,sp9832e,sc9832,sc9830
+S|sc9863|Unisoc|SC9863A|0|2019|G|sc9863a,sp9863a,sc9863
+S|sc985x|Unisoc|SC9850/SC9860|1|2017|-|sc9850,sp9850,sc9860,sp9860
+S|ums312|Unisoc|T310/T606/T612|1|2020|-|ums312,ums9230,t310,t606,t612
+S|ums512|Unisoc|T610/T616/T618|2|2021|-|ums512,t610,t616,t618
+S|unit7|Unisoc|T700/T7510/T760/T770|2|2022|-|t700,t7510,t760,t770
+S|unit8|Unisoc|T820|3|2023|-|t820,ums9620
+
+# ------------------------------ Intel Atom (x86 phones/tablets) ------------------------------
+S|atom_z25|Intel|Atom Z2560/Z2580|0|2013|GX|clovertrail,z2560,z2580
+S|atom_z3|Intel|Atom Z3xxx|1|2014|X|baytrail,moorefield,merrifield,redhookbay,saltbay,z3560,z3580,z3745,z3735
+S|atom_x5|Intel|Atom x5/x7|1|2015|X|cherrytrail,x5z8500,x5z8350
+
+# ------------------------------ TV boxes / tablets / others ------------------------------
+S|rk30|Rockchip|RK3066/RK3188|0|2013|G|rk3066,rk3188,rk30board,rk30sdk
+S|rk3288|Rockchip|RK3288|1|2014|-|rk3288,rk32board
+S|rk3399|Rockchip|RK3399|2|2016|-|rk3399
+S|rk356x|Rockchip|RK3566/RK3568|2|2021|-|rk3566,rk3568
+S|rk3588|Rockchip|RK3588|3|2022|-|rk3588
+S|amls905|Amlogic|S905/S905X/S905D|1|2015|-|s905,s905x,s905d,s905w,s905l,gxbaby,gxl
+S|amls912|Amlogic|S912|1|2016|-|s912,gxm
+S|amls922|Amlogic|S922X/A311D|2|2019|-|s922x,a311d,g12b
+S|amls905x3|Amlogic|S905X3/S905X4|2|2019|-|s905x3,s905x4,sm1,sc2
+S|allw_old|Allwinner|A13-A33|0|2013|G|sun4i,sun5i,sun6i,sun7i,sun8iw5,sun8iw7
+S|allw_h6|Allwinner|A83T/H6/H616|1|2016|-|sun8iw6,sun50iw6,sun50iw9,h616
+S|tegra_k1|NVIDIA|Tegra K1|3|2014|T|tegra,tegrak1,ardbeg
+S|tegra_x1|NVIDIA|Tegra X1|3|2015|T|foster,tegrax1
+
+# ------------------------------ Emulators / virtual devices ------------------------------
+S|emu|Generic|Android emulator / virtual device|2|2000|E|ranchu,goldfish,vbox86,vbox86p,cutfcvm,genericx86,bluestacks,sdkgphone
+
+# ------------------------------ Brands that mostly ship entry-level phones ------------------------------
+B|itel|-6
+B|tecno|-3
+B|infinix|-3
+B|lava|-6
+B|micromax|-6
+B|karbonn|-6
+B|symphony|-6
+B|walton|-4
+B|blu|-4
+B|alcatel|-4
+B|wiko|-3
+B|gionee|-3
+B|coolpad|-2
+B|lyf|-4

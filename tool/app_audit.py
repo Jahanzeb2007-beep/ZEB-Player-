@@ -10,7 +10,8 @@ from collections import defaultdict
 
 ROOT = os.getcwd()
 LIB = os.path.join(ROOT, "lib")
-KT_DIRS = [os.path.join(ROOT, "android_overrides")]
+KT_DIRS = [os.path.join(ROOT, "android_overrides"),
+           os.path.join(ROOT, "zeb_adaptive", "kotlin")]   # copied into the app by tool/prepare_android.py
 OUT = os.path.join(ROOT, "build", "audit")
 os.makedirs(OUT, exist_ok=True)
 

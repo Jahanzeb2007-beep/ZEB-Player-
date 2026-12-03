@@ -1,0 +1,20 @@
+[package]
+name = "zeb_brain"
+version = "1.0.0"
+edition = "2021"
+description = "ZEB Adaptive brain: turns device signals into safe performance settings. No network, no dependencies."
+publish = false
+
+[lib]
+name = "zeb_brain"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# none on purpose: tiny, offline, nothing to break
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"   # catch_unwind in ffi.rs turns any bug into an error code, never a crash

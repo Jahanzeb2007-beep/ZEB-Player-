@@ -50,3 +50,12 @@ if(ANDROID)
         target_link_options(zebfw_c PRIVATE "-Wl,-z,max-page-size=16384")
     endif()
 endif()
+
+# ---------------------------------------------------------------------------------------------
+# ZEB Adaptive (C++ part): phone probe + speed test + JNI door to the Rust brain (libzeb_brain.so).
+# Also a SEPARATE library: if it fails to load, the app still works (Kotlin fallback brain).
+# The sources are copied here from zeb_adaptive/native by tool/prepare_android.py.
+# ---------------------------------------------------------------------------------------------
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/adaptive/CMakeLists.txt")
+    add_subdirectory(adaptive)
+endif()

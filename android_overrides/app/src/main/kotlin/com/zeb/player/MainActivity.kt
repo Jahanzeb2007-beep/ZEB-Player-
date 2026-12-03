@@ -124,6 +124,10 @@ class MainActivity : FlutterActivity() {
         smartSensors = SmartSensorsNative(this, engine, smartCamera, edgeColorNative)
         lightNative = AmbientLightNative(this, engine) // room light for the automatic Eye Comfort shades
 
+        // ZEB Adaptive: fits the app to this phone (RAM, CPU, Android version, heat, battery, frame timing).
+        // Guarded: if anything in it fails the app simply runs with its normal settings.
+        try { com.zeb.player.adaptive.AdaptiveChannel.register(applicationContext, m, "zeb/adaptive") } catch (_: Throwable) {}
+
         MethodChannel(m, "zeb/media").setMethodCallHandler { call, result -> media(call, result) }
         systemChannel = MethodChannel(m, "zeb/system")
         systemChannel?.setMethodCallHandler { call, result -> system(call, result) }

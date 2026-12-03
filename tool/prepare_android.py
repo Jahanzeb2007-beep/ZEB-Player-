@@ -83,6 +83,29 @@ def copy_overrides():
     shutil.copy2(OVERRIDES / "app" / "proguard-rules.pro",
                  ANDROID / "app" / "proguard-rules.pro")
     print("android_overrides copied.")
+    install_adaptive(dst)
+
+
+def install_adaptive(dst):
+    """ZEB Adaptive: one source of truth in zeb_adaptive/ (also used by its CI tests). Here the Kotlin and C++
+    parts are copied into the generated Android project. The Rust part (libzeb_brain.so) comes from jniLibs;
+    if it is missing the Kotlin fallback brain does the same job, so the app never depends on it."""
+    base = ROOT / "zeb_adaptive"
+    kt = base / "kotlin"
+    cpp = base / "native"
+    if not kt.exists() or not cpp.exists():
+        print("zeb_adaptive/ not found: adaptive layer skipped.")
+        return
+    kdst = dst / "kotlin" / "com" / "zeb" / "player" / "adaptive"
+    kdst.mkdir(parents=True, exist_ok=True)
+    for f in kt.glob("*.kt"):
+        shutil.copy2(f, kdst / f.name)
+    cdst = dst / "cpp" / "adaptive"
+    cdst.mkdir(parents=True, exist_ok=True)
+    for pattern in ("*.cpp", "*.hpp", "CMakeLists.txt"):
+        for f in cpp.glob(pattern):
+            shutil.copy2(f, cdst / f.name)
+    print("zeb_adaptive installed (Kotlin + C++).")
 
 
 HEADER = f'''{MARKER}

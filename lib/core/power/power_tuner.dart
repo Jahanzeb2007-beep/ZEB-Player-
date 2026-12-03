@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../adaptive/zeb_adaptive.dart';
 import '../stability/playback_tuning_constants.dart';
 
 /// Raw device state as reported by the native `zeb/system` -> `deviceState` call.
@@ -91,6 +92,29 @@ class PlaybackTuning {
     vlcCachingMs: PlaybackTuningConstants.normalVlcCachingMs, decoderThreads: 0, fastDecode: false, preferLightEngine: false, framePacingFps: 60,
   );
 
+  /// ZEB Adaptive overlay: for every knob takes the MORE CAREFUL of the existing rules and the adaptive
+  /// system (which also knows the CPU, the chip, the Android version and the real frame timings).
+  /// It can only lower buffers / turn on light modes, never raise anything above the existing rules,
+  /// so the proven behaviour stays the ceiling.
+  static PlaybackTuning mergeAdaptive(PlaybackTuning base, AdaptiveDecision a) {
+    int lower(int x, int y) => x < y ? x : y;
+    int lowerThreads(int x, int y) {
+      if (x == 0) return y; // 0 = decoder chooses
+      if (y == 0) return x;
+      return lower(x, y);
+    }
+    return PlaybackTuning(
+      demuxerMaxMb: lower(base.demuxerMaxMb, a.demuxMb).clamp(PlaybackTuningConstants.minDemuxMb, PlaybackTuningConstants.maxDemuxMb).toInt(),
+      readaheadSecs: lower(base.readaheadSecs, a.readaheadS).clamp(PlaybackTuningConstants.pressureReadaheadSeconds, PlaybackTuningConstants.highRamReadaheadSeconds).toInt(),
+      audioBufferSecs: base.audioBufferSecs,
+      vlcCachingMs: lower(base.vlcCachingMs, a.vlcCachingMs),
+      decoderThreads: lowerThreads(base.decoderThreads, a.decodeThreads),
+      fastDecode: base.fastDecode || a.fastDecode,
+      preferLightEngine: base.preferLightEngine || a.preferLightEngine,
+      framePacingFps: lower(base.framePacingFps, a.framePacingFps),
+    );
+  }
+
   factory PlaybackTuning.from(DeviceState d, {bool memoryPressure = false}) {
     final ram = d.totalRamMb;
     final lowTier = d.lowRamDevice || (ram != null && ram <= PlaybackTuningConstants.lowRamDeviceMb);
@@ -133,9 +157,23 @@ class PowerTuner {
   static DateTime? _at;
   static bool _memoryPressure = false;
 
+  static bool _hooked = false;
+
+  static PlaybackTuning _withAdaptive(PlaybackTuning t) =>
+      ZebAdaptive.isLive ? PlaybackTuning.mergeAdaptive(t, ZebAdaptive.decision) : t;
+
+  /// When the adaptive system changes its mind (hot phone, stuttering, Android update ...) the tuning follows at once.
+  static void _hook() {
+    if (_hooked) return;
+    _hooked = true;
+    ZebAdaptive.listenable.addListener(() {
+      last = _withAdaptive(PlaybackTuning.from(lastState, memoryPressure: _memoryPressure));
+    });
+  }
+
   static void reportMemoryPressure() {
     _memoryPressure = true;
-    last = PlaybackTuning.from(lastState, memoryPressure: _memoryPressure);
+    last = _withAdaptive(PlaybackTuning.from(lastState, memoryPressure: _memoryPressure));
     _at = DateTime.now();
   }
 
@@ -143,6 +181,7 @@ class PowerTuner {
 
   static Future<PlaybackTuning> refresh({bool force = false}) async {
     final now = DateTime.now();
+    _hook();
     if (!force && _at != null && now.difference(_at!) < _ttl) return last;
     try {
       final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('deviceState');
@@ -151,7 +190,7 @@ class PowerTuner {
           (lastState.availRamMb ?? 0) > PlaybackTuningConstants.tightAvailableRamMb * 2) {
         _memoryPressure = false;
       }
-      last = PlaybackTuning.from(lastState, memoryPressure: _memoryPressure);
+      last = _withAdaptive(PlaybackTuning.from(lastState, memoryPressure: _memoryPressure));
     } catch (_) {
       // Old native build or a platform hiccup: keep the previous values.
     }
