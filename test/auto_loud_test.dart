@@ -25,7 +25,9 @@ void main() {
         lastBoost = b;
       }
     });
-    test('the native gain never goes above what the native limiter chain allows', () {
+    test(
+        'the native gain never goes above what the native limiter chain allows',
+        () {
       expect(AutoLoud.lowVolumeDb <= 12.0, isTrue);
     });
     test('bad input is safe', () {
@@ -45,7 +47,10 @@ void main() {
       expect(fx.boost, 160);
       expect(fx.limiter, isTrue);
       expect(fx.filter, contains('volume=1.60'));
-      expect(fx.filter.endsWith('alimiter=limit=0.95:attack=5:release=60:level=0]'), isTrue);
+      expect(
+          fx.filter
+              .endsWith('alimiter=limit=0.95:attack=5:release=60:level=0]'),
+          isTrue);
     });
     test("the user's own higher boost is kept", () {
       expect(AutoLoud.apply(const AudioFx(boost: 300), 150).boost, 300);

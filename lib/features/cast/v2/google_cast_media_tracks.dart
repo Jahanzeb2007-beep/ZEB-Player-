@@ -23,10 +23,12 @@ class GoogleCastLoadTrack {
   Map<String, Object?> toJson() {
     if (trackId <= 0) throw ArgumentError.value(trackId, 'trackId');
     if (type != 'AUDIO' && type != 'TEXT') {
-      throw ArgumentError.value(type, 'type', 'Only AUDIO and TEXT are supported');
+      throw ArgumentError.value(
+          type, 'type', 'Only AUDIO and TEXT are supported');
     }
     if (contentId.trim().isEmpty || contentType.trim().isEmpty) {
-      throw ArgumentError('Track content ID and content type must not be empty');
+      throw ArgumentError(
+          'Track content ID and content type must not be empty');
     }
     return <String, Object?>{
       'trackId': trackId,
@@ -76,7 +78,8 @@ class GoogleCastTrackedMediaLoader {
         active.any((id) => !ids.contains(id))) {
       throw ArgumentError.value(activeTrackIds, 'activeTrackIds');
     }
-    final trackJson = tracks.map((track) => track.toJson()).toList(growable: false);
+    final trackJson =
+        tracks.map((track) => track.toJson()).toList(growable: false);
     final message = <String, Object?>{
       'type': 'LOAD',
       'requestId': _requestId++,

@@ -40,13 +40,15 @@ void main() {
   });
 
   test('Vocal & Karaoke modes output expected libmpv filter chains', () {
-    const AudioFx karaoke = AudioFx(vocalMode: VocalDspMode.karaokeInstrumental);
+    const AudioFx karaoke =
+        AudioFx(vocalMode: VocalDspMode.karaokeInstrumental);
     const AudioFx vocals = AudioFx(vocalMode: VocalDspMode.isolateVocals);
     expect(karaoke.filter, contains('stereotools=mlev=0.05'));
     expect(vocals.filter, contains('bandpass=f=1100'));
   });
 
-  test('Smooth DJ Flow orders tracks cleanly with current track pinned first', () {
+  test('Smooth DJ Flow orders tracks cleanly with current track pinned first',
+      () {
     final MultiQueueManager mgr = MultiQueueManager();
     mgr.createOrReplaceQueue(
       id: 'dj',
@@ -110,7 +112,9 @@ void main() {
     expect(result[1], 'chill'); // Warmup starts lowest BPM/energy
   });
 
-  test('DeviceEqProfile & AudioDnaProfile JSON roundtrip preserves Pro DSP fields', () {
+  test(
+      'DeviceEqProfile & AudioDnaProfile JSON roundtrip preserves Pro DSP fields',
+      () {
     const DeviceEqProfile p = DeviceEqProfile(
       deviceKey: 'bt_aa_bb',
       deviceLabel: 'Studio Headphones',
@@ -160,7 +164,8 @@ void main() {
     expect(restored.subHarmonicBass, 55);
     expect(restored.vocalPocketClarity, 40);
 
-    final HardwareTierProfile nano = HardwareTierProfile.fromMap(<String, dynamic>{
+    final HardwareTierProfile nano =
+        HardwareTierProfile.fromMap(<String, dynamic>{
       'tierId': 'nanoButter',
       'tierLabel': 'Nano-Butter',
       'totalRamMb': 1536,

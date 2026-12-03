@@ -44,9 +44,14 @@ void main() {
 
   group('app-open entrance animation', () {
     testWidgets('fades in once and ends fully visible', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ZebEntrance(child: Text('hello'))));
+      await tester.pumpWidget(
+          const MaterialApp(home: ZebEntrance(child: Text('hello'))));
       Opacity opacity() => tester.widget<Opacity>(
-            find.descendant(of: find.byType(ZebEntrance), matching: find.byType(Opacity)).first,
+            find
+                .descendant(
+                    of: find.byType(ZebEntrance),
+                    matching: find.byType(Opacity))
+                .first,
           );
       expect(opacity().opacity, lessThan(0.5));
       await tester.pump(const Duration(milliseconds: 700));

@@ -24,7 +24,8 @@ PhoneBrand detectBrand(String manufacturer, [String brand = '']) {
   if (has(['oppo', 'realme', 'oneplus'])) return PhoneBrand.oppo;
   if (has(['vivo', 'iqoo'])) return PhoneBrand.vivo;
   if (has(['samsung'])) return PhoneBrand.samsung;
-  if (has(['tecno', 'infinix', 'itel', 'transsion'])) return PhoneBrand.transsion;
+  if (has(['tecno', 'infinix', 'itel', 'transsion']))
+    return PhoneBrand.transsion;
   return PhoneBrand.other;
 }
 
@@ -32,7 +33,8 @@ PhoneBrand detectBrand(String manufacturer, [String brand = '']) {
 class BatteryGuideText {
   static const langs = ['en', 'ur', 'hi'];
 
-  static String _pick(Map<String, String> m, String lang) => m[lang] ?? m['en']!;
+  static String _pick(Map<String, String> m, String lang) =>
+      m[lang] ?? m['en']!;
 
   static String title(String l) => _pick(const {
         'en': 'Battery saver & background play',
@@ -41,9 +43,12 @@ class BatteryGuideText {
       }, l);
 
   static String tileSub(String l) => _pick(const {
-        'en': 'Sound stops when the screen is off (Xiaomi, Huawei, Oppo, Vivo…)? Open this guide.',
-        'ur': 'اسکرین بند ہونے پر آواز رک جائے (Xiaomi، Huawei، Oppo، Vivo…)؟ یہ گائیڈ کھولیں۔',
-        'hi': 'स्क्रीन बंद होने पर आवाज़ रुक जाए (Xiaomi, Huawei, Oppo, Vivo…)? यह गाइड खोलें।',
+        'en':
+            'Sound stops when the screen is off (Xiaomi, Huawei, Oppo, Vivo…)? Open this guide.',
+        'ur':
+            'اسکرین بند ہونے پر آواز رک جائے (Xiaomi، Huawei، Oppo، Vivo…)؟ یہ گائیڈ کھولیں۔',
+        'hi':
+            'स्क्रीन बंद होने पर आवाज़ रुक जाए (Xiaomi, Huawei, Oppo, Vivo…)? यह गाइड खोलें।',
       }, l);
 
   static String intro(String l) => _pick(const {
@@ -74,9 +79,12 @@ class BatteryGuideText {
         'hi': 'ZEB Player: बैटरी पाबंदी हटी हुई है (ठीक है)।',
       }, l);
   static String statusLimited(String l) => _pick(const {
-        'en': 'ZEB Player: battery is optimised/limited. Use the buttons below.',
-        'ur': 'ZEB Player: بیٹری آپٹیمائز/محدود ہے۔ نیچے والے بٹن استعمال کریں۔',
-        'hi': 'ZEB Player: बैटरी ऑप्टिमाइज़/सीमित है। नीचे के बटन इस्तेमाल करें।',
+        'en':
+            'ZEB Player: battery is optimised/limited. Use the buttons below.',
+        'ur':
+            'ZEB Player: بیٹری آپٹیمائز/محدود ہے۔ نیچے والے بٹن استعمال کریں۔',
+        'hi':
+            'ZEB Player: बैटरी ऑप्टिमाइज़/सीमित है। नीचे के बटन इस्तेमाल करें।',
       }, l);
 
   static String btnBattery(String l) => _pick(const {
@@ -95,9 +103,12 @@ class BatteryGuideText {
         'hi': 'ऐप इन्फ़ो खोलें',
       }, l);
   static String notOnThisPhone(String l) => _pick(const {
-        'en': 'This screen is not available on your phone. Please follow the steps below.',
-        'ur': 'یہ اسکرین آپ کے فون پر نہیں ملی۔ براہِ کرم نیچے کے مراحل ہاتھ سے کریں۔',
-        'hi': 'यह स्क्रीन आपके फ़ोन पर नहीं मिली। कृपया नीचे के स्टेप हाथ से करें।',
+        'en':
+            'This screen is not available on your phone. Please follow the steps below.',
+        'ur':
+            'یہ اسکرین آپ کے فون پر نہیں ملی۔ براہِ کرم نیچے کے مراحل ہاتھ سے کریں۔',
+        'hi':
+            'यह स्क्रीन आपके फ़ोन पर नहीं मिली। कृपया नीचे के स्टेप हाथ से करें।',
       }, l);
 
   static String yourPhone(String l) => _pick(const {
@@ -118,7 +129,11 @@ class BatteryGuideText {
         PhoneBrand.vivo => 'Vivo / iQOO',
         PhoneBrand.samsung => 'Samsung',
         PhoneBrand.transsion => 'Tecno / Infinix / itel',
-        PhoneBrand.other => _pick(const {'en': 'Other / stock Android', 'ur': 'دیگر / اسٹاک اینڈرائیڈ', 'hi': 'अन्य / स्टॉक एंड्रॉइड'}, l),
+        PhoneBrand.other => _pick(const {
+            'en': 'Other / stock Android',
+            'ur': 'دیگر / اسٹاک اینڈرائیڈ',
+            'hi': 'अन्य / स्टॉक एंड्रॉइड'
+          }, l),
       };
 
   /// Steps per brand. Menu names differ a little between phone versions;
@@ -245,7 +260,8 @@ class BatteryGuideText {
           }, l),
       };
 
-  static List<String> _pickList(Map<String, List<String>> m, String l) => m[l] ?? m['en']!;
+  static List<String> _pickList(Map<String, List<String>> m, String l) =>
+      m[l] ?? m['en']!;
 }
 
 class BatteryGuideScreen extends StatefulWidget {
@@ -254,7 +270,8 @@ class BatteryGuideScreen extends StatefulWidget {
   State<BatteryGuideScreen> createState() => _BatteryGuideScreenState();
 }
 
-class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBindingObserver {
+class _BatteryGuideScreenState extends State<BatteryGuideScreen>
+    with WidgetsBindingObserver {
   static const _sys = MethodChannel('zeb/system');
   PhoneBrand brand = PhoneBrand.other;
   bool? saverOn, unrestricted;
@@ -284,7 +301,8 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
       final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
       if (!mounted || m == null) return;
       setState(() {
-        brand = detectBrand('${m['manufacturer'] ?? ''}', '${m['brand'] ?? ''}');
+        brand =
+            detectBrand('${m['manufacturer'] ?? ''}', '${m['brand'] ?? ''}');
         saverOn = m['powerSave'] == true;
         unrestricted = m['unrestricted'] == true;
       });
@@ -293,8 +311,11 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
 
   Future<void> _open(String method, String lang) async {
     bool ok = false;
-    try { ok = await _sys.invokeMethod<bool>(method) ?? false; } catch (_) {}
-    if (mounted) setState(() => note = ok ? null : BatteryGuideText.notOnThisPhone(lang));
+    try {
+      ok = await _sys.invokeMethod<bool>(method) ?? false;
+    } catch (_) {}
+    if (mounted)
+      setState(() => note = ok ? null : BatteryGuideText.notOnThisPhone(lang));
   }
 
   Widget _brandCard(PhoneBrand b, String l, {bool open = false}) => Card(
@@ -305,7 +326,9 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final (i, s) in BatteryGuideText.steps(b, l).indexed)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${i + 1}. $s')),
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('${i + 1}. $s')),
           ],
         ),
       );
@@ -322,8 +345,14 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Text(BatteryGuideText.intro(l)),
           const SizedBox(height: 12),
-          if (saverOn != null) Text(saverOn! ? BatteryGuideText.statusSaverOn(l) : BatteryGuideText.statusSaverOff(l)),
-          if (unrestricted != null) Text(unrestricted! ? BatteryGuideText.statusFree(l) : BatteryGuideText.statusLimited(l)),
+          if (saverOn != null)
+            Text(saverOn!
+                ? BatteryGuideText.statusSaverOn(l)
+                : BatteryGuideText.statusSaverOff(l)),
+          if (unrestricted != null)
+            Text(unrestricted!
+                ? BatteryGuideText.statusFree(l)
+                : BatteryGuideText.statusLimited(l)),
           const SizedBox(height: 12),
           FilledButton.icon(
             icon: const Icon(Icons.battery_saver),
@@ -342,13 +371,20 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
             label: Text(BatteryGuideText.btnAppInfo(l)),
             onPressed: () => _open('openAppSettings', l),
           ),
-          if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note!, style: const TextStyle(color: Colors.orangeAccent))),
+          if (note != null)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(note!,
+                    style: const TextStyle(color: Colors.orangeAccent))),
           const SizedBox(height: 16),
-          Text(BatteryGuideText.yourPhone(l), style: Theme.of(context).textTheme.titleMedium),
+          Text(BatteryGuideText.yourPhone(l),
+              style: Theme.of(context).textTheme.titleMedium),
           _brandCard(brand, l, open: true),
           const SizedBox(height: 8),
-          Text(BatteryGuideText.allBrands(l), style: Theme.of(context).textTheme.titleMedium),
-          for (final b in PhoneBrand.values) if (b != brand) _brandCard(b, l),
+          Text(BatteryGuideText.allBrands(l),
+              style: Theme.of(context).textTheme.titleMedium),
+          for (final b in PhoneBrand.values)
+            if (b != brand) _brandCard(b, l),
         ]),
       ),
     );

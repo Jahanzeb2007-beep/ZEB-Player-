@@ -110,8 +110,12 @@ class SleepTimerController {
         cancel();
         return (shouldStop: true, volumeMultiplier: 0.0);
       }
-      if (fadeOutLastSong && rem.inSeconds <= fadeDurationSeconds && fadeDurationSeconds > 0) {
-        final double mult = (rem.inMilliseconds / (fadeDurationSeconds * 1000.0)).clamp(0.05, 1.0);
+      if (fadeOutLastSong &&
+          rem.inSeconds <= fadeDurationSeconds &&
+          fadeDurationSeconds > 0) {
+        final double mult =
+            (rem.inMilliseconds / (fadeDurationSeconds * 1000.0))
+                .clamp(0.05, 1.0);
         return (shouldStop: false, volumeMultiplier: mult);
       }
       return (shouldStop: false, volumeMultiplier: 1.0);

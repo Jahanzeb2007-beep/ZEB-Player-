@@ -10,7 +10,8 @@ void main() {
     await StreamHistory.add('https://a.example/1.m3u8');
     await StreamHistory.add('https://b.example/2.m3u8');
     await StreamHistory.add('https://a.example/1.m3u8');
-    expect(await StreamHistory.load(), <String>['https://a.example/1.m3u8', 'https://b.example/2.m3u8']);
+    expect(await StreamHistory.load(),
+        <String>['https://a.example/1.m3u8', 'https://b.example/2.m3u8']);
   });
 
   test('keeps at most maxItems links', () async {

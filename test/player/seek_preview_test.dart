@@ -11,10 +11,13 @@ void main() {
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('zeb/media'), (MethodCall call) async => null);
+        .setMockMethodCallHandler(
+            const MethodChannel('zeb/media'), (MethodCall call) async => null);
   });
 
-  Widget bar(List<double> moves, {List<ChapterInfo> chapters = const <ChapterInfo>[]}) => MaterialApp(
+  Widget bar(List<double> moves,
+          {List<ChapterInfo> chapters = const <ChapterInfo>[]}) =>
+      MaterialApp(
         home: Scaffold(
           body: Center(
             child: SizedBox(
@@ -31,7 +34,8 @@ void main() {
         ),
       );
 
-  testWidgets('no bubble at rest; bubble while dragging; gone after letting go', (WidgetTester t) async {
+  testWidgets('no bubble at rest; bubble while dragging; gone after letting go',
+      (WidgetTester t) async {
     final List<double> moves = <double>[];
     await t.pumpWidget(bar(moves, chapters: const <ChapterInfo>[
       ChapterInfo(title: 'Opening', start: Duration.zero),
@@ -40,7 +44,8 @@ void main() {
     expect(find.byType(Slider), findsOneWidget);
     expect(find.byIcon(Icons.movie_outlined), findsNothing);
 
-    final TestGesture g = await t.startGesture(t.getCenter(find.byType(Slider)));
+    final TestGesture g =
+        await t.startGesture(t.getCenter(find.byType(Slider)));
     await g.moveBy(const Offset(40, 0));
     await t.pump();
     expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
@@ -57,7 +62,8 @@ void main() {
   });
 
   test('ChapterInfo keeps its title and start', () {
-    const ChapterInfo c = ChapterInfo(title: 'Intro', start: Duration(seconds: 5));
+    const ChapterInfo c =
+        ChapterInfo(title: 'Intro', start: Duration(seconds: 5));
     expect(c.title, 'Intro');
     expect(c.start, const Duration(seconds: 5));
   });

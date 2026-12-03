@@ -23,22 +23,49 @@ class RepairResult {
 class LinkRepair {
   LinkRepair._();
 
-  static const supportedSchemes = {'http', 'https', 'rtsp', 'rtsps', 'rtmp', 'rtmps', 'rtmpt', 'rtp', 'udp', 'srt', 'mms'};
+  static const supportedSchemes = {
+    'http',
+    'https',
+    'rtsp',
+    'rtsps',
+    'rtmp',
+    'rtmps',
+    'rtmpt',
+    'rtp',
+    'udp',
+    'srt',
+    'mms'
+  };
 
   static const _typos = {
-    'htp': 'http', 'htpp': 'http', 'htttp': 'http', 'hxxp': 'http', 'ttp': 'http', 'http': 'http',
-    'htps': 'https', 'htpps': 'https', 'htttps': 'https', 'hxxps': 'https', 'ttps': 'https', 'https': 'https',
+    'htp': 'http',
+    'htpp': 'http',
+    'htttp': 'http',
+    'hxxp': 'http',
+    'ttp': 'http',
+    'http': 'http',
+    'htps': 'https',
+    'htpps': 'https',
+    'htttps': 'https',
+    'hxxps': 'https',
+    'ttps': 'https',
+    'https': 'https',
   };
 
   static final _zeroWidth = RegExp(r'[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]');
   static final _wrapper = RegExp('''^[\\s"'<\\[(]+|[\\s"'>\\])]+\$''');
-  static final _finder = RegExp(r'(?:https?|rtsps?|rtmps?|rtmpt|rtp|udp|srt|mms)://[^\s<>"]+', caseSensitive: false);
+  static final _finder = RegExp(
+      r'(?:https?|rtsps?|rtmps?|rtmpt|rtp|udp|srt|mms)://[^\s<>"]+',
+      caseSensitive: false);
   static final _schemeHead = RegExp(r'^([a-zA-Z]{2,8})(:/{0,2}|//)(?=\S)');
-  static final _hostLike = RegExp(r'^(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:[/?#]|$)');
-  static final _ipLike = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:[/?#]|$)');
+  static final _hostLike =
+      RegExp(r'^(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:[/?#]|$)');
+  static final _ipLike =
+      RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:[/?#]|$)');
   static final _ytId = RegExp(r'^[A-Za-z0-9_\-]{11}$');
   // "http://x.com/my video.mp4": what follows the first space still looks like the end of a file name.
-  static final _spacedTail = RegExp(r'^[^:\n]{1,120}\.[A-Za-z0-9]{2,5}(?:[?#].*)?$');
+  static final _spacedTail =
+      RegExp(r'^[^:\n]{1,120}\.[A-Za-z0-9]{2,5}(?:[?#].*)?$');
 
   static RepairResult repair(String raw) {
     final notes = <String>[];
@@ -72,7 +99,10 @@ class LinkRepair {
     final first = matches.first;
     var candidate = first.group(0)!;
     final rest = t.substring(first.end);
-    if (first.start == 0 && matches.length == 1 && rest.startsWith(RegExp(r'\s')) && _spacedTail.hasMatch(rest.trim())) {
+    if (first.start == 0 &&
+        matches.length == 1 &&
+        rest.startsWith(RegExp(r'\s')) &&
+        _spacedTail.hasMatch(rest.trim())) {
       // One link that contains spaces ("http://x.com/my video.mp4").
       candidate = t;
       notes.add('spaces');
@@ -102,7 +132,10 @@ class LinkRepair {
     candidate = _encodeUnsafe(candidate);
 
     final uri = Uri.tryParse(candidate);
-    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || !supportedSchemes.contains(uri.scheme.toLowerCase())) {
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        !supportedSchemes.contains(uri.scheme.toLowerCase())) {
       return const RepairResult.fail(RepairError.badLink);
     }
 
@@ -126,7 +159,8 @@ class LinkRepair {
     final s = u.scheme.toLowerCase();
     if (s == 'rtsp' || s == 'rtsps') return StreamKind.rtsp;
     if (s == 'rtmp' || s == 'rtmps' || s == 'rtmpt') return StreamKind.rtmp;
-    if (s == 'udp' || s == 'rtp' || s == 'srt' || s == 'mms') return StreamKind.udp;
+    if (s == 'udp' || s == 'rtp' || s == 'srt' || s == 'mms')
+      return StreamKind.udp;
     final p = u.path.toLowerCase();
     if (p.endsWith('.m3u8') || p.contains('.m3u8/')) return StreamKind.hls;
     if (p.endsWith('.mpd')) return StreamKind.dash;
@@ -136,7 +170,10 @@ class LinkRepair {
 
   static bool _isYoutubeHost(String host) {
     final h = host.toLowerCase();
-    return h == 'youtu.be' || h == 'youtube.com' || h.endsWith('.youtube.com') || h == 'youtube-nocookie.com';
+    return h == 'youtu.be' ||
+        h == 'youtube.com' ||
+        h.endsWith('.youtube.com') ||
+        h == 'youtube-nocookie.com';
   }
 
   /// The 11-character video id of a YouTube link, or null (channel pages, playlists ...).
@@ -148,7 +185,8 @@ class LinkRepair {
       id = u.pathSegments.isNotEmpty ? u.pathSegments.first : null;
     } else if (u.queryParameters['v'] != null) {
       id = u.queryParameters['v'];
-    } else if (u.pathSegments.length >= 2 && const {'embed', 'live', 'shorts', 'v'}.contains(u.pathSegments.first)) {
+    } else if (u.pathSegments.length >= 2 &&
+        const {'embed', 'live', 'shorts', 'v'}.contains(u.pathSegments.first)) {
       id = u.pathSegments[1];
     }
     return (id != null && _ytId.hasMatch(id)) ? id : null;
@@ -191,7 +229,8 @@ class LinkRepair {
 
   static String _titleOf(Uri u) {
     if (u.pathSegments.isNotEmpty) {
-      final last = u.pathSegments.lastWhere((e) => e.isNotEmpty, orElse: () => '');
+      final last =
+          u.pathSegments.lastWhere((e) => e.isNotEmpty, orElse: () => '');
       if (last.isNotEmpty) {
         try {
           return Uri.decodeComponent(last);

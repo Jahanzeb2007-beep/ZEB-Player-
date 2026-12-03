@@ -71,7 +71,8 @@ class _QueuesScreenState extends State<QueuesScreen> {
               SizedBox(
                 height: 54,
                 child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   scrollDirection: Axis.horizontal,
                   itemCount: allQueues.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -99,7 +100,8 @@ class _QueuesScreenState extends State<QueuesScreen> {
 
               // Queue action bar
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -185,7 +187,8 @@ class _QueuesScreenState extends State<QueuesScreen> {
                             trailing: const Icon(Icons.drag_handle_rounded),
                             onTap: () {
                               if (song == null) return;
-                              player.queueManager.switchActiveQueue(inspected.id);
+                              player.queueManager
+                                  .switchActiveQueue(inspected.id);
                               player.queueManager.updateQueue(
                                 inspected.copyWith(currentIndex: i),
                               );
@@ -245,7 +248,8 @@ class _NewQueueDialogState extends State<_NewQueueDialog> {
       title: const Text('New Independent Queue'),
       content: TextField(
         controller: _ctrl,
-        decoration: const InputDecoration(hintText: 'Queue name (e.g. Workout)'),
+        decoration:
+            const InputDecoration(hintText: 'Queue name (e.g. Workout)'),
       ),
       actions: <Widget>[
         TextButton(

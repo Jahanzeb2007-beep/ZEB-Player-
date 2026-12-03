@@ -97,8 +97,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                   if (!ok) {
                     messenger.showSnackBar(
                       const SnackBar(
-                        content:
-                            Text('No system equalizer was found on this device.'),
+                        content: Text(
+                            'No system equalizer was found on this device.'),
                       ),
                     );
                   }
@@ -169,8 +169,10 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                   Expanded(
                     child: SegmentedButton<bool>(
                       segments: const <ButtonSegment<bool>>[
-                        ButtonSegment<bool>(value: false, label: Text('5-Band')),
-                        ButtonSegment<bool>(value: true, label: Text('10-Band ISO')),
+                        ButtonSegment<bool>(
+                            value: false, label: Text('5-Band')),
+                        ButtonSegment<bool>(
+                            value: true, label: Text('10-Band ISO')),
                       ],
                       selected: <bool>{profile.use10Band},
                       onSelectionChanged: (Set<bool> sel) =>
@@ -294,7 +296,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               _intSlider('Virtualizer', profile.virtualizer, 0, 100, (int v) {
                 player.updateEqProfile(_copyProfile(profile, virtualizer: v));
               }),
-              _intSlider('Binaural Crossfeed', profile.crossfeed, 0, 100, (int v) {
+              _intSlider('Binaural Crossfeed', profile.crossfeed, 0, 100,
+                  (int v) {
                 player.updateEqProfile(_copyProfile(profile, crossfeed: v));
               }),
               _intSlider('Analog Tape Warmth', profile.warmth, 0, 100, (int v) {
@@ -303,7 +306,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               _intSlider('Studio Room Reverb', profile.reverb, 0, 100, (int v) {
                 player.updateEqProfile(_copyProfile(profile, reverb: v));
               }),
-              _intSlider('Preamp / Boost (%)', profile.boost, 100, 300, (int v) {
+              _intSlider('Preamp / Boost (%)', profile.boost, 100, 300,
+                  (int v) {
                 player.updateEqProfile(_copyProfile(profile, boost: v));
               }),
 
@@ -421,7 +425,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       if (player.currentSong == null)
-                        const Text('Play any track to inspect BPM, Crest Factor DR & Spectral Shelf.')
+                        const Text(
+                            'Play any track to inspect BPM, Crest Factor DR & Spectral Shelf.')
                       else ...<Widget>[
                         Text(
                           player.currentSong!.title,
@@ -435,14 +440,16 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                           runSpacing: 8,
                           children: <Widget>[
                             FilledButton.tonalIcon(
-                              icon: const Icon(Icons.psychology_rounded, size: 18),
+                              icon: const Icon(Icons.psychology_rounded,
+                                  size: 18),
                               label: const Text('Analyze Acoustic DNA'),
                               onPressed: player.isAnalyzingDna
                                   ? null
                                   : player.analyzeCurrentSongDna,
                             ),
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.verified_rounded, size: 18),
+                              icon:
+                                  const Icon(Icons.verified_rounded, size: 18),
                               label: const Text('Check True-Lossless'),
                               onPressed: player.isAnalyzingDna
                                   ? null
@@ -541,8 +548,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                       ? null
                       : () async {
                           setState(() => _scanningRg = true);
-                          final Map<String, ({double gainDb, double peak})> res =
-                              await _rgService.scanSongs(
+                          final Map<String, ({double gainDb, double peak})>
+                              res = await _rgService.scanSongs(
                             library.allSongs,
                             onProgress: (ReplayGainScanProgress p) {
                               if (mounted) setState(() => _rgProgress = p);

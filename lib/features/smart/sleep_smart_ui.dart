@@ -114,8 +114,7 @@ Future<bool> askResumeFromAwake(
 ) async {
   final minutes = position.inMinutes;
   final seconds = position.inSeconds.remainder(60);
-  final timestamp =
-      '$minutes:${seconds.toString().padLeft(2, '0')}';
+  final timestamp = '$minutes:${seconds.toString().padLeft(2, '0')}';
 
   final result = await showDialog<bool>(
     context: context,

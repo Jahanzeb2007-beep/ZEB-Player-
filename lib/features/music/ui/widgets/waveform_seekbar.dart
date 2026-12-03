@@ -27,7 +27,8 @@ class WaveformSeekBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
-    final int totalMs = duration.inMilliseconds > 0 ? duration.inMilliseconds : 1;
+    final int totalMs =
+        duration.inMilliseconds > 0 ? duration.inMilliseconds : 1;
     final double progress = (position.inMilliseconds / totalMs).clamp(0.0, 1.0);
 
     if (peaks.isEmpty) {
@@ -41,7 +42,8 @@ class WaveformSeekBar extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double width = constraints.maxWidth > 0 ? constraints.maxWidth : 1;
+        final double width =
+            constraints.maxWidth > 0 ? constraints.maxWidth : 1;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (TapDownDetails d) {
@@ -110,11 +112,13 @@ class _WaveformPainter extends CustomPainter {
       final double x = i * barSpacing + (barSpacing - barWidth) / 2;
       final double h = (peaks[i].clamp(0.08, 1.0)) * (size.height * 0.78);
       final RRect rect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(x + barWidth / 2, midY), width: barWidth, height: h),
+        Rect.fromCenter(
+            center: Offset(x + barWidth / 2, midY), width: barWidth, height: h),
         const Radius.circular(2),
       );
       final double barRatio = i / count;
-      canvas.drawRRect(rect, barRatio <= progress ? activePaint : inactivePaint);
+      canvas.drawRRect(
+          rect, barRatio <= progress ? activePaint : inactivePaint);
     }
 
     final Paint pinPaint = Paint()
@@ -123,17 +127,18 @@ class _WaveformPainter extends CustomPainter {
 
     if (abLoop.pointA != null) {
       final double ax =
-          (abLoop.pointA!.inMilliseconds / totalMs).clamp(0.0, 1.0) * size.width;
+          (abLoop.pointA!.inMilliseconds / totalMs).clamp(0.0, 1.0) *
+              size.width;
       canvas.drawLine(Offset(ax, 2), Offset(ax, size.height - 2), pinPaint);
     }
     if (abLoop.pointB != null) {
       final double bx =
-          (abLoop.pointB!.inMilliseconds / totalMs).clamp(0.0, 1.0) * size.width;
+          (abLoop.pointB!.inMilliseconds / totalMs).clamp(0.0, 1.0) *
+              size.width;
       canvas.drawLine(Offset(bx, 2), Offset(bx, size.height - 2), pinPaint);
     }
     for (final SongBookmark b in bookmarks) {
-      final double x =
-          (b.positionMs / totalMs).clamp(0.0, 1.0) * size.width;
+      final double x = (b.positionMs / totalMs).clamp(0.0, 1.0) * size.width;
       canvas.drawCircle(Offset(x, size.height - 4), 3, pinPaint);
     }
   }

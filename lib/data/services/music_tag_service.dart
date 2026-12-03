@@ -77,7 +77,8 @@ class MusicTagService {
 
     int offset = 0;
     while (offset + 10 <= data.length) {
-      final String frameId = String.fromCharCodes(data.sublist(offset, offset + 4));
+      final String frameId =
+          String.fromCharCodes(data.sublist(offset, offset + 4));
       if (frameId.codeUnits.every((int c) => c == 0)) break;
 
       final int frameSize = majorVersion == 4
@@ -134,7 +135,8 @@ class MusicTagService {
         final int enc = body[0];
         int idx = 4; // skip encoding (1) + language (3)
         if (enc == 1 || enc == 2) {
-          while (idx + 1 < body.length && !(body[idx] == 0 && body[idx + 1] == 0)) {
+          while (idx + 1 < body.length &&
+              !(body[idx] == 0 && body[idx + 1] == 0)) {
             idx += 2;
           }
           idx += 2;

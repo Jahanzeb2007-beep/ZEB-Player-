@@ -3,14 +3,19 @@ import 'dart:typed_data';
 
 /// One Cast v2 message ("CastMessage" in Google's cast_channel.proto), string payloads only.
 class CastMessage {
-  const CastMessage({required this.source, required this.destination, required this.namespace, required this.payload});
+  const CastMessage(
+      {required this.source,
+      required this.destination,
+      required this.namespace,
+      required this.payload});
   final String source, destination, namespace, payload;
 }
 
 /// Minimal protobuf reader/writer for CastMessage, so no extra package is needed.
 /// Wire format on the socket: 4-byte big-endian length, then the protobuf bytes.
 class CastProto {
-  static const maxFrame = 1 << 20; // 1 MB: anything bigger is not a Cast message.
+  static const maxFrame =
+      1 << 20; // 1 MB: anything bigger is not a Cast message.
 
   static Uint8List encodeFrame(CastMessage m) {
     final body = encode(m);
@@ -54,10 +59,14 @@ class CastProto {
           final bytes = Uint8List.sublistView(d, i, end);
           i = end;
           switch (field) {
-            case 2: source = utf8.decode(bytes, allowMalformed: true);
-            case 3: dest = utf8.decode(bytes, allowMalformed: true);
-            case 4: ns = utf8.decode(bytes, allowMalformed: true);
-            case 6: payload = utf8.decode(bytes, allowMalformed: true);
+            case 2:
+              source = utf8.decode(bytes, allowMalformed: true);
+            case 3:
+              dest = utf8.decode(bytes, allowMalformed: true);
+            case 4:
+              ns = utf8.decode(bytes, allowMalformed: true);
+            case 6:
+              payload = utf8.decode(bytes, allowMalformed: true);
           }
         } else if (wire == 1) {
           i += 8;
@@ -70,8 +79,10 @@ class CastProto {
     } on RangeError {
       return null;
     }
-    if (type != 0) return null; // binary payloads are not used by the media channel
-    return CastMessage(source: source, destination: dest, namespace: ns, payload: payload);
+    if (type != 0)
+      return null; // binary payloads are not used by the media channel
+    return CastMessage(
+        source: source, destination: dest, namespace: ns, payload: payload);
   }
 
   static void _varintField(BytesBuilder b, int field, int value) {
@@ -123,7 +134,8 @@ class CastFrameReader {
     final out = <Uint8List>[];
     var off = 0;
     while (_data.length - off >= 4) {
-      final n = ByteData.sublistView(_data, off, off + 4).getUint32(0, Endian.big);
+      final n =
+          ByteData.sublistView(_data, off, off + 4).getUint32(0, Endian.big);
       if (n > CastProto.maxFrame) {
         _data = Uint8List(0);
         throw const FormatException('cast frame too large');

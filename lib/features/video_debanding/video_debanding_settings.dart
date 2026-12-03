@@ -15,6 +15,7 @@ class VideoDebandingSettings {
   static const String _storageKey = 'zeb_video_debanding_v1';
 
   final bool enabled;
+
   /// Strength is mapped to mpv's deband range and threshold values.
   final double strength;
   final VideoDebandingQuality quality;
@@ -23,7 +24,8 @@ class VideoDebandingSettings {
     bool? enabled,
     double? strength,
     VideoDebandingQuality? quality,
-  }) => VideoDebandingSettings(
+  }) =>
+      VideoDebandingSettings(
         enabled: enabled ?? this.enabled,
         strength: strength ?? this.strength,
         quality: quality ?? this.quality,

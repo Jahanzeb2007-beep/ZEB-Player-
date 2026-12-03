@@ -84,7 +84,6 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
     );
   }
 
-
   void _snack(BuildContext context, String msg) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -280,7 +279,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
                             subtitle: Text(s.path.isNotEmpty ? s.path : s.uri),
                             trailing: IconButton(
                               icon: const Icon(Icons.delete_outline_rounded),
-                              onPressed: () => _confirmNamedDelete(context, library, s),
+                              onPressed: () =>
+                                  _confirmNamedDelete(context, library, s),
                             ),
                           ))
                       .toList(),
@@ -319,7 +319,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           final List<SongItem> matched = library.evaluateSmartRule(rule);
           return ListTile(
             title: Text(rule.name),
-            subtitle: Text('${rule.presetType} · ${matched.length} matching tracks'),
+            subtitle:
+                Text('${rule.presetType} · ${matched.length} matching tracks'),
           );
         }),
         const Divider(height: 28),
@@ -406,7 +407,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           child: ListTile(
             leading: const Icon(Icons.local_fire_department_rounded),
             title: const Text('Current Listening Streak'),
-            subtitle: const Text('Stored locally on this phone only (timestamps only)'),
+            subtitle: const Text(
+                'Stored locally on this phone only (timestamps only)'),
             trailing: Text('$streakDays day(s)',
                 style: Theme.of(context).textTheme.titleMedium),
           ),
@@ -518,9 +520,12 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
             icon: const Icon(Icons.verified_rounded),
             label: const Text('Verify & Preview Last Backup'),
             onPressed: () async {
-              final Uint8List bytes = await File(_lastBackupPath!).readAsBytes();
-              final ({BackupPreviewSummary preview, MusicBackupPayload? payload})
-                  res = MusicBackupService.inspectBackupZipBytes(bytes);
+              final Uint8List bytes =
+                  await File(_lastBackupPath!).readAsBytes();
+              final ({
+                BackupPreviewSummary preview,
+                MusicBackupPayload? payload
+              }) res = MusicBackupService.inspectBackupZipBytes(bytes);
               if (!context.mounted) return;
               showDialog<void>(
                 context: context,
@@ -536,7 +541,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
                       Text('Bookmarks: ${res.preview.bookmarkCount}'),
                       Text('EQ Profiles: ${res.preview.eqProfileCount}'),
                       Text('Play Logs: ${res.preview.playLogCount}'),
-                      Text('SHA-256: ${res.preview.sha256Hex.substring(0, 16)}...'),
+                      Text(
+                          'SHA-256: ${res.preview.sha256Hex.substring(0, 16)}...'),
                     ],
                   ),
                   actions: <Widget>[
@@ -649,7 +655,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
     BuildContext context,
     MusicLibraryController library,
   ) {
-    final TextEditingController nameCtrl = TextEditingController(text: 'High Rated Lossless');
+    final TextEditingController nameCtrl =
+        TextEditingController(text: 'High Rated Lossless');
     SmartField field = SmartField.isLossless;
     SmartOp op = SmartOp.isTrue;
     final TextEditingController valCtrl = TextEditingController(text: '4');
@@ -670,8 +677,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               DropdownButtonFormField<SmartField>(
                 value: field,
                 items: SmartField.values
-                    .map((SmartField f) =>
-                        DropdownMenuItem<SmartField>(value: f, child: Text(f.name)))
+                    .map((SmartField f) => DropdownMenuItem<SmartField>(
+                        value: f, child: Text(f.name)))
                     .toList(),
                 onChanged: (SmartField? f) {
                   if (f != null) setLocal(() => field = f);
@@ -681,8 +688,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               DropdownButtonFormField<SmartOp>(
                 value: op,
                 items: SmartOp.values
-                    .map((SmartOp o) =>
-                        DropdownMenuItem<SmartOp>(value: o, child: Text(o.name)))
+                    .map((SmartOp o) => DropdownMenuItem<SmartOp>(
+                        value: o, child: Text(o.name)))
                     .toList(),
                 onChanged: (SmartOp? o) {
                   if (o != null) setLocal(() => op = o);
@@ -691,7 +698,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               const SizedBox(height: 8),
               TextField(
                 controller: valCtrl,
-                decoration: const InputDecoration(labelText: 'Value (if needed)'),
+                decoration:
+                    const InputDecoration(labelText: 'Value (if needed)'),
               ),
             ],
           ),

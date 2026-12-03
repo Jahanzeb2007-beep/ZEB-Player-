@@ -7,7 +7,11 @@ import 'package:zeb_player/features/music/ui/widgets/music_scope.dart';
 import 'package:zeb_player/features/music/ui/widgets/song_list_tile.dart';
 import 'package:zeb_player/features/music/ui/widgets/waveform_seekbar.dart';
 
-SongItem _song({String title = 'Song One', bool lossless = false, bool hidden = false}) => SongItem(
+SongItem _song(
+        {String title = 'Song One',
+        bool lossless = false,
+        bool hidden = false}) =>
+    SongItem(
       mediaKey: 'k1',
       uri: '',
       path: '',
@@ -61,15 +65,18 @@ void main() {
       return seeks;
     }
 
-    testWidgets('without a waveform it is a plain slider that seeks', (WidgetTester t) async {
+    testWidgets('without a waveform it is a plain slider that seeks',
+        (WidgetTester t) async {
       final List<Duration> seeks = await tapMiddle(t, const <double>[]);
       expect(find.byType(Slider), findsOneWidget);
       expect(seeks, isNotEmpty);
       expect(seeks.last.inMilliseconds, closeTo(50000, 3000));
     });
 
-    testWidgets('with a waveform, tapping the middle seeks to the middle', (WidgetTester t) async {
-      final List<Duration> seeks = await tapMiddle(t, List<double>.generate(60, (int i) => (i % 10) / 10));
+    testWidgets('with a waveform, tapping the middle seeks to the middle',
+        (WidgetTester t) async {
+      final List<Duration> seeks = await tapMiddle(
+          t, List<double>.generate(60, (int i) => (i % 10) / 10));
       expect(find.byType(Slider), findsNothing);
       expect(seeks, hasLength(1));
       expect(seeks.single.inMilliseconds, closeTo(50000, 1500));
@@ -100,7 +107,8 @@ void main() {
 
     setUp(calls.clear);
 
-    testWidgets('shows the title, artist and length, and taps through', (WidgetTester t) async {
+    testWidgets('shows the title, artist and length, and taps through',
+        (WidgetTester t) async {
       await t.pumpWidget(tile(_song()));
       await t.pump();
       expect(find.text('Song One'), findsOneWidget);

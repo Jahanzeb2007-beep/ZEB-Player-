@@ -42,6 +42,7 @@ class PowerSnapshot {
   final bool thermalThrottling;
 
   bool get isLowRam => totalRamMb <= 2048;
+
   /// Heavy work is paused only for real trouble: hot phone or very low battery (and very little RAM).
   /// Battery Saver ON by itself does NOT turn anything off.
   bool get isHot => thermalThrottling;
@@ -73,7 +74,8 @@ class MusicHost {
 
   /// Music Child Lock: while ON, nothing can be deleted, tag-edited, hidden in the vault or
   /// changed by accident; songs can only be played. Remembered across app restarts.
-  static final ValueNotifier<bool> childLockNotifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> childLockNotifier =
+      ValueNotifier<bool>(false);
   static bool get childLock => childLockNotifier.value;
 
   static Future<void> loadChildLock() async {
@@ -96,7 +98,8 @@ class MusicHost {
 
   /// Moves one song into the PIN vault (PIN / fingerprint first, then AES-256-GCM copy).
   /// Returns false when the owner leaves the PIN screen or the vault refuses.
-  static Future<bool> moveToVault({required String uri, required String name}) async {
+  static Future<bool> moveToVault(
+      {required String uri, required String name}) async {
     if (childLock) return false; // locked songs cannot be moved
     final ctx = context;
     if (ctx == null || !ctx.mounted) return false;

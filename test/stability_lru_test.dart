@@ -15,7 +15,8 @@ void main() {
   });
 
   test('weight ceiling rejects oversized entries and evicts to fit', () {
-    final cache = LruCache<String, String>(maxEntries: 4, maxWeight: 5, weightOf: (_, value) => value.length);
+    final cache = LruCache<String, String>(
+        maxEntries: 4, maxWeight: 5, weightOf: (_, value) => value.length);
     cache.put('a', '123');
     cache.put('b', '456');
     expect(cache.get('a'), isNull);

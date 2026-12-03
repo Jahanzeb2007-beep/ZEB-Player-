@@ -17,7 +17,8 @@ void main() {
   });
 
   test('old OFF switch becomes Off', () async {
-    SharedPreferences.setMockInitialValues({'g_bright': false, 'g_dtap': false});
+    SharedPreferences.setMockInitialValues(
+        {'g_bright': false, 'g_dtap': false});
     final p = await SharedPreferences.getInstance();
     final m = GestureMap.load(p);
     expect(m.of(GestureSlot.swipeVLeft), GestureAction.none);

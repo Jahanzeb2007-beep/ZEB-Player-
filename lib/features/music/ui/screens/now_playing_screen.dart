@@ -8,7 +8,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:zeb_player/core/music_host.dart';
-import 'package:zeb_player/data/services/music_cast_adapter.dart' show CastDevice;
+import 'package:zeb_player/data/services/music_cast_adapter.dart'
+    show CastDevice;
 import '../../controller/music_library_controller.dart';
 import '../../controller/music_player_controller.dart';
 import '../../domain/models/music_models.dart';
@@ -68,29 +69,32 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         return Scaffold(
           body: Container(
             decoration: BoxDecoration(
-              gradient: (_blurredBackdrop && player.hardwareTier.enableBackdropBlur)
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: <Color>[
-                        cs.primaryContainer.withValues(alpha: 0.55),
-                        cs.surface,
-                        cs.surface,
-                      ],
-                    )
-                  : null,
+              gradient:
+                  (_blurredBackdrop && player.hardwareTier.enableBackdropBlur)
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            cs.primaryContainer.withValues(alpha: 0.55),
+                            cs.surface,
+                            cs.surface,
+                          ],
+                        )
+                      : null,
             ),
             child: SafeArea(
               child: Column(
                 children: <Widget>[
                   // Top Bar
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     child: Row(
                       children: <Widget>[
                         IconButton(
                           tooltip: 'Back',
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                              size: 30),
                           onPressed: () => Navigator.pop(context),
                         ),
                         Expanded(
@@ -131,14 +135,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             player.castAdapter.isConnected
                                 ? Icons.cast_connected_rounded
                                 : Icons.cast_rounded,
-                            color: player.castAdapter.isConnected ? cs.primary : null,
+                            color: player.castAdapter.isConnected
+                                ? cs.primary
+                                : null,
                           ),
-                          onPressed: () => _showCastSheet(context, player, song),
+                          onPressed: () =>
+                              _showCastSheet(context, player, song),
                         ),
                         IconButton(
                           tooltip: str.t('songInfo'),
                           icon: const Icon(Icons.info_outline_rounded),
-                          onPressed: () => _showSongInfoDialog(context, player, song),
+                          onPressed: () =>
+                              _showSongInfoDialog(context, player, song),
                         ),
                       ],
                     ),
@@ -146,8 +154,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
                   if (player.statusNotice != null)
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: cs.secondaryContainer,
                         borderRadius: BorderRadius.circular(8),
@@ -206,7 +216,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 : Icons.favorite_border_rounded,
                             color: song.isFavorite ? cs.error : null,
                           ),
-                          onPressed: () => library.toggleFavorite(song.mediaKey),
+                          onPressed: () =>
+                              library.toggleFavorite(song.mediaKey),
                         ),
                         IconButton(
                           tooltip: str.t('addToPlaylists'),
@@ -257,7 +268,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
                   // Primary Playback Controls (-10s, Prev, Play/Pause, Next, +30s)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: <Widget>[
@@ -269,7 +281,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         ),
                         IconButton(
                           tooltip: 'Previous',
-                          icon: const Icon(Icons.skip_previous_rounded, size: 36),
+                          icon:
+                              const Icon(Icons.skip_previous_rounded, size: 36),
                           onPressed: player.previous,
                         ),
                         IconButton(
@@ -301,24 +314,30 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   // Secondary Utility Strip (Shuffle, Repeat, EQ, Speed, Sleep Timer, Bookmark, A-B)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     child: Row(
                       children: <Widget>[
                         IconButton(
                           tooltip: 'Shuffle',
                           icon: Icon(
                             Icons.shuffle_rounded,
-                            color: player.activeQueue.shuffleEnabled ? cs.primary : null,
+                            color: player.activeQueue.shuffleEnabled
+                                ? cs.primary
+                                : null,
                           ),
                           onPressed: player.toggleShuffle,
                         ),
                         IconButton(
-                          tooltip: 'Repeat: ${player.activeQueue.repeatMode.name}',
+                          tooltip:
+                              'Repeat: ${player.activeQueue.repeatMode.name}',
                           icon: Icon(
-                            player.activeQueue.repeatMode == RepeatModeAdvanced.repeatOne
+                            player.activeQueue.repeatMode ==
+                                    RepeatModeAdvanced.repeatOne
                                 ? Icons.repeat_one_rounded
                                 : Icons.repeat_rounded,
-                            color: player.activeQueue.repeatMode != RepeatModeAdvanced.off
+                            color: player.activeQueue.repeatMode !=
+                                    RepeatModeAdvanced.off
                                 ? cs.primary
                                 : null,
                           ),
@@ -369,7 +388,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         ),
                         const SizedBox(width: 6),
                         ActionChip(
-                          label: Text('${player.currentSpeed.toStringAsFixed(2)}x'),
+                          label: Text(
+                              '${player.currentSpeed.toStringAsFixed(2)}x'),
                           onPressed: () => _showSpeedDialog(context, player),
                         ),
                         const SizedBox(width: 6),
@@ -380,14 +400,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 ? 'Timer ON'
                                 : str.t('sleepTimer'),
                           ),
-                          onPressed: () => _showSleepTimerSheet(context, player),
+                          onPressed: () =>
+                              _showSleepTimerSheet(context, player),
                         ),
                         const SizedBox(width: 6),
                         ActionChip(
-                          avatar: const Icon(Icons.bookmark_add_outlined, size: 18),
+                          avatar:
+                              const Icon(Icons.bookmark_add_outlined, size: 18),
                           label: const Text('Bookmark'),
-                          onPressed: () =>
-                              _addBookmarkDialog(context, library, player, song),
+                          onPressed: () => _addBookmarkDialog(
+                              context, library, player, song),
                         ),
                         const SizedBox(width: 6),
                         ActionChip(
@@ -409,7 +431,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         if (!childLock) ...<Widget>[
                           const SizedBox(width: 6),
                           ActionChip(
-                            avatar: const Icon(Icons.edit_note_rounded, size: 18),
+                            avatar:
+                                const Icon(Icons.edit_note_rounded, size: 18),
                             label: Text(str.t('tagEditor')),
                             onPressed: () => Navigator.push(
                               context,
@@ -515,8 +538,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 dense: true,
                 selected: current,
                 leading: Text('${i + 1}'),
-                title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(s.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title:
+                    Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(s.artist,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () {
                   player.queueManager.updateQueue(q.copyWith(currentIndex: i));
                   player.playSong(s, resetPosition: true);
@@ -586,13 +611,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _kv('Active Engine', player.activeEngineKind?.name ?? 'Idle'),
-              _kv('Routing Reason', player.lastEngineDecision?.reason ?? 'Not started'),
-              _kv('Format / Codec', '${song.container.toUpperCase()} / ${song.codec}'),
+              _kv('Routing Reason',
+                  player.lastEngineDecision?.reason ?? 'Not started'),
+              _kv('Format / Codec',
+                  '${song.container.toUpperCase()} / ${song.codec}'),
               _kv('Bitrate', '${song.bitrateKbps} kbps'),
-              _kv('Sample Rate', '${song.sampleRateHz} Hz · ${song.bitDepth}-bit · ${song.channels}ch'),
-              _kv('ReplayGain Track', song.replayGainTrackDb != null
-                  ? '${song.replayGainTrackDb!.toStringAsFixed(2)} dB'
-                  : 'Not scanned'),
+              _kv('Sample Rate',
+                  '${song.sampleRateHz} Hz · ${song.bitDepth}-bit · ${song.channels}ch'),
+              _kv(
+                  'ReplayGain Track',
+                  song.replayGainTrackDb != null
+                      ? '${song.replayGainTrackDb!.toStringAsFixed(2)} dB'
+                      : 'Not scanned'),
               if (player.currentSongDna != null)
                 _kv(
                   'Acoustic DNA',
@@ -603,7 +633,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   'Spectrum Check',
                   player.currentSpectrumCheck!.verdict,
                 ),
-              _kv('File Size', '${(song.sizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
+              _kv('File Size',
+                  '${(song.sizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
               _kv('Path', song.path.isNotEmpty ? song.path : song.uri),
             ],
           ),
@@ -624,7 +655,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           text: TextSpan(
             style: DefaultTextStyle.of(context).style,
             children: <InlineSpan>[
-              TextSpan(text: '$k: ', style: const TextStyle(fontWeight: FontWeight.w600)),
+              TextSpan(
+                  text: '$k: ',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
               TextSpan(text: v),
             ],
           ),
@@ -641,7 +674,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text('Playback Speed (${player.currentSpeed.toStringAsFixed(2)}x)',
+              Text(
+                  'Playback Speed (${player.currentSpeed.toStringAsFixed(2)}x)',
                   style: Theme.of(context).textTheme.titleMedium),
               Slider(
                 value: player.currentSpeed,
@@ -669,7 +703,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
-  void _showSleepTimerSheet(BuildContext context, MusicPlayerController player) {
+  void _showSleepTimerSheet(
+      BuildContext context, MusicPlayerController player) {
     showModalBottomSheet<void>(
       context: context,
       builder: (_) => StatefulBuilder(
@@ -701,7 +736,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  children: player.sleepTimer.recentMinutePresets.map((int mins) {
+                  children:
+                      player.sleepTimer.recentMinutePresets.map((int mins) {
                     return FilledButton.tonal(
                       onPressed: () {
                         player.sleepTimer.startMinutes(mins, fadeOut: true);
@@ -752,10 +788,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Bookmark at ${formatDurationMs(player.position.inMilliseconds)}'),
+        title: Text(
+            'Bookmark at ${formatDurationMs(player.position.inMilliseconds)}'),
         content: TextField(
           controller: ctrl,
-          decoration: const InputDecoration(hintText: 'Note (e.g. Guitar solo)'),
+          decoration:
+              const InputDecoration(hintText: 'Note (e.g. Guitar solo)'),
         ),
         actions: <Widget>[
           TextButton(

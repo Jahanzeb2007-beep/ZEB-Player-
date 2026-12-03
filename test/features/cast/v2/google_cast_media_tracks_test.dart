@@ -67,10 +67,16 @@ void main() {
         applicationSessionId: 2,
         tracks: const <GoogleCastLoadTrack>[
           GoogleCastLoadTrack(
-            trackId: 1, type: 'AUDIO', contentId: 'a', contentType: 'audio/aac',
+            trackId: 1,
+            type: 'AUDIO',
+            contentId: 'a',
+            contentType: 'audio/aac',
           ),
           GoogleCastLoadTrack(
-            trackId: 1, type: 'TEXT', contentId: 'b.vtt', contentType: 'text/vtt',
+            trackId: 1,
+            type: 'TEXT',
+            contentId: 'b.vtt',
+            contentType: 'text/vtt',
           ),
         ],
       ),
@@ -103,7 +109,8 @@ void main() {
       isTrue,
     );
     expect(
-      GoogleCastMediaCommand.supports(commands, GoogleCastMediaCommand.queueNext),
+      GoogleCastMediaCommand.supports(
+          commands, GoogleCastMediaCommand.queueNext),
       isFalse,
     );
   });

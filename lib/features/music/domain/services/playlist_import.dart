@@ -112,7 +112,8 @@ class PlaylistImporter {
     final List<String> x = a.split('/');
     final List<String> y = b.split('/');
     int n = 0;
-    while (n < x.length && n < y.length &&
+    while (n < x.length &&
+        n < y.length &&
         x[x.length - 1 - n] == y[y.length - 1 - n]) {
       n++;
     }
@@ -138,9 +139,8 @@ class PlaylistImporter {
     for (final SongItem s in library) {
       if (s.path.isNotEmpty) byPath[_cleanPath(s.path).toLowerCase()] = s;
       byPath[_cleanPath(s.uri).toLowerCase()] = s;
-      final String base = s.fileName.isNotEmpty
-          ? s.fileName.toLowerCase()
-          : _baseName(s.path);
+      final String base =
+          s.fileName.isNotEmpty ? s.fileName.toLowerCase() : _baseName(s.path);
       byBase.putIfAbsent(base, () => <SongItem>[]).add(s);
       byArtistTitle.putIfAbsent(_key('${s.artist} - ${s.title}'), () => s);
       final String tk = _key(s.title);

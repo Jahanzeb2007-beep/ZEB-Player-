@@ -38,13 +38,41 @@ void main() {
     final MultiQueueManager mgr = MultiQueueManager();
     final Map<String, SongItem> index = <String, SongItem>{
       'a1': const SongItem(
-          mediaKey: 'a1', uri: '', path: '', fileName: '', folderPath: '', folderName: '', title: '1', artist: 'ArtistA'),
+          mediaKey: 'a1',
+          uri: '',
+          path: '',
+          fileName: '',
+          folderPath: '',
+          folderName: '',
+          title: '1',
+          artist: 'ArtistA'),
       'a2': const SongItem(
-          mediaKey: 'a2', uri: '', path: '', fileName: '', folderPath: '', folderName: '', title: '2', artist: 'ArtistA'),
+          mediaKey: 'a2',
+          uri: '',
+          path: '',
+          fileName: '',
+          folderPath: '',
+          folderName: '',
+          title: '2',
+          artist: 'ArtistA'),
       'b1': const SongItem(
-          mediaKey: 'b1', uri: '', path: '', fileName: '', folderPath: '', folderName: '', title: '3', artist: 'ArtistB'),
+          mediaKey: 'b1',
+          uri: '',
+          path: '',
+          fileName: '',
+          folderPath: '',
+          folderName: '',
+          title: '3',
+          artist: 'ArtistB'),
       'c1': const SongItem(
-          mediaKey: 'c1', uri: '', path: '', fileName: '', folderPath: '', folderName: '', title: '4', artist: 'ArtistC'),
+          mediaKey: 'c1',
+          uri: '',
+          path: '',
+          fileName: '',
+          folderPath: '',
+          folderName: '',
+          title: '4',
+          artist: 'ArtistC'),
     };
     mgr.createOrReplaceQueue(
       id: 'q',

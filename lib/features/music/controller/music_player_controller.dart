@@ -74,7 +74,8 @@ class MusicPlayerController extends ChangeNotifier {
   String singleTapAction = 'toggle';
   String doubleTapAction = 'next';
   String tripleTapAction = 'previous';
-  bool autoResumeOnHeadsetConnect = true; // only resumes what the app itself paused
+  bool autoResumeOnHeadsetConnect =
+      true; // only resumes what the app itself paused
   bool pauseOnHeadsetDisconnect = true;
   bool _pausedByHeadsetRoute = false;
 
@@ -109,9 +110,10 @@ class MusicPlayerController extends ChangeNotifier {
   Duration get duration => _duration;
   EngineKind? get activeEngineKind => _activeEngineKind;
   MusicEngineDecision? get lastEngineDecision => _lastDecision;
-  double get currentSpeed => _speedMode == SpeedModeAdvanced.perTrack && _currentSong != null
-      ? (_perTrackSpeed[_currentSong!.mediaKey] ?? _globalSpeed)
-      : _globalSpeed;
+  double get currentSpeed =>
+      _speedMode == SpeedModeAdvanced.perTrack && _currentSong != null
+          ? (_perTrackSpeed[_currentSong!.mediaKey] ?? _globalSpeed)
+          : _globalSpeed;
   SpeedModeAdvanced get speedMode => _speedMode;
   bool get advancedRepeatUi => _advancedRepeatUi;
   bool get advancedSpeedUi => _advancedSpeedUi;
@@ -130,7 +132,8 @@ class MusicPlayerController extends ChangeNotifier {
   double get deckCrossfader => _deckCrossfader;
   bool get isDeckBPlaying => _deckBEngine?.playing ?? false;
   IntroOutroRule get introOutroRule => _introOutroRule;
-  Map<String, AudioDnaProfile> get dnaCache => Map<String, AudioDnaProfile>.unmodifiable(_dnaCache);
+  Map<String, AudioDnaProfile> get dnaCache =>
+      Map<String, AudioDnaProfile>.unmodifiable(_dnaCache);
   AudioDnaProfile? get currentSongDna =>
       _currentSong == null ? null : _dnaCache[_currentSong!.mediaKey];
   SpectrumCheckResult? get currentSpectrumCheck => _currentSpectrumCheck;
@@ -173,10 +176,8 @@ class MusicPlayerController extends ChangeNotifier {
     _advancedRepeatUi = (settings['advancedRepeatUi'] as bool?) ?? false;
     _advancedSpeedUi = (settings['advancedSpeedUi'] as bool?) ?? false;
     _speechPodcastMode = (settings['speechPodcastMode'] as bool?) ?? false;
-    _replayGainPreampDb =
-        (settings['rgPreamp'] as num?)?.toDouble() ?? 0.0;
-    _replayGainPreventClipping =
-        (settings['rgNoClip'] as bool?) ?? true;
+    _replayGainPreampDb = (settings['rgPreamp'] as num?)?.toDouble() ?? 0.0;
+    _replayGainPreventClipping = (settings['rgNoClip'] as bool?) ?? true;
     compactNotification = (settings['compactNotification'] as bool?) ?? false;
     pauseOnHeadsetDisconnect =
         (settings['pauseOnHeadsetDisconnect'] as bool?) ?? true;
@@ -328,18 +329,20 @@ class MusicPlayerController extends ChangeNotifier {
     );
 
     _lastDecision = decision;
-    if (decision.crossfadeDegradedToGapless && decision.degradationNotice != null) {
+    if (decision.crossfadeDegradedToGapless &&
+        decision.degradationNotice != null) {
       _statusNotice = decision.degradationNotice;
     }
 
     await _disposeEngine(_fadeOutEngine);
     _fadeOutEngine = null;
 
-    final PlayerEngine? started =
-        await _openWithFallback(song, fx, await _loudOrder(decision.order, fx, isNetworkStream), resumeTarget);
+    final PlayerEngine? started = await _openWithFallback(song, fx,
+        await _loudOrder(decision.order, fx, isNetworkStream), resumeTarget);
     if (started == null) {
       _playing = false;
-      _statusNotice = 'Unable to decode ${song.fileName} with any available engine.';
+      _statusNotice =
+          'Unable to decode ${song.fileName} with any available engine.';
       notifyListeners();
       return;
     }
@@ -376,12 +379,16 @@ class MusicPlayerController extends ChangeNotifier {
   /// ZEB's own Media3+FFmpeg engine (same hardware decoder as Media3) can lift the sound cleanly, so it is
   /// tried just BEFORE plain Media3. Not while Crossfade is on (the native engine plays one song at a time),
   /// not for streams, and not when Audio Studio effects need the libmpv filter engines.
-  Future<List<EngineKind>> _loudOrder(List<EngineKind> order, AudioFx fx, bool network) async {
+  Future<List<EngineKind>> _loudOrder(
+      List<EngineKind> order, AudioFx fx, bool network) async {
     try {
-      if (fx.active || network || _crossfade.enabled || !await AutoLoud.isOn()) return order;
-      final int zi = order.indexOf(EngineKind.zebff), mi = order.indexOf(EngineKind.media3);
+      if (fx.active || network || _crossfade.enabled || !await AutoLoud.isOn())
+        return order;
+      final int zi = order.indexOf(EngineKind.zebff),
+          mi = order.indexOf(EngineKind.media3);
       if (zi < 0 || mi < 0 || zi < mi) return order;
-      final List<EngineKind> out = order.where((EngineKind k) => k != EngineKind.zebff).toList();
+      final List<EngineKind> out =
+          order.where((EngineKind k) => k != EngineKind.zebff).toList();
       out.insert(out.indexOf(EngineKind.media3), EngineKind.zebff);
       return out;
     } catch (_) {
@@ -393,7 +400,10 @@ class MusicPlayerController extends ChangeNotifier {
   Future<void> _autoLoudTick(DateTime now) async {
     if (_loudBusy || now.difference(_loudAt).inMilliseconds < 700) return;
     final PlayerEngine? e = _engine;
-    if (e == null || !e.ready || _currentSong == null || (!e.supportsAudioFx && !e.supportsNativeGain)) return;
+    if (e == null ||
+        !e.ready ||
+        _currentSong == null ||
+        (!e.supportsAudioFx && !e.supportsNativeGain)) return;
     _loudBusy = true;
     _loudAt = now;
     try {
@@ -418,7 +428,9 @@ class MusicPlayerController extends ChangeNotifier {
       if (boost == _loudBoost) return;
       _loudBoost = boost;
       if (e.supportsAudioFx) {
-        if (!_powerRestFx) await e.applyAudio(AutoLoud.apply(_buildAudioFxForSong(_currentSong!), boost));
+        if (!_powerRestFx)
+          await e.applyAudio(
+              AutoLoud.apply(_buildAudioFxForSong(_currentSong!), boost));
       } else {
         await e.setNativeGain(AutoLoud.gainDbFor(v));
       }
@@ -464,7 +476,8 @@ class MusicPlayerController extends ChangeNotifier {
     return null;
   }
 
-  Future<void> playStreamUrl(String url, {String title = 'Internet Radio'}) async {
+  Future<void> playStreamUrl(String url,
+      {String title = 'Internet Radio'}) async {
     final Uri uri = MusicNetworkGateway.instance.authorizeUserStream(url);
     final SongItem streamSong = SongItem(
       mediaKey: 'stream_${uri.toString().hashCode}',
@@ -766,7 +779,8 @@ class MusicPlayerController extends ChangeNotifier {
     _deckBSong = song;
     final AudioFx fx = _buildAudioFxForSong(song);
     // The native engines play one song at a time (a second one would stop deck A): deck B uses Media3.
-    final EngineKind kind = (_activeEngineKind == EngineKind.zebff || _activeEngineKind == EngineKind.system)
+    final EngineKind kind = (_activeEngineKind == EngineKind.zebff ||
+            _activeEngineKind == EngineKind.system)
         ? EngineKind.media3
         : (_activeEngineKind ?? EngineKind.media3);
     final PlayerEngine deckB = PlayerEngine.create(kind, song.toVideo(), fx);
@@ -988,8 +1002,10 @@ class MusicPlayerController extends ChangeNotifier {
     }
 
     // Sleep timer fade-out & auto-stop
-    final Duration remaining = _duration > _position ? _duration - _position : Duration.zero;
-    final ({bool shouldStop, double volumeMultiplier}) st = sleepTimer.evaluateTick(
+    final Duration remaining =
+        _duration > _position ? _duration - _position : Duration.zero;
+    final ({bool shouldStop, double volumeMultiplier}) st =
+        sleepTimer.evaluateTick(
       currentTrackRemaining: remaining,
       now: now,
     );
@@ -1019,7 +1035,8 @@ class MusicPlayerController extends ChangeNotifier {
     }
 
     // Natural track completion
-    if (_duration > Duration.zero && _position >= _duration - const Duration(milliseconds: 250)) {
+    if (_duration > Duration.zero &&
+        _position >= _duration - const Duration(milliseconds: 250)) {
       await next(userInitiated: false);
       return;
     }
@@ -1050,7 +1067,8 @@ class MusicPlayerController extends ChangeNotifier {
     try {
       final AudioFx fx = _buildAudioFxForSong(nextSong);
       // The native engines play one song at a time (a second one would cut the first): crossfade uses Media3.
-      final EngineKind kind = (_activeEngineKind == EngineKind.zebff || _activeEngineKind == EngineKind.system)
+      final EngineKind kind = (_activeEngineKind == EngineKind.zebff ||
+              _activeEngineKind == EngineKind.system)
           ? EngineKind.media3
           : (_activeEngineKind ?? EngineKind.media3);
       final PlayerEngine incoming =
@@ -1074,7 +1092,8 @@ class MusicPlayerController extends ChangeNotifier {
 
       // Smooth fade ramp
       const int steps = 10;
-      final int stepMs = ((_crossfade.durationSeconds * 1000) ~/ steps).clamp(80, 1000);
+      final int stepMs =
+          ((_crossfade.durationSeconds * 1000) ~/ steps).clamp(80, 1000);
       for (int i = 1; i <= steps; i++) {
         final double t = i / steps;
         await incoming.setVolume(t);
@@ -1213,7 +1232,8 @@ class MusicPlayerController extends ChangeNotifier {
 
       if (_currentSong?.mediaKey == song.mediaKey &&
           _currentSpectrumCheck == null) {
-        final SpectrumCheckResult? check = await MusicChannel.verifyAudioSpectrum(
+        final SpectrumCheckResult? check =
+            await MusicChannel.verifyAudioSpectrum(
           path: song.path,
           uri: song.uri,
         );
@@ -1231,9 +1251,8 @@ class MusicPlayerController extends ChangeNotifier {
   }
 
   Future<void> _loadWaveform(SongItem song) async {
-    final int bars = _hyperConfig.adaptiveZeroJankUi
-        ? _hardwareTier.waveformBars
-        : 96;
+    final int bars =
+        _hyperConfig.adaptiveZeroJankUi ? _hardwareTier.waveformBars : 96;
     _currentWaveformPeaks = await MusicChannel.extractWaveformPeaks(
       path: song.path,
       uri: song.uri,

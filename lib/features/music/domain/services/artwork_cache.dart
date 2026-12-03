@@ -10,7 +10,8 @@ import 'dart:typed_data';
 class ArtworkThumbnailCache {
   int _maxEntries;
   int _maxBytes;
-  final LinkedHashMap<String, Uint8List> _map = LinkedHashMap<String, Uint8List>();
+  final LinkedHashMap<String, Uint8List> _map =
+      LinkedHashMap<String, Uint8List>();
   int _currentBytes = 0;
 
   ArtworkThumbnailCache({
@@ -65,7 +66,8 @@ class ArtworkThumbnailCache {
   int get length => _map.length;
 
   void _evictIfNeeded() {
-    while ((_map.length > _maxEntries || _currentBytes > _maxBytes) && _map.isNotEmpty) {
+    while ((_map.length > _maxEntries || _currentBytes > _maxBytes) &&
+        _map.isNotEmpty) {
       final String oldestKey = _map.keys.first;
       final Uint8List? removed = _map.remove(oldestKey);
       if (removed != null) {

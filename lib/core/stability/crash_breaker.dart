@@ -8,7 +8,11 @@ import 'zeb_log.dart';
 
 /// What was found at start-up after the app died while a video was open.
 class CrashReport {
-  const CrashReport({required this.uri, required this.engine, required this.phase, required this.markedBad});
+  const CrashReport(
+      {required this.uri,
+      required this.engine,
+      required this.phase,
+      required this.markedBad});
   final String uri;
   final String engine;
   final String phase; // 'opening' or 'playing'
@@ -60,7 +64,8 @@ class CrashBreaker {
       final p = await SharedPreferences.getInstance();
       final m = _decode(p.getString(_key));
       await p.remove(_key);
-      if (m != null && m['phase'] == 'playing') await _setStrikes(p, '${m['uri']}|${m['engine']}', 0);
+      if (m != null && m['phase'] == 'playing')
+        await _setStrikes(p, '${m['uri']}|${m['engine']}', 0);
     } catch (e) {
       debugPrint('ZEB crash breaker clear: $e');
     }
@@ -95,8 +100,11 @@ class CrashBreaker {
         await AutoEngine.markBadUri(uri, kind);
         await _setStrikes(p, pair, 0);
       }
-      unawaited(ZebLog.add('app-died-$phase', engine: engine, detail: bad ? 'engine moved back for that file' : 'strike'));
-      return CrashReport(uri: uri, engine: engine, phase: phase, markedBad: bad);
+      unawaited(ZebLog.add('app-died-$phase',
+          engine: engine,
+          detail: bad ? 'engine moved back for that file' : 'strike'));
+      return CrashReport(
+          uri: uri, engine: engine, phase: phase, markedBad: bad);
     } catch (e) {
       debugPrint('ZEB crash breaker recover: $e');
       return null;
@@ -122,18 +130,23 @@ class CrashBreaker {
     }
   }
 
-  static Map<String, dynamic> _strikes(SharedPreferences p) => _decode(p.getString(_strikesKey)) ?? <String, dynamic>{};
+  static Map<String, dynamic> _strikes(SharedPreferences p) =>
+      _decode(p.getString(_strikesKey)) ?? <String, dynamic>{};
 
-  static int _getStrikes(SharedPreferences p, String pair) => (_strikes(p)[pair] as num?)?.toInt() ?? 0;
+  static int _getStrikes(SharedPreferences p, String pair) =>
+      (_strikes(p)[pair] as num?)?.toInt() ?? 0;
 
-  static Future<void> _setStrikes(SharedPreferences p, String pair, int n) async {
+  static Future<void> _setStrikes(
+      SharedPreferences p, String pair, int n) async {
     final all = _strikes(p);
     if (n <= 0) {
       all.remove(pair);
     } else {
       all[pair] = n;
       // Keep the note small: only the 20 newest pairs.
-      while (all.length > 20) { all.remove(all.keys.first); }
+      while (all.length > 20) {
+        all.remove(all.keys.first);
+      }
     }
     await p.setString(_strikesKey, jsonEncode(all));
   }

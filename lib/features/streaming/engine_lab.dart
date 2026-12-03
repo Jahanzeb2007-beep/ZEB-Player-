@@ -8,7 +8,8 @@ import 'stream_prober.dart';
 
 /// What happened when an engine played a stream (reported by the player screen).
 class EngineOutcome {
-  const EngineOutcome({required this.started, this.startMs = 0, this.stalls = 0});
+  const EngineOutcome(
+      {required this.started, this.startMs = 0, this.stalls = 0});
   final bool started;
   final int startMs;
   final int stalls;
@@ -24,7 +25,8 @@ class EngineLab {
 
   static const _prefix = 'streamlab.v1.';
 
-  static String keyFor(Uri u) => '$_prefix${u.scheme.toLowerCase()}://${u.host.toLowerCase()}';
+  static String keyFor(Uri u) =>
+      '$_prefix${u.scheme.toLowerCase()}://${u.host.toLowerCase()}';
 
   /// [base] is the order ZebEngine.plan already produced (it respects the HW/SW choice,
   /// battery, heat and which engines exist). The lab only re-orders it. Audio Studio
@@ -42,13 +44,41 @@ class EngineLab {
   }
 
   /// Pure, unit-tested.
-  static List<EngineKind> rankByRules(List<EngineKind> base, StreamKind kind, HlsInfo? hls) {
+  static List<EngineKind> rankByRules(
+      List<EngineKind> base, StreamKind kind, HlsInfo? hls) {
     final preferred = switch (kind) {
-      StreamKind.rtsp || StreamKind.rtmp || StreamKind.udp => [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.zebff, EngineKind.media3],
-      StreamKind.dash => [EngineKind.media3, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.libvlc],
-      StreamKind.hls when hls != null && hls.hasSoftAudio => [EngineKind.zebff, EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.media3, EngineKind.mpv],
-      StreamKind.hls => [EngineKind.media3, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv],
-      _ => [EngineKind.media3, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv],
+      StreamKind.rtsp || StreamKind.rtmp || StreamKind.udp => [
+          EngineKind.libvlc,
+          EngineKind.ffmpeg,
+          EngineKind.mpv,
+          EngineKind.zebff,
+          EngineKind.media3
+        ],
+      StreamKind.dash => [
+          EngineKind.media3,
+          EngineKind.ffmpeg,
+          EngineKind.mpv,
+          EngineKind.libvlc
+        ],
+      StreamKind.hls when hls != null && hls.hasSoftAudio => [
+          EngineKind.zebff,
+          EngineKind.ffmpeg,
+          EngineKind.libvlc,
+          EngineKind.media3,
+          EngineKind.mpv
+        ],
+      StreamKind.hls => [
+          EngineKind.media3,
+          EngineKind.libvlc,
+          EngineKind.ffmpeg,
+          EngineKind.mpv
+        ],
+      _ => [
+          EngineKind.media3,
+          EngineKind.libvlc,
+          EngineKind.ffmpeg,
+          EngineKind.mpv
+        ],
     };
     int rank(EngineKind k) {
       final i = preferred.indexOf(k);
@@ -64,11 +94,15 @@ class EngineLab {
   }
 
   /// Pure, unit-tested. [stats] maps engine name -> {ok, fail, stalls, startMs(avg)}.
-  static List<EngineKind> rankByMemory(List<EngineKind> base, Map<String, Map<String, num>> stats) {
+  static List<EngineKind> rankByMemory(
+      List<EngineKind> base, Map<String, Map<String, num>> stats) {
     double score(EngineKind k) {
       final s = stats[k.name];
       if (s == null) return 0;
-      return (s['ok'] ?? 0) * 3 - (s['fail'] ?? 0) * 4 - (s['stalls'] ?? 0) * 1.5 - (s['startMs'] ?? 0) / 1500;
+      return (s['ok'] ?? 0) * 3 -
+          (s['fail'] ?? 0) * 4 -
+          (s['stalls'] ?? 0) * 1.5 -
+          (s['startMs'] ?? 0) / 1500;
     }
 
     final indexed = [for (var i = 0; i < base.length; i++) (i, base[i])];
@@ -85,7 +119,8 @@ class EngineLab {
       final prefs = await SharedPreferences.getInstance();
       final key = keyFor(u);
       final all = _decode(prefs.getString(key));
-      final s = Map<String, num>.from(all[k.name] ?? const {'ok': 0, 'fail': 0, 'stalls': 0, 'startMs': 0});
+      final s = Map<String, num>.from(
+          all[k.name] ?? const {'ok': 0, 'fail': 0, 'stalls': 0, 'startMs': 0});
       if (o.started) {
         final ok = (s['ok'] ?? 0).toInt();
         s['startMs'] = (((s['startMs'] ?? 0) * ok) + o.startMs) / (ok + 1);
@@ -112,7 +147,8 @@ class EngineLab {
     if (raw == null) return {};
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
-      return m.map((k, v) => MapEntry(k, (v as Map).map((a, b) => MapEntry(a as String, b as num))));
+      return m.map((k, v) => MapEntry(
+          k, (v as Map).map((a, b) => MapEntry(a as String, b as num))));
     } catch (_) {
       return {};
     }
@@ -120,7 +156,8 @@ class EngineLab {
 
   static Future<void> forgetAll() async {
     final prefs = await SharedPreferences.getInstance();
-    for (final k in prefs.getKeys().where((e) => e.startsWith(_prefix)).toList()) {
+    for (final k
+        in prefs.getKeys().where((e) => e.startsWith(_prefix)).toList()) {
       await prefs.remove(k);
     }
   }

@@ -17,7 +17,8 @@ class _FakeTransport implements GoogleCastMessageTransport {
 }
 
 void main() {
-  test('audio selection preserves explicitly supplied active subtitle IDs', () async {
+  test('audio selection preserves explicitly supplied active subtitle IDs',
+      () async {
     final transport = _FakeTransport();
     final controller = GoogleCastAudioTrackController(
       transport: transport,

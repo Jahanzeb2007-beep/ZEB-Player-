@@ -28,8 +28,10 @@ OwnerInfoLabels ownerInfoLabelsFor(String languageCode) {
         dateInvalidFormat: 'تاریخ YYYY-MM-DD شکل میں لکھیں۔',
         dateInvalid: 'درست تاریخ لکھیں۔',
         dateInFuture: 'تاریخِ پیدائش مستقبل کی نہیں ہو سکتی۔',
-        maskedIdInvalidCharacters: 'نمبر میں صرف ہندسے، X اور ہائفن ہو سکتے ہیں۔',
-        maskedIdInsufficientMasking: 'نمبر میں کم از کم 6 بڑے X لگاتار ہونے چاہییں۔',
+        maskedIdInvalidCharacters:
+            'نمبر میں صرف ہندسے، X اور ہائفن ہو سکتے ہیں۔',
+        maskedIdInsufficientMasking:
+            'نمبر میں کم از کم 6 بڑے X لگاتار ہونے چاہییں۔',
         maskedIdTooManyDigits: 'نمبر میں 9 سے زیادہ ہندسے نہیں ہو سکتے۔',
         notesTooLong: 'نوٹس 500 حروف سے زیادہ نہیں ہو سکتے۔',
         saveError: 'معلومات محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔',
@@ -57,8 +59,10 @@ OwnerInfoLabels ownerInfoLabelsFor(String languageCode) {
         dateInvalidFormat: 'तारीख़ YYYY-MM-DD रूप में लिखें।',
         dateInvalid: 'सही तारीख़ लिखें।',
         dateInFuture: 'जन्म तिथि भविष्य की नहीं हो सकती।',
-        maskedIdInvalidCharacters: 'संख्या में सिर्फ़ अंक, X और हाइफ़न हो सकते हैं।',
-        maskedIdInsufficientMasking: 'संख्या में कम से कम 6 बड़े X लगातार होने चाहिए।',
+        maskedIdInvalidCharacters:
+            'संख्या में सिर्फ़ अंक, X और हाइफ़न हो सकते हैं।',
+        maskedIdInsufficientMasking:
+            'संख्या में कम से कम 6 बड़े X लगातार होने चाहिए।',
         maskedIdTooManyDigits: 'संख्या में 9 से ज़्यादा अंक नहीं हो सकते।',
         notesTooLong: 'नोट्स 500 अक्षरों से ज़्यादा नहीं हो सकते।',
         saveError: 'जानकारी सेव नहीं हो सकी। फिर कोशिश करें।',
@@ -81,7 +85,8 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         tooManyAttempts: 'دوبارہ کوشش {time} بعد کریں',
         pinLengthError: 'پن 4 سے 6 ہندسوں کا ہونا چاہیے۔',
         pinSameDigitsError: 'پن کے تمام ہندسے ایک جیسے نہیں ہو سکتے۔',
-        pinSequenceError: 'پن سلسلہ وار ہندسوں (جیسے 1234 یا 4321) کا نہیں ہو سکتا۔',
+        pinSequenceError:
+            'پن سلسلہ وار ہندسوں (جیسے 1234 یا 4321) کا نہیں ہو سکتا۔',
         unlock: 'کھولیں',
         continueLabel: 'جاری رکھیں',
         recoveryKeyTitle: 'آپ کی ریکوری کلید',
@@ -95,7 +100,8 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         genericError: 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
         biometricUnlock: 'بائیومیٹرک سے کھولیں',
         enableBiometricTitle: 'بائیومیٹرک ان لاک فعال کریں؟',
-        enableBiometricMessage: 'Vault کھولنے کے لیے فون کا فنگر پرنٹ یا چہرہ استعمال کریں۔ PIN متبادل کے طور پر دستیاب رہے گا۔',
+        enableBiometricMessage:
+            'Vault کھولنے کے لیے فون کا فنگر پرنٹ یا چہرہ استعمال کریں۔ PIN متبادل کے طور پر دستیاب رہے گا۔',
         enableBiometric: 'فعال کریں',
         notNow: 'ابھی نہیں',
       );
@@ -109,7 +115,8 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         tooManyAttempts: '{time} बाद फिर कोशिश करें',
         pinLengthError: 'पिन 4 से 6 अंकों का होना चाहिए।',
         pinSameDigitsError: 'पिन के सारे अंक एक जैसे नहीं हो सकते।',
-        pinSequenceError: 'पिन क्रमवार अंकों (जैसे 1234 या 4321) का नहीं हो सकता।',
+        pinSequenceError:
+            'पिन क्रमवार अंकों (जैसे 1234 या 4321) का नहीं हो सकता।',
         unlock: 'खोलें',
         continueLabel: 'जारी रखें',
         recoveryKeyTitle: 'आपकी रिकवरी कुंजी',
@@ -123,7 +130,8 @@ PinGateLabels pinGateLabelsFor(String languageCode) {
         genericError: 'कुछ गड़बड़ हो गई। फिर से कोशिश करें।',
         biometricUnlock: 'बायोमेट्रिक से खोलें',
         enableBiometricTitle: 'बायोमेट्रिक अनलॉक चालू करें?',
-        enableBiometricMessage: 'Vault खोलने के लिए फ़ोन का फ़िंगरप्रिंट या चेहरा इस्तेमाल करें। PIN विकल्प के रूप में उपलब्ध रहेगा।',
+        enableBiometricMessage:
+            'Vault खोलने के लिए फ़ोन का फ़िंगरप्रिंट या चेहरा इस्तेमाल करें। PIN विकल्प के रूप में उपलब्ध रहेगा।',
         enableBiometric: 'चालू करें',
         notNow: 'अभी नहीं',
       );

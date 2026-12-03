@@ -116,13 +116,11 @@ class NoiseAdaptiveController extends ChangeNotifier {
     if (manual) {
       level = manualLevel.clamp(0, 100).toDouble();
     } else {
-      level = ((ambientDb - 35.0) / 30.0 * 100.0)
-          .clamp(0.0, 100.0);
+      level = ((ambientDb - 35.0) / 30.0 * 100.0).clamp(0.0, 100.0);
     }
 
-    final scaled = level *
-        (_maximumAdaptiveBoost / 100.0) *
-        (safeStrength / 100.0);
+    final scaled =
+        level * (_maximumAdaptiveBoost / 100.0) * (safeStrength / 100.0);
 
     return scaled.round().clamp(0, _maximumAdaptiveBoost).toInt();
   }
@@ -396,8 +394,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
       var hysteresisTarget = target;
 
       if (!_settings.noiseManual && _smoothedAmbientDb != null) {
-        final ambientChange =
-            _smoothedAmbientDb! - _lastHysteresisAmbientDb;
+        final ambientChange = _smoothedAmbientDb! - _lastHysteresisAmbientDb;
 
         hysteresisTarget = applyHysteresis(
           current: _boostPercent,
@@ -419,9 +416,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
 
       final effect = base.copyWith(
         profile: nextBoost > 0 ? 'noisy' : base.profile,
-        boost: (base.boost + nextBoost)
-            .clamp(100, AudioFx.maxBoost)
-            .toInt(),
+        boost: (base.boost + nextBoost).clamp(100, AudioFx.maxBoost).toInt(),
         limiter: true,
       );
 

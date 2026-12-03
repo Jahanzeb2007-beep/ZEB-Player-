@@ -234,7 +234,8 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: line.timestamp != null
-          ? () => widget.player.seek(line.timestamp! + Duration(milliseconds: _doc.offsetMs))
+          ? () => widget.player
+              .seek(line.timestamp! + Duration(milliseconds: _doc.offsetMs))
           : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

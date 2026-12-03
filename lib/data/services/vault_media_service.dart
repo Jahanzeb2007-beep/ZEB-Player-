@@ -12,18 +12,27 @@ class VaultMediaService {
   final _keys = VaultMediaKeyStore();
 
   /// [type] is the label stored in the vault index: 'video' (default, unchanged) or 'audio'.
-  Future<void> hide(VaultDatabase db, {required String uri, required String name, String type = 'video'}) async {
+  Future<void> hide(VaultDatabase db,
+      {required String uri,
+      required String name,
+      String type = 'video'}) async {
     final mediaKey = await _keys.getOrCreateBase64();
-    final result = await _channel.invokeMapMethod<String, dynamic>('hideMedia', {
+    final result =
+        await _channel.invokeMapMethod<String, dynamic>('hideMedia', {
       'uri': uri,
       'name': name,
       'mediaKey': mediaKey,
     });
-    if (result == null) throw StateError('Android did not confirm the media move.');
+    if (result == null)
+      throw StateError('Android did not confirm the media move.');
     final path = result['hiddenPath'] as String?;
     final size = result['size'] as int?;
     final hash = result['sha256'] as String?;
-    if (path == null || size == null || hash == null || hash.length != 64 || result['encrypted'] != true) {
+    if (path == null ||
+        size == null ||
+        hash == null ||
+        hash.length != 64 ||
+        result['encrypted'] != true) {
       throw StateError('The private copy could not be verified.');
     }
     try {
@@ -39,12 +48,17 @@ class VaultMediaService {
       // If the encrypted index cannot be committed, put the media back rather
       // than leaving the user with an unlisted private file.
       try {
-        await _channel.invokeMethod<Map<dynamic, dynamic>>('unhideMedia', {'hiddenPath': path, 'name': name, 'size': size, 'sha256': hash, 'mediaKey': mediaKey});
+        await _channel.invokeMethod<Map<dynamic, dynamic>>('unhideMedia', {
+          'hiddenPath': path,
+          'name': name,
+          'size': size,
+          'sha256': hash,
+          'mediaKey': mediaKey
+        });
       } catch (_) {}
       rethrow;
     }
   }
-
 
   /// Re-indexes authenticated encrypted files that no longer have a database row.
   /// Invalid/truncated files are ignored and never exposed as recoverable media.
@@ -61,7 +75,11 @@ class VaultMediaService {
       final path = candidate['path'] as String?;
       final size = candidate['size'] as int?;
       final hash = candidate['sha256'] as String?;
-      if (path == null || size == null || size <= 0 || hash == null || hash.length != 64) continue;
+      if (path == null ||
+          size == null ||
+          size <= 0 ||
+          hash == null ||
+          hash.length != 64) continue;
       // Native code has already authenticated the AES-GCM tag and calculated
       // the plaintext digest. A generic name is used because the old row is gone.
       await db.addItem(
@@ -92,17 +110,20 @@ class VaultMediaService {
 
   /// Opens the gallery for [kind] and returns what the person picked (empty if they cancelled).
   Future<List<({String uri, String name})>> pick(VaultKind kind) async {
-    final rows = await _channel.invokeListMethod<Map<dynamic, dynamic>>('pickMedia', {'kind': vaultTypeLabel(kind)});
+    final rows = await _channel.invokeListMethod<Map<dynamic, dynamic>>(
+        'pickMedia', {'kind': vaultTypeLabel(kind)});
     return [
       for (final r in rows ?? const <Map<dynamic, dynamic>>[])
-        if (r['uri'] is String) (uri: r['uri'] as String, name: (r['name'] as String?) ?? 'media'),
+        if (r['uri'] is String)
+          (uri: r['uri'] as String, name: (r['name'] as String?) ?? 'media'),
     ];
   }
 
   /// Decrypts one item into the app cache and returns the temporary path. Call [clearPlayCache] when done.
   Future<String> playablePath(VaultItemRow item) async {
     final mediaKey = await _keys.readRequiredBase64();
-    final r = await _channel.invokeMapMethod<String, dynamic>('decryptForPlay', {
+    final r =
+        await _channel.invokeMapMethod<String, dynamic>('decryptForPlay', {
       'hiddenPath': item.hiddenPath,
       'name': item.displayName,
       'size': item.size,
@@ -110,7 +131,8 @@ class VaultMediaService {
       'mediaKey': mediaKey,
     });
     final path = r?['path'] as String?;
-    if (path == null || path.isEmpty) throw StateError('Could not open this item.');
+    if (path == null || path.isEmpty)
+      throw StateError('Could not open this item.');
     return path;
   }
 
@@ -122,7 +144,8 @@ class VaultMediaService {
 
   /// Permanent delete: removes the encrypted private copy first, then the index row.
   Future<void> deleteForever(VaultDatabase db, VaultItemRow item) async {
-    await _channel.invokeMethod<bool>('deleteVaultFile', {'hiddenPath': item.hiddenPath});
+    await _channel
+        .invokeMethod<bool>('deleteVaultFile', {'hiddenPath': item.hiddenPath});
     await db.forgetItemRecord(item.id);
   }
 }

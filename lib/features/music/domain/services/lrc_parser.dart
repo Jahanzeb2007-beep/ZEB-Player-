@@ -62,7 +62,8 @@ class LyricLine {
           done += w[i].text.length;
         } else if (posMs > ws) {
           final double part = (posMs - ws) / (we - ws <= 0 ? 1 : we - ws);
-          return ((done + w[i].text.length * part) / totalChars).clamp(0.0, 1.0);
+          return ((done + w[i].text.length * part) / totalChars)
+              .clamp(0.0, 1.0);
         } else {
           break;
         }
@@ -140,8 +141,10 @@ class LrcParser {
       RegExp(r'\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]');
   static final RegExp _wordTagRx =
       RegExp(r'<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>');
-  static final RegExp _metaTagRx = RegExp(r'^\[(ti|ar|al|offset):(.+)\]$', caseSensitive: false);
-  static final RegExp _rtlCharRx = RegExp(r'[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
+  static final RegExp _metaTagRx =
+      RegExp(r'^\[(ti|ar|al|offset):(.+)\]$', caseSensitive: false);
+  static final RegExp _rtlCharRx =
+      RegExp(r'[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
 
   static bool containsRtl(String text) => _rtlCharRx.hasMatch(text);
 
@@ -213,8 +216,7 @@ class LrcParser {
         anyTimestamp = true;
         final String bodyRaw = line.replaceAll(_timeTagRx, '');
         final List<LyricWord>? wordTimings = _parseWords(bodyRaw.trim());
-        final String lyricText =
-            bodyRaw.replaceAll(_wordTagRx, '').trim();
+        final String lyricText = bodyRaw.replaceAll(_wordTagRx, '').trim();
         for (final RegExpMatch m in matches) {
           final int mins = int.parse(m.group(1)!);
           final int secs = int.parse(m.group(2)!);

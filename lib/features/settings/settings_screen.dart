@@ -43,37 +43,64 @@ class SettingsScreen extends StatelessWidget {
         };
         final langName = settings.locale == null
             ? strings.languageSystem
-            : (AppStrings.nativeNames[settings.locale!.languageCode] ?? settings.locale!.languageCode);
+            : (AppStrings.nativeNames[settings.locale!.languageCode] ??
+                settings.locale!.languageCode);
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
           children: [
             _GroupTile(
-              icon: Icons.play_circle_outline_rounded, color: const Color(0xFFEF6C00), title: t.playerH,
-              onTap: () => _open(context, _SubPage(title: t.playerH, child: const PlayerSettings(section: PlayerSection.player))),
+              icon: Icons.play_circle_outline_rounded,
+              color: const Color(0xFFEF6C00),
+              title: t.playerH,
+              onTap: () => _open(
+                  context,
+                  _SubPage(
+                      title: t.playerH,
+                      child:
+                          const PlayerSettings(section: PlayerSection.player))),
             ),
             _GroupTile(
-              icon: Icons.tune_rounded, color: const Color(0xFF00897B), title: t.playbackH,
-              onTap: () => _open(context, _SubPage(title: t.playbackH, child: const PlayerSettings(section: PlayerSection.playback))),
+              icon: Icons.tune_rounded,
+              color: const Color(0xFF00897B),
+              title: t.playbackH,
+              onTap: () => _open(
+                  context,
+                  _SubPage(
+                      title: t.playbackH,
+                      child: const PlayerSettings(
+                          section: PlayerSection.playback))),
             ),
             _GroupTile(
-              icon: Icons.auto_fix_high, color: const Color(0xFF3949AB), title: 'Advanced',
+              icon: Icons.auto_fix_high,
+              color: const Color(0xFF3949AB),
+              title: 'Advanced',
               subtitle: 'Video picture enhancements and smart features',
               onTap: () => AdvancedVideoEntry.open(context),
             ),
             _GroupTile(
-              icon: Icons.palette_outlined, color: const Color(0xFFD81B60), title: strings.appearance, subtitle: themeName,
+              icon: Icons.palette_outlined,
+              color: const Color(0xFFD81B60),
+              title: strings.appearance,
+              subtitle: themeName,
               onTap: () => _open(context, _AppearancePage(settings: settings)),
             ),
             _GroupTile(
-              icon: Icons.language_rounded, color: const Color(0xFF1E88E5), title: strings.language, subtitle: langName,
+              icon: Icons.language_rounded,
+              color: const Color(0xFF1E88E5),
+              title: strings.language,
+              subtitle: langName,
               onTap: () => _open(context, _LanguagePage(settings: settings)),
             ),
             _GroupTile(
-              icon: Icons.lock_outline_rounded, color: const Color(0xFF546E7A), title: t.sec,
+              icon: Icons.lock_outline_rounded,
+              color: const Color(0xFF546E7A),
+              title: t.sec,
               onTap: () => _open(context, const _SecurityPage()),
             ),
             _GroupTile(
-              icon: Icons.info_outline_rounded, color: const Color(0xFF6D4C41), title: 'About',
+              icon: Icons.info_outline_rounded,
+              color: const Color(0xFF6D4C41),
+              title: 'About',
               onTap: () => _open(context, const _AboutPage()),
             ),
           ],
@@ -84,7 +111,12 @@ class SettingsScreen extends StatelessWidget {
 }
 
 class _GroupTile extends StatelessWidget {
-  const _GroupTile({required this.icon, required this.color, required this.title, required this.onTap, this.subtitle});
+  const _GroupTile(
+      {required this.icon,
+      required this.color,
+      required this.title,
+      required this.onTap,
+      this.subtitle});
   final IconData icon;
   final Color color;
   final String title;
@@ -106,16 +138,26 @@ class _GroupTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
               Container(
-                width: 44, height: 44,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14)),
                 child: Icon(icon, color: color),
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      if (subtitle != null)
+                        Text(subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall),
+                    ]),
               ),
               const Icon(Icons.chevron_right),
             ]),
@@ -136,7 +178,9 @@ class _SubPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(title)),
         body: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [child]),
+          child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [child]),
         ),
       );
 }
@@ -159,9 +203,18 @@ class _AppearancePage extends StatelessWidget {
             width: double.infinity,
             child: SegmentedButton<ThemeMode>(
               segments: [
-                ButtonSegment(value: ThemeMode.system, label: Text(strings.themeSystem), icon: const Icon(Icons.brightness_auto)),
-                ButtonSegment(value: ThemeMode.light, label: Text(strings.themeLight), icon: const Icon(Icons.light_mode)),
-                ButtonSegment(value: ThemeMode.dark, label: Text(strings.themeDark), icon: const Icon(Icons.dark_mode)),
+                ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text(strings.themeSystem),
+                    icon: const Icon(Icons.brightness_auto)),
+                ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text(strings.themeLight),
+                    icon: const Icon(Icons.light_mode)),
+                ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text(strings.themeDark),
+                    icon: const Icon(Icons.dark_mode)),
               ],
               selected: {settings.themeMode},
               onSelectionChanged: (s) => settings.setThemeMode(s.first),
@@ -195,10 +248,15 @@ class _LanguagePageState extends State<_LanguagePage> {
         final s = widget.settings;
         final rows = <Widget>[
           if (q.isEmpty || strings.languageSystem.toLowerCase().contains(q))
-            _LanguageTile(title: strings.languageSystem, selected: s.locale == null, onTap: () => s.setLocale(null)),
+            _LanguageTile(
+                title: strings.languageSystem,
+                selected: s.locale == null,
+                onTap: () => s.setLocale(null)),
           for (final l in AppStrings.supportedLocales)
             if (q.isEmpty ||
-                (AppStrings.nativeNames[l.languageCode] ?? '').toLowerCase().contains(q) ||
+                (AppStrings.nativeNames[l.languageCode] ?? '')
+                    .toLowerCase()
+                    .contains(q) ||
                 l.languageCode.toLowerCase().contains(q))
               _LanguageTile(
                 title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
@@ -217,12 +275,16 @@ class _LanguagePageState extends State<_LanguagePage> {
                     prefixIcon: const Icon(Icons.search),
                     hintText: UiStrings.of(context).search,
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24)),
                   ),
                   onChanged: (v) => setState(() => _q = v),
                 ),
               ),
-              Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: rows)),
+              Expanded(
+                  child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      children: rows)),
             ]),
           ),
         );
@@ -238,7 +300,8 @@ class _SecurityPage extends StatelessWidget {
   Future<void> _openVault(BuildContext context) async {
     final db = await VaultAccess.unlock(context);
     if (!context.mounted || db == null) return;
-    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)));
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+        builder: (_) => VaultMediaScreen(database: db)));
   }
 
   Future<void> _newRecoveryKey(BuildContext context) async {
@@ -250,7 +313,8 @@ class _SecurityPage extends StatelessWidget {
   Future<void> _changePin(BuildContext context) async {
     final db = await VaultAccess.unlock(context);
     if (!context.mounted || db == null) return;
-    await ChangePinScreen.open(context, VaultAuth(db), Localizations.localeOf(context).languageCode);
+    await ChangePinScreen.open(
+        context, VaultAuth(db), Localizations.localeOf(context).languageCode);
   }
 
   @override
@@ -286,7 +350,8 @@ class _SecurityPage extends StatelessWidget {
           leading: const Icon(Icons.privacy_tip_outlined),
           title: Text(t.privacy),
           subtitle: Text(t.privacySub),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen())),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const PrivacyPolicyScreen())),
         ),
       ]),
     );

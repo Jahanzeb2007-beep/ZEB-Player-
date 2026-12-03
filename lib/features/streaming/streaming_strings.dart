@@ -31,7 +31,8 @@ class StreamingStrings {
       'errNotVideo': 'This link is a web page or a file, not a video.',
       'errTimeout': 'The server did not answer in time.',
       'errOffline': 'Cannot reach the server. Check your internet.',
-      'errDenied': 'The server refused access (a login or permission is needed).',
+      'errDenied':
+          'The server refused access (a login or permission is needed).',
       'errGone': 'This link no longer exists.',
       'errServer': 'The server has a problem. Try again later.',
       'errTls': 'The secure connection to this server failed.',
@@ -41,10 +42,12 @@ class StreamingStrings {
       'search': 'Search',
       'all': 'All',
       'noChannels': 'No channels are available right now.',
-      'noChannelsHelp': 'Only channels with a working, official stream are shown. You can always paste your own link.',
+      'noChannelsHelp':
+          'Only channels with a working, official stream are shown. You can always paste your own link.',
       'checkingChannels': 'Checking which channels work…',
       'aboutTitle': 'About channels',
-      'aboutBody': 'ZEB Player shows only channels that publish an official free stream. Channels without permission are blocked and never appear here. ZEB does not host any video; it only plays the links you open.',
+      'aboutBody':
+          'ZEB Player shows only channels that publish an official free stream. Channels without permission are blocked and never appear here. ZEB does not host any video; it only plays the links you open.',
       'ok': 'OK',
     },
     'ur': {
@@ -72,10 +75,12 @@ class StreamingStrings {
       'search': 'تلاش',
       'all': 'سب',
       'noChannels': 'ابھی کوئی چینل دستیاب نہیں ہے۔',
-      'noChannelsHelp': 'صرف وہ چینل دکھائے جاتے ہیں جن کی سرکاری سٹریم چل رہی ہو۔ آپ اپنا لنک ہمیشہ پیسٹ کر سکتے ہیں۔',
+      'noChannelsHelp':
+          'صرف وہ چینل دکھائے جاتے ہیں جن کی سرکاری سٹریم چل رہی ہو۔ آپ اپنا لنک ہمیشہ پیسٹ کر سکتے ہیں۔',
       'checkingChannels': 'دیکھا جا رہا ہے کہ کون سے چینل چل رہے ہیں…',
       'aboutTitle': 'چینلز کے بارے میں',
-      'aboutBody': 'ZEB Player صرف وہ چینل دکھاتا ہے جو اپنی سرکاری مفت سٹریم خود فراہم کرتے ہیں۔ بغیر اجازت والے چینل بلاک ہیں اور یہاں کبھی نظر نہیں آتے۔ ZEB کوئی ویڈیو ہوسٹ نہیں کرتا، صرف وہ لنک چلاتا ہے جو آپ کھولیں۔',
+      'aboutBody':
+          'ZEB Player صرف وہ چینل دکھاتا ہے جو اپنی سرکاری مفت سٹریم خود فراہم کرتے ہیں۔ بغیر اجازت والے چینل بلاک ہیں اور یہاں کبھی نظر نہیں آتے۔ ZEB کوئی ویڈیو ہوسٹ نہیں کرتا، صرف وہ لنک چلاتا ہے جو آپ کھولیں۔',
       'ok': 'ٹھیک ہے',
     },
     'hi': {
@@ -103,10 +108,12 @@ class StreamingStrings {
       'search': 'खोजें',
       'all': 'सभी',
       'noChannels': 'अभी कोई चैनल उपलब्ध नहीं है।',
-      'noChannelsHelp': 'सिर्फ़ वही चैनल दिखते हैं जिनकी आधिकारिक स्ट्रीम चल रही हो। आप अपना लिंक हमेशा पेस्ट कर सकते हैं।',
+      'noChannelsHelp':
+          'सिर्फ़ वही चैनल दिखते हैं जिनकी आधिकारिक स्ट्रीम चल रही हो। आप अपना लिंक हमेशा पेस्ट कर सकते हैं।',
       'checkingChannels': 'देखा जा रहा है कि कौन से चैनल चल रहे हैं…',
       'aboutTitle': 'चैनलों के बारे में',
-      'aboutBody': 'ZEB Player सिर्फ़ वही चैनल दिखाता है जो अपनी आधिकारिक मुफ़्त स्ट्रीम खुद देते हैं। बिना अनुमति वाले चैनल ब्लॉक हैं और यहाँ कभी नहीं दिखते। ZEB कोई वीडियो होस्ट नहीं करता, सिर्फ़ वही लिंक चलाता है जो आप खोलें।',
+      'aboutBody':
+          'ZEB Player सिर्फ़ वही चैनल दिखाता है जो अपनी आधिकारिक मुफ़्त स्ट्रीम खुद देते हैं। बिना अनुमति वाले चैनल ब्लॉक हैं और यहाँ कभी नहीं दिखते। ZEB कोई वीडियो होस्ट नहीं करता, सिर्फ़ वही लिंक चलाता है जो आप खोलें।',
       'ok': 'ठीक है',
     },
   };

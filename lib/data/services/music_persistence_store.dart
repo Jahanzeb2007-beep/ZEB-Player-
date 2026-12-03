@@ -35,7 +35,8 @@ class MusicPersistenceStore {
         await AppDatabases.instance.user.putMusicKv(fileName, content);
         return;
       } catch (e) {
-        debugPrint('MusicPersistenceStore db write($fileName) failed, using file: $e');
+        debugPrint(
+            'MusicPersistenceStore db write($fileName) failed, using file: $e');
       }
     }
     try {
@@ -55,10 +56,12 @@ class MusicPersistenceStore {
   static Future<String?> _readSafe(String fileName) async {
     if (!_fileOnly.contains(fileName)) {
       try {
-        final String? fromDb = await AppDatabases.instance.user.getMusicKv(fileName);
+        final String? fromDb =
+            await AppDatabases.instance.user.getMusicKv(fileName);
         if (fromDb != null) return fromDb;
       } catch (e) {
-        debugPrint('MusicPersistenceStore db read($fileName) failed, trying file: $e');
+        debugPrint(
+            'MusicPersistenceStore db read($fileName) failed, trying file: $e');
       }
     }
     // Older builds (or a database that could not open) kept these as files: still read them.
@@ -129,8 +132,7 @@ class MusicPersistenceStore {
     }
   }
 
-  static Future<void> saveSmartRules(List<SmartRuleSet> rules) =>
-      _writeAtomic(
+  static Future<void> saveSmartRules(List<SmartRuleSet> rules) => _writeAtomic(
         'smart_rules.json',
         jsonEncode(rules
             .map((SmartRuleSet r) => <String, dynamic>{
@@ -221,7 +223,8 @@ class MusicPersistenceStore {
       _writeAtomic(
         'eq_profiles.json',
         jsonEncode(profiles.map(
-          (String k, DeviceEqProfile v) => MapEntry<String, dynamic>(k, v.toJson()),
+          (String k, DeviceEqProfile v) =>
+              MapEntry<String, dynamic>(k, v.toJson()),
         )),
       );
 
@@ -230,9 +233,8 @@ class MusicPersistenceStore {
     if (raw == null || raw.isEmpty) return <String, DeviceEqProfile>{};
     try {
       final Map<String, dynamic> m = jsonDecode(raw) as Map<String, dynamic>;
-      return m.map((String k, dynamic v) =>
-          MapEntry<String, DeviceEqProfile>(
-              k, DeviceEqProfile.fromJson(v as Map<String, dynamic>)));
+      return m.map((String k, dynamic v) => MapEntry<String, DeviceEqProfile>(
+          k, DeviceEqProfile.fromJson(v as Map<String, dynamic>)));
     } catch (_) {
       return <String, DeviceEqProfile>{};
     }
@@ -274,7 +276,8 @@ class MusicPersistenceStore {
     try {
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
       return list
-          .map((dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>))
+          .map((dynamic e) =>
+              TagHistoryEntry.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (_) {
       return <TagHistoryEntry>[];

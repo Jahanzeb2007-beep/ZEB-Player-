@@ -52,7 +52,12 @@ import '../smart/smart_settings.dart';
 enum AspectMode { fit, fill, r16x9, stretch, reel }
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.video, this.playQueue = const [], this.queueIndex = 0, this.startAtMs});
+  const PlayerScreen(
+      {super.key,
+      required this.video,
+      this.playQueue = const [],
+      this.queueIndex = 0,
+      this.startAtMs});
   final Video video;
   final List<Video> playQueue;
   final int queueIndex;
@@ -82,11 +87,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   VideoEnhanceSettings enhanceSettings = const VideoEnhanceSettings();
   bool advAllowed = false, colorOn = false;
   double _audioDelay = 0; // seconds, set in the Audio sheet
-  List<ChapterInfo> _fileChapters = const <ChapterInfo>[]; // chapters inside the file (mpv / FFmpeg engine)
-  List<ChapterInfo> _myChapters = const <ChapterInfo>[]; // the viewer's own chapters (every engine)
+  List<ChapterInfo> _fileChapters =
+      const <ChapterInfo>[]; // chapters inside the file (mpv / FFmpeg engine)
+  List<ChapterInfo> _myChapters =
+      const <ChapterInfo>[]; // the viewer's own chapters (every engine)
   bool _chaptersTried = false, _myChaptersLoaded = false;
   List<ChapterInfo> get _chapters => mergeChapters(_fileChapters, _myChapters);
-  Future<List<AudioTrackInfo>> _audioTracksFuture = Future.value(const <AudioTrackInfo>[]);
+  Future<List<AudioTrackInfo>> _audioTracksFuture =
+      Future.value(const <AudioTrackInfo>[]);
   bool _showRemaining = false; // seek bar right label: total time or time left
   bool compareOriginal = false;
   SharedPreferences? prefs;
@@ -144,7 +152,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Offset _tapAt = Offset.zero;
 
   String get key => 'pos:${widget.video.uri}';
-  late final PlaybackRecorder rec = PlaybackRecorder(uriOrPath: widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri);
+  late final PlaybackRecorder rec = PlaybackRecorder(
+      uriOrPath:
+          widget.video.path.isNotEmpty ? widget.video.path : widget.video.uri);
   bool _recBegun = false;
   bool _autoAdvanced = false;
 
@@ -153,7 +163,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.initState();
     StabilityRuntime.onMemoryPressure = _onMemoryPressure;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    unawaited(ZebAutoRotate.lockPortrait()); // upright until the screen button is pressed
+    unawaited(ZebAutoRotate
+        .lockPortrait()); // upright until the screen button is pressed
     unawaited(_comfort.start());
     _init();
   }
@@ -162,7 +173,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// same time instead of one after the other, so the video opens sooner.
   Future<void> _init() async {
     final profFuture = ZebEngine.analyze(widget.video);
-    final dbResumeFuture = rec.resumeMs().catchError((Object _) => null); // User Data database (rename-proof)
+    final dbResumeFuture = rec
+        .resumeMs()
+        .catchError((Object _) => null); // User Data database (rename-proof)
     unawaited(_initSystem());
     final p = prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
@@ -181,14 +194,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     autoLoudOn = await AutoLoud.isOn();
     // Advanced picture tools are loaded only after the user allowed them in Settings > Advanced.
     // Picture tools exist only on Android 10 or newer (older phones: no menu item, nothing applied).
-    advAllowed = await AdvancedVideoPrefs.isAllowed() && await AdvancedVideoPrefs.isDeviceSupported();
+    advAllowed = await AdvancedVideoPrefs.isAllowed() &&
+        await AdvancedVideoPrefs.isDeviceSupported();
     if (advAllowed) {
       sharpenSettings = await SmartSharpenSettings.load();
       enhanceSettings = await VideoEnhanceSettings.load();
       denoiseSettings = await VideoDenoiseSettings.load();
       debandingSettings = await VideoDebandingSettings.load();
       colorOn = await AdvancedVideoPrefs.isColorOn();
-      videoColorSettings = (await VideoColorProfileStore.load(widget.video.uri)).copyWith(enabled: colorOn);
+      videoColorSettings = (await VideoColorProfileStore.load(widget.video.uri))
+          .copyWith(enabled: colorOn);
     }
     if (!mounted) return;
     unawaited(_applyBackgroundSettings());
@@ -199,7 +214,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (e == null) return;
       switch (call.method) {
         case 'toggle':
-          EngineGuard.run(e.runtimeType.toString(), 'remote-toggle', () => e.setPlaying(!e.playing));
+          EngineGuard.run(e.runtimeType.toString(), 'remote-toggle',
+              () => e.setPlaying(!e.playing));
         case 'stop':
           if (mounted) Navigator.of(context).maybePop();
       }
@@ -207,12 +223,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     prof = await profFuture;
     if (!mounted) return;
     unawaited(SmartSettings.instance.load()); // not needed to start the film
-    queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
+    queue = await ZebEngine.plan(widget.video, prof, _planFx(),
+        videoFilters: _videoFiltersWanted);
     if (!mounted) return;
     await _next();
     if (!mounted) return;
-    timer = Timer.periodic(const Duration(milliseconds: PlaybackTuningConstants.playerTickMs), (_) => _tick());
-    _loudTimer = Timer.periodic(const Duration(milliseconds: 700), (_) => _autoLoudTick());
+    timer = Timer.periodic(
+        const Duration(milliseconds: PlaybackTuningConstants.playerTickMs),
+        (_) => _tick());
+    _loudTimer = Timer.periodic(
+        const Duration(milliseconds: 700), (_) => _autoLoudTick());
   }
 
   /// Phone settings the player needs; started at once and never blocks the video.
@@ -233,7 +253,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _applyBackgroundSettings() async {
     try {
       await _sys.invokeMethod('autoPip', {'on': autoPip});
-      if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
+      if (bgPlay)
+        await _sys.invokeMethod('bgStart', {'title': widget.video.name});
     } catch (_) {}
   }
 
@@ -248,16 +269,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (mounted && !_replanned && _goodPos > Duration.zero) {
       _replanned = true;
       _attemptedEngines.clear();
-      queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
-      if (mounted && queue.isNotEmpty) { await _next(); return; }
+      queue = await ZebEngine.plan(widget.video, prof, _planFx(),
+          videoFilters: _videoFiltersWanted);
+      if (mounted && queue.isNotEmpty) {
+        await _next();
+        return;
+      }
     }
-    if (mounted) setState(() { engine = null; failedAll = true; });
+    if (mounted)
+      setState(() {
+        engine = null;
+        failedAll = true;
+      });
   }
 
   void _onMemoryPressure() {
     final current = engine;
     if (current != null) {
-      EngineGuard.run(current.runtimeType.toString(), 'memory-pressure-tune', current.applyPowerTuning);
+      EngineGuard.run(current.runtimeType.toString(), 'memory-pressure-tune',
+          current.applyPowerTuning);
     }
   }
 
@@ -271,15 +301,36 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _chaptersTried = false;
     _fileChapters = const <ChapterInfo>[];
     setState(() => engine = null);
-    if (old != null) await EngineGuard.run(old.runtimeType.toString(), 'switch-dispose', old.dispose);
+    if (old != null)
+      await EngineGuard.run(
+          old.runtimeType.toString(), 'switch-dispose', old.dispose);
     if (!mounted) return;
-    _waited = 0; _stall = 0; _lastPos = null; _remembered = false; _applied = false;
-    await CrashBreaker.begin(widget.video.uri, k.name); // removed again once the video really plays
-    final opened = await EngineGuard.capture<PlayerEngine>(k.name, 'open', () async => ZebEngine.open(k, widget.video, fx));
-    if (!mounted) { if (opened != null) await EngineGuard.run(opened.runtimeType.toString(), 'late-dispose', opened.dispose); return; }
-    if (opened == null) { switching = false; await _next(); return; }
-    _loudBoost = 100; // the new engine starts clean; the next Auto Loud check sets it again
-    setState(() { kind = k; engine = opened; });
+    _waited = 0;
+    _stall = 0;
+    _lastPos = null;
+    _remembered = false;
+    _applied = false;
+    await CrashBreaker.begin(
+        widget.video.uri, k.name); // removed again once the video really plays
+    final opened = await EngineGuard.capture<PlayerEngine>(
+        k.name, 'open', () async => ZebEngine.open(k, widget.video, fx));
+    if (!mounted) {
+      if (opened != null)
+        await EngineGuard.run(
+            opened.runtimeType.toString(), 'late-dispose', opened.dispose);
+      return;
+    }
+    if (opened == null) {
+      switching = false;
+      await _next();
+      return;
+    }
+    _loudBoost =
+        100; // the new engine starts clean; the next Auto Loud check sets it again
+    setState(() {
+      kind = k;
+      engine = opened;
+    });
     switching = false;
   }
 
@@ -295,7 +346,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       rec.engineResult(k.name, false, codecSignature: _codecSig());
       unawaited(ZebLog.add('engine-fail', engine: k.name, detail: _codecSig()));
     }
-    _next().whenComplete(() { _fallbackInProgress = false; });
+    _next().whenComplete(() {
+      _fallbackInProgress = false;
+    });
   }
 
   /// Reopens the same engine at the last position (twice), then tries another one.
@@ -309,14 +362,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     _recoveries++;
-    unawaited(ZebLog.add('reopen-same-place', engine: k.name, detail: _codecSig()));
+    unawaited(
+        ZebLog.add('reopen-same-place', engine: k.name, detail: _codecSig()));
     _attemptedEngines.forget(k.name);
     _use(k);
   }
 
   /// True when the user has turned on at least one Advanced Video effect.
   bool get _videoFiltersWanted =>
-      advAllowed && (sharpenSettings.enabled || enhanceSettings.enabled || denoiseSettings.enabled || debandingSettings.enabled || videoColorSettings.enabled);
+      advAllowed &&
+      (sharpenSettings.enabled ||
+          enhanceSettings.enabled ||
+          denoiseSettings.enabled ||
+          debandingSettings.enabled ||
+          videoColorSettings.enabled);
 
   bool _unsupportedNoticeShown = false;
 
@@ -325,11 +384,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _noticeUnsupported(PlayerEngine e) {
     if (_unsupportedNoticeShown) return;
     final names = <String>[
-      if (advAllowed && sharpenSettings.enabled && !e.supportsVideoSharpen) 'Smart Sharpen',
-      if (advAllowed && enhanceSettings.enabled && !e.supportsVideoEnhance) 'Video Enhance',
-      if (advAllowed && denoiseSettings.enabled && !e.supportsVideoDenoise) 'Video Denoise',
-      if (advAllowed && debandingSettings.enabled && !e.supportsVideoDebanding) 'Video Debanding',
-      if (advAllowed && videoColorSettings.enabled && !e.supportsVideoColor) 'Gamma & Color Temperature',
+      if (advAllowed && sharpenSettings.enabled && !e.supportsVideoSharpen)
+        'Smart Sharpen',
+      if (advAllowed && enhanceSettings.enabled && !e.supportsVideoEnhance)
+        'Video Enhance',
+      if (advAllowed && denoiseSettings.enabled && !e.supportsVideoDenoise)
+        'Video Denoise',
+      if (advAllowed && debandingSettings.enabled && !e.supportsVideoDebanding)
+        'Video Debanding',
+      if (advAllowed && videoColorSettings.enabled && !e.supportsVideoColor)
+        'Gamma & Color Temperature',
       if (fx.active && !e.supportsAudioFx) 'Audio Studio',
     ];
     if (names.isEmpty) return;
@@ -343,80 +407,132 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null || switching || !mounted) return;
     try {
-    if (e.ready) {
-      if (!_applied) {
-        _applied = true;
-        if (advAllowed && (sharpenSettings.enabled || enhanceSettings.enabled || denoiseSettings.enabled || debandingSettings.enabled || videoColorSettings.enabled || compareOriginal)) {
-          _applySavedVideoFilters(e);
-        }
-        if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
-        if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
-        EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
-        _noticeUnsupported(e);
-        _loadChapters(e);
-        _loadMyChapters();
-      } else {
-        final pos = e.position;
-        if (e.failed) { _recover(); return; } // error in the middle of the movie
-        final target = _seekTarget;
-        if (target != null) {
-          // Some engines ignore an early seek and start from 0: ask again.
-          if (pos >= target - const Duration(seconds: 10) || _seekChecks >= 12) {
-            _seekTarget = null;
-          } else if (++_seekChecks % 4 == 0) {
-            EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(target));
+      if (e.ready) {
+        if (!_applied) {
+          _applied = true;
+          if (advAllowed &&
+              (sharpenSettings.enabled ||
+                  enhanceSettings.enabled ||
+                  denoiseSettings.enabled ||
+                  debandingSettings.enabled ||
+                  videoColorSettings.enabled ||
+                  compareOriginal)) {
+            _applySavedVideoFilters(e);
           }
-        } else if (pos > Duration.zero) {
-          _goodPos = pos;
-        }
-        final atEnd = e.duration > Duration.zero &&
-            pos.inMilliseconds >= e.duration.inMilliseconds - 650;
-        final naturallyReachedEnd = e.playing ||
-            (_lastPos != null &&
-                _lastPos!.inMilliseconds >= e.duration.inMilliseconds - 2000 &&
-                pos >= _lastPos!);
-        if (!_autoAdvanced && atEnd && naturallyReachedEnd) {
-          _autoAdvanced = true;
-          if (_hasNext) { _moveInQueue(1); return; }
-        }
-        if (++_tickN % 4 == 0 && _seekTarget == null && pos > Duration.zero) prefs?.setInt(key, pos.inMilliseconds);
-        if (_tickN % 20 == 0 && _seekTarget == null) rec.tick(pos, e.duration, playing: e.playing);
-        if (e.playing && seekPreview == null) {
-          if (_lastPos != null && pos == _lastPos) {
-            ++_stall;
-            // Quiet self-healing, nothing is shown to the user:
-            // 2.5 s and 5 s frozen: gentle nudge. 8 s frozen: reopen at the same place.
-            if (_stall == PlaybackTuningConstants.softStallTicks || _stall == PlaybackTuningConstants.repeatedStallTicks) {
-              unawaited(ZebLog.add('freeze-nudge', engine: kind?.name ?? '', detail: '${_stall * 500 ~/ 1000}s'));
-              EngineGuard.run(e.runtimeType.toString(), 'stall-nudge', () async { await e.seek(pos); await e.setPlaying(true); });
+          if (resume > Duration.zero) {
+            EngineGuard.run(
+                e.runtimeType.toString(), 'seek-resume', () => e.seek(resume));
+            _seekTarget = resume;
+            _seekChecks = 0;
+            resume = Duration.zero;
+          }
+          if (speed != 1)
+            EngineGuard.run(
+                e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
+          EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles',
+              () => e.setEmbeddedSubtitles(true));
+          _noticeUnsupported(e);
+          _loadChapters(e);
+          _loadMyChapters();
+        } else {
+          final pos = e.position;
+          if (e.failed) {
+            _recover();
+            return;
+          } // error in the middle of the movie
+          final target = _seekTarget;
+          if (target != null) {
+            // Some engines ignore an early seek and start from 0: ask again.
+            if (pos >= target - const Duration(seconds: 10) ||
+                _seekChecks >= 12) {
+              _seekTarget = null;
+            } else if (++_seekChecks % 4 == 0) {
+              EngineGuard.run(e.runtimeType.toString(), 'seek-resume',
+                  () => e.seek(target));
             }
-            if (_stall >= PlaybackTuningConstants.hardStallTicks) { _recover(); return; }
-          } else {
-            _stall = 0;
-            if (++_healthy >= 120) { _healthy = 0; _recoveries = 0; _replanned = false; } // 1 good minute
+          } else if (pos > Duration.zero) {
+            _goodPos = pos;
           }
-        }
-        _smartOnTick(e, pos);
-        StreamCast.autoHandoff(widget.video, e, pos); // stream + TV already connected: show it on the TV too
-        _lastPos = pos;
-        if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
-          _remembered = true;
-          unawaited(CrashBreaker.markPlaying()); // from here a sudden death counts as a strike, not an instant verdict
-          if (kind != null) {
-            ZebEngine.remember(widget.video, kind!);
-            StreamPlanHook.recordStarted(widget.video.uri, kind!); // network streams only
-            rec.engineResult(kind!.name, true, codecSignature: _codecSig());
-            if (!_recBegun) { _recBegun = true; rec.begin(engine: kind!.name); }
+          final atEnd = e.duration > Duration.zero &&
+              pos.inMilliseconds >= e.duration.inMilliseconds - 650;
+          final naturallyReachedEnd = e.playing ||
+              (_lastPos != null &&
+                  _lastPos!.inMilliseconds >=
+                      e.duration.inMilliseconds - 2000 &&
+                  pos >= _lastPos!);
+          if (!_autoAdvanced && atEnd && naturallyReachedEnd) {
+            _autoAdvanced = true;
+            if (_hasNext) {
+              _moveInQueue(1);
+              return;
+            }
           }
+          if (++_tickN % 4 == 0 && _seekTarget == null && pos > Duration.zero)
+            prefs?.setInt(key, pos.inMilliseconds);
+          if (_tickN % 20 == 0 && _seekTarget == null)
+            rec.tick(pos, e.duration, playing: e.playing);
+          if (e.playing && seekPreview == null) {
+            if (_lastPos != null && pos == _lastPos) {
+              ++_stall;
+              // Quiet self-healing, nothing is shown to the user:
+              // 2.5 s and 5 s frozen: gentle nudge. 8 s frozen: reopen at the same place.
+              if (_stall == PlaybackTuningConstants.softStallTicks ||
+                  _stall == PlaybackTuningConstants.repeatedStallTicks) {
+                unawaited(ZebLog.add('freeze-nudge',
+                    engine: kind?.name ?? '',
+                    detail: '${_stall * 500 ~/ 1000}s'));
+                EngineGuard.run(e.runtimeType.toString(), 'stall-nudge',
+                    () async {
+                  await e.seek(pos);
+                  await e.setPlaying(true);
+                });
+              }
+              if (_stall >= PlaybackTuningConstants.hardStallTicks) {
+                _recover();
+                return;
+              }
+            } else {
+              _stall = 0;
+              if (++_healthy >= 120) {
+                _healthy = 0;
+                _recoveries = 0;
+                _replanned = false;
+              } // 1 good minute
+            }
+          }
+          _smartOnTick(e, pos);
+          StreamCast.autoHandoff(widget.video, e,
+              pos); // stream + TV already connected: show it on the TV too
+          _lastPos = pos;
+          if (!_remembered && e.playing && pos > const Duration(seconds: 4)) {
+            _remembered = true;
+            unawaited(CrashBreaker
+                .markPlaying()); // from here a sudden death counts as a strike, not an instant verdict
+            if (kind != null) {
+              ZebEngine.remember(widget.video, kind!);
+              StreamPlanHook.recordStarted(
+                  widget.video.uri, kind!); // network streams only
+              rec.engineResult(kind!.name, true, codecSignature: _codecSig());
+              if (!_recBegun) {
+                _recBegun = true;
+                rec.begin(engine: kind!.name);
+              }
+            }
+          }
+          if (a != null && b != null && pos >= b!)
+            EngineGuard.run(
+                e.runtimeType.toString(), 'loop-seek', () => e.seek(a!));
         }
-        if (a != null && b != null && pos >= b!) EngineGuard.run(e.runtimeType.toString(), 'loop-seek', () => e.seek(a!));
+      } else if (e.failed ||
+          ++_waited > PlaybackTuningConstants.startupWaitTicks) {
+        _fail();
+        return;
       }
-    } else if (e.failed || ++_waited > PlaybackTuningConstants.startupWaitTicks) {
-      _fail();
-      return;
-    }
-    if (controls && !menuOpen && DateTime.now().difference(_touched).inSeconds >= 4 && e.playing) controls = false;
-    setState(() {});
+      if (controls &&
+          !menuOpen &&
+          DateTime.now().difference(_touched).inSeconds >= 4 &&
+          e.playing) controls = false;
+      setState(() {});
     } catch (error) {
       debugPrint('ZEB player engine tick failed: $error');
       _fail();
@@ -428,21 +544,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _remote.setMethodCallHandler(null);
     StabilityRuntime.onMemoryPressure = null;
     unawaited(CrashBreaker.clear());
-    timer?.cancel(); _loudTimer?.cancel(); sleepTimer?.cancel(); hudTimer?.cancel(); _lockIconTimer?.cancel();
+    timer?.cancel();
+    _loudTimer?.cancel();
+    sleepTimer?.cancel();
+    hudTimer?.cancel();
+    _lockIconTimer?.cancel();
     final smartSleep = _sleep;
     _sleep = null;
     smartSleep?.removeListener(_onSleepChanged);
     smartSleep?.dispose(); // stops the sensors and restores the volume
     final smartNoise = _noise;
     _noise = null;
-    smartNoise?.dispose(); // stops the microphone and puts the sound settings back
+    smartNoise
+        ?.dispose(); // stops the microphone and puts the sound settings back
     Duration? pos;
-    try { if (engine?.ready == true) pos = engine!.position; } catch (_) { pos = null; }
+    try {
+      if (engine?.ready == true) pos = engine!.position;
+    } catch (_) {
+      pos = null;
+    }
     if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
     if (pos != null) rec.end(pos);
     final closingEngine = engine;
     engine = null;
-    if (closingEngine != null) EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose', closingEngine.dispose);
+    if (closingEngine != null)
+      EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose',
+          closingEngine.dispose);
     _comfort.dispose();
     unawaited(ZebAutoRotate.stop());
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
@@ -454,15 +581,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   // ---------- helpers ----------
-  void _touch() { _touched = DateTime.now(); }
+  void _touch() {
+    _touched = DateTime.now();
+  }
 
   // ---------- Smart features (work with every engine: they only use position / play state) ----------
-  void _onSleepChanged() { if (mounted) setState(() {}); }
+  void _onSleepChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _smartOnTick(PlayerEngine e, Duration pos) {
     try {
       final smart = SmartSettings.instance;
-      if (!smart.isLoaded) { unawaited(smart.load()); return; }
+      if (!smart.isLoaded) {
+        unawaited(smart.load());
+        return;
+      }
 
       // Replay-Loop Learning. A backward jump of 2 s or more between two ticks is a rewind,
       // whatever caused it (seek bar, double tap, buttons).
@@ -500,10 +634,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
             isPlaying: () => engine?.playing ?? false,
             pause: () async {
               final en = engine;
-              if (en != null) await EngineGuard.run(en.runtimeType.toString(), 'sleep-pause', () => en.setPlaying(false));
+              if (en != null)
+                await EngineGuard.run(en.runtimeType.toString(), 'sleep-pause',
+                    () => en.setPlaying(false));
             },
-            getVolume: () async => (await _sys.invokeMethod<double>('getVolume')) ?? volume,
-            setVolume: (v) async { await _sys.invokeMethod('setVolume', {'v': v}); },
+            getVolume: () async =>
+                (await _sys.invokeMethod<double>('getVolume')) ?? volume,
+            setVolume: (v) async {
+              await _sys.invokeMethod('setVolume', {'v': v});
+            },
             lastTouch: () => _smartTouch,
             videoKey: key,
           );
@@ -513,7 +652,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
           sleep.acknowledgePaused();
           unawaited(_askSleepResume());
         }
-        if (!sleep.isRunning && !_sleepStarting && e.playing && sleep.phase != SleepPhase.paused) {
+        if (!sleep.isRunning &&
+            !_sleepStarting &&
+            e.playing &&
+            sleep.phase != SleepPhase.paused) {
           _sleepStarting = true;
           sleep.start().whenComplete(() => _sleepStarting = false);
         }
@@ -535,7 +677,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             fx = f;
             final en = engine;
             if (en != null && en.ready && en.supportsAudioFx) {
-              await EngineGuard.run(en.runtimeType.toString(), 'noise-apply-audio', () => en.applyAudio(f));
+              await EngineGuard.run(en.runtimeType.toString(),
+                  'noise-apply-audio', () => en.applyAudio(f));
             }
           },
           engineSupportsFx: () => engine?.supportsAudioFx ?? false,
@@ -546,7 +689,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _noiseMoving = true;
             unawaited(() async {
               try {
-                queue = await ZebEngine.plan(widget.video, prof, _planFx(), videoFilters: _videoFiltersWanted);
+                queue = await ZebEngine.plan(widget.video, prof, _planFx(),
+                    videoFilters: _videoFiltersWanted);
                 if (mounted) await _next();
               } finally {
                 _noiseMoving = false;
@@ -565,11 +709,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
 
       // Mood-Sync Edge Glow: remember if Battery Saver is on (checked every 30 s, only while the glow is ON).
-      if (smart.glowOn && sdk >= 29 && DateTime.now().difference(_powerCheckedAt).inSeconds >= 30) {
+      if (smart.glowOn &&
+          sdk >= 29 &&
+          DateTime.now().difference(_powerCheckedAt).inSeconds >= 30) {
         _powerCheckedAt = DateTime.now();
         unawaited(() async {
           try {
-            final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
+            final m =
+                await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
             _powerSave = m?['powerSave'] == true;
           } catch (_) {
             _powerSave = false;
@@ -591,13 +738,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final e = engine;
       if (!mounted || e == null || saved == null) return;
       if (e.position - saved < const Duration(seconds: 20)) return;
-      await EngineGuard.run(e.runtimeType.toString(), 'sleep-ask-pause', () => e.setPlaying(false));
+      await EngineGuard.run(e.runtimeType.toString(), 'sleep-ask-pause',
+          () => e.setPlaying(false));
       if (!mounted) return;
       final yes = await askResumeFromAwake(context, saved);
       final en = engine;
       if (!mounted || en == null) return;
-      if (yes) await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-seek', () => en.seek(saved));
-      await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-play', () => en.setPlaying(true));
+      if (yes)
+        await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-seek',
+            () => en.seek(saved));
+      await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-play',
+          () => en.setPlaying(true));
       await AwakePositionStore.clear(key);
     } catch (_) {
       // optional feature: never disturb playback
@@ -610,37 +761,50 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _smartTouch = DateTime.now();
     _sleep?.onUserTouched();
   }
+
   void _showHud(String t) {
     hudTimer?.cancel();
     setState(() => hud = t);
-    hudTimer = Timer(const Duration(milliseconds: 900), () { if (mounted) setState(() => hud = null); });
+    hudTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => hud = null);
+    });
   }
 
   void _seekRel(int sec) {
     final e = engine;
     if (e == null || !e.ready) return;
     final t = e.position + Duration(seconds: sec);
-    final clamped = Duration(milliseconds: t.inMilliseconds.clamp(0, math.max(0, e.duration.inMilliseconds)));
-    EngineGuard.run(e.runtimeType.toString(), 'gesture-seek', () => e.seek(clamped));
+    final clamped = Duration(
+        milliseconds:
+            t.inMilliseconds.clamp(0, math.max(0, e.duration.inMilliseconds)));
+    EngineGuard.run(
+        e.runtimeType.toString(), 'gesture-seek', () => e.seek(clamped));
     _showHud('${sec > 0 ? '+' : ''}$sec s');
   }
 
   Future<void> _setSpeed(double s) async {
     speed = s;
     final current = engine;
-    if (current != null) await EngineGuard.run(current.runtimeType.toString(), 'set-speed', () => current.setSpeed(s));
+    if (current != null)
+      await EngineGuard.run(current.runtimeType.toString(), 'set-speed',
+          () => current.setSpeed(s));
     if (mounted) setState(() {});
   }
 
   bool get _hasPrevious => widget.playQueue.isNotEmpty && widget.queueIndex > 0;
-  bool get _hasNext => widget.playQueue.isNotEmpty && widget.queueIndex < widget.playQueue.length - 1;
+  bool get _hasNext =>
+      widget.playQueue.isNotEmpty &&
+      widget.queueIndex < widget.playQueue.length - 1;
 
   void _moveInQueue(int step) {
     final nextIndex = widget.queueIndex + step;
-    if (widget.playQueue.isEmpty || nextIndex < 0 || nextIndex >= widget.playQueue.length) return;
+    if (widget.playQueue.isEmpty ||
+        nextIndex < 0 ||
+        nextIndex >= widget.playQueue.length) return;
     final nextVideo = widget.playQueue[nextIndex];
     Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => PlayerScreen(video: nextVideo, playQueue: widget.playQueue, queueIndex: nextIndex),
+      builder: (_) => PlayerScreen(
+          video: nextVideo, playQueue: widget.playQueue, queueIndex: nextIndex),
     ));
   }
 
@@ -649,9 +813,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e == null) return;
     try {
       final key = await VideoLibraryService.keyFor(widget.video);
-      await AppDatabases.instance.user.addBookmark(key, e.position.inMilliseconds,
+      await AppDatabases.instance.user.addBookmark(
+          key, e.position.inMilliseconds,
           label: 'Bookmark ${_formatClock(e.position)}');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bookmark saved')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Bookmark saved')));
     } catch (error) {
       debugPrint('Bookmark save failed: $error');
     }
@@ -668,7 +835,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final added = await AppDatabases.instance.user.toggleFavorite(key);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added ? 'Added to Favorites' : 'Removed from Favorites'),
+          content:
+              Text(added ? 'Added to Favorites' : 'Removed from Favorites'),
         ));
       }
     } catch (error) {
@@ -686,23 +854,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const ListTile(title: Text('Add to playlist')),
           for (final p in lists)
-            ListTile(leading: const Icon(Icons.playlist_add), title: Text(p.name),
-              onTap: () => Navigator.pop(sheet, p.id)),
-          ListTile(leading: const Icon(Icons.add), title: const Text('Create new playlist'),
-            onTap: () => Navigator.pop(sheet, -1)),
+            ListTile(
+                leading: const Icon(Icons.playlist_add),
+                title: Text(p.name),
+                onTap: () => Navigator.pop(sheet, p.id)),
+          ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Create new playlist'),
+              onTap: () => Navigator.pop(sheet, -1)),
         ]),
       ),
     );
     if (selected == -1 && mounted) {
       final c = TextEditingController();
-      final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-        title: const Text('New playlist'),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Playlist name')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Create')),
-        ],
-      ));
+      final name = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                title: const Text('New playlist'),
+                content: TextField(
+                    controller: c,
+                    autofocus: true,
+                    decoration:
+                        const InputDecoration(hintText: 'Playlist name')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, c.text.trim()),
+                      child: const Text('Create')),
+                ],
+              ));
       c.dispose();
       if (name != null && name.isNotEmpty) {
         selected = await db.createPlaylist(name, type: 'video');
@@ -711,8 +893,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
     }
     if (selected != null && selected >= 0) {
-      await VideoLibraryService.addCurrentToPlaylist(db, selected, widget.video);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to playlist')));
+      await VideoLibraryService.addCurrentToPlaylist(
+          db, selected, widget.video);
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Added to playlist')));
     }
   }
 
@@ -745,11 +930,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final wasLoud = _loudBoost > 100;
       _loudBoost = boost;
       if (viaFilter) {
-        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.applyAudio(AutoLoud.apply(fx, boost)));
+        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud',
+            () => e.applyAudio(AutoLoud.apply(fx, boost)));
       } else {
-        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.setNativeGain(AutoLoud.gainDbFor(v)));
+        await EngineGuard.run(e.runtimeType.toString(), 'auto-loud',
+            () => e.setNativeGain(AutoLoud.gainDbFor(v)));
       }
-      if (boost > 100 && !wasLoud) _showHud('Volume ${(volume * 100).round()}% +${boost - 100}%');
+      if (boost > 100 && !wasLoud)
+        _showHud('Volume ${(volume * 100).round()}% +${boost - 100}%');
     } catch (_) {
       // Auto Loud is a comfort feature: a failure must never disturb playback.
     } finally {
@@ -760,13 +948,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Volume text for the on-screen hint (shows the extra gain when Auto Loud is adding some).
   String _volumeText() {
     final base = 'Volume ${(volume * 100).round()}%';
-    final extra = autoLoudOn && (engine?.supportsAudioFx == true || engine?.supportsNativeGain == true) ? AutoLoud.boostFor(volume) - 100 : 0;
+    final extra = autoLoudOn &&
+            (engine?.supportsAudioFx == true ||
+                engine?.supportsNativeGain == true)
+        ? AutoLoud.boostFor(volume) - 100
+        : 0;
     return extra > 0 ? '$base +$extra%' : base;
   }
 
   // ---------- gestures ----------
   void _onScaleStart(ScaleStartDetails d, double w) {
-    _baseZoom = zoom; _g = null; _gDx = 0; _gDy = 0;
+    _baseZoom = zoom;
+    _g = null;
+    _gDx = 0;
+    _gDy = 0;
     _gStart = engine?.position ?? Duration.zero;
     _gSpeedBase = nearestSpeedIndex(speed);
     _gLeft = d.localFocalPoint.dx < w / 2;
@@ -798,7 +993,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final step = _g == 'h' ? d.focalPointDelta.dx : -d.focalPointDelta.dy;
     switch (action) {
       case GestureAction.seek:
-        final ms = (_gStart.inMilliseconds + moved * 120).round().clamp(0, e.duration.inMilliseconds);
+        final ms = (_gStart.inMilliseconds + moved * 120)
+            .round()
+            .clamp(0, e.duration.inMilliseconds);
         setState(() => seekPreview = Duration(milliseconds: ms));
       case GestureAction.brightness:
         brightness = (brightness + step / (s.height * .8)).clamp(0.02, 1.0);
@@ -810,7 +1007,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _sys.invokeMethod('setVolume', {'v': volume});
         _showHud(_volumeText());
       case GestureAction.speed:
-        final i = (_gSpeedBase + (moved / 40).round()).clamp(0, gestureSpeedSteps.length - 1);
+        final i = (_gSpeedBase + (moved / 40).round())
+            .clamp(0, gestureSpeedSteps.length - 1);
         final target = gestureSpeedSteps[i];
         if (target != speed) _setSpeed(target);
         _showHud('${target}x');
@@ -821,7 +1019,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _onScaleEnd(ScaleEndDetails d) {
     final p = seekPreview;
-    if (p != null) { final current = engine; if (current != null) EngineGuard.run(current.runtimeType.toString(), 'preview-seek', () => current.seek(p)); seekPreview = null; }
+    if (p != null) {
+      final current = engine;
+      if (current != null)
+        EngineGuard.run(current.runtimeType.toString(), 'preview-seek',
+            () => current.seek(p));
+      seekPreview = null;
+    }
     _g = null;
     setState(() {});
   }
@@ -844,19 +1048,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e == null) return;
     switch (a) {
       case GestureAction.playPause:
-        EngineGuard.run(e.runtimeType.toString(), 'toggle', () => e.setPlaying(!e.playing));
-      case GestureAction.back10: _seekRel(-10);
-      case GestureAction.fwd10: _seekRel(10);
-      case GestureAction.back30: _seekRel(-30);
-      case GestureAction.fwd30: _seekRel(30);
-      case GestureAction.mute: _toggleMute();
-      default: break;
+        EngineGuard.run(
+            e.runtimeType.toString(), 'toggle', () => e.setPlaying(!e.playing));
+      case GestureAction.back10:
+        _seekRel(-10);
+      case GestureAction.fwd10:
+        _seekRel(10);
+      case GestureAction.back30:
+        _seekRel(-30);
+      case GestureAction.fwd30:
+        _seekRel(30);
+      case GestureAction.mute:
+        _toggleMute();
+      default:
+        break;
     }
   }
 
   void _onDoubleTap(double w) {
     final x = _tapAt.dx;
-    final slot = x < w / 3 ? GestureSlot.tapLeft : (x > 2 * w / 3 ? GestureSlot.tapRight : GestureSlot.tapCenter);
+    final slot = x < w / 3
+        ? GestureSlot.tapLeft
+        : (x > 2 * w / 3 ? GestureSlot.tapRight : GestureSlot.tapCenter);
     _runTapAction(gmap.of(slot));
   }
 
@@ -868,8 +1081,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final t = UiStrings.of(context);
     final wasReel = mode == AspectMode.reel;
     final enlarge = mode == AspectMode.fit;
-    setState(() { mode = enlarge ? AspectMode.fill : AspectMode.fit; zoom = 1; });
-    if (wasReel) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    setState(() {
+      mode = enlarge ? AspectMode.fill : AspectMode.fit;
+      zoom = 1;
+    });
+    if (wasReel)
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _showHud(enlarge ? t.enlarged : t.original);
     // Works even when Android's own Auto-rotate is OFF: the app turns the screen itself.
     if (enlarge) {
@@ -887,13 +1104,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ---------- lock ----------
   void _lock() {
-    setState(() { locked = true; controls = false; _lockIconShown = false; });
-    unawaited(ZebAutoRotate.setLocked(true)); // locked: the screen direction is frozen
+    setState(() {
+      locked = true;
+      controls = false;
+      _lockIconShown = false;
+    });
+    unawaited(ZebAutoRotate.setLocked(
+        true)); // locked: the screen direction is frozen
   }
 
   void _unlock() {
     _lockIconTimer?.cancel();
-    setState(() { locked = false; _lockIconShown = false; controls = true; });
+    setState(() {
+      locked = false;
+      _lockIconShown = false;
+      controls = true;
+    });
     unawaited(ZebAutoRotate.setLocked(false));
     _touch();
   }
@@ -901,60 +1127,113 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _peekLockIcon() {
     _lockIconTimer?.cancel();
     setState(() => _lockIconShown = true);
-    _lockIconTimer = Timer(const Duration(seconds: 3), () { if (mounted) setState(() => _lockIconShown = false); });
+    _lockIconTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _lockIconShown = false);
+    });
   }
 
   // ---------- sheets ----------
-  Future<void> _sheet(Widget Function(StateSetter) body) => showModalBottomSheet(
+  Future<void> _sheet(Widget Function(StateSetter) body) =>
+      showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        builder: (_) => StatefulBuilder(builder: (c, set) => SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: SingleChildScrollView(child: body(set))))),
+        builder: (_) => StatefulBuilder(
+            builder: (c, set) => SafeArea(
+                child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SingleChildScrollView(child: body(set))))),
       );
 
-  void _speedSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(UiStrings.of(context).speed),
-        Wrap(spacing: 8, children: [
-          for (final s in const [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0])
-            ChoiceChip(label: Text('${s}x'), selected: speed == s, onSelected: (_) { _setSpeed(s); set(() {}); }),
-        ]),
-      ]));
+  void _speedSheet() =>
+      _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(UiStrings.of(context).speed),
+            Wrap(spacing: 8, children: [
+              for (final s in const [
+                0.25,
+                0.5,
+                0.75,
+                1.0,
+                1.25,
+                1.5,
+                2.0,
+                3.0,
+                4.0
+              ])
+                ChoiceChip(
+                    label: Text('${s}x'),
+                    selected: speed == s,
+                    onSelected: (_) {
+                      _setSpeed(s);
+                      set(() {});
+                    }),
+            ]),
+          ]));
 
-  void _aspectSheet() => _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Screen'),
-        Wrap(spacing: 8, children: [
-          for (final m in const [
-            (AspectMode.fit, 'Fit'), (AspectMode.fill, 'Fill'), (AspectMode.r16x9, '16:9'), (AspectMode.stretch, 'Stretch'),
-          ])
-            ChoiceChip(label: Text(m.$2), selected: mode == m.$1, onSelected: (_) { setState(() { mode = m.$1; zoom = 1; }); set(() {}); }),
-          ChoiceChip(
-            label: const Text('Reel 9:16'),
-            selected: mode == AspectMode.reel,
-            onSelected: (_) {
-              setState(() { mode = AspectMode.reel; zoom = 1; });
-              SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-              set(() {});
-            },
-          ),
-          ActionChip(
-            avatar: const Icon(Icons.tv, size: 18),
-            label: const Text('TV (landscape)'),
-            onPressed: () {
-              setState(() { mode = AspectMode.fit; zoom = 1; });
-              SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-              Navigator.pop(context);
-            },
-          ),
-        ]),
-      ]));
+  void _aspectSheet() =>
+      _sheet((set) => Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Screen'),
+            Wrap(spacing: 8, children: [
+              for (final m in const [
+                (AspectMode.fit, 'Fit'),
+                (AspectMode.fill, 'Fill'),
+                (AspectMode.r16x9, '16:9'),
+                (AspectMode.stretch, 'Stretch'),
+              ])
+                ChoiceChip(
+                    label: Text(m.$2),
+                    selected: mode == m.$1,
+                    onSelected: (_) {
+                      setState(() {
+                        mode = m.$1;
+                        zoom = 1;
+                      });
+                      set(() {});
+                    }),
+              ChoiceChip(
+                label: const Text('Reel 9:16'),
+                selected: mode == AspectMode.reel,
+                onSelected: (_) {
+                  setState(() {
+                    mode = AspectMode.reel;
+                    zoom = 1;
+                  });
+                  SystemChrome.setPreferredOrientations(
+                      [DeviceOrientation.portraitUp]);
+                  set(() {});
+                },
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.tv, size: 18),
+                label: const Text('TV (landscape)'),
+                onPressed: () {
+                  setState(() {
+                    mode = AspectMode.fit;
+                    zoom = 1;
+                  });
+                  SystemChrome.setPreferredOrientations([
+                    DeviceOrientation.landscapeLeft,
+                    DeviceOrientation.landscapeRight
+                  ]);
+                  Navigator.pop(context);
+                },
+              ),
+            ]),
+          ]));
 
   Future<void> _applySavedVideoFilters(PlayerEngine target) async {
     var ok = true;
-    if (denoiseSettings.enabled) ok = await target.applyVideoDenoise(denoiseSettings) && ok;
-    if (enhanceSettings.enabled) ok = await target.applyVideoEnhance(enhanceSettings) && ok;
-    if (debandingSettings.enabled) ok = await target.applyVideoDebanding(debandingSettings) && ok;
-    if (sharpenSettings.enabled) ok = await target.applyVideoSharpen(sharpenSettings) && ok;
-    if (videoColorSettings.enabled) ok = await target.applyVideoColor(videoColorSettings) && ok;
-    if (compareOriginal) ok = await target.setVideoEnhancementCompare(true) && ok;
+    if (denoiseSettings.enabled)
+      ok = await target.applyVideoDenoise(denoiseSettings) && ok;
+    if (enhanceSettings.enabled)
+      ok = await target.applyVideoEnhance(enhanceSettings) && ok;
+    if (debandingSettings.enabled)
+      ok = await target.applyVideoDebanding(debandingSettings) && ok;
+    if (sharpenSettings.enabled)
+      ok = await target.applyVideoSharpen(sharpenSettings) && ok;
+    if (videoColorSettings.enabled)
+      ok = await target.applyVideoColor(videoColorSettings) && ok;
+    if (compareOriginal)
+      ok = await target.setVideoEnhancementCompare(true) && ok;
     // Effects an engine cannot run are skipped silently; playback is unaffected.
   }
 
@@ -1017,7 +1296,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _afterApply(Future<bool>? result, bool on, String id) {
     if (result == null || !on) return;
     result.then((ok) {
-      if (!ok) _tellUnsupported('${_advancedNames[id]} is not supported on this video.');
+      if (!ok)
+        _tellUnsupported(
+            '${_advancedNames[id]} is not supported on this video.');
     });
   }
 
@@ -1049,7 +1330,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _advancedSheet() => _sheet((set) {
-        Widget row(String id, IconData icon, String title, bool on, VoidCallback tune) => ListTile(
+        Widget row(String id, IconData icon, String title, bool on,
+                VoidCallback tune) =>
+            ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(icon),
               title: Text(title),
@@ -1057,14 +1340,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 IconButton(
                   icon: const Icon(Icons.tune),
                   tooltip: 'Fine-tune',
-                  onPressed: () { Navigator.pop(context); tune(); },
+                  onPressed: () {
+                    Navigator.pop(context);
+                    tune();
+                  },
                 ),
                 Switch(
                   value: on,
                   onChanged: (v) {
                     if (v && !_advancedSupported(id)) {
                       // Not turned on: this video's engine cannot do it.
-                      _tellUnsupported('$title is not supported on this video.');
+                      _tellUnsupported(
+                          '$title is not supported on this video.');
                       return;
                     }
                     _toggleAdvanced(id, v);
@@ -1073,15 +1360,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
               ]),
             );
-        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Advanced Video', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          row('sharpen', Icons.hd_outlined, 'Smart Sharpen', sharpenSettings.enabled, _smartSharpenSheet),
-          row('enhance', Icons.tune, 'Video Enhance', enhanceSettings.enabled, _videoEnhanceSheet),
-          row('denoise', Icons.blur_off, 'Video Denoise', denoiseSettings.enabled, _videoDenoiseSheet),
-          row('debanding', Icons.gradient, 'Video Debanding', debandingSettings.enabled, _videoDebandingSheet),
-          row('color', Icons.thermostat, 'Gamma & Color Temperature', videoColorSettings.enabled, _videoColorSheet),
-        ]);
+        return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Advanced Video',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              row('sharpen', Icons.hd_outlined, 'Smart Sharpen',
+                  sharpenSettings.enabled, _smartSharpenSheet),
+              row('enhance', Icons.tune, 'Video Enhance',
+                  enhanceSettings.enabled, _videoEnhanceSheet),
+              row('denoise', Icons.blur_off, 'Video Denoise',
+                  denoiseSettings.enabled, _videoDenoiseSheet),
+              row('debanding', Icons.gradient, 'Video Debanding',
+                  debandingSettings.enabled, _videoDebandingSheet),
+              row('color', Icons.thermostat, 'Gamma & Color Temperature',
+                  videoColorSettings.enabled, _videoColorSheet),
+            ]);
       });
 
   void _videoDenoiseSheet() => _sheet((set) => VideoDenoisePanel(
@@ -1167,13 +1463,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _sleepSheet() => _sheet((set) => Wrap(spacing: 8, children: [
         for (final m in const [0, 15, 30, 45, 60])
           ActionChip(
-            label: Text(m == 0 ? UiStrings.of(context).timerOff : '$m ${UiStrings.of(context).minShort}'),
+            label: Text(m == 0
+                ? UiStrings.of(context).timerOff
+                : '$m ${UiStrings.of(context).minShort}'),
             onPressed: () {
               sleepTimer?.cancel();
               if (m > 0) {
                 sleepTimer = Timer(Duration(minutes: m), () {
                   final current = engine;
-                  if (current != null) EngineGuard.run(current.runtimeType.toString(), 'pause', () => current.setPlaying(false));
+                  if (current != null)
+                    EngineGuard.run(current.runtimeType.toString(), 'pause',
+                        () => current.setPlaying(false));
                   if (mounted) _showHud(UiStrings.of(context).sleepPaused);
                 });
               }
@@ -1185,19 +1485,39 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _infoSheet() => _sheet((set) {
         final rows = <(String, String)>[
           ('Video codec', prof.videoMime.replaceFirst('video/', '')),
-          ('Resolution', prof.width > 0 ? '${prof.width} x ${prof.height}' : '-'),
-          ('Frame rate', prof.fps > 0 ? '${prof.fps.toStringAsFixed(prof.fps % 1 == 0 ? 0 : 2)} FPS' : '-'),
-          ('Bitrate', prof.bitrate > 0 ? '${(prof.bitrate / 1e6).toStringAsFixed(2)} Mbps' : '-'),
+          (
+            'Resolution',
+            prof.width > 0 ? '${prof.width} x ${prof.height}' : '-'
+          ),
+          (
+            'Frame rate',
+            prof.fps > 0
+                ? '${prof.fps.toStringAsFixed(prof.fps % 1 == 0 ? 0 : 2)} FPS'
+                : '-'
+          ),
+          (
+            'Bitrate',
+            prof.bitrate > 0
+                ? '${(prof.bitrate / 1e6).toStringAsFixed(2)} Mbps'
+                : '-'
+          ),
           ('HDR', prof.hdr),
-          ('Hardware decoder', prof.known ? (prof.hwDecoder ? 'Yes' : 'No (software)') : '-'),
-          ('Audio', '${prof.audioMime.replaceFirst('audio/', '')}  (${prof.audioTracks} track${prof.audioTracks == 1 ? '' : 's'})'),
+          (
+            'Hardware decoder',
+            prof.known ? (prof.hwDecoder ? 'Yes' : 'No (software)') : '-'
+          ),
+          (
+            'Audio',
+            '${prof.audioMime.replaceFirst('audio/', '')}  (${prof.audioTracks} track${prof.audioTracks == 1 ? '' : 's'})'
+          ),
           ('Subtitle tracks inside', '${prof.subtitleTracks}'),
           ('Container', prof.container.toUpperCase()),
           ('Duration', fmtDur(Duration(milliseconds: prof.durationMs))),
         ];
         return Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Media Analyzer'),
-          for (final r in rows) ListTile(dense: true, title: Text(r.$1), trailing: Text(r.$2)),
+          for (final r in rows)
+            ListTile(dense: true, title: Text(r.$1), trailing: Text(r.$2)),
         ]);
       });
 
@@ -1206,83 +1526,112 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 4)));
+      ..showSnackBar(SnackBar(
+          content: Text(message), duration: const Duration(seconds: 4)));
   }
 
   /// Audio track list + audio delay slider.
   void _audioSheet() {
     final first = engine;
-    _audioTracksFuture = first != null && first.supportsAudioTracks ? first.audioTracks() : Future.value(const <AudioTrackInfo>[]);
+    _audioTracksFuture = first != null && first.supportsAudioTracks
+        ? first.audioTracks()
+        : Future.value(const <AudioTrackInfo>[]);
     _sheet((set) {
       final e = engine;
-      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Audio', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-        if (e != null && e.supportsAudioTracks)
-          FutureBuilder<List<AudioTrackInfo>>(
-            future: _audioTracksFuture,
-            builder: (c, snap) {
-              final list = snap.data ?? const <AudioTrackInfo>[];
-              if (snap.connectionState != ConnectionState.done) {
-                return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
-              }
-              if (list.isEmpty) return const ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('This file has one audio track only'));
-              return Column(children: [
-                for (final tr in list)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(tr.selected ? Icons.radio_button_checked : Icons.radio_button_off),
-                    title: Text(tr.label),
-                    onTap: () async {
-                      await e.selectAudioTrack(tr.id);
-                      _audioTracksFuture = e.audioTracks();
-                      set(() {});
-                    },
-                  ),
-              ]);
-            },
-          ),
-        if (e != null && e.supportsAudioDelay) ...[
-          const SizedBox(height: 8),
-          Text('Audio delay: ${_audioDelay >= 0 ? '+' : ''}${_audioDelay.toStringAsFixed(2)} s'),
-          Row(children: [
-            IconButton(
-              icon: const Icon(Icons.remove),
-              onPressed: () {
-                _audioDelay = ((_audioDelay - 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
-                e.setAudioDelay(_audioDelay);
-                set(() {});
-              },
-            ),
-            Expanded(
-              child: Slider(
-                min: -5, max: 5, divisions: 200,
-                value: _audioDelay.clamp(-5.0, 5.0),
-                label: '${_audioDelay.toStringAsFixed(2)} s',
-                onChanged: (v) => set(() => _audioDelay = (v * 100).round() / 100),
-                onChangeEnd: (v) => e.setAudioDelay(_audioDelay),
+      return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Audio',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+            if (e != null && e.supportsAudioTracks)
+              FutureBuilder<List<AudioTrackInfo>>(
+                future: _audioTracksFuture,
+                builder: (c, snap) {
+                  final list = snap.data ?? const <AudioTrackInfo>[];
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: LinearProgressIndicator());
+                  }
+                  if (list.isEmpty)
+                    return const ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('This file has one audio track only'));
+                  return Column(children: [
+                    for (final tr in list)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(tr.selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off),
+                        title: Text(tr.label),
+                        onTap: () async {
+                          await e.selectAudioTrack(tr.id);
+                          _audioTracksFuture = e.audioTracks();
+                          set(() {});
+                        },
+                      ),
+                  ]);
+                },
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () {
-                _audioDelay = ((_audioDelay + 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
-                e.setAudioDelay(_audioDelay);
-                set(() {});
-              },
-            ),
-          ]),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(Icons.restart_alt),
-              label: const Text('Reset delay'),
-              onPressed: () { _audioDelay = 0; e.setAudioDelay(0); set(() {}); },
-            ),
-          ),
-          const Text('Plus = sound comes later. Minus = sound comes earlier.', style: TextStyle(fontSize: 12)),
-        ],
-      ]);
+            if (e != null && e.supportsAudioDelay) ...[
+              const SizedBox(height: 8),
+              Text(
+                  'Audio delay: ${_audioDelay >= 0 ? '+' : ''}${_audioDelay.toStringAsFixed(2)} s'),
+              Row(children: [
+                IconButton(
+                  icon: const Icon(Icons.remove),
+                  onPressed: () {
+                    _audioDelay =
+                        ((_audioDelay - 0.05).clamp(-5.0, 5.0) * 100).round() /
+                            100;
+                    e.setAudioDelay(_audioDelay);
+                    set(() {});
+                  },
+                ),
+                Expanded(
+                  child: Slider(
+                    min: -5,
+                    max: 5,
+                    divisions: 200,
+                    value: _audioDelay.clamp(-5.0, 5.0),
+                    label: '${_audioDelay.toStringAsFixed(2)} s',
+                    onChanged: (v) =>
+                        set(() => _audioDelay = (v * 100).round() / 100),
+                    onChangeEnd: (v) => e.setAudioDelay(_audioDelay),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () {
+                    _audioDelay =
+                        ((_audioDelay + 0.05).clamp(-5.0, 5.0) * 100).round() /
+                            100;
+                    e.setAudioDelay(_audioDelay);
+                    set(() {});
+                  },
+                ),
+              ]),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('Reset delay'),
+                  onPressed: () {
+                    _audioDelay = 0;
+                    e.setAudioDelay(0);
+                    set(() {});
+                  },
+                ),
+              ),
+              const Text(
+                  'Plus = sound comes later. Minus = sound comes earlier.',
+                  style: TextStyle(fontSize: 12)),
+            ],
+          ]);
     });
   }
 
@@ -1323,7 +1672,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _touch();
     final pos = e.position;
     final i = chapterIndexAt(list, pos);
-    final int target = delta > 0 ? i + 1 : ((i >= 0 && pos - list[i].start > const Duration(seconds: 3)) ? i : i - 1);
+    final int target = delta > 0
+        ? i + 1
+        : ((i >= 0 && pos - list[i].start > const Duration(seconds: 3))
+            ? i
+            : i - 1);
     if (target >= list.length) return;
     if (target < 0) {
       e.seek(Duration.zero);
@@ -1344,8 +1697,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         title: const Text('Chapter name'),
         content: TextField(controller: ctl, autofocus: true, maxLength: 40),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: const Text('Save')),
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, ctl.text.trim()),
+              child: const Text('Save')),
         ],
       ),
     );
@@ -1359,14 +1715,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final at = e.position;
     final name = await _askChapterName('Chapter ${fmtDur(at)}');
     if (name == null || name.isEmpty || !mounted) return;
-    final list = <ChapterInfo>[..._myChapters, ChapterInfo(title: name, start: at)]
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final list = <ChapterInfo>[
+      ..._myChapters,
+      ChapterInfo(title: name, start: at)
+    ]..sort((a, b) => a.start.compareTo(b.start));
     _setMyChapters(list);
     set(() {});
   }
 
-  bool _isMine(ChapterInfo c) =>
-      _myChapters.any((m) => m.title == c.title && (m.start - c.start).inMilliseconds.abs() < 1000);
+  bool _isMine(ChapterInfo c) => _myChapters.any((m) =>
+      m.title == c.title && (m.start - c.start).inMilliseconds.abs() < 1000);
 
   /// Chapter list with a picture for each chapter. You can add your own chapters (every engine),
   /// split a long movie into even parts, or long-press one of your chapters to delete it.
@@ -1378,35 +1736,51 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final dur = engine?.duration ?? Duration.zero;
       final current = chapterIndexAt(list, pos);
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Chapters', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        const Text('Chapters',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [
-          ActionChip(avatar: const Icon(Icons.add, size: 18), label: const Text('Add chapter here'), onPressed: () => _addMyChapter(set)),
+          ActionChip(
+              avatar: const Icon(Icons.add, size: 18),
+              label: const Text('Add chapter here'),
+              onPressed: () => _addMyChapter(set)),
           if (list.isEmpty && dur >= const Duration(minutes: 4))
             ActionChip(
               avatar: const Icon(Icons.view_timeline_outlined, size: 18),
               label: const Text('Split into 8 parts'),
-              onPressed: () { _setMyChapters(autoChapters(dur)); set(() {}); },
+              onPressed: () {
+                _setMyChapters(autoChapters(dur));
+                set(() {});
+              },
             ),
           if (_myChapters.isNotEmpty)
             ActionChip(
               avatar: const Icon(Icons.delete_outline, size: 18),
               label: const Text('Clear my chapters'),
-              onPressed: () { _setMyChapters(const <ChapterInfo>[]); set(() {}); },
+              onPressed: () {
+                _setMyChapters(const <ChapterInfo>[]);
+                set(() {});
+              },
             ),
         ]),
         if (list.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('This movie has no chapters. Add your own, or split it into parts.', style: TextStyle(fontSize: 12)),
+            child: Text(
+                'This movie has no chapters. Add your own, or split it into parts.',
+                style: TextStyle(fontSize: 12)),
           ),
         for (var i = 0; i < list.length; i++)
           ListTile(
             dense: true,
             selected: i == current,
-            leading: ChapterThumb(uri: widget.video.uri, ms: list[i].start.inMilliseconds),
-            title: Text('${i + 1}. ${list[i].title}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(_isMine(list[i]) ? 'My chapter (long-press to delete)' : 'From the file'),
+            leading: ChapterThumb(
+                uri: widget.video.uri, ms: list[i].start.inMilliseconds),
+            title: Text('${i + 1}. ${list[i].title}',
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(_isMine(list[i])
+                ? 'My chapter (long-press to delete)'
+                : 'From the file'),
             trailing: Text(fmtDur(list[i].start)),
             onTap: () {
               engine?.seek(list[i].start);
@@ -1416,7 +1790,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
             onLongPress: _isMine(list[i])
                 ? () {
                     final c = list[i];
-                    _setMyChapters(_myChapters.where((m) => !(m.title == c.title && (m.start - c.start).inMilliseconds.abs() < 1000)).toList());
+                    _setMyChapters(_myChapters
+                        .where((m) => !(m.title == c.title &&
+                            (m.start - c.start).inMilliseconds.abs() < 1000))
+                        .toList());
                     set(() {});
                   }
                 : null,
@@ -1437,11 +1814,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     String? saved;
     try {
       Uint8List? png;
-      if (e.supportsEngineScreenshot) png = await e.screenshot(withSubtitles: withSubs);
+      if (e.supportsEngineScreenshot)
+        png = await e.screenshot(withSubtitles: withSubs);
       if (png != null && png.isNotEmpty) {
-        saved = await ch.invokeMethod<String>('saveImage', {'bytes': png, 'timeMs': ms, 'name': widget.video.name});
+        saved = await ch.invokeMethod<String>('saveImage',
+            {'bytes': png, 'timeMs': ms, 'name': widget.video.name});
       }
-      saved ??= await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': ms, 'name': widget.video.name});
+      saved ??= await ch.invokeMethod<String>('saveFrame',
+          {'uri': widget.video.uri, 'timeMs': ms, 'name': widget.video.name});
     } catch (_) {
       saved = null;
     }
@@ -1464,32 +1844,47 @@ class _PlayerScreenState extends State<PlayerScreen> {
     var ok = 0;
     for (var i = 0; i < 5; i++) {
       try {
-        final r = await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': start + i * 1000, 'name': widget.video.name});
+        final r = await ch.invokeMethod<String>('saveFrame', {
+          'uri': widget.video.uri,
+          'timeMs': start + i * 1000,
+          'name': widget.video.name
+        });
         if (r != null && r.isNotEmpty) ok++;
       } catch (_) {}
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(ok > 0 ? 'Burst saved: $ok pictures in Pictures/ZEB Player' : 'Could not save screenshots of this video.'),
+      content: Text(ok > 0
+          ? 'Burst saved: $ok pictures in Pictures/ZEB Player'
+          : 'Could not save screenshots of this video.'),
     ));
   }
 
   /// Step one frame back / forward (the video is paused while stepping).
   void _frameSheet() {
     final e0 = engine;
-    if (e0 != null) { _touch(); e0.setPlaying(false); }
+    if (e0 != null) {
+      _touch();
+      e0.setPlaying(false);
+    }
     _sheet((set) {
       final e = engine;
       final fps = prof.fps > 0 ? prof.fps : 24.0;
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Frame by frame', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        const Text('Frame by frame',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton.filledTonal(
             iconSize: 32,
             icon: const Icon(Icons.skip_previous),
             tooltip: 'Previous frame',
-            onPressed: e == null ? null : () async { await e.stepFrame(forward: false, fps: fps); set(() {}); },
+            onPressed: e == null
+                ? null
+                : () async {
+                    await e.stepFrame(forward: false, fps: fps);
+                    set(() {});
+                  },
           ),
           const SizedBox(width: 24),
           Text(fmtDur(e?.position ?? Duration.zero)),
@@ -1498,12 +1893,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
             iconSize: 32,
             icon: const Icon(Icons.skip_next),
             tooltip: 'Next frame',
-            onPressed: e == null ? null : () async { await e.stepFrame(forward: true, fps: fps); set(() {}); },
+            onPressed: e == null
+                ? null
+                : () async {
+                    await e.stepFrame(forward: true, fps: fps);
+                    set(() {});
+                  },
           ),
         ]),
         const SizedBox(height: 8),
         Text(
-          e?.supportsExactFrameStep == true ? 'Exact: moves one frame.' : 'Approximate: moves about one frame (${(1000 / fps).toStringAsFixed(0)} ms).',
+          e?.supportsExactFrameStep == true
+              ? 'Exact: moves one frame.'
+              : 'Approximate: moves about one frame (${(1000 / fps).toStringAsFixed(0)} ms).',
           style: const TextStyle(fontSize: 12),
         ),
       ]);
@@ -1525,8 +1927,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           onSubmitted: (v) => Navigator.pop(c, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('Go')),
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, ctl.text),
+              child: const Text('Go')),
         ],
       ),
     );
@@ -1548,12 +1953,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
       n.add(v);
     }
     var sec = 0;
-    for (final v in n) { sec = sec * 60 + v; }
+    for (final v in n) {
+      sec = sec * 60 + v;
+    }
     return Duration(seconds: sec);
   }
 
   Future<void> _pip() async {
-    try { await _sys.invokeMethod('pip', {'w': prof.displayAspect >= 1 ? 16 : 9, 'h': prof.displayAspect >= 1 ? 9 : 16}); } catch (_) {}
+    try {
+      await _sys.invokeMethod('pip', {
+        'w': prof.displayAspect >= 1 ? 16 : 9,
+        'h': prof.displayAspect >= 1 ? 9 : 16
+      });
+    } catch (_) {}
   }
 
   // ---------- UI ----------
@@ -1566,19 +1978,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final boxAr = box.width / box.height;
     double w, h;
     if (cover == (boxAr > ar)) {
-      w = box.width; h = w / ar;
+      w = box.width;
+      h = w / ar;
     } else {
-      h = box.height; w = h * ar;
+      h = box.height;
+      w = h * ar;
     }
-    return Rect.fromCenter(center: Offset(box.width / 2, box.height / 2), width: w * zoom, height: h * zoom);
+    return Rect.fromCenter(
+        center: Offset(box.width / 2, box.height / 2),
+        width: w * zoom,
+        height: h * zoom);
   }
 
   /// Mood-Sync Edge Glow (Android 10+ only; below that nothing is built or sampled).
   Widget _glowLayer(Size size, bool isPip) {
     final smart = SmartSettings.instance;
     final e = engine;
-    if (!smart.glowOn || sdk < 29 || isPip || e == null || !e.ready) return const SizedBox.shrink();
-    if (smart.glowOffInBatterySaver && _powerSave) return const SizedBox.shrink();
+    if (!smart.glowOn || sdk < 29 || isPip || e == null || !e.ready)
+      return const SizedBox.shrink();
+    if (smart.glowOffInBatterySaver && _powerSave)
+      return const SizedBox.shrink();
     return Positioned.fill(
       child: EdgeGlowOverlay(
         videoRect: _videoRectFor(size),
@@ -1594,10 +2013,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget _video(Size box) {
     final e = engine!;
     if (mode == AspectMode.stretch) return SizedBox.expand(child: e.view);
-    final ar = mode == AspectMode.r16x9 ? 16 / 9 : (mode == AspectMode.reel ? prof.displayAspect : prof.displayAspect);
-    final fit = (mode == AspectMode.fill || mode == AspectMode.reel) ? BoxFit.cover : BoxFit.contain;
+    final ar = mode == AspectMode.r16x9
+        ? 16 / 9
+        : (mode == AspectMode.reel ? prof.displayAspect : prof.displayAspect);
+    final fit = (mode == AspectMode.fill || mode == AspectMode.reel)
+        ? BoxFit.cover
+        : BoxFit.contain;
     return ClipRect(
-      child: FittedBox(fit: fit, child: SizedBox(width: ar * 1000, height: 1000, child: e.view)),
+      child: FittedBox(
+          fit: fit,
+          child: SizedBox(width: ar * 1000, height: 1000, child: e.view)),
     );
   }
 
@@ -1617,79 +2042,104 @@ class _PlayerScreenState extends State<PlayerScreen> {
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => _smartTouched(),
           child: LayoutBuilder(builder: (context, c) {
-          final size = Size(c.maxWidth, c.maxHeight);
-          return Stack(fit: StackFit.expand, children: [
-            // Mood-Sync Edge Glow sits behind the picture and shows in the empty space around it.
-            _glowLayer(size, isPip),
-            if (e != null && e.ready) Transform.scale(scale: zoom, child: _video(size)),
-            // Eye Comfort shade: one flat colour layer over the picture, under the controls.
-            if (e != null && e.ready && !isPip) Positioned.fill(child: EyeComfortOverlay(comfort: _comfort)),
-            // Offscreen but alive: lets the engine create its surface while loading.
-            if (e != null && !e.ready) Opacity(opacity: 0, child: SizedBox(width: 2, height: 2, child: e.view)),
-            if (e == null || !e.ready)
-              Center(child: failedAll ? Text(UiStrings.of(context).cannotPlay) : const CircularProgressIndicator()),
-            // Gesture layer
-            if (!locked)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () { _touch(); setState(() => controls = !controls); },
-                  onDoubleTapDown: (d) => _tapAt = d.localPosition,
-                  onDoubleTap: () => _onDoubleTap(size.width),
-                  onScaleStart: (d) => _onScaleStart(d, size.width),
-                  onScaleUpdate: (d) => _onScaleUpdate(d, size),
-                  onScaleEnd: _onScaleEnd,
+            final size = Size(c.maxWidth, c.maxHeight);
+            return Stack(fit: StackFit.expand, children: [
+              // Mood-Sync Edge Glow sits behind the picture and shows in the empty space around it.
+              _glowLayer(size, isPip),
+              if (e != null && e.ready)
+                Transform.scale(scale: zoom, child: _video(size)),
+              // Eye Comfort shade: one flat colour layer over the picture, under the controls.
+              if (e != null && e.ready && !isPip)
+                Positioned.fill(child: EyeComfortOverlay(comfort: _comfort)),
+              // Offscreen but alive: lets the engine create its surface while loading.
+              if (e != null && !e.ready)
+                Opacity(
+                    opacity: 0,
+                    child: SizedBox(width: 2, height: 2, child: e.view)),
+              if (e == null || !e.ready)
+                Center(
+                    child: failedAll
+                        ? Text(UiStrings.of(context).cannotPlay)
+                        : const CircularProgressIndicator()),
+              // Gesture layer
+              if (!locked)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () {
+                      _touch();
+                      setState(() => controls = !controls);
+                    },
+                    onDoubleTapDown: (d) => _tapAt = d.localPosition,
+                    onDoubleTap: () => _onDoubleTap(size.width),
+                    onScaleStart: (d) => _onScaleStart(d, size.width),
+                    onScaleUpdate: (d) => _onScaleUpdate(d, size),
+                    onScaleEnd: _onScaleEnd,
+                  ),
                 ),
-              ),
-            if (hud != null || seekPreview != null)
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-                  child: Text(seekPreview != null ? '${fmtDur(seekPreview!)}  (${seekPreview! >= (e?.position ?? Duration.zero) ? '+' : '-'}${fmtDur((seekPreview! - (e?.position ?? Duration.zero)).abs())})' : hud!,
-                      style: const TextStyle(fontSize: 20)),
+              if (hud != null || seekPreview != null)
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Text(
+                        seekPreview != null
+                            ? '${fmtDur(seekPreview!)}  (${seekPreview! >= (e?.position ?? Duration.zero) ? '+' : '-'}${fmtDur((seekPreview! - (e?.position ?? Duration.zero)).abs())})'
+                            : hud!,
+                        style: const TextStyle(fontSize: 20)),
+                  ),
                 ),
-              ),
-            if (locked)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _peekLockIcon,
-                  child: AnimatedOpacity(
-                    opacity: _lockIconShown ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Center(
-                      child: IgnorePointer(
-                        ignoring: !_lockIconShown,
-                        child: Material(
-                          color: Colors.black54,
-                          shape: const CircleBorder(),
-                          child: InkResponse(
-                            onTap: _unlock,
-                            radius: 40,
-                            child: const Padding(padding: EdgeInsets.all(18), child: Icon(Icons.lock, size: 34, color: Colors.white)),
+              if (locked)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _peekLockIcon,
+                    child: AnimatedOpacity(
+                      opacity: _lockIconShown ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Center(
+                        child: IgnorePointer(
+                          ignoring: !_lockIconShown,
+                          child: Material(
+                            color: Colors.black54,
+                            shape: const CircleBorder(),
+                            child: InkResponse(
+                              onTap: _unlock,
+                              radius: 40,
+                              child: const Padding(
+                                  padding: EdgeInsets.all(18),
+                                  child: Icon(Icons.lock,
+                                      size: 34, color: Colors.white)),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            if (!isPip)
-              Positioned.fill(
-                child: ZebFade(
-                  visible: controls && !locked,
-                  child: controls && !locked
-                      ? Stack(fit: StackFit.expand, children: _controls(pos, dur, max))
-                      : const SizedBox.shrink(),
+              if (!isPip)
+                Positioned.fill(
+                  child: ZebFade(
+                    visible: controls && !locked,
+                    child: controls && !locked
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: _controls(pos, dur, max))
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
-          
-            // Sleep-Smart: "Are you awake?" countdown (always on top).
-            if (_sleep != null && (_sleep!.phase == SleepPhase.warning || _sleep!.phase == SleepPhase.fading))
-              SleepWarningOverlay(secondsLeft: _sleep!.secondsLeft, onAwake: _smartTouched),
-          ]);
-        }),
+
+              // Sleep-Smart: "Are you awake?" countdown (always on top).
+              if (_sleep != null &&
+                  (_sleep!.phase == SleepPhase.warning ||
+                      _sleep!.phase == SleepPhase.fading))
+                SleepWarningOverlay(
+                    secondsLeft: _sleep!.secondsLeft, onAwake: _smartTouched),
+            ]);
+          }),
         ),
       ),
     );
@@ -1699,69 +2149,131 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     return [
       Positioned(
-        left: 0, right: 0, top: 0,
+        left: 0,
+        right: 0,
+        top: 0,
         child: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black87, Colors.transparent])),
-          padding: const EdgeInsets.only(top: 28, left: 4, right: 4, bottom: 12),
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black87, Colors.transparent])),
+          padding:
+              const EdgeInsets.only(top: 28, left: 4, right: 4, bottom: 12),
           child: Row(children: [
-            IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
-            Expanded(child: Text(widget.video.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context)),
+            Expanded(
+                child: Text(widget.video.title,
+                    maxLines: 1, overflow: TextOverflow.ellipsis)),
             // Cast to TV (Chromecast / Google TV / Android TV with Chromecast built in).
             CastButton(
               video: widget.video,
               profile: prof,
               position: () => engine?.position ?? Duration.zero,
               // Keep the player bar on screen while the Cast sheet is open.
-              onSheetOpened: () { menuOpen = true; _touch(); },
-              onSheetClosed: () { menuOpen = false; _touch(); },
-              onCastStarted: () { engine?.setPlaying(false); },
-              onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
+              onSheetOpened: () {
+                menuOpen = true;
+                _touch();
+              },
+              onSheetClosed: () {
+                menuOpen = false;
+                _touch();
+              },
+              onCastStarted: () {
+                engine?.setPlaying(false);
+              },
+              onCastEnded: (at) {
+                final e = engine;
+                if (e != null && at > Duration.zero) {
+                  e.seek(at);
+                }
+              },
             ),
             GestureDetector(
               onLongPress: _aspectSheet,
               child: IconButton(
-                icon: Icon(mode == AspectMode.fit ? Icons.fullscreen : Icons.fullscreen_exit),
+                icon: Icon(mode == AspectMode.fit
+                    ? Icons.fullscreen
+                    : Icons.fullscreen_exit),
                 onPressed: _toggleEnlarge,
               ),
             ),
             PopupMenuButton<String>(
               // Keep the controls mounted while the menu is open, or the choice is lost.
-              onOpened: () { menuOpen = true; _touch(); },
-              onCanceled: () { menuOpen = false; _touch(); },
+              onOpened: () {
+                menuOpen = true;
+                _touch();
+              },
+              onCanceled: () {
+                menuOpen = false;
+                _touch();
+              },
               onSelected: (v) {
                 menuOpen = false;
                 _touch();
                 switch (v) {
-                  case 'speed': _speedSheet();
-                  case 'sleep': _sleepSheet();
-                  case 'advanced': _advancedSheet();
-                  case 'ab': setState(() {
+                  case 'speed':
+                    _speedSheet();
+                  case 'sleep':
+                    _sleepSheet();
+                  case 'advanced':
+                    _advancedSheet();
+                  case 'ab':
+                    setState(() {
                       final p = engine?.position;
-                      if (a == null) { a = p; } else if (b == null) { b = p; } else { a = null; b = null; }
+                      if (a == null) {
+                        a = p;
+                      } else if (b == null) {
+                        b = p;
+                      } else {
+                        a = null;
+                        b = null;
+                      }
                     });
-                  case 'lock': _lock();
-                  case 'info': _infoSheet();
-                  case 'jump': _jumpToTimeDialog();
+                  case 'lock':
+                    _lock();
+                  case 'info':
+                    _infoSheet();
+                  case 'jump':
+                    _jumpToTimeDialog();
                   case 'audio':
-                    if (engine?.supportsAudioTracks == true || engine?.supportsAudioDelay == true) {
+                    if (engine?.supportsAudioTracks == true ||
+                        engine?.supportsAudioDelay == true) {
                       _audioSheet();
                     } else {
-                      _tellUnsupported('Audio track and audio delay are not supported on this video.');
+                      _tellUnsupported(
+                          'Audio track and audio delay are not supported on this video.');
                     }
-                  case 'frame': _frameSheet();
-                  case 'chapters': _chaptersSheet();
-                  case 'nextChapter': _jumpChapter(1);
-                  case 'prevChapter': _jumpChapter(-1);
-                  case 'screenshot': _screenshot();
-                  case 'screenshot_subs': _screenshot(withSubs: true);
-                  case 'burst': _burstScreenshots();
-                  case 'remaining': setState(() => _showRemaining = !_showRemaining);
-                  case 'pip': _pip();
-                  case 'bookmark': _addBookmark();
-                  case 'favorite': _toggleVideoFavorite();
-                  case 'playlist': _addToPlaylist();
-                  case 'next': _moveInQueue(1);
-                  case 'previous': _moveInQueue(-1);
+                  case 'frame':
+                    _frameSheet();
+                  case 'chapters':
+                    _chaptersSheet();
+                  case 'nextChapter':
+                    _jumpChapter(1);
+                  case 'prevChapter':
+                    _jumpChapter(-1);
+                  case 'screenshot':
+                    _screenshot();
+                  case 'screenshot_subs':
+                    _screenshot(withSubs: true);
+                  case 'burst':
+                    _burstScreenshots();
+                  case 'remaining':
+                    setState(() => _showRemaining = !_showRemaining);
+                  case 'pip':
+                    _pip();
+                  case 'bookmark':
+                    _addBookmark();
+                  case 'favorite':
+                    _toggleVideoFavorite();
+                  case 'playlist':
+                    _addToPlaylist();
+                  case 'next':
+                    _moveInQueue(1);
+                  case 'previous':
+                    _moveInQueue(-1);
                 }
               },
               itemBuilder: (_) {
@@ -1770,26 +2282,67 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   PopupMenuItem(value: 'speed', child: Text(t.speed)),
                   PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
                   PopupMenuItem(value: 'lock', child: Text(t.childLock)),
-                  PopupMenuItem(value: 'ab', child: Text(a == null ? 'A-B Repeat: set A' : (b == null ? 'A-B Repeat: set B' : 'A-B Repeat: clear'))),
-                  const PopupMenuItem(value: 'jump', child: Text('Jump to time')),
-                  const PopupMenuItem(value: 'frame', child: Text('Frame by frame')),
-                  const PopupMenuItem(value: 'screenshot', child: Text('Screenshot')),
-                  if (engine?.supportsEngineScreenshot == true) const PopupMenuItem(value: 'screenshot_subs', child: Text('Screenshot with subtitles')),
-                  const PopupMenuItem(value: 'burst', child: Text('Burst: 5 screenshots')),
-                  PopupMenuItem(value: 'chapters', child: Text(_chapters.isEmpty ? 'Chapters' : 'Chapters (${_chapters.length})')),
-                  if (_chapters.isNotEmpty) const PopupMenuItem(value: 'nextChapter', child: Text('Next chapter')),
-                  if (_chapters.isNotEmpty) const PopupMenuItem(value: 'prevChapter', child: Text('Previous chapter')),
-                  const PopupMenuItem(value: 'audio', child: Text('Audio track & delay')),
-                  PopupMenuItem(value: 'remaining', child: Text(_showRemaining ? 'Show total time' : 'Show remaining time')),
-                  if (advAllowed) const PopupMenuItem(value: 'advanced', child: Text('Advanced Video')),
+                  PopupMenuItem(
+                      value: 'ab',
+                      child: Text(a == null
+                          ? 'A-B Repeat: set A'
+                          : (b == null
+                              ? 'A-B Repeat: set B'
+                              : 'A-B Repeat: clear'))),
+                  const PopupMenuItem(
+                      value: 'jump', child: Text('Jump to time')),
+                  const PopupMenuItem(
+                      value: 'frame', child: Text('Frame by frame')),
+                  const PopupMenuItem(
+                      value: 'screenshot', child: Text('Screenshot')),
+                  if (engine?.supportsEngineScreenshot == true)
+                    const PopupMenuItem(
+                        value: 'screenshot_subs',
+                        child: Text('Screenshot with subtitles')),
+                  const PopupMenuItem(
+                      value: 'burst', child: Text('Burst: 5 screenshots')),
+                  PopupMenuItem(
+                      value: 'chapters',
+                      child: Text(_chapters.isEmpty
+                          ? 'Chapters'
+                          : 'Chapters (${_chapters.length})')),
+                  if (_chapters.isNotEmpty)
+                    const PopupMenuItem(
+                        value: 'nextChapter', child: Text('Next chapter')),
+                  if (_chapters.isNotEmpty)
+                    const PopupMenuItem(
+                        value: 'prevChapter', child: Text('Previous chapter')),
+                  const PopupMenuItem(
+                      value: 'audio', child: Text('Audio track & delay')),
+                  PopupMenuItem(
+                      value: 'remaining',
+                      child: Text(_showRemaining
+                          ? 'Show total time'
+                          : 'Show remaining time')),
+                  if (advAllowed)
+                    const PopupMenuItem(
+                        value: 'advanced', child: Text('Advanced Video')),
                   const PopupMenuItem(value: 'info', child: Text('Video info')),
                   const PopupMenuDivider(),
-                  PopupMenuItem(value: 'bookmark', child: Text(PlayerText.of(context, 'addBookmark'))),
-                  PopupMenuItem(value: 'favorite', child: Text(PlayerText.of(context, 'toggleFav'))),
-                  PopupMenuItem(value: 'playlist', child: Text(PlayerText.of(context, 'addPlaylist'))),
-                  if (_hasPrevious) PopupMenuItem(value: 'previous', child: Text(PlayerText.of(context, 'prevVideo'))),
-                  if (_hasNext) PopupMenuItem(value: 'next', child: Text(PlayerText.of(context, 'nextVideo'))),
-                  if (sdk >= 26) PopupMenuItem(value: 'pip', child: Text(t.pip)),
+                  PopupMenuItem(
+                      value: 'bookmark',
+                      child: Text(PlayerText.of(context, 'addBookmark'))),
+                  PopupMenuItem(
+                      value: 'favorite',
+                      child: Text(PlayerText.of(context, 'toggleFav'))),
+                  PopupMenuItem(
+                      value: 'playlist',
+                      child: Text(PlayerText.of(context, 'addPlaylist'))),
+                  if (_hasPrevious)
+                    PopupMenuItem(
+                        value: 'previous',
+                        child: Text(PlayerText.of(context, 'prevVideo'))),
+                  if (_hasNext)
+                    PopupMenuItem(
+                        value: 'next',
+                        child: Text(PlayerText.of(context, 'nextVideo'))),
+                  if (sdk >= 26)
+                    PopupMenuItem(value: 'pip', child: Text(t.pip)),
                 ];
               },
             ),
@@ -1797,10 +2350,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
         ),
       ),
       Positioned(
-        left: 0, right: 0, bottom: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
         child: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black87, Colors.transparent])),
-          padding: const EdgeInsets.only(bottom: 10, left: 8, right: 8, top: 12),
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Colors.black87, Colors.transparent])),
+          padding:
+              const EdgeInsets.only(bottom: 10, left: 8, right: 8, top: 12),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
               Text(fmtDur(pos)),
@@ -1808,55 +2368,102 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: SeekPreviewSlider(
                   uri: widget.video.uri,
                   max: max > 0 ? max : 1,
-                  value: pos.inMilliseconds.toDouble().clamp(0, max > 0 ? max : 1),
+                  value:
+                      pos.inMilliseconds.toDouble().clamp(0, max > 0 ? max : 1),
                   chapters: _chapters,
-                  onChanged: max > 0 ? (v) { _touch(); e?.seek(Duration(milliseconds: v.round())); } : null,
+                  onChanged: max > 0
+                      ? (v) {
+                          _touch();
+                          e?.seek(Duration(milliseconds: v.round()));
+                        }
+                      : null,
                 ),
               ),
-              Text(_showRemaining && dur > pos ? '-${fmtDur(dur - pos)}' : fmtDur(dur)),
+              Text(_showRemaining && dur > pos
+                  ? '-${fmtDur(dur - pos)}'
+                  : fmtDur(dur)),
             ]),
             // FittedBox: on a narrow screen the row shrinks a little instead of overflowing.
-            LayoutBuilder(builder: (context, box) => FittedBox(
-              fit: BoxFit.scaleDown,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: box.maxWidth),
-                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              IconButton(icon: const Icon(Icons.lock_outline), onPressed: _lock),
-              GestureDetector(
-                onLongPress: e == null ? null : () => _screenshot(withSubs: true),
-                child: IconButton(icon: const Icon(Icons.photo_camera_outlined), tooltip: 'Screenshot (hold: with subtitles)', onPressed: e == null ? null : () => _screenshot()),
-              ),
-              if (_hasPrevious) IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 40),
-                icon: const Icon(Icons.skip_previous),
-                onPressed: () => _moveInQueue(-1),
-              ),
-              IconButton(icon: const Icon(Icons.replay_10), onPressed: () => _seekRel(-10)),
-              IconButton(
-                iconSize: 40,
-                icon: Icon(e?.playing == true ? Icons.pause_circle : Icons.play_circle),
-                onPressed: e == null ? null : () {
-                  _touch();
-                  // While casting, the big button controls the TV, not the (paused) phone player.
-                  if (CastController.instance.connected) { CastController.instance.togglePlay(); return; }
-                  EngineGuard.run(e.runtimeType.toString(), 'button-toggle', () => e.setPlaying(!e.playing));
-                },
-              ),
-              IconButton(icon: const Icon(Icons.forward_10), onPressed: () => _seekRel(10)),
-              TextButton(onPressed: _speedSheet, style: TextButton.styleFrom(minimumSize: const Size(36, 40), padding: EdgeInsets.zero), child: Text('${speed}x')),
-              if (_hasNext) IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 40),
-                icon: const Icon(Icons.skip_next),
-                onPressed: () => _moveInQueue(1),
-              ),
-                ]),
-              ),
-            )),
-            if (a != null) Text('A ${fmtDur(a!)}${b != null ? '  B ${fmtDur(b!)}' : ''}', style: const TextStyle(fontSize: 12)),
+            LayoutBuilder(
+                builder: (context, box) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: box.maxWidth),
+                        child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              IconButton(
+                                  icon: const Icon(Icons.lock_outline),
+                                  onPressed: _lock),
+                              GestureDetector(
+                                onLongPress: e == null
+                                    ? null
+                                    : () => _screenshot(withSubs: true),
+                                child: IconButton(
+                                    icon:
+                                        const Icon(Icons.photo_camera_outlined),
+                                    tooltip:
+                                        'Screenshot (hold: with subtitles)',
+                                    onPressed:
+                                        e == null ? null : () => _screenshot()),
+                              ),
+                              if (_hasPrevious)
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 30, minHeight: 40),
+                                  icon: const Icon(Icons.skip_previous),
+                                  onPressed: () => _moveInQueue(-1),
+                                ),
+                              IconButton(
+                                  icon: const Icon(Icons.replay_10),
+                                  onPressed: () => _seekRel(-10)),
+                              IconButton(
+                                iconSize: 40,
+                                icon: Icon(e?.playing == true
+                                    ? Icons.pause_circle
+                                    : Icons.play_circle),
+                                onPressed: e == null
+                                    ? null
+                                    : () {
+                                        _touch();
+                                        // While casting, the big button controls the TV, not the (paused) phone player.
+                                        if (CastController.instance.connected) {
+                                          CastController.instance.togglePlay();
+                                          return;
+                                        }
+                                        EngineGuard.run(
+                                            e.runtimeType.toString(),
+                                            'button-toggle',
+                                            () => e.setPlaying(!e.playing));
+                                      },
+                              ),
+                              IconButton(
+                                  icon: const Icon(Icons.forward_10),
+                                  onPressed: () => _seekRel(10)),
+                              TextButton(
+                                  onPressed: _speedSheet,
+                                  style: TextButton.styleFrom(
+                                      minimumSize: const Size(36, 40),
+                                      padding: EdgeInsets.zero),
+                                  child: Text('${speed}x')),
+                              if (_hasNext)
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 30, minHeight: 40),
+                                  icon: const Icon(Icons.skip_next),
+                                  onPressed: () => _moveInQueue(1),
+                                ),
+                            ]),
+                      ),
+                    )),
+            if (a != null)
+              Text('A ${fmtDur(a!)}${b != null ? '  B ${fmtDur(b!)}' : ''}',
+                  style: const TextStyle(fontSize: 12)),
           ]),
         ),
       ),

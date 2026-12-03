@@ -17,7 +17,8 @@ class ChannelsScreen extends StatefulWidget {
   State<ChannelsScreen> createState() => _ChannelsScreenState();
 }
 
-class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObserver {
+class _ChannelsScreenState extends State<ChannelsScreen>
+    with WidgetsBindingObserver {
   final List<Channel> _alive = [];
   List<Channel> _all = [];
   ChannelWatcher? _watcher;
@@ -49,7 +50,8 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       if (!_checking && _watchingId == null) _startWatching();
-      if (DateTime.now().difference(_lastListRefresh) >= RemoteChannelList.refreshEvery) _refreshList();
+      if (DateTime.now().difference(_lastListRefresh) >=
+          RemoteChannelList.refreshEvery) _refreshList();
     } else if (state == AppLifecycleState.paused) {
       _watcher?.stop(); // no network checks while the app is in the background
     }
@@ -65,11 +67,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
     _startWatching();
     // New or removed channels arrive by themselves (no new APK): now, then every 30 minutes while this screen is open.
     unawaited(_refreshList());
-    _listTimer = Timer.periodic(RemoteChannelList.refreshEvery, (_) => _refreshList());
+    _listTimer =
+        Timer.periodic(RemoteChannelList.refreshEvery, (_) => _refreshList());
   }
 
   Future<void> _refreshList() async {
-    if (_watchingId != null) return; // never change the list under someone who is watching
+    if (_watchingId != null)
+      return; // never change the list under someone who is watching
     _lastListRefresh = DateTime.now();
     if (!await RemoteChannelList.refresh()) return;
     final all = await ChannelCatalog.loadLicensed();
@@ -94,7 +98,9 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
     _watcher = ChannelWatcher(
       check: (id) {
         final c = byId[id];
-        return c == null ? Future<bool>.value(false) : ChannelHealth.checkNow(c);
+        return c == null
+            ? Future<bool>.value(false)
+            : ChannelHealth.checkNow(c);
       },
       onChange: (alive) {
         if (!mounted) return;
@@ -109,11 +115,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
 
   Future<void> _open(Channel c) async {
     _watchingId = c.id;
-    _watcher?.stop(); // while someone watches, nothing may hide this channel or touch the list
+    _watcher
+        ?.stop(); // while someone watches, nothing may hide this channel or touch the list
     final msg = await StreamOpener.openRaw(context, c.url, fromCatalog: true);
     if (!mounted) return;
     _watchingId = null;
-    if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    if (msg != null)
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     // The person is back: now check every channel again (a channel that broke meanwhile disappears now).
     _startWatching();
     unawaited(_refreshList());
@@ -123,8 +131,12 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final s = StreamingStrings.of(context);
     final text = Theme.of(context).textTheme;
-    final countries = <String, String>{for (final c in _alive) c.country: c.countryName};
-    final shown = (_country == 'ALL' ? [..._alive] : _alive.where((c) => c.country == _country).toList())
+    final countries = <String, String>{
+      for (final c in _alive) c.country: c.countryName
+    };
+    final shown = (_country == 'ALL'
+        ? [..._alive]
+        : _alive.where((c) => c.country == _country).toList())
       ..sort((a, b) => a.name.compareTo(b.name));
 
     return Scaffold(
@@ -145,16 +157,25 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
               height: 52,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(label: Text(s.t('all')), selected: _country == 'ALL', onSelected: (_) => setState(() => _country = 'ALL')),
+                    child: ChoiceChip(
+                        label: Text(s.t('all')),
+                        selected: _country == 'ALL',
+                        onSelected: (_) => setState(() => _country = 'ALL')),
                   ),
-                  for (final e in (countries.entries.toList()..sort((a, b) => a.value.compareTo(b.value))))
+                  for (final e
+                      in (countries.entries.toList()
+                        ..sort((a, b) => a.value.compareTo(b.value))))
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(label: Text(e.value), selected: _country == e.key, onSelected: (_) => setState(() => _country = e.key)),
+                      child: ChoiceChip(
+                          label: Text(e.value),
+                          selected: _country == e.key,
+                          onSelected: (_) => setState(() => _country = e.key)),
                     ),
                 ],
               ),
@@ -163,7 +184,9 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
           if (_checking)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(alignment: AlignmentDirectional.centerStart, child: Text(s.t('checkingChannels'), style: text.bodySmall)),
+              child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(s.t('checkingChannels'), style: text.bodySmall)),
             ),
           Expanded(
             child: shown.isEmpty
@@ -177,9 +200,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
                             children: [
                               const Icon(Icons.live_tv_outlined, size: 48),
                               const SizedBox(height: 12),
-                              Text(s.t('noChannels'), style: text.titleMedium, textAlign: TextAlign.center),
+                              Text(s.t('noChannels'),
+                                  style: text.titleMedium,
+                                  textAlign: TextAlign.center),
                               const SizedBox(height: 8),
-                              Text(s.t('noChannelsHelp'), style: text.bodyMedium, textAlign: TextAlign.center),
+                              Text(s.t('noChannelsHelp'),
+                                  style: text.bodyMedium,
+                                  textAlign: TextAlign.center),
                             ],
                           ),
                         ),
@@ -191,7 +218,10 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
                       return ListTile(
                         leading: const CircleAvatar(child: Icon(Icons.tv)),
                         title: Text(c.name),
-                        subtitle: Text([c.countryName, if (c.category.isNotEmpty) c.category].join(' • ')),
+                        subtitle: Text([
+                          c.countryName,
+                          if (c.category.isNotEmpty) c.category
+                        ].join(' • ')),
                         onTap: () => _open(c),
                       );
                     },
@@ -217,7 +247,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   String _query = '';
 
   Future<void> _open(M3uEntry e) async {
-    final msg = await StreamOpener.openRaw(context, e.url, extraHeaders: e.headers);
+    final msg =
+        await StreamOpener.openRaw(context, e.url, extraHeaders: e.headers);
     if (msg != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
@@ -229,15 +260,24 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     final q = _query.trim().toLowerCase();
     final list = q.isEmpty
         ? widget.entries
-        : widget.entries.where((e) => e.name.toLowerCase().contains(q) || e.group.toLowerCase().contains(q)).toList();
+        : widget.entries
+            .where((e) =>
+                e.name.toLowerCase().contains(q) ||
+                e.group.toLowerCase().contains(q))
+            .toList();
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title.isEmpty ? s.t('channelList') : widget.title)),
+      appBar: AppBar(
+          title:
+              Text(widget.title.isEmpty ? s.t('channelList') : widget.title)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: s.t('search'), border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: s.t('search'),
+                  border: const OutlineInputBorder()),
               onChanged: (v) => setState(() => _query = v),
             ),
           ),
@@ -248,8 +288,12 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 final e = list[i];
                 return ListTile(
                   leading: const Icon(Icons.play_circle_outline),
-                  title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: e.group.isEmpty ? null : Text(e.group, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(e.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: e.group.isEmpty
+                      ? null
+                      : Text(e.group,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => _open(e),
                 );
               },

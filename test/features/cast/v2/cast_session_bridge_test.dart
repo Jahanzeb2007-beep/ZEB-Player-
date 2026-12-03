@@ -10,7 +10,9 @@ void main() {
       expect(CastSession(device).mediaSessionId, isNull);
     });
 
-    test('rawRequest on a session that is not connected fails with CastException', () async {
+    test(
+        'rawRequest on a session that is not connected fails with CastException',
+        () async {
       final s = CastSession(device);
       await expectLater(
         s.rawRequest('urn:x-cast:com.google.cast.media', {'type': 'GET_STATUS'},

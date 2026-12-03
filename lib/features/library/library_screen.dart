@@ -65,13 +65,15 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
-  Future<File> _cacheFile() async =>
-      File('${(await getApplicationSupportDirectory()).path}/zeb_library_cache.json');
+  Future<File> _cacheFile() async => File(
+      '${(await getApplicationSupportDirectory()).path}/zeb_library_cache.json');
 
   /// Last saved list first (instant), then Android's own index in the background.
   Future<void> _start() async {
     try {
-      final saved = await decodeJsonOffThread(await (await _cacheFile()).readAsString()) as List;
+      final saved =
+          await decodeJsonOffThread(await (await _cacheFile()).readAsString())
+              as List;
       await _show([for (final r in saved) Map<String, Object?>.from(r as Map)]);
     } catch (_) {}
     await _refresh();
@@ -82,9 +84,15 @@ class _LibraryScreenState extends State<LibraryScreen>
     final excluded = await ExternalStorageChoices.excludedRoots();
     final list = [
       for (final row in rows)
-        if (excluded.isEmpty || !isInExcludedRoot('${row['path'] ?? ''}', excluded)) Video(row)
+        if (excluded.isEmpty ||
+            !isInExcludedRoot('${row['path'] ?? ''}', excluded))
+          Video(row)
     ];
-    if (mounted) setState(() { videos = list; failed = false; });
+    if (mounted)
+      setState(() {
+        videos = list;
+        failed = false;
+      });
   }
 
   /// Keeps the library index (the LibraryDatabase) up to date from the same MediaStore list.
@@ -99,8 +107,11 @@ class _LibraryScreenState extends State<LibraryScreen>
         final cut = path.lastIndexOf('/');
         files.add(ScannedFile(
           uri: v.uri,
-          fileName: v.name.isNotEmpty ? v.name : (cut >= 0 ? path.substring(cut + 1) : path),
-          folderPath: v.path.isNotEmpty && cut > 0 ? path.substring(0, cut) : v.bucket,
+          fileName: v.name.isNotEmpty
+              ? v.name
+              : (cut >= 0 ? path.substring(cut + 1) : path),
+          folderPath:
+              v.path.isNotEmpty && cut > 0 ? path.substring(0, cut) : v.bucket,
           size: v.size,
           modifiedAt: v.modifiedAt,
           durationMs: v.durationMs,
@@ -117,19 +128,29 @@ class _LibraryScreenState extends State<LibraryScreen>
     }
     _loading = true;
     try {
-      final result = await const MethodChannel('zeb/media').invokeListMethod<Map<dynamic, dynamic>>('videos');
-      final rows = [for (final r in result ?? <Map<dynamic, dynamic>>[]) Map<String, Object?>.from(r)];
+      final result = await const MethodChannel('zeb/media')
+          .invokeListMethod<Map<dynamic, dynamic>>('videos');
+      final rows = [
+        for (final r in result ?? <Map<dynamic, dynamic>>[])
+          Map<String, Object?>.from(r)
+      ];
       final text = jsonEncode(rows);
       final changed = text != _shown;
       _shown = text;
       await _show(rows);
       if (changed) {
-        try { await (await _cacheFile()).writeAsString(text); } catch (_) {}
+        try {
+          await (await _cacheFile()).writeAsString(text);
+        } catch (_) {}
         unawaited(_indexLibrary(rows));
       }
     } catch (_) {
       _shown = '';
-      if (mounted) setState(() { videos = null; failed = true; });
+      if (mounted)
+        setState(() {
+          videos = null;
+          failed = true;
+        });
     } finally {
       _loading = false;
     }
@@ -143,46 +164,61 @@ class _LibraryScreenState extends State<LibraryScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final t = UiStrings.of(context);
-    if (failed) return Center(child: FilledButton(onPressed: _refresh, child: Text(t.allowAccess)));
+    if (failed)
+      return Center(
+          child: FilledButton(onPressed: _refresh, child: Text(t.allowAccess)));
     final all = videos;
     if (all == null) return const Center(child: CircularProgressIndicator());
-        final q = query.trim().toLowerCase();
-        return Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: Row(children: [
-              Expanded(child: TextField(
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: t.search,
-                isDense: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-              ),
-              onChanged: (v) => setState(() => query = v),
-            )),
-              IconButton(
-                tooltip: PlayerText.of(context, 'collections'),
-                icon: const Icon(Icons.video_collection_outlined),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VideoLibraryHubScreen())),
-              ),
-              IconButton(
-                tooltip: PlayerText.of(context, 'statsTip'),
-                icon: const Icon(Icons.bar_chart_outlined),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatsScreen())),
-              ),
-            ]),
-          ),
+    final q = query.trim().toLowerCase();
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        child: Row(children: [
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: all.isEmpty
-                  ? ListView(children: [Padding(padding: const EdgeInsets.all(48), child: Center(child: Text(t.noVideos)))])
-                  : q.isEmpty
-                      ? _FolderList(videos: all, onChanged: _refresh)
-                      : VideoList(videos: [for (final v in all) if (v.name.toLowerCase().contains(q)) v], onChanged: _refresh),
+              child: TextField(
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: t.search,
+              isDense: true,
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
             ),
+            onChanged: (v) => setState(() => query = v),
+          )),
+          IconButton(
+            tooltip: PlayerText.of(context, 'collections'),
+            icon: const Icon(Icons.video_collection_outlined),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const VideoLibraryHubScreen())),
           ),
-        ]);
+          IconButton(
+            tooltip: PlayerText.of(context, 'statsTip'),
+            icon: const Icon(Icons.bar_chart_outlined),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const StatsScreen())),
+          ),
+        ]),
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: all.isEmpty
+              ? ListView(children: [
+                  Padding(
+                      padding: const EdgeInsets.all(48),
+                      child: Center(child: Text(t.noVideos)))
+                ])
+              : q.isEmpty
+                  ? _FolderList(videos: all, onChanged: _refresh)
+                  : VideoList(videos: [
+                      for (final v in all)
+                        if (v.name.toLowerCase().contains(q)) v
+                    ], onChanged: _refresh),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -224,7 +260,9 @@ class _FolderList extends StatelessWidget {
               count: list.length,
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => FolderScreen(title: name, videos: list, onChanged: onChanged)),
+                MaterialPageRoute(
+                    builder: (_) => FolderScreen(
+                        title: name, videos: list, onChanged: onChanged)),
               ),
             ),
           ),
@@ -236,7 +274,8 @@ class _FolderList extends StatelessWidget {
 
 /// The videos of one folder.
 class FolderScreen extends StatefulWidget {
-  const FolderScreen({super.key, required this.title, required this.videos, this.onChanged});
+  const FolderScreen(
+      {super.key, required this.title, required this.videos, this.onChanged});
   final String title;
   final List<Video> videos;
   final Future<void> Function()? onChanged;
@@ -265,13 +304,18 @@ class _FolderScreenState extends State<FolderScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title:
+              Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             PopupMenuButton<String>(
               tooltip: 'Sort videos',
               icon: const Icon(Icons.sort),
               initialValue: _sort,
-              onSelected: (v) => setState(() { _sort = v; _descending = v != 'name'; _applySort(); }),
+              onSelected: (v) => setState(() {
+                _sort = v;
+                _descending = v != 'name';
+                _applySort();
+              }),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'name', child: Text('Name')),
                 PopupMenuItem(value: 'date', child: Text('Date modified')),
@@ -282,7 +326,10 @@ class _FolderScreenState extends State<FolderScreen> {
             IconButton(
               tooltip: _descending ? 'Descending order' : 'Ascending order',
               icon: Icon(_descending ? Icons.south : Icons.north),
-              onPressed: () => setState(() { _descending = !_descending; _applySort(); }),
+              onPressed: () => setState(() {
+                _descending = !_descending;
+                _applySort();
+              }),
             ),
           ],
         ),
@@ -290,7 +337,10 @@ class _FolderScreenState extends State<FolderScreen> {
           child: VideoList(
             videos: _videos,
             onChanged: widget.onChanged,
-            onHidden: (v) => setState(() => _videos = [for (final x in _videos) if (x.uri != v.uri) x]),
+            onHidden: (v) => setState(() => _videos = [
+                  for (final x in _videos)
+                    if (x.uri != v.uri) x
+                ]),
           ),
         ),
       );
@@ -298,7 +348,8 @@ class _FolderScreenState extends State<FolderScreen> {
 
 /// Rows of picture + name + length/size.
 class VideoList extends StatelessWidget {
-  const VideoList({super.key, required this.videos, this.onChanged, this.onHidden});
+  const VideoList(
+      {super.key, required this.videos, this.onChanged, this.onHidden});
   final List<Video> videos;
   final Future<void> Function()? onChanged;
   final void Function(Video)? onHidden;
@@ -333,7 +384,8 @@ class VideoList extends StatelessWidget {
   static String sizeText(int bytes) {
     if (bytes <= 0) return '';
     const mb = 1024 * 1024;
-    if (bytes >= 1024 * mb) return '${(bytes / (1024 * mb)).toStringAsFixed(2)} GB';
+    if (bytes >= 1024 * mb)
+      return '${(bytes / (1024 * mb)).toStringAsFixed(2)} GB';
     return '${(bytes / mb).toStringAsFixed(bytes >= 100 * mb ? 0 : 1)} MB';
   }
 
@@ -346,34 +398,49 @@ class VideoList extends StatelessWidget {
       itemBuilder: (context, i) {
         final v = videos[i];
         final size = sizeText(v.size);
-        final duration = v.durationMs > 0 ? _formatVideoDuration(v.durationMs) : '';
-        final details = [if (duration.isNotEmpty) duration, if (size.isNotEmpty) size].join('  •  ');
-        return ZebReveal(index: i, dy: 10, child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
-            PlayerScreen(video: v, playQueue: videos, queueIndex: i))),
-          onLongPress: () => _hideMenu(context, v),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            child: Row(children: [
-              VideoThumb(video: v, width: 148),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodyMedium),
-                    if (details.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(details, style: Theme.of(context).textTheme.bodySmall),
-                      ),
-                  ],
-                ),
+        final duration =
+            v.durationMs > 0 ? _formatVideoDuration(v.durationMs) : '';
+        final details = [
+          if (duration.isNotEmpty) duration,
+          if (size.isNotEmpty) size
+        ].join('  •  ');
+        return ZebReveal(
+            index: i,
+            dy: 10,
+            child: InkWell(
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => PlayerScreen(
+                          video: v, playQueue: videos, queueIndex: i))),
+              onLongPress: () => _hideMenu(context, v),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(children: [
+                  VideoThumb(video: v, width: 148),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(v.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium),
+                        if (details.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(details,
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ),
+                      ],
+                    ),
+                  ),
+                ]),
               ),
-            ]),
-          ),
-        ));
+            ));
       },
     );
   }

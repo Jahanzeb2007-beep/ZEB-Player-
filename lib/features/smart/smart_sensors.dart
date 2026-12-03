@@ -66,11 +66,9 @@ class SmartSensors with WidgetsBindingObserver {
 
   static const MethodChannel _methodChannel = MethodChannel('zeb/smart');
 
-  static const EventChannel _eventChannel =
-      EventChannel('zeb/smart_events');
+  static const EventChannel _eventChannel = EventChannel('zeb/smart_events');
 
-  static const MethodChannel _systemChannel =
-      MethodChannel('zeb/system');
+  static const MethodChannel _systemChannel = MethodChannel('zeb/system');
 
   final StreamController<SmartEvent> _eventsController =
       StreamController<SmartEvent>.broadcast();
@@ -103,9 +101,7 @@ class SmartSensors with WidgetsBindingObserver {
 
   void _listenToNativeEvents() {
     try {
-      _nativeSubscription = _eventChannel
-          .receiveBroadcastStream()
-          .listen(
+      _nativeSubscription = _eventChannel.receiveBroadcastStream().listen(
         _handleNativeEvent,
         onError: (Object error) {
           if (error is MissingPluginException) {

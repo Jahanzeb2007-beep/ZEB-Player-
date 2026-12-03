@@ -14,7 +14,9 @@ class VaultKeyMissingException implements Exception {
 /// It is never written to the database folder, logs or preferences.
 class VaultKeyStore {
   VaultKeyStore({FlutterSecureStorage? storage})
-      : _s = storage ?? const FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+      : _s = storage ??
+            const FlutterSecureStorage(
+                aOptions: AndroidOptions(encryptedSharedPreferences: true));
 
   final FlutterSecureStorage _s;
   static const _k = 'zeb_vault_db_key_v1';
@@ -27,7 +29,8 @@ class VaultKeyStore {
 
   Future<String> getOrCreate({bool vaultFileExists = false}) async {
     final existing = await _s.read(key: _k);
-    if (existing != null && RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(existing)) return existing;
+    if (existing != null && RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(existing))
+      return existing;
     if (vaultFileExists) throw VaultKeyMissingException();
     final fresh = generateHexKey();
     await _s.write(key: _k, value: fresh);
@@ -37,7 +40,8 @@ class VaultKeyStore {
   Future<String?> read() => _s.read(key: _k);
 
   Future<void> installIfAbsentOrMatches(String hexKey) async {
-    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey)) throw ArgumentError('Invalid SQLCipher key.');
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey))
+      throw ArgumentError('Invalid SQLCipher key.');
     final current = await _s.read(key: _k);
     if (current != null && current.toLowerCase() != hexKey.toLowerCase()) {
       throw StateError('A different SQLCipher key is already installed.');

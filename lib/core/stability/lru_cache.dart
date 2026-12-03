@@ -16,7 +16,6 @@ class LruCache<K, V> {
   final Map<K, int> _weights = <K, int>{};
   int _currentWeight = 0;
 
-
   int get length => _items.length;
   int get currentWeight => _currentWeight;
   bool get isEmpty => _items.isEmpty;

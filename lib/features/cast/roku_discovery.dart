@@ -24,7 +24,9 @@ class RokuDiscovery {
     _found.clear();
     RawDatagramSocket s;
     try {
-      s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
+      s = await RawDatagramSocket.bind(
+          bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4,
+          0);
     } catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
@@ -36,7 +38,8 @@ class RokuDiscovery {
       while ((d = s.receive()) != null) {
         final loc = parseLocation(utf8.decode(d!.data, allowMalformed: true));
         final host = loc == null ? null : Uri.tryParse(loc)?.host;
-        if (host != null && host.isNotEmpty && _hosts.add(host)) unawaited(_describe(host));
+        if (host != null && host.isNotEmpty && _hosts.add(host))
+          unawaited(_describe(host));
       }
     }, onError: (_) {});
     void ask() {
@@ -78,18 +81,33 @@ class RokuDiscovery {
   }
 
   static String _tag(String xml, String name) {
-    final m = RegExp('<$name[^>]*>(.*?)</$name>', dotAll: true, caseSensitive: false).firstMatch(xml);
-    return m == null ? '' : m.group(1)!.trim().replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+    final m =
+        RegExp('<$name[^>]*>(.*?)</$name>', dotAll: true, caseSensitive: false)
+            .firstMatch(xml);
+    return m == null
+        ? ''
+        : m
+            .group(1)!
+            .trim()
+            .replaceAll('&amp;', '&')
+            .replaceAll('&lt;', '<')
+            .replaceAll('&gt;', '>');
   }
 
   /// Turns `/query/device-info` into a [CastDevice] (a Roku).
   static CastDevice parseDeviceInfo(String xml, String host) {
-    final name = _tag(xml, 'user-device-name').isNotEmpty ? _tag(xml, 'user-device-name') : _tag(xml, 'friendly-device-name');
+    final name = _tag(xml, 'user-device-name').isNotEmpty
+        ? _tag(xml, 'user-device-name')
+        : _tag(xml, 'friendly-device-name');
     final model = _tag(xml, 'model-name');
-    final id = _tag(xml, 'serial-number').isNotEmpty ? _tag(xml, 'serial-number') : host;
+    final id = _tag(xml, 'serial-number').isNotEmpty
+        ? _tag(xml, 'serial-number')
+        : host;
     return CastDevice(
       id: 'roku:$id',
-      name: name.isNotEmpty ? name : (model.isNotEmpty ? 'Roku $model' : 'Roku $host'),
+      name: name.isNotEmpty
+          ? name
+          : (model.isNotEmpty ? 'Roku $model' : 'Roku $host'),
       host: host,
       port: 8060,
       model: model.isNotEmpty ? 'Roku $model' : 'Roku',
@@ -100,11 +118,19 @@ class RokuDiscovery {
   Future<void> _describe(String host) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
-      final req = await client.getUrl(Uri(scheme: 'http', host: host, port: 8060, path: '/query/device-info')).timeout(const Duration(seconds: 4));
+      final req = await client
+          .getUrl(Uri(
+              scheme: 'http',
+              host: host,
+              port: 8060,
+              path: '/query/device-info'))
+          .timeout(const Duration(seconds: 4));
       final res = await req.close().timeout(const Duration(seconds: 4));
       if (res.statusCode != 200) return;
-      final bytes = await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)).timeout(const Duration(seconds: 5));
-      final dev = parseDeviceInfo(utf8.decode(bytes, allowMalformed: true), host);
+      final bytes = await res.fold<List<int>>(
+          <int>[], (a, b) => a..addAll(b)).timeout(const Duration(seconds: 5));
+      final dev =
+          parseDeviceInfo(utf8.decode(bytes, allowMalformed: true), host);
       _found[dev.id] = dev;
       if (!_ctl.isClosed) _ctl.add(devices);
     } catch (_) {

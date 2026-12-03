@@ -10,9 +10,20 @@ import 'package:zeb_player/features/home/home_screen.dart';
 import 'package:zeb_player/features/splash/splash_screen.dart';
 
 const List<String> _channels = <String>[
-  'zeb/biometric', 'zeb/cast', 'zeb/cast_remux', 'zeb/cast_remux/events', 'zeb/light',
-  'zeb/media', 'zeb/music', 'zeb/music/events', 'zeb/native_engine', 'zeb/orientation',
-  'zeb/remote', 'zeb/smart', 'zeb/smart_events', 'zeb/system',
+  'zeb/biometric',
+  'zeb/cast',
+  'zeb/cast_remux',
+  'zeb/cast_remux/events',
+  'zeb/light',
+  'zeb/media',
+  'zeb/music',
+  'zeb/music/events',
+  'zeb/native_engine',
+  'zeb/orientation',
+  'zeb/remote',
+  'zeb/smart',
+  'zeb/smart_events',
+  'zeb/system',
 ];
 
 void main() {
@@ -32,7 +43,8 @@ void main() {
     }
   });
 
-  testWidgets('an already set-up app opens straight on the home screen', (WidgetTester t) async {
+  testWidgets('an already set-up app opens straight on the home screen',
+      (WidgetTester t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
@@ -42,7 +54,10 @@ void main() {
     expect(settings.languageOnboarded, isTrue);
 
     await t.pumpWidget(MaterialApp(
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[AppStrings.delegate, ...kFlutterFallbackDelegates],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        AppStrings.delegate,
+        ...kFlutterFallbackDelegates
+      ],
       supportedLocales: AppStrings.supportedLocales,
       home: SplashScreen(settings: settings),
     ));

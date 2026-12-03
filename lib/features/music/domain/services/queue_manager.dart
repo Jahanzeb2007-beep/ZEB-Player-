@@ -10,7 +10,8 @@ import '../models/music_models.dart';
 class NamedQueue {
   final String id;
   final String name;
-  final String sourceKind; // 'custom' | 'album' | 'artist' | 'folder' | 'playlist'
+  final String
+      sourceKind; // 'custom' | 'album' | 'artist' | 'folder' | 'playlist'
   final String sourceRef;
   final List<String> mediaKeys;
   final int currentIndex;
@@ -106,8 +107,7 @@ class AbLoopState {
   final Duration? pointB;
   const AbLoopState({this.pointA, this.pointB});
 
-  bool get isActive =>
-      pointA != null && pointB != null && pointB! > pointA!;
+  bool get isActive => pointA != null && pointB != null && pointB! > pointA!;
 }
 
 class MultiQueueManager {
@@ -233,7 +233,8 @@ class MultiQueueManager {
     final NamedQueue? q = queueById(queueId);
     if (q == null || keys.isEmpty) return;
     final List<String> list = List<String>.from(q.mediaKeys);
-    final int insertAt = list.isEmpty ? 0 : (q.currentIndex + 1).clamp(0, list.length);
+    final int insertAt =
+        list.isEmpty ? 0 : (q.currentIndex + 1).clamp(0, list.length);
     list.insertAll(insertAt, keys);
     updateQueue(q.copyWith(mediaKeys: list));
   }
@@ -270,7 +271,8 @@ class MultiQueueManager {
       }
     }
 
-    final int insertAt = (targetIndex - removedBeforeTarget).clamp(0, remaining.length);
+    final int insertAt =
+        (targetIndex - removedBeforeTarget).clamp(0, remaining.length);
     remaining.insertAll(insertAt, moving);
 
     int newCurrentIdx = q.currentIndex;
@@ -315,7 +317,8 @@ class MultiQueueManager {
     if (smartShuffleEnabled) {
       // Spread identical artists apart greedily
       final List<String> spaced = <String>[];
-      String lastArtist = currentKey != null ? (songIndex[currentKey]?.artist ?? '') : '';
+      String lastArtist =
+          currentKey != null ? (songIndex[currentKey]?.artist ?? '') : '';
       final List<String> remaining = List<String>.from(pool);
       while (remaining.isNotEmpty) {
         int pickIdx = remaining.indexWhere(
@@ -389,7 +392,9 @@ class MultiQueueManager {
     final NamedQueue q = activeQueue;
     if (q.mediaKeys.isEmpty) return null;
 
-    if (!userInitiated && (q.stopAfterCurrent || q.repeatMode == RepeatModeAdvanced.stopAfterTrack)) {
+    if (!userInitiated &&
+        (q.stopAfterCurrent ||
+            q.repeatMode == RepeatModeAdvanced.stopAfterTrack)) {
       return null;
     }
 
@@ -428,9 +433,10 @@ class MultiQueueManager {
 
   static MultiQueueManager decodeAll(String raw) {
     final Map<String, dynamic> m = jsonDecode(raw) as Map<String, dynamic>;
-    final List<NamedQueue> list = ((m['queues'] as List<dynamic>?) ?? <dynamic>[])
-        .map((dynamic e) => NamedQueue.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final List<NamedQueue> list =
+        ((m['queues'] as List<dynamic>?) ?? <dynamic>[])
+            .map((dynamic e) => NamedQueue.fromJson(e as Map<String, dynamic>))
+            .toList();
     final MultiQueueManager mgr = MultiQueueManager(
       initialQueues: list,
       activeId: m['activeQueueId'] as String?,

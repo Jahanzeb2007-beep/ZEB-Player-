@@ -140,9 +140,11 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                   ButtonSegment<DecodePref>(
                       value: DecodePref.auto, label: Text('Auto')),
                   ButtonSegment<DecodePref>(
-                      value: DecodePref.preferHardware, label: Text('Hardware')),
+                      value: DecodePref.preferHardware,
+                      label: Text('Hardware')),
                   ButtonSegment<DecodePref>(
-                      value: DecodePref.preferSoftware, label: Text('Software')),
+                      value: DecodePref.preferSoftware,
+                      label: Text('Software')),
                 ],
                 selected: <DecodePref>{player.decodePref},
                 onSelectionChanged: (Set<DecodePref> s) =>
@@ -154,25 +156,27 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               // Simple / Advanced Mode Switches
               SwitchListTile(
                 title: const Text('Advanced Repeat Modes'),
-                subtitle: const Text('Adds Queue-Once, Stop-After-Track, A-B Loop'),
+                subtitle:
+                    const Text('Adds Queue-Once, Stop-After-Track, A-B Loop'),
                 value: player.advancedRepeatUi,
-                onChanged: (bool v) => player.setAdvancedModeSwitches(repeat: v),
+                onChanged: (bool v) =>
+                    player.setAdvancedModeSwitches(repeat: v),
               ),
               SwitchListTile(
                 title: const Text('Pause on Headset Disconnect'),
                 subtitle: const Text(
                     'Auto-pauses when wired or Bluetooth headphones are removed'),
                 value: player.pauseOnHeadsetDisconnect,
-                onChanged: (bool v) =>
-                    setState(() => player.setHeadsetPrefs(pauseOnDisconnect: v)),
+                onChanged: (bool v) => setState(
+                    () => player.setHeadsetPrefs(pauseOnDisconnect: v)),
               ),
               SwitchListTile(
                 title: const Text('Auto-resume on Headset Connect'),
                 subtitle: const Text(
                     'Resumes only if the app paused because headphones were removed'),
                 value: player.autoResumeOnHeadsetConnect,
-                onChanged: (bool v) =>
-                    setState(() => player.setHeadsetPrefs(autoResumeOnConnect: v)),
+                onChanged: (bool v) => setState(
+                    () => player.setHeadsetPrefs(autoResumeOnConnect: v)),
               ),
               SwitchListTile(
                 title: const Text('Compact Notification Style'),
@@ -192,25 +196,28 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                   child: Text('No tag edits recorded in the last 30 days.'),
                 )
               else
-                ...library.tagHistory.take(15).map((TagHistoryEntry e) => ListTile(
-                      dense: true,
-                      title: Text('${e.before.title} → ${e.after.title}'),
-                      subtitle: Text(e.filePath),
-                      trailing: e.reverted
-                          ? const Text('Reverted')
-                          : TextButton(
-                              onPressed: () async {
-                                final ({bool ok, String message}) res =
-                                    await library.undoTagEdit(e);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(res.message)),
-                                  );
-                                }
-                              },
-                              child: Text(str.t('undo')),
-                            ),
-                    )),
+                ...library.tagHistory
+                    .take(15)
+                    .map((TagHistoryEntry e) => ListTile(
+                          dense: true,
+                          title: Text('${e.before.title} → ${e.after.title}'),
+                          subtitle: Text(e.filePath),
+                          trailing: e.reverted
+                              ? const Text('Reverted')
+                              : TextButton(
+                                  onPressed: () async {
+                                    final ({bool ok, String message}) res =
+                                        await library.undoTagEdit(e);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text(res.message)),
+                                      );
+                                    }
+                                  },
+                                  child: Text(str.t('undo')),
+                                ),
+                        )),
 
               const Divider(height: 24),
 
@@ -266,7 +273,8 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               ListTile(
                 leading: const Icon(Icons.alarm_rounded),
                 title: const Text('Schedule Wake-to-Music Alarm (Test +1 min)'),
-                subtitle: const Text('Uses exact alarm only when enabled by user'),
+                subtitle:
+                    const Text('Uses exact alarm only when enabled by user'),
                 onTap: () async {
                   final int target = DateTime.now()
                       .add(const Duration(minutes: 1))

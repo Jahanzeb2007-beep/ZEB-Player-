@@ -20,7 +20,8 @@ class StreamRegistry {
   static ProbeResult? probeFor(String uri) => _probes[uri];
 
   static StreamSource? lookup(String uri) => _sources[uri];
-  static Map<String, String> headersFor(String uri) => _sources[uri]?.headers ?? const {};
+  static Map<String, String> headersFor(String uri) =>
+      _sources[uri]?.headers ?? const {};
   static BufferPlan? planFor(String uri) => _plans[uri];
 
   /// True for http(s), rtsp, rtmp ... but not for local files / content:// uris.

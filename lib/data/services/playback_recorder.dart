@@ -21,7 +21,8 @@ class PlaybackRecorder {
   DateTime? _lastTick;
   int _unsavedWatchMs = 0;
 
-  Future<String> _mediaKey() async => _key ??= await MediaKey.forFile(uriOrPath, knownSize: knownSize);
+  Future<String> _mediaKey() async =>
+      _key ??= await MediaKey.forFile(uriOrPath, knownSize: knownSize);
 
   /// Where playback should continue, in milliseconds (null = start from the beginning).
   Future<int?> resumeMs() async {
@@ -37,14 +38,16 @@ class PlaybackRecorder {
 
   Future<void> begin({String? engine}) async {
     try {
-      _historyId = await AppDatabases.instance.user.recordPlayStart(await _mediaKey(), engine: engine);
+      _historyId = await AppDatabases.instance.user
+          .recordPlayStart(await _mediaKey(), engine: engine);
     } catch (e) {
       debugPrint('PlaybackRecorder.begin: $e');
     }
   }
 
   /// Call about every 10 seconds while playing (the player's timer does the throttling).
-  Future<void> tick(Duration position, Duration duration, {required bool playing}) async {
+  Future<void> tick(Duration position, Duration duration,
+      {required bool playing}) async {
     try {
       _lastDuration = duration.inMilliseconds;
       final now = DateTime.now();
@@ -61,7 +64,8 @@ class PlaybackRecorder {
       _lastTick = now;
       _lastPos = position;
       // A jump (seek) ends the current watched range.
-      await AppDatabases.instance.user.saveResume(await _mediaKey(), position.inMilliseconds, _lastDuration);
+      await AppDatabases.instance.user.saveResume(
+          await _mediaKey(), position.inMilliseconds, _lastDuration);
     } catch (e) {
       debugPrint('PlaybackRecorder.tick: $e');
     }
@@ -71,7 +75,8 @@ class PlaybackRecorder {
     final s = _rangeStart;
     _rangeStart = null;
     if (s != null && end > s) {
-      await AppDatabases.instance.user.addWatchedRange(await _mediaKey(), s.inMilliseconds, end.inMilliseconds);
+      await AppDatabases.instance.user.addWatchedRange(
+          await _mediaKey(), s.inMilliseconds, end.inMilliseconds);
     }
   }
 
@@ -99,11 +104,14 @@ class PlaybackRecorder {
       await _closeRange(position);
       await _flushWatchTime();
       final key = await _mediaKey();
-      await AppDatabases.instance.user.saveResume(key, position.inMilliseconds, _lastDuration);
+      await AppDatabases.instance.user
+          .saveResume(key, position.inMilliseconds, _lastDuration);
       final id = _historyId;
       if (id != null) {
-        final done = _lastDuration > 0 && position.inMilliseconds >= _lastDuration * 0.95;
-        await AppDatabases.instance.user.recordPlayEnd(id, position.inMilliseconds, completed: done);
+        final done = _lastDuration > 0 &&
+            position.inMilliseconds >= _lastDuration * 0.95;
+        await AppDatabases.instance.user
+            .recordPlayEnd(id, position.inMilliseconds, completed: done);
       }
     } catch (e) {
       debugPrint('PlaybackRecorder.end: $e');
@@ -111,12 +119,15 @@ class PlaybackRecorder {
   }
 
   /// Engine memory: which engine worked or failed for this file and for this codec mix.
-  Future<void> engineResult(String engine, bool ok, {String? codecSignature, String? errorCode}) async {
+  Future<void> engineResult(String engine, bool ok,
+      {String? codecSignature, String? errorCode}) async {
     try {
       final db = AppDatabases.instance.user;
-      await db.recordEngineResult('file', await _mediaKey(), engine, ok, errorCode: errorCode);
+      await db.recordEngineResult('file', await _mediaKey(), engine, ok,
+          errorCode: errorCode);
       if (codecSignature != null && codecSignature.isNotEmpty) {
-        await db.recordEngineResult('codec', codecSignature, engine, ok, errorCode: errorCode);
+        await db.recordEngineResult('codec', codecSignature, engine, ok,
+            errorCode: errorCode);
       }
     } catch (e) {
       debugPrint('PlaybackRecorder.engineResult: $e');

@@ -20,7 +20,8 @@ class CastDiscovery {
   final _ctl = StreamController<List<CastDevice>>.broadcast();
 
   Stream<List<CastDevice>> get stream => _ctl.stream;
-  List<CastDevice> get devices => _found.values.toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  List<CastDevice> get devices => _found.values.toList()
+    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   /// Starts asking every 2 seconds. Call [stop] to end (the controller does it after ~12 s).
   Future<void> start({String? bindIp}) async {
@@ -28,7 +29,9 @@ class CastDiscovery {
     _found.clear();
     RawDatagramSocket s;
     try {
-      s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
+      s = await RawDatagramSocket.bind(
+          bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4,
+          0);
     } catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
@@ -50,8 +53,11 @@ class CastDiscovery {
       }
     }, onError: (_) {});
     void ask() {
-      try { s.send(buildQuery(), _group, 5353); } catch (_) {}
+      try {
+        s.send(buildQuery(), _group, 5353);
+      } catch (_) {}
     }
+
     ask();
     _resend = Timer.periodic(const Duration(seconds: 2), (_) => ask());
   }
@@ -124,7 +130,8 @@ class CastDiscovery {
           case 16: // TXT
             txt[name] = _readTxt(d, rd, rdLen);
           case 1: // A
-            if (rdLen == 4) addr[name] = '${d[rd]}.${d[rd + 1]}.${d[rd + 2]}.${d[rd + 3]}';
+            if (rdLen == 4)
+              addr[name] = '${d[rd]}.${d[rd + 1]}.${d[rd + 2]}.${d[rd + 3]}';
         }
       }
       // Some devices send SRV/TXT without the PTR in the same packet.
@@ -136,7 +143,9 @@ class CastDiscovery {
         final key = entry.key;
         final inst = entry.value;
         final t = txt[key] ?? const <String, String>{};
-        final label = inst.toLowerCase().endsWith('.$service') ? inst.substring(0, inst.length - service.length - 1) : inst;
+        final label = inst.toLowerCase().endsWith('.$service')
+            ? inst.substring(0, inst.length - service.length - 1)
+            : inst;
         final host = addr[srvTarget[key] ?? ''] ?? from.address;
         final ca = int.tryParse(t['ca'] ?? '') ?? 1;
         final fn = (t['fn'] ?? '').trim();
@@ -205,13 +214,18 @@ class CastNet {
   /// The phone's own address on the Wi-Fi (or hotspot / Ethernet) the TV can reach.
   static Future<String?> lanIp() async {
     try {
-      final ifs = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
+      final ifs = await NetworkInterface.list(
+          type: InternetAddressType.IPv4, includeLoopback: false);
       String? fallback;
       for (final i in ifs) {
         final n = i.name.toLowerCase();
         for (final a in i.addresses) {
           if (!_isPrivate(a.address)) continue;
-          if (n.startsWith('wlan') || n.startsWith('eth') || n.startsWith('ap') || n.startsWith('swlan') || n.startsWith('wifi')) {
+          if (n.startsWith('wlan') ||
+              n.startsWith('eth') ||
+              n.startsWith('ap') ||
+              n.startsWith('swlan') ||
+              n.startsWith('wifi')) {
             return a.address;
           }
           fallback ??= a.address;
@@ -227,6 +241,8 @@ class CastNet {
     final p = ip.split('.').map(int.tryParse).toList();
     if (p.length != 4 || p.contains(null)) return false;
     final a = p[0]!, b = p[1]!;
-    return a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
+    return a == 10 ||
+        (a == 192 && b == 168) ||
+        (a == 172 && b >= 16 && b <= 31);
   }
 }

@@ -70,7 +70,8 @@ class _FolderCardState extends State<FolderCard> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hue = FolderCard.hueFor(widget.name);
     final top = HSLColor.fromAHSL(1, hue, 0.62, dark ? 0.46 : 0.58).toColor();
-    final bottom = HSLColor.fromAHSL(1, hue, 0.66, dark ? 0.32 : 0.44).toColor();
+    final bottom =
+        HSLColor.fromAHSL(1, hue, 0.66, dark ? 0.32 : 0.44).toColor();
     final tab = HSLColor.fromAHSL(1, hue, 0.6, dark ? 0.38 : 0.5).toColor();
 
     return Semantics(
@@ -79,11 +80,15 @@ class _FolderCardState extends State<FolderCard> {
       child: Stack(children: [
         // Folder tab (the little ear at the top left).
         Positioned(
-          left: 0, top: 0, width: 74, height: 26,
+          left: 0,
+          top: 0,
+          width: 74,
+          height: 26,
           child: Container(
             decoration: BoxDecoration(
               color: tab,
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(16)),
+              borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12), topRight: Radius.circular(16)),
             ),
           ),
         ),
@@ -95,15 +100,22 @@ class _FolderCardState extends State<FolderCard> {
             elevation: 3,
             shadowColor: bottom.withValues(alpha: 0.5),
             borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(6), topRight: Radius.circular(20),
-              bottomLeft: Radius.circular(20), bottomRight: Radius.circular(20),
+              topLeft: Radius.circular(6),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(20),
             ),
             child: Ink(
               decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]),
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [top, bottom]),
                 borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(6), topRight: Radius.circular(20),
-                  bottomLeft: Radius.circular(20), bottomRight: Radius.circular(20),
+                  topLeft: Radius.circular(6),
+                  topRight: Radius.circular(20),
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(20),
                 ),
               ),
               child: InkWell(
@@ -111,65 +123,102 @@ class _FolderCardState extends State<FolderCard> {
                 onTap: widget.onTap,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    // The picture "inside" the folder.
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Stack(fit: StackFit.expand, children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                colors: [Colors.black.withValues(alpha: 0.18), Colors.black.withValues(alpha: 0.38)],
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // The picture "inside" the folder.
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Stack(fit: StackFit.expand, children: [
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.18),
+                                      Colors.black.withValues(alpha: 0.38)
+                                    ],
+                                  ),
+                                ),
+                                child: const Center(
+                                    child: Icon(
+                                        Icons.play_circle_outline_rounded,
+                                        color: Colors.white54,
+                                        size: 34)),
                               ),
-                            ),
-                            child: const Center(child: Icon(Icons.play_circle_outline_rounded, color: Colors.white54, size: 34)),
-                          ),
-                          if (_bytes != null)
-                            Image.memory(_bytes!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 360),
-                          // Soft shade at the bottom so the badge is always readable.
-                          Positioned(
-                            left: 0, right: 0, bottom: 0, height: 34,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.45)],
+                              if (_bytes != null)
+                                Image.memory(_bytes!,
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                    cacheWidth: 360),
+                              // Soft shade at the bottom so the badge is always readable.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 34,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.45)
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              Positioned(
+                                right: 6,
+                                bottom: 5,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.62),
+                                      borderRadius: BorderRadius.circular(10)),
+                                  child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.video_library_rounded,
+                                            size: 12, color: Colors.white),
+                                        const SizedBox(width: 4),
+                                        Text('${widget.count}',
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700)),
+                                      ]),
+                                ),
+                              ),
+                            ]),
                           ),
-                          Positioned(
-                            right: 6, bottom: 5,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.62), borderRadius: BorderRadius.circular(10)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const Icon(Icons.video_library_rounded, size: 12, color: Colors.white),
-                                const SizedBox(width: 4),
-                                Text('${widget.count}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                              ]),
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.2),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      widget.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ]),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          widget.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12),
+                        ),
+                      ]),
                 ),
               ),
             ),

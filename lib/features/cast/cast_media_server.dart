@@ -30,7 +30,9 @@ class CastMediaServer {
   int get port => _srv?.port ?? 0;
   String? get ip => _ip;
 
-  void registerRoute(String prefix, Future<void> Function(HttpRequest) handler) => _routes[prefix] = handler;
+  void registerRoute(
+          String prefix, Future<void> Function(HttpRequest) handler) =>
+      _routes[prefix] = handler;
   void unregisterRoute(String prefix) => _routes.remove(prefix);
 
   Future<void> start(String lanIp) async {
@@ -48,7 +50,9 @@ class CastMediaServer {
     _texts.clear();
     _routes.clear();
     _allowed = null;
-    try { await s?.close(force: true); } catch (_) {}
+    try {
+      await s?.close(force: true);
+    } catch (_) {}
   }
 
   /// Only this client address may download (the TV).
@@ -58,7 +62,8 @@ class CastMediaServer {
   String addFile(File f, String contentType) {
     final t = _token();
     _files[t] = (file: f, type: contentType);
-    final name = Uri.encodeComponent(f.uri.pathSegments.isNotEmpty ? f.uri.pathSegments.last : 'video');
+    final name = Uri.encodeComponent(
+        f.uri.pathSegments.isNotEmpty ? f.uri.pathSegments.last : 'video');
     return 'http://$_ip:${_srv!.port}/f/$t/$name';
   }
 
@@ -68,7 +73,8 @@ class CastMediaServer {
     return 'http://$_ip:${_srv!.port}/t/$t.$ext';
   }
 
-  String _token() => List.generate(16, (_) => _rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  String _token() => List.generate(
+      16, (_) => _rnd.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 
   Future<void> _handle(HttpRequest r) async {
     final res = r.response;
@@ -76,7 +82,8 @@ class CastMediaServer {
       res.headers
         ..set('Access-Control-Allow-Origin', '*')
         ..set('Access-Control-Allow-Headers', 'Range, Content-Type')
-        ..set('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length')
+        ..set('Access-Control-Expose-Headers',
+            'Content-Range, Accept-Ranges, Content-Length')
         ..set('Accept-Ranges', 'bytes');
       if (r.method == 'OPTIONS') {
         res.statusCode = 204;
@@ -116,7 +123,9 @@ class CastMediaServer {
       _notFound(res);
     } catch (_) {
       // The TV closed the connection (normal when seeking). Nothing to do.
-      try { await res.close(); } catch (_) {}
+      try {
+        await res.close();
+      } catch (_) {}
     }
   }
 
@@ -131,9 +140,11 @@ class CastMediaServer {
       // OP=01 = byte ranges are supported; FLAGS = streaming + background transfer + DLNA v1.5.
       res.headers.set('transferMode.dlna.org', 'Streaming');
       if (r.headers.value('getcontentFeatures.dlna.org') == '1') {
-        res.headers.set('contentFeatures.dlna.org', 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
+        res.headers.set('contentFeatures.dlna.org',
+            'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
       }
-      final range = CastRange.parse(r.headers.value(HttpHeaders.rangeHeader), len);
+      final range =
+          CastRange.parse(r.headers.value(HttpHeaders.rangeHeader), len);
       if (range != null && !range.satisfiable) {
         res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
         res.headers.set('Content-Range', 'bytes */$len');
@@ -146,13 +157,17 @@ class CastMediaServer {
         if (r.method != 'HEAD' && len > 0) await res.addStream(file.openRead());
       } else {
         res.statusCode = HttpStatus.partialContent;
-        res.headers.set('Content-Range', 'bytes ${range.start}-${range.end}/$len');
+        res.headers
+            .set('Content-Range', 'bytes ${range.start}-${range.end}/$len');
         res.headers.contentLength = range.length;
-        if (r.method != 'HEAD') await res.addStream(file.openRead(range.start, range.end + 1));
+        if (r.method != 'HEAD')
+          await res.addStream(file.openRead(range.start, range.end + 1));
       }
       await res.close();
     } catch (_) {
-      try { await res.close(); } catch (_) {}
+      try {
+        await res.close();
+      } catch (_) {}
     }
   }
 
@@ -169,7 +184,8 @@ class CastRange {
     final spec = header.substring(6).split(',').first.trim();
     final dash = spec.indexOf('-');
     if (dash < 0) return null;
-    final a = spec.substring(0, dash).trim(), b = spec.substring(dash + 1).trim();
+    final a = spec.substring(0, dash).trim(),
+        b = spec.substring(dash + 1).trim();
     if (a.isEmpty) {
       final n = int.tryParse(b);
       if (n == null || n <= 0) return null;
@@ -217,7 +233,8 @@ class CastMime {
   static String srtToVtt(String srt) {
     var t = srt.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     if (t.startsWith('\uFEFF')) t = t.substring(1);
-    t = t.replaceAllMapped(RegExp(r'(\d{1,2}:\d{2}:\d{2}),(\d{3})'), (m) => '${m[1]}.${m[2]}');
+    t = t.replaceAllMapped(
+        RegExp(r'(\d{1,2}:\d{2}:\d{2}),(\d{3})'), (m) => '${m[1]}.${m[2]}');
     return 'WEBVTT\n\n$t';
   }
 }

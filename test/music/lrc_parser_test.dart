@@ -19,7 +19,8 @@ void main() {
   });
 
   test('Enhanced LRC word tags are parsed and stripped from the text', () {
-    const String sample = '[00:10.00]<00:10.00>Hello <00:11.00>world\n[00:14.00]Next line';
+    const String sample =
+        '[00:10.00]<00:10.00>Hello <00:11.00>world\n[00:14.00]Next line';
     final LyricsDocument doc = LrcParser.parse(sample);
     expect(doc.lines.length, 2);
     expect(doc.lines[0].text, 'Hello world');
@@ -39,8 +40,8 @@ void main() {
   });
 
   test('Karaoke progress follows word timings when present', () {
-    final LyricsDocument doc = LrcParser.parse(
-        '[00:10.00]<00:10.00>aaaa <00:12.00>bbbb\n[00:16.00]x');
+    final LyricsDocument doc =
+        LrcParser.parse('[00:10.00]<00:10.00>aaaa <00:12.00>bbbb\n[00:16.00]x');
     final LyricLine l = doc.lines[0];
     // before 2nd word starts: first word complete => about half of characters
     final double p = l.karaokeProgress(12000, 16000);

@@ -20,7 +20,18 @@ Uint8List _name(String n) {
 Uint8List _rr(String name, int type, List<int> rdata) {
   final b = BytesBuilder();
   b.add(_name(name));
-  b.add([0, type, 0x80, 1, 0, 0, 0, 120, (rdata.length >> 8) & 255, rdata.length & 255]);
+  b.add([
+    0,
+    type,
+    0x80,
+    1,
+    0,
+    0,
+    0,
+    120,
+    (rdata.length >> 8) & 255,
+    rdata.length & 255
+  ]);
   b.add(rdata);
   return b.toBytes();
 }
@@ -28,7 +39,11 @@ Uint8List _rr(String name, int type, List<int> rdata) {
 void main() {
   group('CastProto', () {
     test('message survives encode and decode', () {
-      const m = CastMessage(source: 'sender-zeb', destination: 'receiver-0', namespace: 'urn:x-cast:com.google.cast.tp.connection', payload: '{"type":"CONNECT"}');
+      const m = CastMessage(
+          source: 'sender-zeb',
+          destination: 'receiver-0',
+          namespace: 'urn:x-cast:com.google.cast.tp.connection',
+          payload: '{"type":"CONNECT"}');
       final frame = CastProto.encodeFrame(m);
       final len = ByteData.sublistView(frame, 0, 4).getUint32(0, Endian.big);
       expect(len, frame.length - 4);
@@ -41,8 +56,10 @@ void main() {
 
     test('long payload (over 127 bytes) and non-latin text', () {
       final payload = jsonEncode({'title': 'فلم ${'x' * 300}'});
-      final m = CastMessage(source: 'a', destination: 'b', namespace: 'n', payload: payload);
-      final back = CastProto.decode(Uint8List.sublistView(CastProto.encodeFrame(m), 4))!;
+      final m = CastMessage(
+          source: 'a', destination: 'b', namespace: 'n', payload: payload);
+      final back =
+          CastProto.decode(Uint8List.sublistView(CastProto.encodeFrame(m), 4))!;
       expect(back.payload, payload);
     });
 
@@ -51,13 +68,17 @@ void main() {
     });
 
     test('frame reader joins pieces and splits glued frames', () {
-      const a = CastMessage(source: 's', destination: 'd', namespace: 'n', payload: '{"a":1}');
-      const b = CastMessage(source: 's', destination: 'd', namespace: 'n', payload: '{"b":2}');
-      final all = Uint8List.fromList([...CastProto.encodeFrame(a), ...CastProto.encodeFrame(b)]);
+      const a = CastMessage(
+          source: 's', destination: 'd', namespace: 'n', payload: '{"a":1}');
+      const b = CastMessage(
+          source: 's', destination: 'd', namespace: 'n', payload: '{"b":2}');
+      final all = Uint8List.fromList(
+          [...CastProto.encodeFrame(a), ...CastProto.encodeFrame(b)]);
       final r = CastFrameReader();
       final out = <CastMessage>[];
       for (var i = 0; i < all.length; i += 5) {
-        for (final f in r.add(Uint8List.sublistView(all, i, i + 5 > all.length ? all.length : i + 5))) {
+        for (final f in r.add(Uint8List.sublistView(
+            all, i, i + 5 > all.length ? all.length : i + 5))) {
           out.add(CastProto.decode(f)!);
         }
       }
@@ -76,12 +97,19 @@ void main() {
     test('parses a Chromecast answer (PTR + SRV + TXT + A)', () {
       const inst = 'Chromecast-abc._googlecast._tcp.local';
       final txt = BytesBuilder();
-      for (final s in ['id=0123456789abcdef', 'fn=Living Room TV', 'md=Chromecast', 'ca=4101']) {
+      for (final s in [
+        'id=0123456789abcdef',
+        'fn=Living Room TV',
+        'md=Chromecast',
+        'ca=4101'
+      ]) {
         final x = utf8.encode(s);
         txt.addByte(x.length);
         txt.add(x);
       }
-      final srv = BytesBuilder()..add([0, 0, 0, 0, 0x1f, 0x49])..add(_name('abc.local')); // port 8009
+      final srv = BytesBuilder()
+        ..add([0, 0, 0, 0, 0x1f, 0x49])
+        ..add(_name('abc.local')); // port 8009
       final body = BytesBuilder()
         ..add(_rr('_googlecast._tcp.local', 12, _name(inst)))
         ..add(_rr(inst, 33, srv.toBytes()))
@@ -89,7 +117,8 @@ void main() {
         ..add(_rr('abc.local', 1, [192, 168, 1, 40]));
       final head = Uint8List.fromList([0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 3]);
       final pkt = Uint8List.fromList([...head, ...body.toBytes()]);
-      final list = CastDiscovery.parseResponse(pkt, InternetAddress('192.168.1.99'));
+      final list =
+          CastDiscovery.parseResponse(pkt, InternetAddress('192.168.1.99'));
       expect(list.length, 1);
       final d = list.first;
       expect(d.name, 'Living Room TV');
@@ -112,21 +141,30 @@ void main() {
         ..add(_rr('_googlecast._tcp.local', 12, _name(inst)))
         ..add(_rr(inst, 16, txt.toBytes()));
       final head = Uint8List.fromList([0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 1]);
-      final list = CastDiscovery.parseResponse(Uint8List.fromList([...head, ...body.toBytes()]), InternetAddress('10.0.0.7'));
+      final list = CastDiscovery.parseResponse(
+          Uint8List.fromList([...head, ...body.toBytes()]),
+          InternetAddress('10.0.0.7'));
       expect(list.single.isAudioOnly, isTrue);
-      expect(list.single.host, '10.0.0.7'); // no A record: uses the sender's address
+      expect(list.single.host,
+          '10.0.0.7'); // no A record: uses the sender's address
       expect(list.single.port, 8009);
     });
 
     test('garbage packet gives an empty list', () {
-      expect(CastDiscovery.parseResponse(Uint8List.fromList([1, 2, 3]), InternetAddress('1.2.3.4')), isEmpty);
-      final loop = Uint8List.fromList([0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0xC0, 12, 0, 12, 0, 1]);
-      expect(CastDiscovery.parseResponse(loop, InternetAddress('1.2.3.4')), isEmpty);
+      expect(
+          CastDiscovery.parseResponse(
+              Uint8List.fromList([1, 2, 3]), InternetAddress('1.2.3.4')),
+          isEmpty);
+      final loop = Uint8List.fromList(
+          [0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0xC0, 12, 0, 12, 0, 1]);
+      expect(CastDiscovery.parseResponse(loop, InternetAddress('1.2.3.4')),
+          isEmpty);
     });
   });
 
   group('Range header', () {
-    test('no header = whole file', () => expect(CastRange.parse(null, 1000), isNull));
+    test('no header = whole file',
+        () => expect(CastRange.parse(null, 1000), isNull));
     test('bytes=0-99', () {
       final r = CastRange.parse('bytes=0-99', 1000)!;
       expect([r.start, r.end, r.length], [0, 99, 100]);
@@ -161,7 +199,8 @@ void main() {
       expect(CastMime.forName('live.m3u8'), 'application/x-mpegURL');
     });
     test('srt becomes webvtt', () {
-      final v = CastMime.srtToVtt('\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\nHello\r\n');
+      final v = CastMime.srtToVtt(
+          '\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\nHello\r\n');
       expect(v.startsWith('WEBVTT\n\n1\n'), isTrue);
       expect(v.contains('00:00:01.500 --> 00:00:03.000'), isTrue);
     });
@@ -169,7 +208,8 @@ void main() {
 
   test('server only answers the allowed address and supports Range', () async {
     final dir = await Directory.systemTemp.createTemp('zebcast');
-    final f = File('${dir.path}/clip.mp4')..writeAsBytesSync(List.generate(1000, (i) => i % 256));
+    final f = File('${dir.path}/clip.mp4')
+      ..writeAsBytesSync(List.generate(1000, (i) => i % 256));
     final s = CastMediaServer();
     await s.start('127.0.0.1');
     final url = Uri.parse(s.addFile(f, 'video/mp4'));

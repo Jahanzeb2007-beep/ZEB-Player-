@@ -28,7 +28,8 @@ class OnboardingFlow extends StatefulWidget {
   State<OnboardingFlow> createState() => _OnboardingFlowState();
 }
 
-class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObserver {
+class _OnboardingFlowState extends State<OnboardingFlow>
+    with WidgetsBindingObserver {
   static const _sys = MethodChannel('zeb/system');
   static const _bg = ZebColors.splashBackground;
   static const _accent = Color(0xFFFF8800);
@@ -75,11 +76,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
 
   String get _lang {
     final chosen = widget.settings.locale?.languageCode;
-    final device = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final device =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     return OnboardingText.code(chosen ?? device);
   }
 
-  String get _rtlCode => widget.settings.locale?.languageCode ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  String get _rtlCode =>
+      widget.settings.locale?.languageCode ??
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
 
   void _go(OnboardingStep s) => setState(() => step = s);
 
@@ -87,15 +91,24 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     await _readAccess();
     if (!mounted) return;
     // Already granted (or Android 10 and older, where there is no separate switch): nothing to ask.
-    if (allFilesGranted == true && sdkInt >= 30) { await _afterAllFiles(); return; }
+    if (allFilesGranted == true && sdkInt >= 30) {
+      await _afterAllFiles();
+      return;
+    }
     _go(OnboardingStep.allFiles);
   }
 
   Future<void> _afterAllFiles() async {
     final fresh = await ExternalStorageChoices.unasked();
     if (!mounted) return;
-    if (fresh.isEmpty) { _go(OnboardingStep.theme); return; }
-    setState(() { sdQueue = fresh; step = OnboardingStep.sdCard; });
+    if (fresh.isEmpty) {
+      _go(OnboardingStep.theme);
+      return;
+    }
+    setState(() {
+      sdQueue = fresh;
+      step = OnboardingStep.sdCard;
+    });
   }
 
   Future<void> _permissionNext() async {
@@ -114,11 +127,15 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     if (sdkInt >= 30) {
       waitingForSettings = true; // phone settings open automatically
       bool opened = false;
-      try { opened = await _sys.invokeMethod<bool>('openAllFilesAccess') ?? false; } catch (_) {}
+      try {
+        opened = await _sys.invokeMethod<bool>('openAllFilesAccess') ?? false;
+      } catch (_) {}
       if (!opened) waitingForSettings = false;
     } else {
       setState(() => busy = true);
-      try { await _sys.invokeMethod<bool>('requestMedia'); } catch (_) {}
+      try {
+        await _sys.invokeMethod<bool>('requestMedia');
+      } catch (_) {}
       if (!mounted) return;
       setState(() => busy = false);
       await _readAccess();
@@ -126,10 +143,17 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   }
 
   Future<void> _sdAnswer(bool include) async {
-    if (sdQueue.isEmpty) { _go(OnboardingStep.theme); return; }
+    if (sdQueue.isEmpty) {
+      _go(OnboardingStep.theme);
+      return;
+    }
     final v = sdQueue.first;
     await ExternalStorageChoices.record(v, include: include);
-    if (include) { try { await _sys.invokeMethod<bool>('requestMedia'); } catch (_) {} }
+    if (include) {
+      try {
+        await _sys.invokeMethod<bool>('requestMedia');
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() => sdQueue = sdQueue.sublist(1));
     if (sdQueue.isEmpty) _go(OnboardingStep.theme);
@@ -138,34 +162,57 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   Future<void> _finish() async {
     await widget.settings.completeLanguageOnboarding();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => HomeScreen(settings: widget.settings)));
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => HomeScreen(settings: widget.settings)));
   }
 
   // ------------------------------------------------------------------ UI
 
-  Widget _page({required Widget body, required List<Widget> buttons}) => SafeArea(
+  Widget _page({required Widget body, required List<Widget> buttons}) =>
+      SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
           child: Column(children: [
             Expanded(child: body),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [for (final b in buttons) Padding(padding: const EdgeInsetsDirectional.only(start: 12), child: b)]),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              for (final b in buttons)
+                Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 12),
+                    child: b)
+            ]),
           ]),
         ),
       );
 
   Widget _skip(VoidCallback onTap) => TextButton(
         onPressed: onTap,
-        child: Text(OnboardingText.skip(_lang), style: const TextStyle(color: _accent, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
+        child: Text(OnboardingText.skip(_lang),
+            style: const TextStyle(
+                color: _accent,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.4)),
       );
 
   Widget _primary(String label, VoidCallback? onTap) => FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white, minimumSize: const Size(120, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+        style: FilledButton.styleFrom(
+            backgroundColor: _accent,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(120, 48),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
         onPressed: onTap,
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+        child: Text(label,
+            style: const TextStyle(
+                fontWeight: FontWeight.w700, letterSpacing: 1.4)),
       );
 
-  Widget _title(String t) => Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600));
-  Widget _sub(String t, {Color color = Colors.white70}) => Text(t, textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 17, height: 1.35));
+  Widget _title(String t) => Text(t,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+          color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600));
+  Widget _sub(String t, {Color color = Colors.white70}) => Text(t,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: color, fontSize: 17, height: 1.35));
 
   Widget _welcome() {
     final tagline = AppStrings(Locale(_lang)).tagline;
@@ -177,7 +224,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         const SizedBox(height: 10),
         _sub(tagline),
       ]),
-      buttons: [_skip(() => _go(OnboardingStep.language)), _primary(OnboardingText.next(_lang), () => _go(OnboardingStep.language))],
+      buttons: [
+        _skip(() => _go(OnboardingStep.language)),
+        _primary(OnboardingText.next(_lang), () => _go(OnboardingStep.language))
+      ],
     );
   }
 
@@ -186,7 +236,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     return GestureDetector(
       onTap: () => setState(() => permLevel = level),
       child: Container(
-        width: 96, height: 120,
+        width: 96,
+        height: 120,
         decoration: BoxDecoration(
           color: on ? const Color(0xFF2A3744) : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
@@ -198,7 +249,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   }
 
   Widget _permission() {
-    final msg = [OnboardingText.permNone, OnboardingText.permMedia, OnboardingText.permAll][permLevel](_lang);
+    final msg = [
+      OnboardingText.permNone,
+      OnboardingText.permMedia,
+      OnboardingText.permAll
+    ][permLevel](_lang);
     return _page(
       body: Column(children: [
         const Spacer(),
@@ -215,7 +270,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         _sub(msg, color: _accent),
         const Spacer(flex: 2),
       ]),
-      buttons: [_skip(_afterPermission), _primary(OnboardingText.next(_lang), busy ? null : _permissionNext)],
+      buttons: [
+        _skip(_afterPermission),
+        _primary(OnboardingText.next(_lang), busy ? null : _permissionNext)
+      ],
     );
   }
 
@@ -223,18 +281,28 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     final granted = allFilesGranted == true;
     return _page(
       body: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(granted ? Icons.verified_user_outlined : Icons.folder_open_outlined, size: 72, color: _accent),
+        Icon(
+            granted ? Icons.verified_user_outlined : Icons.folder_open_outlined,
+            size: 72,
+            color: _accent),
         const SizedBox(height: 24),
         _title(OnboardingText.allTitle(_lang)),
         const SizedBox(height: 14),
         _sub(OnboardingText.allBody(_lang)),
         const SizedBox(height: 18),
         if (allFilesGranted != null)
-          _sub(granted ? OnboardingText.allGranted(_lang) : OnboardingText.allNotYet(_lang), color: granted ? Colors.greenAccent : _accent),
+          _sub(
+              granted
+                  ? OnboardingText.allGranted(_lang)
+                  : OnboardingText.allNotYet(_lang),
+              color: granted ? Colors.greenAccent : _accent),
       ]),
       buttons: granted
           ? [_primary(OnboardingText.next(_lang), _afterAllFiles)]
-          : [_skip(_afterAllFiles), _primary(OnboardingText.ok(_lang), busy ? null : _allFilesOk)],
+          : [
+              _skip(_afterAllFiles),
+              _primary(OnboardingText.ok(_lang), busy ? null : _allFilesOk)
+            ],
     );
   }
 
@@ -246,16 +314,35 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
           color: Colors.white,
           child: Padding(
             padding: const EdgeInsets.all(22),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(OnboardingText.sdTitle(_lang), style: const TextStyle(color: Colors.black87, fontSize: 22, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 14),
-              Text(OnboardingText.sdBody(_lang, v?.label ?? 'SD card'), style: const TextStyle(color: Colors.black87, fontSize: 17, height: 1.35)),
-              const SizedBox(height: 16),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                TextButton(onPressed: () => _sdAnswer(false), child: Text(OnboardingText.no(_lang), style: const TextStyle(color: Color(0xFFE65100), fontWeight: FontWeight.w700))),
-                TextButton(onPressed: () => _sdAnswer(true), child: Text(OnboardingText.yes(_lang), style: const TextStyle(color: Color(0xFFE65100), fontWeight: FontWeight.w700))),
-              ]),
-            ]),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(OnboardingText.sdTitle(_lang),
+                      style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 14),
+                  Text(OnboardingText.sdBody(_lang, v?.label ?? 'SD card'),
+                      style: const TextStyle(
+                          color: Colors.black87, fontSize: 17, height: 1.35)),
+                  const SizedBox(height: 16),
+                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    TextButton(
+                        onPressed: () => _sdAnswer(false),
+                        child: Text(OnboardingText.no(_lang),
+                            style: const TextStyle(
+                                color: Color(0xFFE65100),
+                                fontWeight: FontWeight.w700))),
+                    TextButton(
+                        onPressed: () => _sdAnswer(true),
+                        child: Text(OnboardingText.yes(_lang),
+                            style: const TextStyle(
+                                color: Color(0xFFE65100),
+                                fontWeight: FontWeight.w700))),
+                  ]),
+                ]),
           ),
         ),
       ),
@@ -267,13 +354,23 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     Widget phone(bool dark) => Container(
           color: dark ? const Color(0xFF2B2B2B) : Colors.white,
           child: Column(children: [
-            Container(height: 14, color: dark ? const Color(0xFFFFA000) : const Color(0xFFFF6D00)),
+            Container(
+                height: 14,
+                color:
+                    dark ? const Color(0xFFFFA000) : const Color(0xFFFF6D00)),
             const SizedBox(height: 6),
             for (var i = 0; i < 3; i++)
               Padding(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
                 child: Row(children: [
-                  for (var j = 0; j < 2; j++) Expanded(child: Container(height: 22, margin: const EdgeInsets.symmetric(horizontal: 2), color: dark ? const Color(0xFF444444) : const Color(0xFFE0E0E0))),
+                  for (var j = 0; j < 2; j++)
+                    Expanded(
+                        child: Container(
+                            height: 22,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            color: dark
+                                ? const Color(0xFF444444)
+                                : const Color(0xFFE0E0E0))),
                 ]),
               ),
           ]),
@@ -282,7 +379,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     return GestureDetector(
       onTap: () => widget.settings.setThemeMode(mode),
       child: Container(
-        width: 100, height: 150, padding: const EdgeInsets.all(5),
+        width: 100,
+        height: 150,
+        padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           color: on ? const Color(0xFF2A3744) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
@@ -291,7 +390,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         child: ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: mode == ThemeMode.system
-              ? Row(children: [Expanded(child: phone(false)), Expanded(child: phone(true))])
+              ? Row(children: [
+                  Expanded(child: phone(false)),
+                  Expanded(child: phone(true))
+                ])
               : phone(mode == ThemeMode.dark),
         ),
       ),
@@ -312,7 +414,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
           _sub(OnboardingText.themeSub(_lang)),
           const Spacer(flex: 2),
         ]),
-        buttons: [_skip(_finish), _primary(OnboardingText.done(_lang), _finish)],
+        buttons: [
+          _skip(_finish),
+          _primary(OnboardingText.done(_lang), _finish)
+        ],
       );
 
   @override
@@ -335,7 +440,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         return Theme(
           data: ZebTheme.dark(),
           child: Directionality(
-            textDirection: isRtlCode(_rtlCode) ? TextDirection.rtl : TextDirection.ltr,
+            textDirection:
+                isRtlCode(_rtlCode) ? TextDirection.rtl : TextDirection.ltr,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: const SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
@@ -345,7 +451,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
               ),
               child: step == OnboardingStep.language
                   ? content
-                  : Scaffold(backgroundColor: _bg, body: AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: KeyedSubtree(key: ValueKey(step), child: content))),
+                  : Scaffold(
+                      backgroundColor: _bg,
+                      body: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: KeyedSubtree(
+                              key: ValueKey(step), child: content))),
             ),
           ),
         );

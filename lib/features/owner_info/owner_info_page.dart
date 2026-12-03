@@ -32,8 +32,7 @@ class OwnerInfoLabels {
         'ID may contain only digits, X and hyphens.',
     this.maskedIdInsufficientMasking =
         'ID must contain at least 6 consecutive uppercase X characters.',
-    this.maskedIdTooManyDigits =
-        'ID must contain no more than 9 digits.',
+    this.maskedIdTooManyDigits = 'ID must contain no more than 9 digits.',
     this.notesTooLong = 'Notes must not exceed 500 characters.',
     this.saveError = 'Unable to save information. Please try again.',
     this.loadError = 'Unable to load owner information.',
@@ -424,7 +423,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
         maxLines: maxLines,
         maxLength: maxLength,
         textCapitalization: textCapitalization,
-        textDirection: forceLtr ? TextDirection.ltr : Directionality.of(context),
+        textDirection:
+            forceLtr ? TextDirection.ltr : Directionality.of(context),
         // Personal details: keep them out of keyboard suggestions and learning.
         autocorrect: false,
         enableSuggestions: false,
@@ -607,7 +607,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
             Text('Authorship Record', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             if (rows == null)
-              Text('The authorship record could not be verified.', style: TextStyle(color: theme.colorScheme.error))
+              Text('The authorship record could not be verified.',
+                  style: TextStyle(color: theme.colorScheme.error))
             else
               for (final r in rows)
                 Padding(
@@ -616,7 +617,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(r[0], style: theme.textTheme.labelSmall),
-                      SelectableText(r.length > 1 ? r[1] : '', style: theme.textTheme.bodyMedium),
+                      SelectableText(r.length > 1 ? r[1] : '',
+                          style: theme.textTheme.bodyMedium),
                     ],
                   ),
                 ),

@@ -46,9 +46,11 @@ class StreamOpener {
     }
 
     final strict = await VpnDetector.isActive();
-    if (!LinkSafety.check(source.uri, strict: strict).allowed) return s.t('errBlocked');
+    if (!LinkSafety.check(source.uri, strict: strict).allowed)
+      return s.t('errBlocked');
     // Security gate: https + real domain (catalogue), no programs/archives, no loopback, no @ tricks.
-    if (!StreamSecurity.vetUri(source.uri, strict: fromCatalog).allowed) return s.t('errBlocked');
+    if (!StreamSecurity.vetUri(source.uri, strict: fromCatalog).allowed)
+      return s.t('errBlocked');
 
     if (source.kind == StreamKind.youtube) {
       if (source.youtubeId == null) return s.t('errYoutube');
@@ -56,7 +58,8 @@ class StreamOpener {
       await StreamHistory.add(source.url);
       if (!context.mounted) return null;
       await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => YoutubeEmbedPage(videoId: source.youtubeId!, title: source.title),
+        builder: (_) =>
+            YoutubeEmbedPage(videoId: source.youtubeId!, title: source.title),
       ));
       return null;
     }
@@ -69,26 +72,37 @@ class StreamOpener {
 
     // A redirect may lead to a different server: check that one too.
     final landed = Uri.tryParse(probe.finalUrl);
-    if (landed != null && landed.host != source.uri.host && !LinkSafety.check(landed, strict: strict).allowed) {
+    if (landed != null &&
+        landed.host != source.uri.host &&
+        !LinkSafety.check(landed, strict: strict).allowed) {
       return s.t('errBlocked');
     }
-    if (landed != null && !StreamSecurity.vetUri(landed, strict: fromCatalog).allowed) return s.t('errBlocked');
+    if (landed != null &&
+        !StreamSecurity.vetUri(landed, strict: fromCatalog).allowed)
+      return s.t('errBlocked');
 
     // Playlists (HLS / DASH): every link inside must pass the gate, or the whole stream is refused.
     if (probe.kind == StreamKind.hls || probe.kind == StreamKind.dash) {
-      final manifest = await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
+      final manifest =
+          await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
       if (!context.mounted) return null;
       if (manifest == null) return s.t('errOffline');
-      if (!StreamSecurity.vetPlaylist(manifest, landed ?? source.uri, strict: fromCatalog).allowed) return s.t('errBlocked');
+      if (!StreamSecurity.vetPlaylist(manifest, landed ?? source.uri,
+              strict: fromCatalog)
+          .allowed) return s.t('errBlocked');
     }
 
     if (probe.isChannelPlaylist) {
-      final text = await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
+      final text =
+          await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
       if (!context.mounted) return null;
       if (text == null) return s.t('errOffline');
       final entries = M3uParser.parse(text).where((e) {
         final u = Uri.tryParse(e.url.split('|').first);
-        return u != null && u.hasAuthority && LinkSafety.check(u, strict: strict).allowed && StreamSecurity.vetUri(u).allowed;
+        return u != null &&
+            u.hasAuthority &&
+            LinkSafety.check(u, strict: strict).allowed &&
+            StreamSecurity.vetUri(u).allowed;
       }).toList();
       if (entries.isEmpty) return s.t('errNoLink');
       await StreamHistory.add(source.url);
@@ -105,12 +119,15 @@ class StreamOpener {
     return null;
   }
 
-  static Future<void> _play(BuildContext context, StreamSource source, ProbeResult probe) async {
+  static Future<void> _play(
+      BuildContext context, StreamSource source, ProbeResult probe) async {
     final live = source.isLiveTransport || (probe.hls?.isLive ?? false);
-    final plan = BufferPolicy.forNetwork(kbps: probe.kbps, streamKbps: probe.hls?.maxKbps ?? 0, live: live);
+    final plan = BufferPolicy.forNetwork(
+        kbps: probe.kbps, streamKbps: probe.hls?.maxKbps ?? 0, live: live);
     StreamRegistry.register(source, plan: plan, probe: probe);
     final video = Video({'name': source.title, 'uri': source.url, 'path': ''});
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlayerScreen(video: video)));
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => PlayerScreen(video: video)));
   }
 
   static String _probeMessage(StreamingStrings s, ProbeError e) => switch (e) {

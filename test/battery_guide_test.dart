@@ -32,7 +32,8 @@ void main() {
 
   test('battery saver ON never disables playback: tuning stays valid', () {
     for (final ram in [1024, 2048, 4096, 8192]) {
-      final t = PlaybackTuning.from(DeviceState(totalRamMb: ram, powerSave: true, batteryPct: 10));
+      final t = PlaybackTuning.from(
+          DeviceState(totalRamMb: ram, powerSave: true, batteryPct: 10));
       expect(t.demuxerMaxMb, greaterThan(0));
       expect(t.readaheadSecs, greaterThan(0));
       expect(t.audioBufferSecs, greaterThan(0));

@@ -48,8 +48,9 @@ class ReplayStore {
       moments[existingIndex] = ReplayMoment(
         id: existing.id,
         videoKey: existing.videoKey,
-        videoName:
-            existing.videoName.isNotEmpty ? existing.videoName : moment.videoName,
+        videoName: existing.videoName.isNotEmpty
+            ? existing.videoName
+            : moment.videoName,
         videoUri:
             existing.videoUri.isNotEmpty ? existing.videoUri : moment.videoUri,
         startMs: existing.startMs < start ? existing.startMs : start,

@@ -157,9 +157,10 @@ class ReplayTracker {
     int secondStart,
     int secondEnd,
   ) {
-    final int overlap =
-        math.max(0, math.min(firstEnd, secondEnd) - math.max(firstStart, secondStart));
-    final int shorter = math.min(firstEnd - firstStart, secondEnd - secondStart);
+    final int overlap = math.max(
+        0, math.min(firstEnd, secondEnd) - math.max(firstStart, secondStart));
+    final int shorter =
+        math.min(firstEnd - firstStart, secondEnd - secondStart);
 
     if (shorter <= 0) return 0;
     return overlap / shorter;

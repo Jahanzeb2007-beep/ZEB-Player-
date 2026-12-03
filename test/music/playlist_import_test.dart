@@ -3,7 +3,8 @@ import 'package:zeb_player/features/music/domain/models/music_models.dart';
 import 'package:zeb_player/features/music/domain/services/cue_parser.dart';
 import 'package:zeb_player/features/music/domain/services/playlist_import.dart';
 
-SongItem _song(String key, String path, String artist, String title) => SongItem(
+SongItem _song(String key, String path, String artist, String title) =>
+    SongItem(
       mediaKey: key,
       uri: 'content://media/$key',
       path: path,
@@ -22,7 +23,8 @@ void main() {
     _song('c', '/storage/emulated/0/Music/Other/Song B.flac', 'Band', 'Song B'),
   ];
 
-  test('Imports M3U8 by exact path and file name, skips unknown, de-duplicates', () {
+  test('Imports M3U8 by exact path and file name, skips unknown, de-duplicates',
+      () {
     const String m3u = '''
 #EXTM3U
 #PLAYLIST:Road Trip
@@ -58,7 +60,8 @@ Version=2
   });
 
   test('Export then import round-trips', () {
-    final String out = PlaylistFileCodec.exportM3u8('Mix', lib.take(2).toList());
+    final String out =
+        PlaylistFileCodec.exportM3u8('Mix', lib.take(2).toList());
     final PlaylistImportResult r =
         PlaylistImporter.parse(fileName: 'Mix.m3u8', text: out, library: lib);
     expect(r.mediaKeys, <String>['a', 'b']);

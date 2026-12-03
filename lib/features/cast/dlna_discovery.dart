@@ -28,7 +28,9 @@ class DlnaDiscovery {
     _found.clear();
     RawDatagramSocket s;
     try {
-      s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
+      s = await RawDatagramSocket.bind(
+          bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4,
+          0);
     } catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
@@ -38,8 +40,10 @@ class DlnaDiscovery {
       if (ev != RawSocketEvent.read) return;
       Datagram? d;
       while ((d = s.receive()) != null) {
-        final location = parseLocation(utf8.decode(d!.data, allowMalformed: true));
-        if (location != null && _locations.add(location)) unawaited(_describe(location));
+        final location =
+            parseLocation(utf8.decode(d!.data, allowMalformed: true));
+        if (location != null && _locations.add(location))
+          unawaited(_describe(location));
       }
     }, onError: (_) {});
     void ask() {
@@ -85,12 +89,18 @@ class DlnaDiscovery {
   }
 
   static String _tag(String xml, String name) {
-    final m = RegExp('<$name[^>]*>(.*?)</$name>', dotAll: true, caseSensitive: false).firstMatch(xml);
+    final m =
+        RegExp('<$name[^>]*>(.*?)</$name>', dotAll: true, caseSensitive: false)
+            .firstMatch(xml);
     return m == null ? '' : _unescape(m.group(1)!.trim());
   }
 
-  static String _unescape(String s) =>
-      s.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&');
+  static String _unescape(String s) => s
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&amp;', '&');
 
   /// Turns a UPnP device description into a [CastDevice], or null if it has no AVTransport.
   static CastDevice? parseDescription(String xml, String location) {
@@ -98,7 +108,9 @@ class DlnaDiscovery {
     final urlBase = _tag(xml, 'URLBase');
     final root = urlBase.isNotEmpty ? (Uri.tryParse(urlBase) ?? base) : base;
     String av = '', render = '';
-    for (final m in RegExp('<service>(.*?)</service>', dotAll: true, caseSensitive: false).allMatches(xml)) {
+    for (final m in RegExp('<service>(.*?)</service>',
+            dotAll: true, caseSensitive: false)
+        .allMatches(xml)) {
       final block = m.group(1)!;
       final type = _tag(block, 'serviceType');
       final control = _tag(block, 'controlURL');
@@ -110,7 +122,9 @@ class DlnaDiscovery {
     if (av.isEmpty) return null;
     final name = _tag(xml, 'friendlyName');
     final udn = _tag(xml, 'UDN');
-    final model = [_tag(xml, 'manufacturer'), _tag(xml, 'modelName')].where((e) => e.isNotEmpty).join(' ');
+    final model = [_tag(xml, 'manufacturer'), _tag(xml, 'modelName')]
+        .where((e) => e.isNotEmpty)
+        .join(' ');
     return CastDevice(
       id: udn.isNotEmpty ? udn : base.host,
       name: name.isNotEmpty ? name : base.host,
@@ -126,11 +140,15 @@ class DlnaDiscovery {
   Future<void> _describe(String location) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
-      final req = await client.getUrl(Uri.parse(location)).timeout(const Duration(seconds: 4));
+      final req = await client
+          .getUrl(Uri.parse(location))
+          .timeout(const Duration(seconds: 4));
       final res = await req.close().timeout(const Duration(seconds: 4));
       if (res.statusCode != 200) return;
-      final bytes = await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)).timeout(const Duration(seconds: 5));
-      final dev = parseDescription(utf8.decode(bytes, allowMalformed: true), location);
+      final bytes = await res.fold<List<int>>(
+          <int>[], (a, b) => a..addAll(b)).timeout(const Duration(seconds: 5));
+      final dev =
+          parseDescription(utf8.decode(bytes, allowMalformed: true), location);
       if (dev == null) return;
       _found[dev.id] = dev;
       if (!_ctl.isClosed) _ctl.add(devices);

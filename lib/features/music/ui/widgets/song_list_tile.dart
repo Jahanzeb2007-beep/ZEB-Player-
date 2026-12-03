@@ -136,14 +136,18 @@ class SongListTile extends StatelessWidget {
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            PopupMenuItem<String>(value: 'next', child: Text(str.t('playNext'))),
-            PopupMenuItem<String>(value: 'queue', child: Text(str.t('addToQueue'))),
+            PopupMenuItem<String>(
+                value: 'next', child: Text(str.t('playNext'))),
+            PopupMenuItem<String>(
+                value: 'queue', child: Text(str.t('addToQueue'))),
             PopupMenuItem<String>(
                 value: 'playlists', child: Text(str.t('addToPlaylists'))),
-            PopupMenuItem<String>(value: 'info', child: Text(str.t('songInfo'))),
+            PopupMenuItem<String>(
+                value: 'info', child: Text(str.t('songInfo'))),
             if (!childLock) ...<PopupMenuEntry<String>>[
               const PopupMenuDivider(),
-              PopupMenuItem<String>(value: 'tags', child: Text(str.t('tagEditor'))),
+              PopupMenuItem<String>(
+                  value: 'tags', child: Text(str.t('tagEditor'))),
               PopupMenuItem<String>(
                 value: 'hide',
                 child: Text(song.isHidden ? 'Unhide song' : 'Hide song'),

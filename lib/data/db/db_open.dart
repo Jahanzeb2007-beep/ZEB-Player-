@@ -58,7 +58,8 @@ class DbOpen {
   /// Encrypted database. [hexKey] is a 64-character hex string (32 random bytes).
   /// Fails loudly if the SQLCipher library is not really in use, so we can never
   /// end up silently writing a plaintext vault.
-  static QueryExecutor encrypted(String fileName, String hexKey, {File? overrideFile}) {
+  static QueryExecutor encrypted(String fileName, String hexKey,
+      {File? overrideFile}) {
     assert(RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hexKey));
     return LazyDatabase(() async {
       final file = overrideFile ?? File(p.join((await dir()).path, fileName));
@@ -68,7 +69,8 @@ class DbOpen {
         setup: (raw) {
           final cipher = raw.select('PRAGMA cipher_version;');
           if (cipher.isEmpty) {
-            throw StateError('SQLCipher is not available: refusing to open the vault unencrypted.');
+            throw StateError(
+                'SQLCipher is not available: refusing to open the vault unencrypted.');
           }
           raw.execute("PRAGMA key = \"x'$hexKey'\";");
           // Touch the database so a wrong key fails here, not later.

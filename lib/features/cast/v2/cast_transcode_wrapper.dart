@@ -18,8 +18,10 @@ class MethodChannelTranscodePlatform implements TranscodePlatform {
   })  : _channel = channel ?? _defaultChannel,
         _events = eventChannel ?? _defaultEvents;
 
-  static const MethodChannel _defaultChannel = MethodChannel('zeb/cast_transcode');
-  static const EventChannel _defaultEvents = EventChannel('zeb/cast_transcode/events');
+  static const MethodChannel _defaultChannel =
+      MethodChannel('zeb/cast_transcode');
+  static const EventChannel _defaultEvents =
+      EventChannel('zeb/cast_transcode/events');
 
   final MethodChannel _channel;
   final EventChannel _events;
@@ -29,8 +31,7 @@ class MethodChannelTranscodePlatform implements TranscodePlatform {
     String method,
     Map<String, Object?> args,
   ) async {
-    return await _channel.invokeMapMethod<Object?, Object?>(method, args) ??
-        {};
+    return await _channel.invokeMapMethod<Object?, Object?>(method, args) ?? {};
   }
 
   @override

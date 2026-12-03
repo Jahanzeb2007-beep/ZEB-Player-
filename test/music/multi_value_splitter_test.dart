@@ -6,8 +6,13 @@ void main() {
 
   test('Splits multi-value artists using feat., &, comma, slash', () {
     expect(
-      splitter.split('Nusrat Fateh Ali Khan feat. Rahat Fateh Ali Khan, Abida Parveen'),
-      <String>['Nusrat Fateh Ali Khan', 'Rahat Fateh Ali Khan', 'Abida Parveen'],
+      splitter.split(
+          'Nusrat Fateh Ali Khan feat. Rahat Fateh Ali Khan, Abida Parveen'),
+      <String>[
+        'Nusrat Fateh Ali Khan',
+        'Rahat Fateh Ali Khan',
+        'Abida Parveen'
+      ],
     );
   });
 

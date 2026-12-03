@@ -6,19 +6,23 @@ import 'package:flutter/material.dart';
 /// Call [registerNativeNotices] once at start-up. This is a technical notice, not legal advice.
 void registerNativeNotices() {
   LicenseRegistry.addLicense(() async* {
-    yield const LicenseEntryWithLineBreaks(['FFmpeg (libavcodec, libavformat, libavutil, ...)'],
+    yield const LicenseEntryWithLineBreaks(
+        ['FFmpeg (libavcodec, libavformat, libavutil, ...)'],
         'FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later (LGPL-2.1+).\n'
         'ZEB Player uses an LGPL-only build of FFmpeg (no GPL, no non-free parts), linked as separate '
         'shared libraries (.so files) that you can replace. Source code and licence text: https://ffmpeg.org\n'
         'ZEB Player\'s own code is not part of FFmpeg.');
-    yield const LicenseEntryWithLineBreaks(['libVLC (VideoLAN)'],
+    yield const LicenseEntryWithLineBreaks(
+        ['libVLC (VideoLAN)'],
         'libVLC is licensed under the GNU Lesser General Public License, version 2.1 or later.\n'
         'It is used as a separate shared library. Source code and licence text: https://www.videolan.org');
-    yield const LicenseEntryWithLineBreaks(['libmpv (via media_kit)'],
+    yield const LicenseEntryWithLineBreaks(
+        ['libmpv (via media_kit)'],
         'libmpv is used through the media_kit package in its LGPL configuration. '
         'Source code and licence text: https://mpv.io  and  https://github.com/media-kit/media-kit');
-    yield const LicenseEntryWithLineBreaks(['AndroidX Media3 / ExoPlayer'],
-        'Licensed under the Apache License 2.0. https://github.com/androidx/media');
+    yield const LicenseEntryWithLineBreaks([
+      'AndroidX Media3 / ExoPlayer'
+    ], 'Licensed under the Apache License 2.0. https://github.com/androidx/media');
   });
 }
 
@@ -30,7 +34,9 @@ class LicensesTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.gavel_outlined),
         title: const Text('Open source licenses'),
-        subtitle: const Text('Credits for FFmpeg, libVLC, libmpv, Media3 and more'),
-        onTap: () => showLicensePage(context: context, applicationName: 'ZEB Player'),
+        subtitle:
+            const Text('Credits for FFmpeg, libVLC, libmpv, Media3 and more'),
+        onTap: () =>
+            showLicensePage(context: context, applicationName: 'ZEB Player'),
       );
 }

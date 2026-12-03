@@ -49,8 +49,10 @@ class CastSession implements CastLink {
     Duration timeout = const Duration(seconds: 8),
   }) {
     if (!isOpen) return Future.error(CastException('lost', 'not connected'));
-    final toReceiver = namespace == _nsRecv || namespace == _nsConn || namespace == _nsHb;
-    return _request(namespace, message, dest: toReceiver ? 'receiver-0' : _transportId, timeout: timeout);
+    final toReceiver =
+        namespace == _nsRecv || namespace == _nsConn || namespace == _nsHb;
+    return _request(namespace, message,
+        dest: toReceiver ? 'receiver-0' : _transportId, timeout: timeout);
   }
 
   // ------------------------------------------------------------- connect
@@ -80,22 +82,32 @@ class CastSession implements CastLink {
     } catch (e) {
       throw CastException('lost', '$e');
     }
-    try { _sock!.setOption(SocketOption.tcpNoDelay, true); } catch (_) {}
+    try {
+      _sock!.setOption(SocketOption.tcpNoDelay, true);
+    } catch (_) {}
     _lastRx = DateTime.now();
-    _sock!.listen(_onData, onError: (_) => _fail('socket error'), onDone: () => _fail('socket closed'), cancelOnError: true);
+    _sock!.listen(_onData,
+        onError: (_) => _fail('socket error'),
+        onDone: () => _fail('socket closed'),
+        cancelOnError: true);
     _send(_nsConn, {'type': 'CONNECT'}, dest: 'receiver-0');
-    _hb = Timer.periodic(const Duration(seconds: 5), (_) => _send(_nsHb, {'type': 'PING'}, dest: 'receiver-0'));
+    _hb = Timer.periodic(const Duration(seconds: 5),
+        (_) => _send(_nsHb, {'type': 'PING'}, dest: 'receiver-0'));
     _watch = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (DateTime.now().difference(_lastRx) > const Duration(seconds: 16)) _fail('no answer');
+      if (DateTime.now().difference(_lastRx) > const Duration(seconds: 16))
+        _fail('no answer');
     });
 
-    var status = await _request(_nsRecv, {'type': 'GET_STATUS'}, dest: 'receiver-0');
+    var status =
+        await _request(_nsRecv, {'type': 'GET_STATUS'}, dest: 'receiver-0');
     var app = _findApp(status);
     if (app == null) {
-      await _request(_nsRecv, {'type': 'LAUNCH', 'appId': receiverApp}, dest: 'receiver-0', timeout: const Duration(seconds: 15));
+      await _request(_nsRecv, {'type': 'LAUNCH', 'appId': receiverApp},
+          dest: 'receiver-0', timeout: const Duration(seconds: 15));
       for (var i = 0; i < 12 && app == null; i++) {
         await Future<void>.delayed(const Duration(seconds: 1));
-        status = await _request(_nsRecv, {'type': 'GET_STATUS'}, dest: 'receiver-0');
+        status =
+            await _request(_nsRecv, {'type': 'GET_STATUS'}, dest: 'receiver-0');
         app = _findApp(status);
       }
     }
@@ -108,14 +120,18 @@ class CastSession implements CastLink {
     _ready = true;
     _emitVolume(status);
     // Ask what is playing already (useful when joining again after a Wi-Fi drop).
-    unawaited(_request(_nsMedia, {'type': 'GET_STATUS'}, dest: _transportId).then((_) {}, onError: (_) {}));
+    unawaited(_request(_nsMedia, {'type': 'GET_STATUS'}, dest: _transportId)
+        .then((_) {}, onError: (_) {}));
   }
 
   Map<String, dynamic>? _findApp(Map<String, dynamic> status) {
-    final apps = (status['status'] is Map ? (status['status'] as Map)['applications'] : null);
+    final apps = (status['status'] is Map
+        ? (status['status'] as Map)['applications']
+        : null);
     if (apps is! List) return null;
     for (final a in apps) {
-      if (a is Map && a['appId'] == receiverApp && a['transportId'] is String) return a.cast<String, dynamic>();
+      if (a is Map && a['appId'] == receiverApp && a['transportId'] is String)
+        return a.cast<String, dynamic>();
     }
     return null;
   }
@@ -138,7 +154,8 @@ class CastSession implements CastLink {
       'contentId': url,
       'streamType': streamType,
       'contentType': contentType,
-      if (title != null && title.isNotEmpty) 'metadata': {'metadataType': 0, 'title': title},
+      if (title != null && title.isNotEmpty)
+        'metadata': {'metadataType': 0, 'title': title},
       if (subtitleUrl != null)
         'tracks': [
           {
@@ -151,7 +168,8 @@ class CastSession implements CastLink {
             'language': subtitleLang,
           }
         ],
-      if (subtitleUrl != null && subtitleStyle != null) 'textTrackStyle': subtitleStyle.toJson(),
+      if (subtitleUrl != null && subtitleStyle != null)
+        'textTrackStyle': subtitleStyle.toJson(),
     };
     _mediaSessionId = null;
     await _request(
@@ -174,15 +192,18 @@ class CastSession implements CastLink {
   @override
   Future<void> pause() => _mediaCmd('PAUSE');
   @override
-  Future<void> seek(Duration to) => _mediaCmd('SEEK', {'currentTime': to.inMilliseconds / 1000.0});
+  Future<void> seek(Duration to) =>
+      _mediaCmd('SEEK', {'currentTime': to.inMilliseconds / 1000.0});
 
   /// Subtitle track (id 1) on / off. Any audio track the owner picked stays selected.
   @override
-  Future<void> setSubtitles(bool on) =>
-      _mediaCmd('EDIT_TRACKS_INFO', {'activeTrackIds': [..._audioActive, if (on) 1]});
+  Future<void> setSubtitles(bool on) => _mediaCmd('EDIT_TRACKS_INFO', {
+        'activeTrackIds': [..._audioActive, if (on) 1]
+      });
 
   /// Playback speed on the TV. A TV that cannot do it answers with an error (shown as such).
-  Future<void> setRate(double rate) => _mediaCmd('SET_PLAYBACK_RATE', {'playbackRate': rate});
+  Future<void> setRate(double rate) =>
+      _mediaCmd('SET_PLAYBACK_RATE', {'playbackRate': rate});
 
   /// Subtitle size / colour / background on the TV, applied at once.
   Future<void> setSubtitleStyle(CastSubStyle style) =>
@@ -190,21 +211,35 @@ class CastSession implements CastLink {
 
   /// Switches the audio track (ids come from the TV's own track list).
   Future<void> setAudioTrack(int trackId, {required bool subtitlesOn}) =>
-      _mediaCmd('EDIT_TRACKS_INFO', {'activeTrackIds': [trackId, if (subtitlesOn) 1]});
+      _mediaCmd('EDIT_TRACKS_INFO', {
+        'activeTrackIds': [trackId, if (subtitlesOn) 1]
+      });
 
   List<int> _audioActive = const [];
 
   @override
-  Future<void> setVolume(double level) =>
-      _request(_nsRecv, {'type': 'SET_VOLUME', 'volume': {'level': level.clamp(0.0, 1.0)}}, dest: 'receiver-0');
+  Future<void> setVolume(double level) => _request(
+      _nsRecv,
+      {
+        'type': 'SET_VOLUME',
+        'volume': {'level': level.clamp(0.0, 1.0)}
+      },
+      dest: 'receiver-0');
   @override
-  Future<void> setMuted(bool muted) =>
-      _request(_nsRecv, {'type': 'SET_VOLUME', 'volume': {'muted': muted}}, dest: 'receiver-0');
+  Future<void> setMuted(bool muted) => _request(
+      _nsRecv,
+      {
+        'type': 'SET_VOLUME',
+        'volume': {'muted': muted}
+      },
+      dest: 'receiver-0');
 
   Future<void> _mediaCmd(String type, [Map<String, dynamic> extra = const {}]) {
     final id = _mediaSessionId;
-    if (id == null) return Future.error(CastException('generic', 'no media session'));
-    return _request(_nsMedia, {'type': type, 'mediaSessionId': id, ...extra}, dest: _transportId);
+    if (id == null)
+      return Future.error(CastException('generic', 'no media session'));
+    return _request(_nsMedia, {'type': type, 'mediaSessionId': id, ...extra},
+        dest: _transportId);
   }
 
   /// Ends the connection. [stopApp] also closes the receiver app, so the TV goes back to its home.
@@ -212,7 +247,9 @@ class CastSession implements CastLink {
   Future<void> close({bool stopApp = false}) async {
     if (_closed) return;
     if (stopApp && _sessionId != null) {
-      _send(_nsRecv, {'type': 'STOP', 'sessionId': _sessionId, 'requestId': ++_reqId}, dest: 'receiver-0');
+      _send(_nsRecv,
+          {'type': 'STOP', 'sessionId': _sessionId, 'requestId': ++_reqId},
+          dest: 'receiver-0');
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     _teardown();
@@ -237,7 +274,11 @@ class CastSession implements CastLink {
     final s = _sock;
     if (s == null || _closed) return;
     try {
-      s.add(CastProto.encodeFrame(CastMessage(source: _me, destination: dest ?? 'receiver-0', namespace: ns, payload: jsonEncode(payload))));
+      s.add(CastProto.encodeFrame(CastMessage(
+          source: _me,
+          destination: dest ?? 'receiver-0',
+          namespace: ns,
+          payload: jsonEncode(payload))));
     } catch (_) {
       _fail('write failed');
     }
@@ -273,14 +314,20 @@ class CastSession implements CastLink {
       _fail('receiver closed');
       return;
     }
-    const failTypes = {'LOAD_FAILED', 'LOAD_CANCELLED', 'INVALID_REQUEST', 'INVALID_PLAYER_STATE'};
+    const failTypes = {
+      'LOAD_FAILED',
+      'LOAD_CANCELLED',
+      'INVALID_REQUEST',
+      'INVALID_PLAYER_STATE'
+    };
     final rid = j['requestId'];
     if (rid is int && rid != 0) {
       final c = _pending.remove(rid);
       if (c != null && !c.isCompleted) {
         if (failTypes.contains(type)) {
           c.completeError(CastException('unsupported', type));
-          if (type == 'LOAD_FAILED' || type == 'LOAD_CANCELLED') _events.add(CastEvent.loadFailed(type));
+          if (type == 'LOAD_FAILED' || type == 'LOAD_CANCELLED')
+            _events.add(CastEvent.loadFailed(type));
         } else {
           c.complete(j);
         }
@@ -293,14 +340,17 @@ class CastSession implements CastLink {
       if (_ready && _findApp(j) == null) _fail('app closed on TV');
     } else if (type == 'MEDIA_STATUS') {
       final list = j['status'];
-      if (list is List && list.isNotEmpty && list.first is Map) _emitMedia((list.first as Map).cast<String, dynamic>());
+      if (list is List && list.isNotEmpty && list.first is Map)
+        _emitMedia((list.first as Map).cast<String, dynamic>());
     }
   }
 
   void _emitVolume(Map<String, dynamic> j) {
     final st = j['status'];
     final v = st is Map ? st['volume'] : null;
-    if (v is Map) _events.add(CastEvent.volume((v['level'] as num?)?.toDouble(), v['muted'] as bool?));
+    if (v is Map)
+      _events.add(CastEvent.volume(
+          (v['level'] as num?)?.toDouble(), v['muted'] as bool?));
   }
 
   void _emitMedia(Map<String, dynamic> s) {
@@ -333,10 +383,14 @@ class CastSession implements CastLink {
         for (final v in s['activeTrackIds'] as List)
           if (v is num) v.toInt()
     ];
-    _audioActive = [for (final t in audio) if (active.contains(t.id)) t.id];
+    _audioActive = [
+      for (final t in audio)
+        if (active.contains(t.id)) t.id
+    ];
     _events.add(CastEvent.media(CastMediaStatus(
       state: state,
-      positionMs: (((s['currentTime'] as num?)?.toDouble() ?? 0) * 1000).round(),
+      positionMs:
+          (((s['currentTime'] as num?)?.toDouble() ?? 0) * 1000).round(),
       durationMs: dur != null ? (dur * 1000).round() : 0,
       idleReason: reason,
       mediaSessionId: _mediaSessionId,
@@ -361,7 +415,9 @@ class CastSession implements CastLink {
       if (!c.isCompleted) c.completeError(CastException('lost', 'closed'));
     }
     _pending.clear();
-    try { _sock?.destroy(); } catch (_) {}
+    try {
+      _sock?.destroy();
+    } catch (_) {}
     _sock = null;
   }
 

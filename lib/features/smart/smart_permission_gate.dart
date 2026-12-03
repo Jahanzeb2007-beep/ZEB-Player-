@@ -20,8 +20,7 @@ class SmartPermissionGate {
     BuildContext context,
     SmartFeature feature,
   ) async {
-    final String kind =
-        feature == SmartFeature.sleepCamera ? 'camera' : 'mic';
+    final String kind = feature == SmartFeature.sleepCamera ? 'camera' : 'mic';
 
     try {
       // Do not show the explanation again when permission is already granted.
@@ -247,10 +246,8 @@ class _BulletLine extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(height: 1.45),
+            style:
+                Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45),
           ),
         ),
       ],

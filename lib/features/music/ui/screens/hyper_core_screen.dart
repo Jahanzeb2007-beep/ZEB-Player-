@@ -65,7 +65,9 @@ class HyperCoreScreen extends StatelessWidget {
                             : 'Native C/C++ library: Kotlin fallback (build APK with NDK for C++ SIMD DSP)',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: hw.nativeLibraryLoaded ? cs.primary : cs.secondary,
+                          color: hw.nativeLibraryLoaded
+                              ? cs.primary
+                              : cs.secondary,
                         ),
                       ),
                     ],
@@ -122,7 +124,8 @@ class HyperCoreScreen extends StatelessWidget {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Hardware-Adaptive Zero-Jank UI & RAM Scaling'),
+                        title: const Text(
+                            'Hardware-Adaptive Zero-Jank UI & RAM Scaling'),
                         subtitle: const Text(
                           'Auto-tunes LRU art cache, waveform bars, and blur for low-RAM vs flagship devices.',
                         ),
@@ -174,7 +177,8 @@ class HyperCoreScreen extends StatelessWidget {
                         Text(
                           'Latency: ${bench.microsPer1024Frames.toStringAsFixed(2)} µs per 1024 frames · ${bench.realtimeSpeedup.toStringAsFixed(1)}x faster than real-time',
                         ),
-                        Text('Limited Peak Headroom: ${bench.outputPeak.toStringAsFixed(3)}'),
+                        Text(
+                            'Limited Peak Headroom: ${bench.outputPeak.toStringAsFixed(3)}'),
                       ],
                     ],
                   ),
@@ -194,12 +198,18 @@ class HyperCoreScreen extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       SizedBox(height: 6),
-                      Text('• C11 (zeb_hyper_ringbuf.c): Wait-free SPSC ring buffer + DC blocker'),
-                      Text('• C++17 (zeb_hyper_dsp.cpp): Fletcher-Munson + Sub-Bass + Mid-Side Vocal + LUT Limiter'),
-                      Text('• Python (zeb_dsp_lut_gen.py): Build-time ISO-226 & tanh LUT codegen + CMake Gradle wiring'),
-                      Text('• Kotlin (ZebHyperNative.kt): JNI bridge + Android API 21..36 RAM/CPU tier profiler'),
-                      Text('• Dart (Flutter): 60/120fps adaptive UI, multi-queue, EQ, and storage engine'),
-                      Text('• C# (.NET 8 ZebHyperStudioCli.cs): Desktop SIMD batch PCM scanner & .zebdna manifest CLI'),
+                      Text(
+                          '• C11 (zeb_hyper_ringbuf.c): Wait-free SPSC ring buffer + DC blocker'),
+                      Text(
+                          '• C++17 (zeb_hyper_dsp.cpp): Fletcher-Munson + Sub-Bass + Mid-Side Vocal + LUT Limiter'),
+                      Text(
+                          '• Python (zeb_dsp_lut_gen.py): Build-time ISO-226 & tanh LUT codegen + CMake Gradle wiring'),
+                      Text(
+                          '• Kotlin (ZebHyperNative.kt): JNI bridge + Android API 21..36 RAM/CPU tier profiler'),
+                      Text(
+                          '• Dart (Flutter): 60/120fps adaptive UI, multi-queue, EQ, and storage engine'),
+                      Text(
+                          '• C# (.NET 8 ZebHyperStudioCli.cs): Desktop SIMD batch PCM scanner & .zebdna manifest CLI'),
                     ],
                   ),
                 ),

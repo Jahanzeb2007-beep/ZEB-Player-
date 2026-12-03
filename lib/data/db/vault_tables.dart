@@ -39,7 +39,8 @@ class VaultItems extends Table {
   IntColumn get size => integer().withDefault(const Constant(0))();
   TextColumn get hash => text().nullable()();
   DateTimeColumn get hiddenAt => dateTime().withDefault(currentDateAndTime)();
-  IntColumn get folderId => integer().nullable().references(VaultFolders, #id)();
+  IntColumn get folderId =>
+      integer().nullable().references(VaultFolders, #id)();
 }
 
 /// One row (id = 1): wrong-PIN counter and lock time, so a lock survives closing the app.

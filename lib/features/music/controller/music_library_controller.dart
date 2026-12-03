@@ -59,10 +59,14 @@ class MusicLibraryController extends ChangeNotifier {
 
   List<SongItem> get allSongs => _songs;
   Map<String, SongItem> get songMap => _byKey;
-  List<MusicPlaylist> get playlists => List<MusicPlaylist>.unmodifiable(_playlists);
-  List<SmartRuleSet> get smartRules => List<SmartRuleSet>.unmodifiable(_smartRules);
-  List<SongBookmark> get bookmarks => List<SongBookmark>.unmodifiable(_bookmarks);
-  List<TagHistoryEntry> get tagHistory => List<TagHistoryEntry>.unmodifiable(_tagHistory);
+  List<MusicPlaylist> get playlists =>
+      List<MusicPlaylist>.unmodifiable(_playlists);
+  List<SmartRuleSet> get smartRules =>
+      List<SmartRuleSet>.unmodifiable(_smartRules);
+  List<SongBookmark> get bookmarks =>
+      List<SongBookmark>.unmodifiable(_bookmarks);
+  List<TagHistoryEntry> get tagHistory =>
+      List<TagHistoryEntry>.unmodifiable(_tagHistory);
   List<CueSheetData> get cueSheets => List<CueSheetData>.unmodifiable(_cues);
   List<PlayLogEntry> get playLogs => List<PlayLogEntry>.unmodifiable(_playLogs);
 
@@ -215,12 +219,14 @@ class MusicLibraryController extends ChangeNotifier {
         AlbumMergeStrategy.albumAndArtist =>
           '${s.album.toLowerCase()}||${(s.albumArtist.isNotEmpty ? s.albumArtist : s.artist).toLowerCase()}',
         AlbumMergeStrategy.albumTitleOnly => s.album.toLowerCase(),
-        AlbumMergeStrategy.folder => '${s.album.toLowerCase()}||${s.folderPath}',
+        AlbumMergeStrategy.folder =>
+          '${s.album.toLowerCase()}||${s.folderPath}',
       };
       buckets.putIfAbsent(key, () => <SongItem>[]).add(s);
     }
 
-    final List<AlbumGroup> groups = buckets.entries.map((MapEntry<String, List<SongItem>> e) {
+    final List<AlbumGroup> groups =
+        buckets.entries.map((MapEntry<String, List<SongItem>> e) {
       final List<SongItem> tracks = List<SongItem>.from(e.value)
         ..sort((SongItem a, SongItem b) {
           final int d = a.discNo.compareTo(b.discNo);
@@ -248,7 +254,8 @@ class MusicLibraryController extends ChangeNotifier {
     final Map<String, List<SongItem>> map = <String, List<SongItem>>{};
     for (final SongItem s in visibleSongs) {
       final List<String> splitNames = _splitter.split(s.artist);
-      for (final String name in (splitNames.isEmpty ? <String>[s.artist] : splitNames)) {
+      for (final String name
+          in (splitNames.isEmpty ? <String>[s.artist] : splitNames)) {
         map.putIfAbsent(name, () => <SongItem>[]).add(s);
       }
     }
@@ -265,7 +272,8 @@ class MusicLibraryController extends ChangeNotifier {
     final Map<String, List<SongItem>> map = <String, List<SongItem>>{};
     for (final SongItem s in visibleSongs) {
       final List<String> splitGenres = _splitter.split(s.genre);
-      for (final String g in (splitGenres.isEmpty ? <String>[s.genre] : splitGenres)) {
+      for (final String g
+          in (splitGenres.isEmpty ? <String>[s.genre] : splitGenres)) {
         map.putIfAbsent(g, () => <SongItem>[]).add(s);
       }
     }
@@ -294,7 +302,8 @@ class MusicLibraryController extends ChangeNotifier {
       map.putIfAbsent(fp, () => <SongItem>[]).add(s);
     }
     return map.entries.map((MapEntry<String, List<SongItem>> e) {
-      final String name = e.key.split('/').last.isEmpty ? 'Root' : e.key.split('/').last;
+      final String name =
+          e.key.split('/').last.isEmpty ? 'Root' : e.key.split('/').last;
       return FolderNode(path: e.key, name: name, songs: e.value);
     }).toList()
       ..sort((FolderNode a, FolderNode b) => a.path.compareTo(b.path));
@@ -302,10 +311,12 @@ class MusicLibraryController extends ChangeNotifier {
 
   /// Hierarchical folder tree.
   FolderNode get folderTree {
-    final Map<String, _MutableFolderNode> nodes = <String, _MutableFolderNode>{};
+    final Map<String, _MutableFolderNode> nodes =
+        <String, _MutableFolderNode>{};
     _MutableFolderNode ensure(String path) {
       return nodes.putIfAbsent(path, () {
-        final String name = path == '/' || path.isEmpty ? 'Storage' : path.split('/').last;
+        final String name =
+            path == '/' || path.isEmpty ? 'Storage' : path.split('/').last;
         return _MutableFolderNode(path: path, name: name);
       });
     }
@@ -313,7 +324,8 @@ class MusicLibraryController extends ChangeNotifier {
     final _MutableFolderNode root = ensure('/');
     for (final SongItem s in visibleSongs) {
       final String fp = s.folderPath.isEmpty ? '/' : s.folderPath;
-      final List<String> segs = fp.split('/').where((String p) => p.isNotEmpty).toList();
+      final List<String> segs =
+          fp.split('/').where((String p) => p.isNotEmpty).toList();
       _MutableFolderNode curr = root;
       String acc = '';
       for (final String seg in segs) {
@@ -330,14 +342,16 @@ class MusicLibraryController extends ChangeNotifier {
     FolderNode freeze(_MutableFolderNode m) {
       final List<FolderNode> kids = m.children.map(freeze).toList()
         ..sort((FolderNode a, FolderNode b) => a.name.compareTo(b.name));
-      return FolderNode(path: m.path, name: m.name, children: kids, songs: m.songs);
+      return FolderNode(
+          path: m.path, name: m.name, children: kids, songs: m.songs);
     }
 
     return freeze(root);
   }
 
   // --- Playlists & Smart Playlists ---
-  Future<MusicPlaylist> createPlaylist(String name, {List<String> initialKeys = const <String>[]}) async {
+  Future<MusicPlaylist> createPlaylist(String name,
+      {List<String> initialKeys = const <String>[]}) async {
     final MusicPlaylist pl = MusicPlaylist(
       id: 'pl_${DateTime.now().millisecondsSinceEpoch}',
       name: name.trim(),
@@ -371,7 +385,8 @@ class MusicLibraryController extends ChangeNotifier {
   }
 
   /// Set membership of [mediaKey] across multiple playlists in one call.
-  Future<void> setSongPlaylists(String mediaKey, Set<String> selectedPlaylistIds) async {
+  Future<void> setSongPlaylists(
+      String mediaKey, Set<String> selectedPlaylistIds) async {
     for (int i = 0; i < _playlists.length; i++) {
       final MusicPlaylist p = _playlists[i];
       final bool shouldContain = selectedPlaylistIds.contains(p.id);
@@ -452,7 +467,8 @@ class MusicLibraryController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addBookmark(String mediaKey, int positionMs, String label) async {
+  Future<void> addBookmark(
+      String mediaKey, int positionMs, String label) async {
     _bookmarks.insert(
       0,
       SongBookmark(
@@ -526,7 +542,8 @@ class MusicLibraryController extends ChangeNotifier {
         year: entry.before.year,
         embeddedLyrics: entry.before.lyrics,
       ));
-      final int idx = _tagHistory.indexWhere((TagHistoryEntry h) => h.id == entry.id);
+      final int idx =
+          _tagHistory.indexWhere((TagHistoryEntry h) => h.id == entry.id);
       if (idx >= 0) {
         _tagHistory[idx] = TagHistoryEntry(
           id: entry.id,
@@ -546,8 +563,10 @@ class MusicLibraryController extends ChangeNotifier {
   }
 
   Future<bool> deleteSongsWithSystemPrompt(List<SongItem> targets) async {
-    final List<String> uris =
-        targets.map((SongItem s) => s.uri).where((String u) => u.isNotEmpty).toList();
+    final List<String> uris = targets
+        .map((SongItem s) => s.uri)
+        .where((String u) => u.isNotEmpty)
+        .toList();
     final bool ok = await MusicChannel.requestDeletePermission(uris);
     if (!ok) return false;
 
@@ -624,7 +643,8 @@ class MusicLibraryController extends ChangeNotifier {
       MusicLibraryScanner.analyzeHealth(_songs);
 
   void _replaceSong(SongItem updated) {
-    final int idx = _songs.indexWhere((SongItem s) => s.mediaKey == updated.mediaKey);
+    final int idx =
+        _songs.indexWhere((SongItem s) => s.mediaKey == updated.mediaKey);
     if (idx >= 0) {
       _songs[idx] = updated;
       _byKey[updated.mediaKey] = updated;

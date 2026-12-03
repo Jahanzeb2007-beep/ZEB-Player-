@@ -15,15 +15,18 @@ class ZebLog {
   static Future<void> _tail = Future<void>.value();
 
   /// Adds one line. Calls are queued so quick events never overwrite each other.
-  static Future<void> add(String type, {String engine = '', String detail = ''}) {
-    final line = '${DateTime.now().millisecondsSinceEpoch}|${_clean(type)}|${_clean(engine)}|${_clean(detail)}';
+  static Future<void> add(String type,
+      {String engine = '', String detail = ''}) {
+    final line =
+        '${DateTime.now().millisecondsSinceEpoch}|${_clean(type)}|${_clean(engine)}|${_clean(detail)}';
     _tail = _tail.then((_) => _append(line)).catchError((Object e) {
       debugPrint('ZEB log: $e');
     });
     return _tail;
   }
 
-  static String _clean(String s) => s.replaceAll('|', '/').replaceAll('\n', ' ').trim();
+  static String _clean(String s) =>
+      s.replaceAll('|', '/').replaceAll('\n', ' ').trim();
 
   static Future<void> _append(String line) async {
     final p = await SharedPreferences.getInstance();
@@ -44,7 +47,9 @@ class ZebLog {
         if (f.length < 4) continue;
         final ms = int.tryParse(f[0]);
         if (ms == null) continue;
-        out.add('${_stamp(DateTime.fromMillisecondsSinceEpoch(ms))}  ${f[1]}  ${f[2]}  ${f[3]}'.trimRight());
+        out.add(
+            '${_stamp(DateTime.fromMillisecondsSinceEpoch(ms))}  ${f[1]}  ${f[2]}  ${f[3]}'
+                .trimRight());
       }
       return out;
     } catch (_) {

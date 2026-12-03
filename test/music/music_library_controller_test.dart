@@ -15,7 +15,9 @@ void main() {
     expect(c.sortAscending, isTrue);
   });
 
-  test('search, sort and hidden-songs choices are remembered and tell the screen', () {
+  test(
+      'search, sort and hidden-songs choices are remembered and tell the screen',
+      () {
     final MusicLibraryController c = MusicLibraryController();
     addTearDown(c.dispose);
     int changes = 0;

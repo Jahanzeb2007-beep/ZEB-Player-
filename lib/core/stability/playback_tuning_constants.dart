@@ -15,7 +15,8 @@ class PlaybackTuningConstants {
   static const int pressureReadaheadSeconds = 8;
 
   // Audio / libVLC cache.
-  static const double normalAudioBufferSeconds = 1.0; // 0.5 s was too small: weak phones crackled when the CPU was busy
+  static const double normalAudioBufferSeconds =
+      1.0; // 0.5 s was too small: weak phones crackled when the CPU was busy
   static const int normalVlcCachingMs = 1500;
   static const int lowRamVlcCachingMs = 1000;
   static const int highRamVlcCachingMs = 2000;
@@ -26,10 +27,13 @@ class PlaybackTuningConstants {
   static const int legacyVlcClockJitterMs = 0;
   static const int legacyVlcClockSyncMode = 0;
   static const int playerTickMs = 500;
-  static const int startupWaitTicks = 8; // 8 x 500 ms = 4 s (was 12 s) before the next engine is tried
-  static const int softStallTicks = 5; // 2.5 s frozen: quiet nudge (seek to the same place + play)
+  static const int startupWaitTicks =
+      8; // 8 x 500 ms = 4 s (was 12 s) before the next engine is tried
+  static const int softStallTicks =
+      5; // 2.5 s frozen: quiet nudge (seek to the same place + play)
   static const int repeatedStallTicks = 10; // 5 s frozen: second nudge
-  static const int hardStallTicks = 16; // 8 s frozen: reopen at the same place (was 15 s)
+  static const int hardStallTicks =
+      16; // 8 s frozen: reopen at the same place (was 15 s)
   static const int audioUnderrunStallTicks = 10;
   static const int mpvRetuneSeconds = 30;
   static const int nativeStatePollMs = 400;

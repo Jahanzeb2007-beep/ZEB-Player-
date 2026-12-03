@@ -30,9 +30,29 @@ class ScanProgress {
 
 class MusicLibraryScanner {
   static const Set<String> _supportedAudioExts = <String>{
-    'mp3', 'm4a', 'aac', 'wma', 'flac', 'opus', 'ogg', 'wav',
-    'alac', 'ape', 'dsf', 'dff', 'wv', 'tta', 'mpc', 'ac3',
-    'eac3', 'dts', 'truehd', 'amr', 'mid', 'midi', 'm4b',
+    'mp3',
+    'm4a',
+    'aac',
+    'wma',
+    'flac',
+    'opus',
+    'ogg',
+    'wav',
+    'alac',
+    'ape',
+    'dsf',
+    'dff',
+    'wv',
+    'tta',
+    'mpc',
+    'ac3',
+    'eac3',
+    'dts',
+    'truehd',
+    'amr',
+    'mid',
+    'midi',
+    'm4b',
   };
 
   bool _cancelRequested = false;
@@ -96,8 +116,16 @@ class MusicLibraryScanner {
               ? 'Empty or unreadable 0-byte file'
               : 'Unsupported container .$ext';
 
-      final bool lossless = <String>{'flac', 'alac', 'wav', 'ape', 'dsf', 'dff', 'wv', 'tta'}
-          .contains(ext);
+      final bool lossless = <String>{
+        'flac',
+        'alac',
+        'wav',
+        'ape',
+        'dsf',
+        'dff',
+        'wv',
+        'tta'
+      }.contains(ext);
 
       String lyricsPath = '';
       if (path.isNotEmpty) {
@@ -172,7 +200,8 @@ class MusicLibraryScanner {
       try {
         final Directory d = Directory(dirPath);
         if (!await d.exists()) continue;
-        await for (final FileSystemEntity entity in d.list(followLinks: false)) {
+        await for (final FileSystemEntity entity
+            in d.list(followLinks: false)) {
           if (entity is File && entity.path.toLowerCase().endsWith('.cue')) {
             final String content = await entity.readAsString();
             cues.add(CueParser.parse(content));
@@ -195,8 +224,10 @@ class MusicLibraryScanner {
     int mojibake = 0;
 
     final List<LibraryHealthIssueItem> issues = <LibraryHealthIssueItem>[];
-    final Map<String, List<SongItem>> byTagDuration = <String, List<SongItem>>{};
-    final Map<String, List<SongItem>> byFingerprint = <String, List<SongItem>>{};
+    final Map<String, List<SongItem>> byTagDuration =
+        <String, List<SongItem>>{};
+    final Map<String, List<SongItem>> byFingerprint =
+        <String, List<SongItem>>{};
 
     for (final SongItem s in songs) {
       if (!s.isPlayable) {
@@ -210,7 +241,9 @@ class MusicLibraryScanner {
       }
       if (s.artworkPath.isEmpty) missingArt++;
       if (!s.hasLyrics) missingLyrics++;
-      if (s.artist == 'Unknown Artist' || s.album == 'Unknown Album' || s.year == 0) {
+      if (s.artist == 'Unknown Artist' ||
+          s.album == 'Unknown Album' ||
+          s.year == 0) {
         missingTags++;
       }
       if (s.mojibakeHint.isNotEmpty) {

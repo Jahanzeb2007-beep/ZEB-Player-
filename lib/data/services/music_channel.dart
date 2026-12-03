@@ -36,17 +36,14 @@ class MusicChannel {
   static Stream<Map<String, dynamic>>? _eventStream;
 
   static Stream<Map<String, dynamic>> events() {
-    _eventStream ??= _ev
-        .receiveBroadcastStream()
-        .map((dynamic event) {
-          if (event is Map) {
-            return Map<String, dynamic>.from(event);
-          }
-          return <String, dynamic>{};
-        })
-        .handleError((Object err) {
-          debugPrint('zeb/music event error: $err');
-        });
+    _eventStream ??= _ev.receiveBroadcastStream().map((dynamic event) {
+      if (event is Map) {
+        return Map<String, dynamic>.from(event);
+      }
+      return <String, dynamic>{};
+    }).handleError((Object err) {
+      debugPrint('zeb/music event error: $err');
+    });
     return _eventStream!;
   }
 
@@ -71,7 +68,8 @@ class MusicChannel {
     int maxSize = 256,
   }) async {
     try {
-      return await _ch.invokeMethod<Uint8List>('getAlbumArtBytes', <String, dynamic>{
+      return await _ch
+          .invokeMethod<Uint8List>('getAlbumArtBytes', <String, dynamic>{
         'uri': uri,
         'path': path,
         'maxSize': maxSize,
@@ -211,7 +209,9 @@ class MusicChannel {
         <String, dynamic>{'path': path, 'uri': uri, 'bars': bars},
       );
       if (raw != null && raw.isNotEmpty) {
-        return raw.map((dynamic e) => (e as num).toDouble().clamp(0.05, 1.0)).toList();
+        return raw
+            .map((dynamic e) => (e as num).toDouble().clamp(0.05, 1.0))
+            .toList();
       }
     } catch (_) {}
     return const <double>[];
@@ -406,7 +406,8 @@ class MusicChannel {
     required bool enabled,
   }) async {
     try {
-      final bool? ok = await _ch.invokeMethod<bool>('scheduleWakeAlarm', <String, dynamic>{
+      final bool? ok =
+          await _ch.invokeMethod<bool>('scheduleWakeAlarm', <String, dynamic>{
         'epochMs': epochMs,
         'queueId': queueId,
         'enabled': enabled,
@@ -502,8 +503,8 @@ class MusicChannel {
 
   static Future<HardwareTierProfile> getHardwareTierProfile() async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>('getHardwareTierProfile');
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>('getHardwareTierProfile');
       if (res != null) {
         return HardwareTierProfile.fromMap(Map<String, dynamic>.from(res));
       }
@@ -550,8 +551,7 @@ class MusicChannel {
           abi: (res['abi'] ?? 'unknown') as String,
           microsPer1024Frames:
               (res['microsPer1024Frames'] as num?)?.toDouble() ?? 0.0,
-          realtimeSpeedup:
-              (res['realtimeSpeedup'] as num?)?.toDouble() ?? 1.0,
+          realtimeSpeedup: (res['realtimeSpeedup'] as num?)?.toDouble() ?? 1.0,
           outputPeak: (res['outputPeak'] as num?)?.toDouble() ?? 0.0,
         );
       }

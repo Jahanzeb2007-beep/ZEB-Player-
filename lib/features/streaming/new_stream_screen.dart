@@ -118,7 +118,10 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
               child: FilledButton.icon(
                 onPressed: _busy ? null : _play,
                 icon: _busy
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.play_arrow),
                 label: Text(_busy ? (_status ?? s.t('checking')) : s.t('play')),
               ),
@@ -127,7 +130,8 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
             OutlinedButton.icon(
               onPressed: _busy
                   ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChannelsScreen())),
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const ChannelsScreen())),
               icon: const Icon(Icons.live_tv),
               label: Text(s.t('channels')),
             ),
@@ -140,12 +144,15 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
             children: [
               Icon(Icons.error_outline, size: 20, color: scheme.error),
               const SizedBox(width: 8),
-              Expanded(child: Text(_error!, style: text.bodyMedium?.copyWith(color: scheme.error))),
+              Expanded(
+                  child: Text(_error!,
+                      style: text.bodyMedium?.copyWith(color: scheme.error))),
             ],
           ),
         ],
         const SizedBox(height: 8),
-        Text(s.t('youtubeNote'), style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(s.t('youtubeNote'),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
         if (_recent.isNotEmpty) ...[
           const SizedBox(height: 24),
           Row(

@@ -489,12 +489,14 @@ class CrossfadeConfig {
 
   factory CrossfadeConfig.fromJson(Map<String, dynamic> m) => CrossfadeConfig(
         enabled: (m['enabled'] as bool?) ?? true,
-        durationSeconds: ((m['durationSeconds'] as num?)?.toInt() ?? 4).clamp(0, 12),
+        durationSeconds:
+            ((m['durationSeconds'] as num?)?.toInt() ?? 4).clamp(0, 12),
         curve: CrossfadeCurve.values.firstWhere(
           (CrossfadeCurve c) => c.name == m['curve'],
           orElse: () => CrossfadeCurve.equalPower,
         ),
-        skipSameAlbumConsecutive: (m['skipSameAlbumConsecutive'] as bool?) ?? true,
+        skipSameAlbumConsecutive:
+            (m['skipSameAlbumConsecutive'] as bool?) ?? true,
         skipGaplessAlbums: (m['skipGaplessAlbums'] as bool?) ?? true,
       );
 }
@@ -988,7 +990,8 @@ class HardwareTierProfile {
         enableBackdropBlur: true,
       );
 
-  factory HardwareTierProfile.fromMap(Map<String, dynamic> m) => HardwareTierProfile(
+  factory HardwareTierProfile.fromMap(Map<String, dynamic> m) =>
+      HardwareTierProfile(
         tierId: (m['tierId'] ?? 'balancedTurbo') as String,
         tierLabel: (m['tierLabel'] ?? 'Balanced Turbo') as String,
         totalRamMb: (m['totalRamMb'] as num?)?.toInt() ?? 4096,
@@ -1074,4 +1077,3 @@ class HyperBenchmarkResult {
     required this.outputPeak,
   });
 }
-

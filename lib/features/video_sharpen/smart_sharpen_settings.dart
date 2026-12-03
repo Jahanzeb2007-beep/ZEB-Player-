@@ -15,6 +15,7 @@ class SmartSharpenSettings {
   static const String _storageKey = 'zeb_smart_sharpen_v1';
 
   final bool enabled;
+
   /// Filter amount. Kept conservative to reduce ringing and halo artifacts.
   final double amount;
   final SmartSharpenQuality quality;

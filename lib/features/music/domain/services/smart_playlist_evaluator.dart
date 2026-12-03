@@ -68,7 +68,8 @@ class SmartRuleCondition {
 class SmartRuleSet {
   final String id;
   final String name;
-  final String presetType; // 'custom' | 'recently_added' | 'most_played' | 'never_played' | 'favorites' | 'forgotten_favorites' | 'on_this_day'
+  final String
+      presetType; // 'custom' | 'recently_added' | 'most_played' | 'never_played' | 'favorites' | 'forgotten_favorites' | 'on_this_day'
   final SmartCombine combine;
   final List<SmartRuleCondition> conditions;
   final int limit;
@@ -86,7 +87,8 @@ class SmartRuleSet {
         'type': presetType,
         'combine': combine.name,
         'limit': limit,
-        'conditions': conditions.map((SmartRuleCondition c) => c.toJson()).toList(),
+        'conditions':
+            conditions.map((SmartRuleCondition c) => c.toJson()).toList(),
       });
 
   factory SmartRuleSet.fromRuleJson(String id, String name, String raw) {
@@ -98,7 +100,8 @@ class SmartRuleSet {
       combine: m['combine'] == 'or' ? SmartCombine.or : SmartCombine.and,
       limit: (m['limit'] as num?)?.toInt() ?? 100,
       conditions: ((m['conditions'] as List<dynamic>?) ?? <dynamic>[])
-          .map((dynamic e) => SmartRuleCondition.fromJson(e as Map<String, dynamic>))
+          .map((dynamic e) =>
+              SmartRuleCondition.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -112,38 +115,46 @@ class SmartPlaylistEvaluator {
   }) {
     final DateTime clock = now ?? DateTime.now();
     final int nowMs = clock.millisecondsSinceEpoch;
-    final List<SongItem> visible = library.where((SongItem s) => !s.isHidden && !s.isInVault).toList();
+    final List<SongItem> visible =
+        library.where((SongItem s) => !s.isHidden && !s.isInVault).toList();
 
     List<SongItem> matched;
     switch (rule.presetType) {
       case 'recently_added':
         matched = List<SongItem>.from(visible)
-          ..sort((SongItem a, SongItem b) => b.addedAtMs.compareTo(a.addedAtMs));
+          ..sort(
+              (SongItem a, SongItem b) => b.addedAtMs.compareTo(a.addedAtMs));
         break;
       case 'most_played':
         matched = visible.where((SongItem s) => s.playCount > 0).toList()
-          ..sort((SongItem a, SongItem b) => b.playCount.compareTo(a.playCount));
+          ..sort(
+              (SongItem a, SongItem b) => b.playCount.compareTo(a.playCount));
         break;
       case 'never_played':
         matched = visible.where((SongItem s) => s.playCount == 0).toList();
         break;
       case 'favorites':
-        matched = visible.where((SongItem s) => s.isFavorite || s.rating >= 4.0).toList();
+        matched = visible
+            .where((SongItem s) => s.isFavorite || s.rating >= 4.0)
+            .toList();
         break;
       case 'forgotten_favorites':
-        final int thirtyDaysAgo = nowMs - const Duration(days: 30).inMilliseconds;
+        final int thirtyDaysAgo =
+            nowMs - const Duration(days: 30).inMilliseconds;
         matched = visible
             .where((SongItem s) =>
                 (s.playCount >= 5 || s.isFavorite || s.rating >= 4.0) &&
                 s.lastPlayedAtMs > 0 &&
                 s.lastPlayedAtMs < thirtyDaysAgo)
             .toList()
-          ..sort((SongItem a, SongItem b) => b.playCount.compareTo(a.playCount));
+          ..sort(
+              (SongItem a, SongItem b) => b.playCount.compareTo(a.playCount));
         break;
       case 'on_this_day':
         matched = visible.where((SongItem s) {
           if (s.addedAtMs <= 0) return false;
-          final DateTime added = DateTime.fromMillisecondsSinceEpoch(s.addedAtMs);
+          final DateTime added =
+              DateTime.fromMillisecondsSinceEpoch(s.addedAtMs);
           return added.month == clock.month &&
               added.day == clock.day &&
               added.year < clock.year;
@@ -165,7 +176,8 @@ class SmartPlaylistEvaluator {
   static bool _matchesAllOrAny(SongItem s, SmartRuleSet rule, int nowMs) {
     if (rule.conditions.isEmpty) return true;
     if (rule.combine == SmartCombine.and) {
-      return rule.conditions.every((SmartRuleCondition c) => _matches(s, c, nowMs));
+      return rule.conditions
+          .every((SmartRuleCondition c) => _matches(s, c, nowMs));
     }
     return rule.conditions.any((SmartRuleCondition c) => _matches(s, c, nowMs));
   }
@@ -175,15 +187,19 @@ class SmartPlaylistEvaluator {
       case SmartField.rating:
         return _cmpNum(s.rating, c.op, double.tryParse(c.value) ?? 0);
       case SmartField.playCount:
-        return _cmpNum(s.playCount.toDouble(), c.op, double.tryParse(c.value) ?? 0);
+        return _cmpNum(
+            s.playCount.toDouble(), c.op, double.tryParse(c.value) ?? 0);
       case SmartField.skipCount:
-        return _cmpNum(s.skipCount.toDouble(), c.op, double.tryParse(c.value) ?? 0);
+        return _cmpNum(
+            s.skipCount.toDouble(), c.op, double.tryParse(c.value) ?? 0);
       case SmartField.year:
         return _cmpNum(s.year.toDouble(), c.op, double.tryParse(c.value) ?? 0);
       case SmartField.bitrateKbps:
-        return _cmpNum(s.bitrateKbps.toDouble(), c.op, double.tryParse(c.value) ?? 0);
+        return _cmpNum(
+            s.bitrateKbps.toDouble(), c.op, double.tryParse(c.value) ?? 0);
       case SmartField.durationSeconds:
-        return _cmpNum(s.durationMs / 1000.0, c.op, double.tryParse(c.value) ?? 0);
+        return _cmpNum(
+            s.durationMs / 1000.0, c.op, double.tryParse(c.value) ?? 0);
       case SmartField.lastPlayedDaysAgo:
         final double days = s.lastPlayedAtMs <= 0
             ? 99999.0
@@ -272,7 +288,8 @@ class SmartPlaylistEvaluator {
     for (final PlayLogEntry log in logs) {
       if (log.listenedMs < 10000) continue;
       final DateTime d = DateTime.fromMillisecondsSinceEpoch(log.playedAtMs);
-      days.add('${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
+      days.add(
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
     }
     if (days.isEmpty) return 0;
 

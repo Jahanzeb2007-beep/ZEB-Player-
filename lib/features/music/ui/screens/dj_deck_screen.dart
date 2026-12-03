@@ -68,7 +68,8 @@ class DjDeckScreen extends StatelessWidget {
                                 ),
                                 Text(
                                   '${((1.0 - player.deckCrossfader) * 100).round()}%',
-                                  style: Theme.of(context).textTheme.labelMedium,
+                                  style:
+                                      Theme.of(context).textTheme.labelMedium,
                                 ),
                               ],
                             ),
@@ -114,7 +115,8 @@ class DjDeckScreen extends StatelessWidget {
                                 ),
                                 Text(
                                   '${(player.deckCrossfader * 100).round()}%',
-                                  style: Theme.of(context).textTheme.labelMedium,
+                                  style:
+                                      Theme.of(context).textTheme.labelMedium,
                                 ),
                                 const Spacer(),
                                 if (deckB != null)

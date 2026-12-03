@@ -9,11 +9,19 @@ void main() {
       queues: <String, dynamic>{
         'activeQueueId': 'default',
         'queues': <dynamic>[
-          <String, dynamic>{'id': 'default', 'name': 'Now Playing', 'mediaKeys': <String>['k1']},
+          <String, dynamic>{
+            'id': 'default',
+            'name': 'Now Playing',
+            'mediaKeys': <String>['k1']
+          },
         ],
       },
       playlists: <MusicPlaylist>[
-        MusicPlaylist(id: 'p1', name: 'Favorites', mediaKeys: <String>['k1'], createdAtMs: 100),
+        MusicPlaylist(
+            id: 'p1',
+            name: 'Favorites',
+            mediaKeys: <String>['k1'],
+            createdAtMs: 100),
       ],
       bookmarks: <SongBookmark>[],
       eqProfiles: <DeviceEqProfile>[],

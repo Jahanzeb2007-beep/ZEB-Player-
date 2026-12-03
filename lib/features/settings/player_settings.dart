@@ -39,12 +39,24 @@ class _PlayerSettingsState extends State<PlayerSettings> {
       final dm = await DecodePref.load();
       final afx = await AudioFx.load();
       int s = 21;
-      try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } catch (_) {}
-      if (mounted) setState(() { p = v; autoLoud = f; decode = dm; sdk = s; fx = afx; });
+      try {
+        s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ??
+            21;
+      } catch (_) {}
+      if (mounted)
+        setState(() {
+          p = v;
+          autoLoud = f;
+          decode = dm;
+          sdk = s;
+          fx = afx;
+        });
     });
   }
 
-  Widget sw(String title, String key, bool def, {String? sub, Future<void> Function(bool)? after}) => SwitchListTile(
+  Widget sw(String title, String key, bool def,
+          {String? sub, Future<void> Function(bool)? after}) =>
+      SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(title),
         subtitle: sub == null ? null : Text(sub),
@@ -61,8 +73,10 @@ class _PlayerSettingsState extends State<PlayerSettings> {
     final map = GestureMap.load(p!);
     return [
       const SizedBox(height: 8),
-      Text(GestureText.title(lang), style: Theme.of(context).textTheme.titleSmall),
-      Text(GestureText.hint(lang), style: Theme.of(context).textTheme.bodySmall),
+      Text(GestureText.title(lang),
+          style: Theme.of(context).textTheme.titleSmall),
+      Text(GestureText.hint(lang),
+          style: Theme.of(context).textTheme.bodySmall),
       for (final slot in GestureSlot.values)
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -77,7 +91,8 @@ class _PlayerSettingsState extends State<PlayerSettings> {
               for (final a in slot.allowed)
                 DropdownMenuItem(
                   value: a,
-                  child: Text(GestureText.action(a, lang), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text(GestureText.action(a, lang),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
             ],
             onChanged: (a) async {
@@ -96,7 +111,8 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             await GestureMap.resetAll(p!);
             if (!mounted) return;
             setState(() {});
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(GestureText.resetDone(lang))));
+            ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(GestureText.resetDone(lang))));
           },
         ),
       ),
@@ -114,17 +130,24 @@ class _PlayerSettingsState extends State<PlayerSettings> {
           ..._gestureStudio(lang),
           if (sdk >= 26) sw(t.autoPip, 'auto_pip', false),
           sw(t.bgPlay, 'bg_play', false,
-              sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
+              sub:
+                  'Shows a "playing" notification. Android 13+ asks for notification permission.',
               after: (v) async {
-                if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } catch (_) {} }
-              }),
+            if (v) {
+              try {
+                await const MethodChannel('zeb/system')
+                    .invokeMethod('requestNotifications');
+              } catch (_) {}
+            }
+          }),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.battery_saver),
             title: Text(BatteryGuideText.title(_gl(lang))),
             subtitle: Text(BatteryGuideText.tileSub(_gl(lang))),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BatteryGuideScreen())),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const BatteryGuideScreen())),
           ),
         ],
       PlayerSection.playback => <Widget>[
@@ -147,13 +170,16 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             trailing: TextButton(
               onPressed: () async {
                 await ZebEngine.forgetAll();
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Learned playback choices cleared.')));
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Learned playback choices cleared.')));
               },
               child: Text(t.resetB),
             ),
           ),
           const SizedBox(height: 8),
-          Text(DecodeText.title(lang), style: Theme.of(context).textTheme.titleSmall),
+          Text(DecodeText.title(lang),
+              style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -161,7 +187,10 @@ class _PlayerSettingsState extends State<PlayerSettings> {
               showSelectedIcon: false,
               segments: [
                 for (final m in DecodeMode.values)
-                  ButtonSegment<DecodeMode>(value: m, label: Text(DecodeText.label(m, lang), textAlign: TextAlign.center)),
+                  ButtonSegment<DecodeMode>(
+                      value: m,
+                      label: Text(DecodeText.label(m, lang),
+                          textAlign: TextAlign.center)),
               ],
               selected: {decode},
               onSelectionChanged: (s) async {
@@ -171,8 +200,10 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(DecodeText.sub(decode, lang), style: Theme.of(context).textTheme.bodySmall),
-          Text(DecodeText.note(lang), style: Theme.of(context).textTheme.bodySmall),
+          Text(DecodeText.sub(decode, lang),
+              style: Theme.of(context).textTheme.bodySmall),
+          Text(DecodeText.note(lang),
+              style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           // Audio Studio (boost, limiter, bass, equalizer ...). Saved here, applied by the
           // player the next time a video opens.
@@ -180,10 +211,13 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             fx: fx,
             lang: lang,
             onChange: (n) => setState(() => fx = n),
-            onCommit: () { fx.save(); },
+            onCommit: () {
+              fx.save();
+            },
           ),
         ],
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: children);
   }
 }

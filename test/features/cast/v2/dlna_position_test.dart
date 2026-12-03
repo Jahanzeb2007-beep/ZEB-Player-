@@ -14,7 +14,8 @@ void main() {
     test('reads the clock text a TV sends', () {
       expect(DlnaTime.parse('0:01:05'), const Duration(minutes: 1, seconds: 5));
       expect(DlnaTime.parse('01:30:00'), const Duration(hours: 1, minutes: 30));
-      expect(DlnaTime.parse('00:00:01.5'), const Duration(seconds: 1, milliseconds: 500));
+      expect(DlnaTime.parse('00:00:01.5'),
+          const Duration(seconds: 1, milliseconds: 500));
     });
 
     test('unknown or empty values give null, never a wrong time', () {
@@ -24,23 +25,30 @@ void main() {
     });
 
     test('formats a time the way a TV expects it', () {
-      expect(DlnaTime.format(const Duration(hours: 1, minutes: 2, seconds: 3)), '01:02:03');
+      expect(DlnaTime.format(const Duration(hours: 1, minutes: 2, seconds: 3)),
+          '01:02:03');
     });
 
-    test('finds a value inside a reply, with or without a namespace prefix', () {
-      expect(DlnaTime.tag('<u:RelTime>00:00:09</u:RelTime>', 'RelTime'), '00:00:09');
-      expect(DlnaTime.tag('<RelTime> 00:00:09 </RelTime>', 'RelTime'), '00:00:09');
+    test('finds a value inside a reply, with or without a namespace prefix',
+        () {
+      expect(DlnaTime.tag('<u:RelTime>00:00:09</u:RelTime>', 'RelTime'),
+          '00:00:09');
+      expect(
+          DlnaTime.tag('<RelTime> 00:00:09 </RelTime>', 'RelTime'), '00:00:09');
       expect(DlnaTime.tag('<Other>1</Other>', 'RelTime'), isNull);
     });
   });
 
   group('DlnaSession.getPosition', () {
     Future<DlnaSession> start(String Function(String body) answer) async {
-      final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final HttpServer server =
+          await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
       server.listen((HttpRequest req) async {
         final String body = await utf8.decoder.bind(req).join();
-        req.response.write(req.method == 'GET' ? '<root><controlURL>/ctl</controlURL></root>' : answer(body));
+        req.response.write(req.method == 'GET'
+            ? '<root><controlURL>/ctl</controlURL></root>'
+            : answer(body));
         await req.response.close();
       });
       final String host = InternetAddress.loopbackIPv4.address;
@@ -49,7 +57,8 @@ void main() {
         host: host,
         usn: 'test',
       );
-      final DlnaSession s = DlnaSession(const TvDevice(id: 't', name: 'TV'), endpoint);
+      final DlnaSession s =
+          DlnaSession(const TvDevice(id: 't', name: 'TV'), endpoint);
       addTearDown(s.dispose);
       expect((await s.connect()).isSuccess, isTrue);
       return s;
@@ -71,7 +80,8 @@ void main() {
       });
       final TvResult<TvPosition> r = await s.getPosition();
       expect(r.isSuccess, isTrue);
-      expect(r.value!.position, const Duration(minutes: 1, seconds: 5, milliseconds: 500));
+      expect(r.value!.position,
+          const Duration(minutes: 1, seconds: 5, milliseconds: 500));
       expect(r.value!.duration, const Duration(hours: 1, minutes: 30));
       expect(r.value!.isPlaying, isTrue);
     });
@@ -88,7 +98,10 @@ void main() {
     test('asks to connect first when there is no connection', () async {
       final DlnaSession s = DlnaSession(
         const TvDevice(id: 't', name: 'TV'),
-        DlnaEndpoint(location: Uri.parse('http://127.0.0.1:1/x'), host: '127.0.0.1', usn: 'u'),
+        DlnaEndpoint(
+            location: Uri.parse('http://127.0.0.1:1/x'),
+            host: '127.0.0.1',
+            usn: 'u'),
       );
       addTearDown(s.dispose);
       final TvResult<TvPosition> r = await s.getPosition();

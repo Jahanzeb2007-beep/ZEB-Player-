@@ -12,7 +12,8 @@ void main() {
     expect((await AudioFx.load()).limiter, isTrue);
   });
 
-  test('turning the limiter off is saved and read back after a restart', () async {
+  test('turning the limiter off is saved and read back after a restart',
+      () async {
     await const AudioFx().copyWith(limiter: false).save();
     final SharedPreferences p = await SharedPreferences.getInstance();
     expect(p.getBool('fx_limiter'), isFalse);
@@ -28,7 +29,8 @@ void main() {
     expect(loud.copyWith(limiter: false).filter, isNot(contains('alimiter')));
   });
 
-  testWidgets('the Clear-loud limiter switch flips and asks to save', (WidgetTester t) async {
+  testWidgets('the Clear-loud limiter switch flips and asks to save',
+      (WidgetTester t) async {
     t.view.physicalSize = const Size(900, 3000);
     t.view.devicePixelRatio = 1.0;
     addTearDown(t.view.reset);
@@ -50,7 +52,8 @@ void main() {
       ),
     ));
 
-    final Finder tile = find.widgetWithText(SwitchListTile, 'Clear-loud limiter');
+    final Finder tile =
+        find.widgetWithText(SwitchListTile, 'Clear-loud limiter');
     expect(tile, findsOneWidget);
     expect(t.widget<SwitchListTile>(tile).value, isTrue);
 

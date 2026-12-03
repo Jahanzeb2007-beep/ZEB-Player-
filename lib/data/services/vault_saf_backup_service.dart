@@ -10,7 +10,8 @@ class VaultSafBackupService {
   static const _channel = MethodChannel('zeb/media');
 
   Future<String> pickFolder() async {
-    final uri = await _channel.invokeMethod<String>('pickSafFolder', {'mode': 'export'});
+    final uri = await _channel
+        .invokeMethod<String>('pickSafFolder', {'mode': 'export'});
     if (uri == null || uri.isEmpty) throw StateError('No folder was selected.');
     return uri;
   }
@@ -20,12 +21,14 @@ class VaultSafBackupService {
       'localPath': source.path,
       'treeUri': treeUri,
     });
-    if (ok != true) throw StateError('Android could not export the selected backup folder.');
+    if (ok != true)
+      throw StateError('Android could not export the selected backup folder.');
   }
 
   Future<Directory> importDirectory(String treeUri) async {
     final temp = await getTemporaryDirectory();
-    final destination = Directory(p.join(temp.path, 'zeb_saf_import_${DateTime.now().microsecondsSinceEpoch}'));
+    final destination = Directory(p.join(
+        temp.path, 'zeb_saf_import_${DateTime.now().microsecondsSinceEpoch}'));
     final path = await _channel.invokeMethod<String>('importSafFolder', {
       'treeUri': treeUri,
       'localPath': destination.path,

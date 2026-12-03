@@ -59,7 +59,9 @@ class InMemoryPinAttemptStore implements PinAttemptStore {
   @override
   Future<PinAttemptState> load() async => _state;
   @override
-  Future<void> save(PinAttemptState state) async { _state = state; }
+  Future<void> save(PinAttemptState state) async {
+    _state = state;
+  }
 }
 
 class PinSecurityClockReading {
@@ -77,7 +79,8 @@ class PinAttemptLimiter {
     this.store, {
     DateTime Function()? now,
     required PinSecurityClock clock,
-  }) : _now = now ?? DateTime.now, _clock = clock;
+  })  : _now = now ?? DateTime.now,
+        _clock = clock;
 
   final PinAttemptStore store;
   final DateTime Function() _now;
@@ -154,4 +157,3 @@ class PinAttemptLimiter {
 
   Future<void> registerSuccess() async => store.save(const PinAttemptState());
 }
-

@@ -39,7 +39,10 @@ class ChannelWatcher {
   bool _stopped = false;
   int _cursor = 0;
 
-  Set<String> get aliveIds => {for (final id in _ids) if ((_failures[id] ?? 0) < failuresToHide) id};
+  Set<String> get aliveIds => {
+        for (final id in _ids)
+          if ((_failures[id] ?? 0) < failuresToHide) id
+      };
   bool get running => _timer != null && !_stopped;
 
   /// [alive] = the channels that passed the first check; every other id starts as hidden.
@@ -71,7 +74,9 @@ class ChannelWatcher {
     try {
       final before = aliveIds;
       final take = _ids.length < maxPerTick ? _ids.length : maxPerTick;
-      final batch = <String>[for (var i = 0; i < take; i++) _ids[(_cursor + i) % _ids.length]];
+      final batch = <String>[
+        for (var i = 0; i < take; i++) _ids[(_cursor + i) % _ids.length]
+      ];
       _cursor = (_cursor + take) % _ids.length;
 
       var next = 0;
@@ -94,7 +99,8 @@ class ChannelWatcher {
       await Future.wait(List.generate(concurrency, (_) => worker()));
       if (_stopped) return;
       final after = aliveIds;
-      if (before.length != after.length || !before.containsAll(after)) onChange(after);
+      if (before.length != after.length || !before.containsAll(after))
+        onChange(after);
     } finally {
       _busy = false;
     }

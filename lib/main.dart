@@ -55,18 +55,23 @@ Future<void> main() async {
     // Open the library and user databases in the background inside the guarded zone.
     // After the first screen is on screen, so start-up never waits for the databases.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(const Duration(milliseconds: 600), () => AppDatabases.instance.warmUp());
+      Future<void>.delayed(const Duration(milliseconds: 600),
+          () => AppDatabases.instance.warmUp());
       // ZEB Shield: the app checks its own folders once every 24 hours, offline (starts 20 s after launch).
       Future<void>.delayed(const Duration(seconds: 20), ZebShield.start);
       // ZEB Firewall: light watch + 24 h deep scan + net check (starts 25 s after launch, offline-safe).
       Future<void>.delayed(const Duration(seconds: 25), ZebFirewall.start);
       // ZEB Adaptive: fits the app to this phone (starts 1.2 s after the first screen, never blocks, never throws).
       Future<void>.delayed(const Duration(milliseconds: 1200), () {
-        try { unawaited(ZebAdaptive.start()); } catch (_) {}
+        try {
+          unawaited(ZebAdaptive.start());
+        } catch (_) {}
       });
       // libmpv loads quietly in the background, so a video that needs it opens at once too.
       Future<void>.delayed(const Duration(milliseconds: 2500), () {
-        try { MediaKit.ensureInitialized(); } catch (_) {}
+        try {
+          MediaKit.ensureInitialized();
+        } catch (_) {}
       });
     });
   }, (error, stack) {

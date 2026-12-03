@@ -76,9 +76,7 @@ class SleepDetector {
 
     _ensureStarted(now);
 
-    final evidence = event.face
-        ? event.closed.clamp(0.0, 1.0).toDouble()
-        : 0.6;
+    final evidence = event.face ? event.closed.clamp(0.0, 1.0).toDouble() : 0.6;
 
     _cameraSamples.add(_TimedValue(now, evidence));
     _removeOldCameraSamples(now);
@@ -211,8 +209,7 @@ class SleepDetector {
         final stillSeconds =
             math.max(0, now.difference(_motionStillSince!).inSeconds);
 
-        motionEvidence = (stillSeconds /
-                _motionFullEvidenceTime.inSeconds)
+        motionEvidence = (stillSeconds / _motionFullEvidenceTime.inSeconds)
             .clamp(0.0, 1.0)
             .toDouble();
       }
@@ -370,8 +367,7 @@ class SleepDetector {
     final regularity =
         (1.0 - deviation / averageInterval).clamp(0.0, 1.0).toDouble();
 
-    final quietness =
-        (1.0 - (quietFloor / 90.0)).clamp(0.0, 1.0).toDouble();
+    final quietness = (1.0 - (quietFloor / 90.0)).clamp(0.0, 1.0).toDouble();
 
     final patternStrength =
         (turningPoints.length / 6.0).clamp(0.0, 1.0).toDouble();

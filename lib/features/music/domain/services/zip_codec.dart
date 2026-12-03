@@ -44,7 +44,8 @@ class PureZipCodec {
     for (final ZipEntryData entry in entries) {
       final Uint8List nameBytes = Uint8List.fromList(utf8.encode(entry.name));
       final int crc = crc32(entry.bytes);
-      final Uint8List compressed = Uint8List.fromList(rawDeflate.encode(entry.bytes));
+      final Uint8List compressed =
+          Uint8List.fromList(rawDeflate.encode(entry.bytes));
       final bool useDeflate = compressed.length < entry.bytes.length;
       final Uint8List payload = useDeflate ? compressed : entry.bytes;
       final int method = useDeflate ? 8 : 0;
@@ -115,7 +116,9 @@ class PureZipCodec {
   static List<ZipEntryData> decode(Uint8List zipBytes) {
     final ByteData bd = ByteData.sublistView(zipBytes);
     int eocdPos = -1;
-    for (int i = zipBytes.length - 22; i >= 0 && i >= zipBytes.length - 65557; i--) {
+    for (int i = zipBytes.length - 22;
+        i >= 0 && i >= zipBytes.length - 65557;
+        i--) {
       if (bd.getUint32(i, Endian.little) == 0x06054B50) {
         eocdPos = i;
         break;
@@ -158,7 +161,8 @@ class PureZipCodec {
           ? rawPayload
           : method == 8
               ? Uint8List.fromList(rawInflate.decode(rawPayload))
-              : throw FormatException('Unsupported ZIP compression method: $method');
+              : throw FormatException(
+                  'Unsupported ZIP compression method: $method');
 
       if (crc32(content) != expectedCrc) {
         throw FormatException('Checksum mismatch for ZIP entry $name');

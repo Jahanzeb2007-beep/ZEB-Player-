@@ -29,7 +29,8 @@ class CastV2Panel extends StatelessWidget {
             if (showTitle)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(castV2String('cast', language: language), style: Theme.of(context).textTheme.titleLarge),
+                child: Text(castV2String('cast', language: language),
+                    style: Theme.of(context).textTheme.titleLarge),
               ),
             for (final d in devices)
               ListTile(
@@ -37,7 +38,8 @@ class CastV2Panel extends StatelessWidget {
                 subtitle: Text(d.host ?? d.protocol?.name ?? ''),
                 onTap: onSelect == null ? null : () => onSelect!(d),
               ),
-            if (devices.isEmpty) ListTile(title: Text(castV2String('no_tv', language: language))),
+            if (devices.isEmpty)
+              ListTile(title: Text(castV2String('no_tv', language: language))),
           ],
         ),
       );

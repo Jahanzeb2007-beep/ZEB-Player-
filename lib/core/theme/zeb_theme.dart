@@ -25,16 +25,15 @@ class ZebTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: ZebColors.indigo,
-          brightness: brightness,
-        ).copyWith(
-          primary: isDark ? ZebColors.violet : ZebColors.indigo,
-          onPrimary: Colors.white,
-          secondary: isDark ? ZebColors.cyan : const Color(0xFF00A88F),
-          surface: isDark ? ZebColors.oled : ZebColors.paper,
-        );
+    final scheme = ColorScheme.fromSeed(
+      seedColor: ZebColors.indigo,
+      brightness: brightness,
+    ).copyWith(
+      primary: isDark ? ZebColors.violet : ZebColors.indigo,
+      onPrimary: Colors.white,
+      secondary: isDark ? ZebColors.cyan : const Color(0xFF00A88F),
+      surface: isDark ? ZebColors.oled : ZebColors.paper,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -56,7 +55,8 @@ class ZebTheme {
         },
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),

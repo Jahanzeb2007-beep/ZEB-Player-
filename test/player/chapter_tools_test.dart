@@ -3,17 +3,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zeb_player/engines/player_engine.dart' show ChapterInfo;
 import 'package:zeb_player/features/player/chapter_tools.dart';
 
-ChapterInfo _c(String t, int sec) => ChapterInfo(title: t, start: Duration(seconds: sec));
+ChapterInfo _c(String t, int sec) =>
+    ChapterInfo(title: t, start: Duration(seconds: sec));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('mergeChapters sorts and drops a chapter less than 1 s from the previous one', () {
+  test(
+      'mergeChapters sorts and drops a chapter less than 1 s from the previous one',
+      () {
     final List<ChapterInfo> out = mergeChapters(
       <ChapterInfo>[_c('Intro', 0), _c('Fight', 600)],
-      <ChapterInfo>[_c('Mine', 300), const ChapterInfo(title: 'Same spot', start: Duration(seconds: 600, milliseconds: 400))],
+      <ChapterInfo>[
+        _c('Mine', 300),
+        const ChapterInfo(
+            title: 'Same spot',
+            start: Duration(seconds: 600, milliseconds: 400))
+      ],
     );
-    expect(out.map((ChapterInfo c) => c.start.inSeconds).toList(), <int>[0, 300, 600]);
+    expect(out.map((ChapterInfo c) => c.start.inSeconds).toList(),
+        <int>[0, 300, 600]);
     expect(out.last.title, 'Fight');
   });
 
@@ -23,10 +32,12 @@ void main() {
     expect(chapterIndexAt(list, const Duration(seconds: 10)), 0);
     expect(chapterIndexAt(list, const Duration(seconds: 99)), 0);
     expect(chapterIndexAt(list, const Duration(seconds: 100)), 1);
-    expect(chapterIndexAt(const <ChapterInfo>[], const Duration(seconds: 1)), -1);
+    expect(
+        chapterIndexAt(const <ChapterInfo>[], const Duration(seconds: 1)), -1);
   });
 
-  test('autoChapters splits long movies in even parts and skips short ones', () {
+  test('autoChapters splits long movies in even parts and skips short ones',
+      () {
     final List<ChapterInfo> parts = autoChapters(const Duration(minutes: 80));
     expect(parts.length, 8);
     expect(parts.first.start, Duration.zero);
@@ -35,11 +46,14 @@ void main() {
     expect(autoChapters(const Duration(minutes: 3)), isEmpty);
   });
 
-  test('ChapterStore saves and loads my chapters, titles may contain |', () async {
+  test('ChapterStore saves and loads my chapters, titles may contain |',
+      () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await ChapterStore.save('content://v/1', <ChapterInfo>[_c('Best | scene', 90), _c('Ending', 30)]);
+    await ChapterStore.save('content://v/1',
+        <ChapterInfo>[_c('Best | scene', 90), _c('Ending', 30)]);
     final List<ChapterInfo> back = await ChapterStore.load('content://v/1');
-    expect(back.map((ChapterInfo c) => c.title).toList(), <String>['Ending', 'Best | scene']);
+    expect(back.map((ChapterInfo c) => c.title).toList(),
+        <String>['Ending', 'Best | scene']);
     expect(back.first.start, const Duration(seconds: 30));
     await ChapterStore.save('content://v/1', const <ChapterInfo>[]);
     expect(await ChapterStore.load('content://v/1'), isEmpty);

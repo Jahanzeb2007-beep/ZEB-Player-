@@ -35,7 +35,8 @@ class MusicCastAdapter {
     required Duration position,
   }) async {
     MusicNetworkGateway.instance.recordLocalCastSession(device.name);
-    return _cast.connectTo(device, video: song.toVideo(), start: position, subsOn: false);
+    return _cast.connectTo(device,
+        video: song.toVideo(), start: position, subsOn: false);
   }
 
   Future<bool> castSongOnActive({

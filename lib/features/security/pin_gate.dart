@@ -19,7 +19,8 @@ class PinGateLabels {
     this.tooManyAttempts = 'Try again in {time}',
     this.pinLengthError = 'PIN must contain 4 to 6 digits.',
     this.pinSameDigitsError = 'PIN cannot contain identical digits.',
-    this.pinSequenceError = 'PIN cannot be an ascending or descending sequence.',
+    this.pinSequenceError =
+        'PIN cannot be an ascending or descending sequence.',
     this.unlock = 'Unlock',
     this.continueLabel = 'Continue',
     this.recoveryKeyTitle = 'Your Recovery Key',
@@ -33,7 +34,8 @@ class PinGateLabels {
     this.genericError = 'Something went wrong. Please try again.',
     this.biometricUnlock = 'Unlock with biometrics',
     this.enableBiometricTitle = 'Enable biometric unlock?',
-    this.enableBiometricMessage = 'Use your device fingerprint or face to unlock this Vault. Your PIN remains available as a fallback.',
+    this.enableBiometricMessage =
+        'Use your device fingerprint or face to unlock this Vault. Your PIN remains available as a fallback.',
     this.enableBiometric = 'Enable',
     this.notNow = 'Not now',
   });
@@ -146,7 +148,8 @@ class _PinGatePageState extends State<_PinGatePage> {
   void initState() {
     super.initState();
 
-    _limiter = PinAttemptLimiter(widget.attemptStore, clock: NativePinSecurityClock());
+    _limiter =
+        PinAttemptLimiter(widget.attemptStore, clock: NativePinSecurityClock());
 
     SecureScreen.acquire();
     _initialize();
@@ -200,7 +203,8 @@ class _PinGatePageState extends State<_PinGatePage> {
 
       setState(() {
         _stage = _PinGateStage.loading;
-        _errorMessage = 'Could not check whether a PIN exists. Retry to continue.';
+        _errorMessage =
+            'Could not check whether a PIN exists. Retry to continue.';
       });
     }
   }
@@ -644,8 +648,7 @@ class _PinGatePageState extends State<_PinGatePage> {
             label: Text(widget.labels.biometricUnlock),
           ),
         ],
-        if (_stage == _PinGateStage.enter &&
-            widget.onForgotPin != null) ...[
+        if (_stage == _PinGateStage.enter && widget.onForgotPin != null) ...[
           const SizedBox(height: 12),
           TextButton(
             onPressed: _busy ? null : _forgotPin,
@@ -732,9 +735,8 @@ class _PinGatePageState extends State<_PinGatePage> {
         ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: _recoverySaved && key != null && !_busy
-              ? _finishRecovery
-              : null,
+          onPressed:
+              _recoverySaved && key != null && !_busy ? _finishRecovery : null,
           child: Text(widget.labels.done),
         ),
       ],
@@ -744,11 +746,24 @@ class _PinGatePageState extends State<_PinGatePage> {
   Widget _buildContent() {
     switch (_stage) {
       case _PinGateStage.loading:
-        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (_errorMessage == null) const CircularProgressIndicator() else ...[
+        return Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_errorMessage == null)
+            const CircularProgressIndicator()
+          else ...[
             Text(_errorMessage!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton.icon(onPressed: _busy ? null : () { setState(() { _errorMessage = null; }); _initialize(); }, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+            FilledButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        setState(() {
+                          _errorMessage = null;
+                        });
+                        _initialize();
+                      },
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry')),
           ],
         ]));
 

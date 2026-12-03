@@ -11,8 +11,7 @@ class ReplayScenesText {
   static const String title = 'My Replayed Scenes';
   static const String clearAll = 'Clear all';
   static const String emptyTitle = 'No replayed scenes yet';
-  static const String emptyMessage =
-      'Scenes you replay will appear here.';
+  static const String emptyMessage = 'Scenes you replay will appear here.';
   static const String rename = 'Rename';
   static const String delete = 'Delete';
   static const String cancel = 'Cancel';
@@ -57,8 +56,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   Future<void> _loadMoments() async {
     final List<ReplayMoment> loaded = await ReplayStore.list();
     loaded.sort(
-      (ReplayMoment a, ReplayMoment b) =>
-          b.createdMs.compareTo(a.createdMs),
+      (ReplayMoment a, ReplayMoment b) => b.createdMs.compareTo(a.createdMs),
     );
 
     if (!mounted) return;
@@ -220,8 +218,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   String _formatDate(int milliseconds) {
     if (milliseconds <= 0) return '';
 
-    final DateTime date =
-        DateTime.fromMillisecondsSinceEpoch(milliseconds);
+    final DateTime date = DateTime.fromMillisecondsSinceEpoch(milliseconds);
     final String day = date.day.toString().padLeft(2, '0');
     final String month = date.month.toString().padLeft(2, '0');
     return '$day/$month/${date.year}';
@@ -265,8 +262,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
     final Map<String, List<ReplayMoment>> groups = _groupMoments();
     final List<Widget> children = <Widget>[];
 
-    for (final MapEntry<String, List<ReplayMoment>> group
-        in groups.entries) {
+    for (final MapEntry<String, List<ReplayMoment>> group in groups.entries) {
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -561,8 +557,7 @@ class _ThumbnailLoader {
   static const int _maxCacheItems = 60;
 
   static int _activeCount = 0;
-  static final List<_ThumbnailRequest> _queue =
-      <_ThumbnailRequest>[];
+  static final List<_ThumbnailRequest> _queue = <_ThumbnailRequest>[];
   static final LinkedHashMap<String, Uint8List> _cache =
       LinkedHashMap<String, Uint8List>();
 

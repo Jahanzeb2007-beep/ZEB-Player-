@@ -26,7 +26,9 @@ void main() {
 
   test('no proof page, no channel', () {
     expect(ChannelRules.isShowable(good()..remove('proof')), isFalse);
-    expect(ChannelRules.isShowable(good()..['proof'] = 'http://insecure.example'), isFalse);
+    expect(
+        ChannelRules.isShowable(good()..['proof'] = 'http://insecure.example'),
+        isFalse);
   });
 
   test('the country must be a real 2-letter code', () {
@@ -35,19 +37,30 @@ void main() {
     expect(ChannelRules.isShowable(good()..['countryName'] = ''), isFalse);
   });
 
-  test('licence, public and legal must ALL be clear: one failure hides the channel', () {
+  test(
+      'licence, public and legal must ALL be clear: one failure hides the channel',
+      () {
     expect(ChannelRules.isShowable(good()..['publicFree'] = false), isFalse);
     expect(ChannelRules.isShowable(good()..remove('publicFree')), isFalse);
     expect(ChannelRules.isShowable(good()..['legalClear'] = false), isFalse);
     expect(ChannelRules.isShowable(good()..remove('legalClear')), isFalse);
     expect(ChannelRules.isShowable(good()..['basis'] = 'trust-me'), isFalse);
     expect(ChannelRules.isShowable(good()..['takedown'] = true), isFalse);
-    expect(ChannelRules.isShowable(good()..['url'] = 'https://stream.rt.com/live.m3u8'), isFalse);
-    expect(ChannelRules.problem(good()..['drm'] = true), contains('compliance gate'));
+    expect(
+        ChannelRules.isShowable(
+            good()..['url'] = 'https://stream.rt.com/live.m3u8'),
+        isFalse);
+    expect(ChannelRules.problem(good()..['drm'] = true),
+        contains('compliance gate'));
   });
 
   test('an unsafe link is never shown', () {
-    expect(ChannelRules.isShowable(good()..['url'] = 'https://site.example/xxx/live.m3u8'), isFalse);
-    expect(ChannelRules.isShowable(good()..['url'] = 'http://abcdefgh.onion/live'), isFalse);
+    expect(
+        ChannelRules.isShowable(
+            good()..['url'] = 'https://site.example/xxx/live.m3u8'),
+        isFalse);
+    expect(
+        ChannelRules.isShowable(good()..['url'] = 'http://abcdefgh.onion/live'),
+        isFalse);
   });
 }

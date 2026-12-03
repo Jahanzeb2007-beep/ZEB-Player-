@@ -13,7 +13,8 @@ import 'cast_models.dart';
 /// old TV browsers can run it).
 class BrowserLinkHub {
   BrowserLinkHub(this.server) : token = _makeToken() {
-    _first.future.catchError((_) {}); // closing before the TV came must not raise an unhandled error
+    _first.future.catchError(
+        (_) {}); // closing before the TV came must not raise an unhandled error
   }
 
   final CastMediaServer server;
@@ -47,7 +48,8 @@ class BrowserLinkHub {
     _closed = true;
     server.unregisterRoute('/tv/');
     if (!_reports.isClosed) _reports.close();
-    if (!_first.isCompleted) _first.completeError(CastException('lost', 'closed'));
+    if (!_first.isCompleted)
+      _first.completeError(CastException('lost', 'closed'));
   }
 
   /// Queues a command for the page (it picks it up on its next poll, within a second).
@@ -214,7 +216,9 @@ class BrowserLinkSession implements CastLink {
     _ready = true;
     _watch = Timer.periodic(const Duration(seconds: 3), (_) {
       final seen = hub.lastSeen;
-      if (seen != null && DateTime.now().difference(seen) > const Duration(seconds: 20)) _fail('no answer');
+      if (seen != null &&
+          DateTime.now().difference(seen) > const Duration(seconds: 20))
+        _fail('no answer');
     });
   }
 
@@ -247,12 +251,14 @@ class BrowserLinkSession implements CastLink {
   @override
   Future<void> pause() async => hub.send('pause');
   @override
-  Future<void> seek(Duration to) async => hub.send('seek', {'t': to.inMilliseconds / 1000.0});
+  Future<void> seek(Duration to) async =>
+      hub.send('seek', {'t': to.inMilliseconds / 1000.0});
   @override
   Future<void> setSubtitles(bool on) async => hub.send('subs', {'on': on});
   Future<void> setRate(double r) async => hub.send('rate', {'r': r});
   @override
-  Future<void> setVolume(double level) async => hub.send('vol', {'v': level.clamp(0.0, 1.0)});
+  Future<void> setVolume(double level) async =>
+      hub.send('vol', {'v': level.clamp(0.0, 1.0)});
   @override
   Future<void> setMuted(bool muted) async => hub.send('mute', {'m': muted});
 
@@ -277,15 +283,22 @@ class BrowserLinkSession implements CastLink {
     } else if (q['p'] == '1') {
       state = CastPlayerState.paused;
     }
-    if (reason == 'ERROR') _events.add(const CastEvent.loadFailed('LOAD_FAILED'));
+    if (reason == 'ERROR')
+      _events.add(const CastEvent.loadFailed('LOAD_FAILED'));
     final vol = double.tryParse(q['vol'] ?? '');
-    if (vol != null && !_events.isClosed) _events.add(CastEvent.volume(vol, q['mu'] == '1'));
+    if (vol != null && !_events.isClosed)
+      _events.add(CastEvent.volume(vol, q['mu'] == '1'));
     _emit(state, (t * 1000).round(), (d * 1000).round(), reason);
   }
 
   void _emit(CastPlayerState s, int pos, int dur, [String reason = '']) {
     if (_events.isClosed) return;
-    _events.add(CastEvent.media(CastMediaStatus(state: s, positionMs: pos, durationMs: dur, idleReason: reason, at: DateTime.now())));
+    _events.add(CastEvent.media(CastMediaStatus(
+        state: s,
+        positionMs: pos,
+        durationMs: dur,
+        idleReason: reason,
+        at: DateTime.now())));
   }
 
   void _fail(String why) {

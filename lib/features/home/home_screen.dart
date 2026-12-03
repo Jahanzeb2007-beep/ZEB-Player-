@@ -35,7 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // A new SD card / USB drive was inserted since last time: ask once (YES / NO).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final code = OnboardingText.code(Localizations.localeOf(context).languageCode);
+      final code =
+          OnboardingText.code(Localizations.localeOf(context).languageCode);
       await ExternalStorageChoices.askAboutNew(context, code);
     });
   }
@@ -57,8 +58,14 @@ class _HomeScreenState extends State<HomeScreen> {
       const LibraryScreen(),
       const NewStreamScreen(), // Network tab: paste a link, play it
       // Built only while open: Settings asks for the PIN when it is created.
-      if (_index == 2) SettingsScreen(settings: widget.settings) else const SizedBox.shrink(),
-      if (_musicOpened || _index == 3) const MusicHome() else const SizedBox.shrink(),
+      if (_index == 2)
+        SettingsScreen(settings: widget.settings)
+      else
+        const SizedBox.shrink(),
+      if (_musicOpened || _index == 3)
+        const MusicHome()
+      else
+        const SizedBox.shrink(),
     ];
 
     return Scaffold(

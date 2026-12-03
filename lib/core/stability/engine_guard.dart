@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 class EngineGuard {
   EngineGuard._();
 
-  static Future<void> run(String engine, String operation, Future<void> Function() action) async {
+  static Future<void> run(
+      String engine, String operation, Future<void> Function() action) async {
     try {
       await action();
     } catch (error, stack) {
@@ -13,7 +14,8 @@ class EngineGuard {
     }
   }
 
-  static Future<T?> capture<T>(String engine, String operation, Future<T> Function() action) async {
+  static Future<T?> capture<T>(
+      String engine, String operation, Future<T> Function() action) async {
     try {
       return await action();
     } catch (error, stack) {

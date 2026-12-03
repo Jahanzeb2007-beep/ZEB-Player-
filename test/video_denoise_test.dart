@@ -13,7 +13,8 @@ void main() {
       strength: 100,
       quality: VideoDenoiseQuality.detail,
     ).mpvFilter;
-    final v = f.substring('lavfi=[hqdn3d='.length, f.length - 1)
+    final v = f
+        .substring('lavfi=[hqdn3d='.length, f.length - 1)
         .split(':')
         .map(double.parse)
         .toList();

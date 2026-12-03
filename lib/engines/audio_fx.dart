@@ -44,7 +44,8 @@ class AudioFx {
     this.bypassAll = false,
   });
 
-  final String profile; // off, movie, voice, dialogue, bass, night, music, noisy
+  final String
+      profile; // off, movie, voice, dialogue, bass, night, music, noisy
   final int boost; // 100..400 (%)
   final List<double> bands; // 60, 230, 910, 3600, 14000 Hz, in dB (-12..12)
 
@@ -88,7 +89,16 @@ class AudioFx {
 
   static const maxBoost = 400;
   static const _hz10 = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-  static const profiles = ['off', 'movie', 'voice', 'dialogue', 'bass', 'night', 'music', 'noisy'];
+  static const profiles = [
+    'off',
+    'movie',
+    'voice',
+    'dialogue',
+    'bass',
+    'night',
+    'music',
+    'noisy'
+  ];
   static const _hz = [60, 230, 910, 3600, 14000];
 
   bool get active =>
@@ -118,15 +128,20 @@ class AudioFx {
   String get filter {
     if (bypassAll) return '';
     final f = <String>[];
-    if (virtualizer > 0) f.add('aformat=channel_layouts=stereo'); // 5.1 -> stereo first
+    if (virtualizer > 0)
+      f.add('aformat=channel_layouts=stereo'); // 5.1 -> stereo first
     if (denoise) f.add('afftdn=nr=12:nf=-45:tn=1');
     if (use10Band) {
       for (var i = 0; i < 10 && i < bands10.length; i++) {
-        if (bands10[i].abs() > 0.05) f.add('equalizer=f=${_hz10[i]}:t=q:w=1.4:g=${bands10[i].toStringAsFixed(2)}');
+        if (bands10[i].abs() > 0.05)
+          f.add(
+              'equalizer=f=${_hz10[i]}:t=q:w=1.4:g=${bands10[i].toStringAsFixed(2)}');
       }
     } else {
       for (var i = 0; i < 5; i++) {
-        if (bands[i] != 0) f.add('equalizer=f=${_hz[i]}:t=o:w=1:g=${bands[i].toStringAsFixed(1)}');
+        if (bands[i] != 0)
+          f.add(
+              'equalizer=f=${_hz[i]}:t=o:w=1:g=${bands[i].toStringAsFixed(1)}');
       }
     }
     switch (profile) {
@@ -135,11 +150,16 @@ class AudioFx {
       case 'voice':
         f.addAll(['highpass=f=100', 'equalizer=f=3000:t=o:w=1:g=4']);
       case 'dialogue':
-        f.addAll(['highpass=f=90', 'equalizer=f=2500:t=o:w=1.5:g=5', 'acompressor=threshold=0.1:ratio=3:attack=20:release=250']);
+        f.addAll([
+          'highpass=f=90',
+          'equalizer=f=2500:t=o:w=1.5:g=5',
+          'acompressor=threshold=0.1:ratio=3:attack=20:release=250'
+        ]);
       case 'bass':
         f.add('bass=g=8:f=100');
       case 'night':
-        f.add('acompressor=threshold=0.05:ratio=6:attack=10:release=200:makeup=2');
+        f.add(
+            'acompressor=threshold=0.05:ratio=6:attack=10:release=200:makeup=2');
       case 'music':
         f.addAll(['bass=g=2', 'treble=g=1']);
       case 'noisy':
@@ -156,7 +176,8 @@ class AudioFx {
     if (autoLevel) f.add('dynaudnorm=f=200:g=15:p=0.9:m=10');
     if (virtualizer > 0) {
       final v = virtualizer / 100;
-      f.add('stereowiden=delay=20:feedback=${(0.1 + 0.5 * v).toStringAsFixed(2)}:'
+      f.add(
+          'stereowiden=delay=20:feedback=${(0.1 + 0.5 * v).toStringAsFixed(2)}:'
           'crossfeed=${(0.1 + 0.3 * v).toStringAsFixed(2)}:drymix=${(0.9 - 0.2 * v).toStringAsFixed(2)}');
     }
     // ---- ZEB Music extras (nothing is added unless the field is set) ----
@@ -164,10 +185,13 @@ class AudioFx {
       final s = (crossfeed / 100.0).clamp(0.1, 1.0);
       f.add('crossfeed=strength=${s.toStringAsFixed(2)}:slope=0.5');
     }
-    if (warmth > 0) f.add('asoftclip=type=tanh:param=${(1.0 + (warmth / 100.0) * 2.5).toStringAsFixed(2)}');
+    if (warmth > 0)
+      f.add(
+          'asoftclip=type=tanh:param=${(1.0 + (warmth / 100.0) * 2.5).toStringAsFixed(2)}');
     if (reverb > 0) {
       final d = (0.25 + (reverb / 100.0) * 0.55).clamp(0.1, 0.85);
-      f.add('aecho=0.8:0.88:42|68:${d.toStringAsFixed(2)}|${(d * 0.7).toStringAsFixed(2)}');
+      f.add(
+          'aecho=0.8:0.88:42|68:${d.toStringAsFixed(2)}|${(d * 0.7).toStringAsFixed(2)}');
     }
     if (pitchSemitones.abs() > 0.05) {
       final ratio = math.pow(2.0, pitchSemitones / 12.0).toDouble();
@@ -179,7 +203,9 @@ class AudioFx {
     } else if (vocalMode == VocalDspMode.isolateVocals) {
       f.add('bandpass=f=1100:w=2400');
     }
-    if (trimSilence) f.add('silenceremove=start_periods=1:start_threshold=-45dB:detection=peak');
+    if (trimSilence)
+      f.add(
+          'silenceremove=start_periods=1:start_threshold=-45dB:detection=peak');
     if (swapChannels) {
       f.add('pan=stereo|c0=c1|c1=c0');
     } else if (mono) {
@@ -187,12 +213,16 @@ class AudioFx {
     } else if (balance.abs() > 0.02) {
       final l = balance <= 0 ? 1.0 : (1.0 - balance).clamp(0.0, 1.0);
       final r = balance >= 0 ? 1.0 : (1.0 + balance).clamp(0.0, 1.0);
-      f.add('pan=stereo|c0=${l.toStringAsFixed(2)}*c0|c1=${r.toStringAsFixed(2)}*c1');
+      f.add(
+          'pan=stereo|c0=${l.toStringAsFixed(2)}*c0|c1=${r.toStringAsFixed(2)}*c1');
     }
     final extraGainDb = preampDb + replayGainDb;
-    if (extraGainDb.abs() > 0.05) f.add('volume=${extraGainDb.toStringAsFixed(2)}dB');
-    if (boost > 100) f.add('volume=${(boost / 100).toStringAsFixed(2)}:precision=float');
-    if ((limiter || preventClipping && extraGainDb > 0) && f.isNotEmpty) f.add('alimiter=limit=0.95:attack=5:release=60:level=0');
+    if (extraGainDb.abs() > 0.05)
+      f.add('volume=${extraGainDb.toStringAsFixed(2)}dB');
+    if (boost > 100)
+      f.add('volume=${(boost / 100).toStringAsFixed(2)}:precision=float');
+    if ((limiter || preventClipping && extraGainDb > 0) && f.isNotEmpty)
+      f.add('alimiter=limit=0.95:attack=5:release=60:level=0');
     return f.isEmpty ? '' : 'lavfi=[${f.join(',')}]';
   }
 
@@ -251,7 +281,10 @@ class AudioFx {
 
   static Future<AudioFx> load() async {
     final p = await SharedPreferences.getInstance();
-    final b = (p.getString('fx_bands') ?? '0,0,0,0,0').split(',').map((e) => double.tryParse(e) ?? 0).toList();
+    final b = (p.getString('fx_bands') ?? '0,0,0,0,0')
+        .split(',')
+        .map((e) => double.tryParse(e) ?? 0)
+        .toList();
     final profile = p.getString('fx_profile') ?? 'off';
     return AudioFx(
       profile: profiles.contains(profile) ? profile : 'off',

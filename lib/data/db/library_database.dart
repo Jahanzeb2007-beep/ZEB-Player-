@@ -32,8 +32,15 @@ class ScannedFile {
   final String? mediaKey;
 
   ScannedFile withKey(String key) => ScannedFile(
-        uri: uri, fileName: fileName, folderPath: folderPath, size: size,
-        modifiedAt: modifiedAt, type: type, durationMs: durationMs, mime: mime, mediaKey: key,
+        uri: uri,
+        fileName: fileName,
+        folderPath: folderPath,
+        size: size,
+        modifiedAt: modifiedAt,
+        type: type,
+        durationMs: durationMs,
+        mime: mime,
+        mediaKey: key,
       );
 }
 
@@ -73,7 +80,11 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 2) {
             // ZEB Music: only new tables, nothing existing is touched.
             await MusicLibraryMigration.applyV2(m, [
-              musicTrackMeta, cueSheets, cueTracks, waveformPeaks, libraryHealthIssues,
+              musicTrackMeta,
+              cueSheets,
+              cueTracks,
+              waveformPeaks,
+              libraryHealthIssues,
             ]);
           }
         },
@@ -125,9 +136,16 @@ class LibraryDatabase extends _$LibraryDatabase {
   // ------------------------------------------------------------------ scanning
 
   /// uri -> (size, modifiedAt) of everything stored, for incremental scans.
-  Future<Map<String, ({int id, int size, int modifiedAt, bool missing})>> knownStamps() async {
+  Future<Map<String, ({int id, int size, int modifiedAt, bool missing})>>
+      knownStamps() async {
     final rows = await (selectOnly(mediaItems)
-          ..addColumns([mediaItems.id, mediaItems.uri, mediaItems.size, mediaItems.modifiedAt, mediaItems.isMissing]))
+          ..addColumns([
+            mediaItems.id,
+            mediaItems.uri,
+            mediaItems.size,
+            mediaItems.modifiedAt,
+            mediaItems.isMissing
+          ]))
         .get();
     return {
       for (final r in rows)
@@ -141,14 +159,20 @@ class LibraryDatabase extends _$LibraryDatabase {
   }
 
   Future<Map<String, int>> _ensureFolders(Iterable<String> paths) async {
-    final existing = {for (final f in await select(folders).get()) f.path: f.id};
-    final missing = paths.toSet().where((p) => !existing.containsKey(p)).toList();
+    final existing = {
+      for (final f in await select(folders).get()) f.path: f.id
+    };
+    final missing =
+        paths.toSet().where((p) => !existing.containsKey(p)).toList();
     if (missing.isNotEmpty) {
       await batch((b) {
         for (final p in missing) {
           final trimmed = p.endsWith('/') ? p.substring(0, p.length - 1) : p;
-          final name = trimmed.contains('/') ? trimmed.substring(trimmed.lastIndexOf('/') + 1) : trimmed;
-          b.insert(folders, FoldersCompanion.insert(path: p, name: name.isEmpty ? p : name),
+          final name = trimmed.contains('/')
+              ? trimmed.substring(trimmed.lastIndexOf('/') + 1)
+              : trimmed;
+          b.insert(folders,
+              FoldersCompanion.insert(path: p, name: name.isEmpty ? p : name),
               mode: InsertMode.insertOrIgnore);
         }
       });
@@ -207,7 +231,10 @@ class LibraryDatabase extends _$LibraryDatabase {
 
   /// Marks files that were not seen in the latest scan as missing (never deletes them,
   /// so a removed SD card does not lose its metadata), and un-marks files that came back.
-  Future<void> applySeen({required Set<String> seenUris, required Map<String, ({int id, int size, int modifiedAt, bool missing})> known}) async {
+  Future<void> applySeen(
+      {required Set<String> seenUris,
+      required Map<String, ({int id, int size, int modifiedAt, bool missing})>
+          known}) async {
     final goneIds = <int>[];
     final backIds = <int>[];
     known.forEach((uri, v) {
@@ -217,12 +244,14 @@ class LibraryDatabase extends _$LibraryDatabase {
     });
     await transaction(() async {
       for (var i = 0; i < goneIds.length; i += 500) {
-        final chunk = goneIds.sublist(i, i + 500 > goneIds.length ? goneIds.length : i + 500);
+        final chunk = goneIds.sublist(
+            i, i + 500 > goneIds.length ? goneIds.length : i + 500);
         await (update(mediaItems)..where((t) => t.id.isIn(chunk)))
             .write(const MediaItemsCompanion(isMissing: Value(true)));
       }
       for (var i = 0; i < backIds.length; i += 500) {
-        final chunk = backIds.sublist(i, i + 500 > backIds.length ? backIds.length : i + 500);
+        final chunk = backIds.sublist(
+            i, i + 500 > backIds.length ? backIds.length : i + 500);
         await (update(mediaItems)..where((t) => t.id.isIn(chunk)))
             .write(const MediaItemsCompanion(isMissing: Value(false)));
       }
@@ -250,8 +279,13 @@ class LibraryDatabase extends _$LibraryDatabase {
         await customStatement('DELETE FROM search_index WHERE rowid = ?', [id]);
         await customStatement(
           'INSERT INTO search_index(rowid, file_name, title, artist, album) VALUES (?,?,?,?,?)',
-          [id, r.read<String>('file_name'), r.readNullable<String>('title') ?? '',
-           r.readNullable<String>('artist') ?? '', r.readNullable<String>('album') ?? ''],
+          [
+            id,
+            r.read<String>('file_name'),
+            r.readNullable<String>('title') ?? '',
+            r.readNullable<String>('artist') ?? '',
+            r.readNullable<String>('album') ?? ''
+          ],
         );
       }
     }
@@ -282,7 +316,9 @@ class LibraryDatabase extends _$LibraryDatabase {
             'size' => t.size,
             _ => t.addedAt,
           };
-          return OrderingTerm(expression: col, mode: descending ? OrderingMode.desc : OrderingMode.asc);
+          return OrderingTerm(
+              expression: col,
+              mode: descending ? OrderingMode.desc : OrderingMode.asc);
         },
         (t) => OrderingTerm.asc(t.id),
       ])
@@ -290,11 +326,14 @@ class LibraryDatabase extends _$LibraryDatabase {
     return q.get();
   }
 
-  Stream<List<FolderRow>> watchFolders() =>
-      (select(folders)..where((f) => f.itemCount.isBiggerThanValue(0))..orderBy([(f) => OrderingTerm.asc(f.name)])).watch();
+  Stream<List<FolderRow>> watchFolders() => (select(folders)
+        ..where((f) => f.itemCount.isBiggerThanValue(0))
+        ..orderBy([(f) => OrderingTerm.asc(f.name)]))
+      .watch();
 
   Future<void> clearNewFlag(int mediaId) =>
-      (update(mediaItems)..where((t) => t.id.equals(mediaId))).write(const MediaItemsCompanion(isNew: Value(false)));
+      (update(mediaItems)..where((t) => t.id.equals(mediaId)))
+          .write(const MediaItemsCompanion(isNew: Value(false)));
 
   static String ftsQuery(String input) {
     final tokens = input
@@ -331,20 +370,31 @@ class LibraryDatabase extends _$LibraryDatabase {
 
   // ----------------------------------------------------------------- subtitles
 
-  Future<int> addSubtitleFile(int mediaId, String path, {String? format, String? language, String? encoding}) =>
+  Future<int> addSubtitleFile(int mediaId, String path,
+          {String? format, String? language, String? encoding}) =>
       into(subtitleFiles).insert(SubtitleFilesCompanion.insert(
-        mediaId: mediaId, path: path, format: Value(format), language: Value(language), encoding: Value(encoding),
+        mediaId: mediaId,
+        path: path,
+        format: Value(format),
+        language: Value(language),
+        encoding: Value(encoding),
       ));
 
   /// Replaces all cues of one subtitle file in one transaction (batch insert).
-  Future<void> replaceCues(int subtitleFileId, List<({int startMs, int endMs, String text})> cues) {
+  Future<void> replaceCues(
+      int subtitleFileId, List<({int startMs, int endMs, String text})> cues) {
     return transaction(() async {
-      await (delete(subtitleCues)..where((c) => c.subtitleFileId.equals(subtitleFileId))).go();
+      await (delete(subtitleCues)
+            ..where((c) => c.subtitleFileId.equals(subtitleFileId)))
+          .go();
       await batch((b) {
         b.insertAll(subtitleCues, [
           for (final c in cues)
             SubtitleCuesCompanion.insert(
-              subtitleFileId: subtitleFileId, startMs: c.startMs, endMs: c.endMs, cueText: c.text,
+              subtitleFileId: subtitleFileId,
+              startMs: c.startMs,
+              endMs: c.endMs,
+              cueText: c.text,
             ),
         ]);
       });
@@ -352,7 +402,8 @@ class LibraryDatabase extends _$LibraryDatabase {
   }
 
   /// Search dialogue lines and jump to the moment.
-  Future<List<SubtitleHit>> searchSubtitles(String input, {int limit = 50}) async {
+  Future<List<SubtitleHit>> searchSubtitles(String input,
+      {int limit = 50}) async {
     final fts = ftsQuery(input);
     if (fts.isEmpty) return [];
     final List<QueryRow> rows;
@@ -375,7 +426,8 @@ class LibraryDatabase extends _$LibraryDatabase {
     }
     return [
       for (final r in rows)
-        SubtitleHit(r.read<int>('media_id'), r.read<String>('file_name'), r.read<int>('start_ms'), r.read<String>('text')),
+        SubtitleHit(r.read<int>('media_id'), r.read<String>('file_name'),
+            r.read<int>('start_ms'), r.read<String>('text')),
     ];
   }
 
@@ -390,7 +442,8 @@ class LibraryDatabase extends _$LibraryDatabase {
       }
       if (ftsReady) {
         await customStatement('DELETE FROM search_index');
-        await customStatement("INSERT INTO subtitle_cues_fts(subtitle_cues_fts) VALUES('delete-all')");
+        await customStatement(
+            "INSERT INTO subtitle_cues_fts(subtitle_cues_fts) VALUES('delete-all')");
       }
     });
   }

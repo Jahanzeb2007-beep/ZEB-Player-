@@ -23,8 +23,7 @@ class SmartKeys {
   static const String glowOn = 'sm_glow_on';
   static const String glowIntensity = 'sm_glow_intensity';
   static const String glowThickness = 'sm_glow_thickness';
-  static const String glowOffInBatterySaver =
-      'sm_glow_off_in_battery_saver';
+  static const String glowOffInBatterySaver = 'sm_glow_off_in_battery_saver';
 
   static const Set<String> all = {
     sleepOn,

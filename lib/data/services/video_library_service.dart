@@ -9,7 +9,9 @@ class VideoLibraryService {
   static const _channel = MethodChannel('zeb/media');
 
   static Future<List<Video>> loadVideos() async {
-    final rows = await _channel.invokeListMethod<Map<dynamic, dynamic>>('videos') ?? <Map<dynamic, dynamic>>[];
+    final rows =
+        await _channel.invokeListMethod<Map<dynamic, dynamic>>('videos') ??
+            <Map<dynamic, dynamic>>[];
     return rows.map((row) => Video(Map<String, Object?>.from(row))).toList();
   }
 
@@ -26,7 +28,9 @@ class VideoLibraryService {
     return result;
   }
 
-  static Future<void> addCurrentToPlaylist(UserDatabase db, int playlistId, Video video) async {
-    await db.addToPlaylist(playlistId, await keyFor(video), pathFallback: video.uri);
+  static Future<void> addCurrentToPlaylist(
+      UserDatabase db, int playlistId, Video video) async {
+    await db.addToPlaylist(playlistId, await keyFor(video),
+        pathFallback: video.uri);
   }
 }

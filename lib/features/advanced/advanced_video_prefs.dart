@@ -18,7 +18,8 @@ class AdvancedVideoPrefs {
   /// the player menu does not show them. An unknown Android version counts as not supported.
   static Future<bool> isDeviceSupported() => EdgeColorSampler.isSupported();
 
-  static const String unsupportedText = 'Not available on this phone: the picture tools need Android 10 or newer.';
+  static const String unsupportedText =
+      'Not available on this phone: the picture tools need Android 10 or newer.';
 
   static Future<bool> isAllowed() async {
     try {

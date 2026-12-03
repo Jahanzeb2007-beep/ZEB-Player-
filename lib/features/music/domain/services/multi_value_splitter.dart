@@ -71,7 +71,8 @@ class MultiValueSplitter {
       return r'\s*' + escaped + r'\s*';
     }).join('|');
 
-    final List<String> parts = working.split(RegExp(pattern, caseSensitive: false));
+    final List<String> parts =
+        working.split(RegExp(pattern, caseSensitive: false));
     final List<String> results = <String>[];
     final Set<String> seenLower = <String>{};
 

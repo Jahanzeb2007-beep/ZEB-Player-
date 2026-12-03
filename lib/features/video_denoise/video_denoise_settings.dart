@@ -21,7 +21,8 @@ class VideoDenoiseSettings {
     bool? enabled,
     double? strength,
     VideoDenoiseQuality? quality,
-  }) => VideoDenoiseSettings(
+  }) =>
+      VideoDenoiseSettings(
         enabled: enabled ?? this.enabled,
         strength: strength ?? this.strength,
         quality: quality ?? this.quality,
@@ -30,11 +31,12 @@ class VideoDenoiseSettings {
   /// FFmpeg hqdn3d parameters: luma/chroma spatial and temporal strengths.
   /// Conservative limits help avoid excessive loss of fine texture.
   String get mpvFilter {
-    final level = (strength.clamp(0.0, 100.0) / 100.0) * switch (quality) {
-      VideoDenoiseQuality.performance => 0.75,
-      VideoDenoiseQuality.balanced => 1.0,
-      VideoDenoiseQuality.detail => 1.20,
-    };
+    final level = (strength.clamp(0.0, 100.0) / 100.0) *
+        switch (quality) {
+          VideoDenoiseQuality.performance => 0.75,
+          VideoDenoiseQuality.balanced => 1.0,
+          VideoDenoiseQuality.detail => 1.20,
+        };
     final lumaSpatial = (1.0 + 3.0 * level).clamp(1.0, 4.6);
     final chromaSpatial = (1.5 + 4.0 * level).clamp(1.5, 6.3);
     final lumaTemporal = (2.0 + 6.0 * level).clamp(2.0, 9.2);
@@ -63,7 +65,8 @@ class VideoDenoiseSettings {
       return VideoDenoiseSettings(
         enabled: map['enabled'] == true,
         strength: ((map['strength'] as num?)?.toDouble() ?? 45.0)
-            .clamp(0.0, 100.0).toDouble(),
+            .clamp(0.0, 100.0)
+            .toDouble(),
         quality: quality,
       );
     } catch (_) {

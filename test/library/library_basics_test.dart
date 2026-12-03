@@ -8,17 +8,29 @@ void main() {
 
     test('the same folder name always gets the same colour', () {
       expect(FolderCard.hueFor('Movies'), FolderCard.hueFor('Movies'));
-      expect(FolderCard.hueFor('WhatsApp Video'), FolderCard.hueFor('WhatsApp Video'));
+      expect(FolderCard.hueFor('WhatsApp Video'),
+          FolderCard.hueFor('WhatsApp Video'));
     });
 
     test('colour is always one of the eight chosen hues', () {
-      for (final n in ['', 'a', 'Movies', 'Download', 'Camera', 'اردو فولڈر', 'ZEB Player', 'x' * 500]) {
+      for (final n in [
+        '',
+        'a',
+        'Movies',
+        'Download',
+        'Camera',
+        'اردو فولڈر',
+        'ZEB Player',
+        'x' * 500
+      ]) {
         expect(allowed, contains(FolderCard.hueFor(n)), reason: n);
       }
     });
 
     test('different names are spread over several colours', () {
-      final hues = {for (var i = 0; i < 40; i++) FolderCard.hueFor('Folder $i')};
+      final hues = {
+        for (var i = 0; i < 40; i++) FolderCard.hueFor('Folder $i')
+      };
       expect(hues.length, greaterThan(3));
     });
   });

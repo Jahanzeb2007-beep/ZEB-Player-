@@ -10,11 +10,18 @@ class CastWorldReport {
 
   /// status: ok | warn (finding: app may break on real TVs) | fail (broken)
   void add(String tv, String check, String status, [String detail = '']) {
-    rows.add(<String, String>{'tv': tv, 'check': check, 'status': status, 'detail': detail});
+    rows.add(<String, String>{
+      'tv': tv,
+      'check': check,
+      'status': status,
+      'detail': detail
+    });
   }
 
   void write() {
-    final Directory d = Directory('build/cast_world')..createSync(recursive: true);
-    File('${d.path}/$name.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(rows));
+    final Directory d = Directory('build/cast_world')
+      ..createSync(recursive: true);
+    File('${d.path}/$name.json')
+        .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(rows));
   }
 }

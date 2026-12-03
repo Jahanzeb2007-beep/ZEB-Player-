@@ -71,16 +71,38 @@ class ZebFwRules {
   /// Signed CDN / token links are often longer than 2048, so V6 allows up to 8192.
   static const int maxUrlLength = 8192;
   static const Set<String> _schemes = <String>{
-    'http', 'https', 'ws', 'wss', 'rtsp', 'rtsps', 'rtsph', 'rtspt', 'rtspu', 'rtmp', 'rtmps', 'rtmpe',
-    'rtmpt', 'rtmpte', 'rtp', 'udp', 'srt', 'mms', 'mmsh', 'mmst',
+    'http',
+    'https',
+    'ws',
+    'wss',
+    'rtsp',
+    'rtsps',
+    'rtsph',
+    'rtspt',
+    'rtspu',
+    'rtmp',
+    'rtmps',
+    'rtmpe',
+    'rtmpt',
+    'rtmpte',
+    'rtp',
+    'udp',
+    'srt',
+    'mms',
+    'mmsh',
+    'mmst',
   };
   static const Set<int> _badPorts = <int>{
-    1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
-    103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 445,
-    465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 556, 563, 587, 601, 636, 993, 995, 3389,
+    1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79,
+    87, 95, 101, 102,
+    103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161,
+    179, 389, 427, 445,
+    465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 556, 563, 587, 601,
+    636, 993, 995, 3389,
     5060, 5061,
     // V6: databases, remote desktop and container/admin ports. No media server ever uses these.
-    873, 1433, 1521, 2049, 2375, 2376, 3306, 5432, 5900, 6379, 9200, 11211, 27017,
+    873, 1433, 1521, 2049, 2375, 2376, 3306, 5432, 5900, 6379, 9200, 11211,
+    27017,
   };
 
   static final RegExp _digits = RegExp(r'^[0-9]+$');
@@ -149,10 +171,24 @@ class ZebFwRules {
   }
 
   static const Set<String> _loopbackNames = <String>{
-    'localhost', 'ip6-localhost', 'ip6-loopback', 'localtest.me', 'lvh.me', 'vcap.me',
+    'localhost',
+    'ip6-localhost',
+    'ip6-loopback',
+    'localtest.me',
+    'lvh.me',
+    'vcap.me',
   };
-  static const List<String> _loopbackSuffixes = <String>['.localhost', '.localtest.me', '.lvh.me', '.vcap.me'];
-  static const List<String> _wildcardDns = <String>['.nip.io', '.sslip.io', '.xip.io'];
+  static const List<String> _loopbackSuffixes = <String>[
+    '.localhost',
+    '.localtest.me',
+    '.lvh.me',
+    '.vcap.me'
+  ];
+  static const List<String> _wildcardDns = <String>[
+    '.nip.io',
+    '.sslip.io',
+    '.xip.io'
+  ];
 
   static int? _octet(String l) {
     if (l.isEmpty || l.length > 3 || !_digits.hasMatch(l)) return null;
@@ -208,11 +244,13 @@ class ZebFwRules {
       }
     }
     final authorityFull = rest.substring(0, end);
-    if (authorityFull.contains(' ') || authorityFull.contains('\\')) return FwCode.badChars;
+    if (authorityFull.contains(' ') || authorityFull.contains('\\'))
+      return FwCode.badChars;
     var authority = authorityFull;
     final at = authorityFull.lastIndexOf('@');
     if (at >= 0) {
-      if (_deceptiveUserInfo(authorityFull.substring(0, at))) return FwCode.userInfo;
+      if (_deceptiveUserInfo(authorityFull.substring(0, at)))
+        return FwCode.userInfo;
       authority = authorityFull.substring(at + 1);
     }
 
@@ -245,10 +283,12 @@ class ZebFwRules {
 
     if (portRaw != null) {
       final p = portRaw;
-      if (p.isEmpty || p.length > 5 || !_digits.hasMatch(p)) return FwCode.badPort;
+      if (p.isEmpty || p.length > 5 || !_digits.hasMatch(p))
+        return FwCode.badPort;
       final n = int.parse(p);
       if (n < 1 || n > 65535) return FwCode.badPort;
-      if (_badPorts.contains(n) || (n >= 6665 && n <= 6669)) return FwCode.dangerousPort;
+      if (_badPorts.contains(n) || (n >= 6665 && n <= 6669))
+        return FwCode.dangerousPort;
     }
 
     var host = hostRaw;
@@ -276,7 +316,8 @@ class ZebFwRules {
           u == 0x5f;
       if (!ok) return FwCode.badHost;
     }
-    if (_loopbackNames.contains(host) || _loopbackSuffixes.any(host.endsWith)) return FwCode.loopback;
+    if (_loopbackNames.contains(host) || _loopbackSuffixes.any(host.endsWith))
+      return FwCode.loopback;
     final v4 = _parseV4(host);
     if (v4 != null) return _classifyV4(v4, allowLan);
     final wild = _wildcardDnsIp(host);
@@ -306,11 +347,13 @@ class ZebFwRules {
     if (host.isEmpty) return false;
     final labels = host.split('.');
     for (final l in labels) {
-      if (l.length > 2 && (l.startsWith('0x') || l.startsWith('0X'))) return true;
+      if (l.length > 2 && (l.startsWith('0x') || l.startsWith('0X')))
+        return true;
     }
     final allNumeric = labels.every((l) => l.isNotEmpty && _digits.hasMatch(l));
     if (allNumeric) {
-      return labels.length != 4 || labels.any((l) => l.length > 1 && l.startsWith('0'));
+      return labels.length != 4 ||
+          labels.any((l) => l.length > 1 && l.startsWith('0'));
     }
     return false;
   }
@@ -330,7 +373,8 @@ class ZebFwRules {
   static int _classifyV6(List<int> b, bool allowLan) {
     if (b.length != 16) return FwCode.noHost;
     int seg(int i) => (b[i * 2] << 8) | b[i * 2 + 1];
-    List<int> v4of(int hi, int lo) => <int>[hi >> 8, hi & 0xff, lo >> 8, lo & 0xff];
+    List<int> v4of(int hi, int lo) =>
+        <int>[hi >> 8, hi & 0xff, lo >> 8, lo & 0xff];
     var zeroPrefix = true;
     for (var i = 0; i < 10; i++) {
       if (b[i] != 0) zeroPrefix = false;
@@ -345,7 +389,12 @@ class ZebFwRules {
     if (allZeroButLast && (b[15] == 0 || b[15] == 1)) return FwCode.loopback;
     // V6: an IPv4 address hidden inside an IPv6 one (NAT64, 6to4, IPv4-compatible) is judged as the
     // IPv4 address it really is.
-    if (seg(0) == 0x0064 && seg(1) == 0xff9b && seg(2) == 0 && seg(3) == 0 && seg(4) == 0 && seg(5) == 0) {
+    if (seg(0) == 0x0064 &&
+        seg(1) == 0xff9b &&
+        seg(2) == 0 &&
+        seg(3) == 0 &&
+        seg(4) == 0 &&
+        seg(5) == 0) {
       return _classifyV4(v4of(seg(6), seg(7)), allowLan);
     }
     if (seg(0) == 0x2002) return _classifyV4(v4of(seg(1), seg(2)), allowLan);
@@ -367,9 +416,14 @@ class ZebFwRules {
   static int scanBytes(List<int> b) {
     final n = b.length;
     if (n < 2) return 0;
-    if (n >= 4 && b[0] == 0x7f && b[1] == 0x45 && b[2] == 0x4c && b[3] == 0x46) return 1;
-    if (n >= 4 && b[0] == 0x64 && b[1] == 0x65 && b[2] == 0x78 && b[3] == 0x0a) return 2;
-    if (n >= 4 && b[0] == 0x50 && b[1] == 0x4b && (b[2] == 3 || b[2] == 5 || b[2] == 7) &&
+    if (n >= 4 && b[0] == 0x7f && b[1] == 0x45 && b[2] == 0x4c && b[3] == 0x46)
+      return 1;
+    if (n >= 4 && b[0] == 0x64 && b[1] == 0x65 && b[2] == 0x78 && b[3] == 0x0a)
+      return 2;
+    if (n >= 4 &&
+        b[0] == 0x50 &&
+        b[1] == 0x4b &&
+        (b[2] == 3 || b[2] == 5 || b[2] == 7) &&
         (b[3] == 4 || b[3] == 6 || b[3] == 8)) {
       return 3;
     }
@@ -377,19 +431,26 @@ class ZebFwRules {
     if (b[0] == 0x4d && b[1] == 0x5a) return 5;
     if (n >= 4) {
       final m = (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3];
-      if (m == 0xFEEDFACE || m == 0xFEEDFACF || m == 0xCEFAEDFE || m == 0xCFFAEDFE || m == 0xCAFEBABE) {
+      if (m == 0xFEEDFACE ||
+          m == 0xFEEDFACF ||
+          m == 0xCEFAEDFE ||
+          m == 0xCFFAEDFE ||
+          m == 0xCAFEBABE) {
         return 6;
       }
     }
     var i = 0;
     if (n >= 3 && b[0] == 0xef && b[1] == 0xbb && b[2] == 0xbf) i = 3;
-    while (i < n && (b[i] == 0x20 || b[i] == 0x09 || b[i] == 0x0d || b[i] == 0x0a)) {
+    while (i < n &&
+        (b[i] == 0x20 || b[i] == 0x09 || b[i] == 0x0d || b[i] == 0x0a)) {
       i++;
     }
     if (i < n) {
       final tail = String.fromCharCodes(b.sublist(i, n < i + 9 ? n : i + 9));
       final low = tail.toLowerCase();
-      if (low.startsWith('<!doctype') || low.startsWith('<html') || low.startsWith('<script')) return 7;
+      if (low.startsWith('<!doctype') ||
+          low.startsWith('<html') ||
+          low.startsWith('<script')) return 7;
     }
     return 0;
   }

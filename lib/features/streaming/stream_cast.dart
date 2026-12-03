@@ -39,7 +39,8 @@ class StreamCast {
 
   /// Called from the player's regular tick (every ~500 ms). Does nothing for local files.
   static void autoHandoff(Video v, PlayerEngine engine, Duration pos) {
-    if (StreamRegistry.lookup(v.uri) == null) return; // not a stream opened by the streaming module
+    if (StreamRegistry.lookup(v.uri) == null)
+      return; // not a stream opened by the streaming module
     final cast = CastController.instance;
     if (!cast.connected) {
       _handled.remove(v.uri); // a later connection may hand off again

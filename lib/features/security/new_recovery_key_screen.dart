@@ -48,14 +48,23 @@ class _NewRecoveryKeyScreenState extends State<NewRecoveryKeyScreen> {
 
   Future<void> _create() async {
     if (_busy) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final value = await widget.auth.createRecoveryKey();
       if (!mounted) return;
-      setState(() { _key = value; _busy = false; });
+      setState(() {
+        _key = value;
+        _busy = false;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _busy = false; _error = 'Could not create a new Recovery Key. Please try again.'; });
+      setState(() {
+        _busy = false;
+        _error = 'Could not create a new Recovery Key. Please try again.';
+      });
     }
   }
 
@@ -69,31 +78,45 @@ class _NewRecoveryKeyScreenState extends State<NewRecoveryKeyScreen> {
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Text(
-                      'Your previous Recovery Key is now invalid. This new key is shown only on this screen. Write it down and store it somewhere private.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    if (_busy) const Center(child: CircularProgressIndicator()),
-                    if (_key != null)
-                      SelectableText(
-                        _key!,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.ltr,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Your previous Recovery Key is now invalid. This new key is shown only on this screen. Write it down and store it somewhere private.',
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                    if (_error != null) Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    const SizedBox(height: 24),
-                    if (_key == null)
-                      FilledButton(onPressed: _busy ? null : _create, child: const Text('Retry'))
-                    else
-                      FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('I have saved it')),
-                  ]),
+                        const SizedBox(height: 24),
+                        if (_busy)
+                          const Center(child: CircularProgressIndicator()),
+                        if (_key != null)
+                          SelectableText(
+                            _key!,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.ltr,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 2,
+                                ),
+                          ),
+                        if (_error != null)
+                          Text(_error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error)),
+                        const SizedBox(height: 24),
+                        if (_key == null)
+                          FilledButton(
+                              onPressed: _busy ? null : _create,
+                              child: const Text('Retry'))
+                        else
+                          FilledButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text('I have saved it')),
+                      ]),
                 ),
               ),
             ),

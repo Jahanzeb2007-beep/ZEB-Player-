@@ -45,14 +45,11 @@ class EdgeGlowOverlay extends StatefulWidget {
 
 class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const Duration _animationDuration =
-      Duration(milliseconds: 500);
+  static const Duration _animationDuration = Duration(milliseconds: 500);
 
-  static const Duration _normalSampleInterval =
-      Duration(milliseconds: 400);
+  static const Duration _normalSampleInterval = Duration(milliseconds: 400);
 
-  static const Duration _lowPowerSampleInterval =
-      Duration(milliseconds: 1000);
+  static const Duration _lowPowerSampleInterval = Duration(milliseconds: 1000);
 
   Timer? _sampleTimer;
 
@@ -139,9 +136,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
   }
 
   Duration get _sampleInterval {
-    return widget.lowPower
-        ? _lowPowerSampleInterval
-        : _normalSampleInterval;
+    return widget.lowPower ? _lowPowerSampleInterval : _normalSampleInterval;
   }
 
   bool get _canSample {

@@ -13,7 +13,18 @@ class CastCompat {
   final CastFit fit;
   final List<CastNote> notes;
 
-  static const _badExt = {'avi', 'wmv', 'flv', 'mpg', 'mpeg', 'vob', 'rm', 'rmvb', 'asf', 'divx'};
+  static const _badExt = {
+    'avi',
+    'wmv',
+    'flv',
+    'mpg',
+    'mpeg',
+    'vob',
+    'rm',
+    'rmvb',
+    'asf',
+    'divx'
+  };
   static const _riskyExt = {'ts', 'm2ts', 'mts', '3gp', 'mov'};
 
   static CastCompat check(Video v, VideoProfile p) {
@@ -30,18 +41,30 @@ class CastCompat {
       notes.add(CastNote.container);
     }
     final vm = p.videoMime.toLowerCase();
-    if (vm.contains('mp4v') || vm.contains('h263') || vm.contains('wmv') || vm.contains('vc1') || vm.contains('mpeg2') || vm.contains('x-flv')) {
+    if (vm.contains('mp4v') ||
+        vm.contains('h263') ||
+        vm.contains('wmv') ||
+        vm.contains('vc1') ||
+        vm.contains('mpeg2') ||
+        vm.contains('x-flv')) {
       bad = true;
       notes.add(CastNote.video);
-    } else if (vm.contains('hevc') || vm.contains('av01') || vm.contains('av1')) {
+    } else if (vm.contains('hevc') ||
+        vm.contains('av01') ||
+        vm.contains('av1')) {
       risky = true; // only some Chromecasts / Google TV models decode these
       notes.add(CastNote.video);
     }
     final am = p.audioMime.toLowerCase();
-    if (am.contains('dts') || am.contains('true-hd') || am.contains('truehd') || am.contains('vnd.dts')) {
+    if (am.contains('dts') ||
+        am.contains('true-hd') ||
+        am.contains('truehd') ||
+        am.contains('vnd.dts')) {
       bad = true;
       notes.add(CastNote.audio);
-    } else if (am.contains('ac3') || am.contains('eac3') || am.contains('ac-3')) {
+    } else if (am.contains('ac3') ||
+        am.contains('eac3') ||
+        am.contains('ac-3')) {
       risky = true;
       notes.add(CastNote.audio);
     }
@@ -53,6 +76,7 @@ class CastCompat {
       risky = true;
       notes.add(CastNote.size);
     }
-    return CastCompat(bad ? CastFit.bad : (risky ? CastFit.risky : CastFit.good), notes);
+    return CastCompat(
+        bad ? CastFit.bad : (risky ? CastFit.risky : CastFit.good), notes);
   }
 }

@@ -6,7 +6,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // This test runs first on purpose: the singleton is still not loaded here.
-  test('Replay-Loop switch tapped before the first load finishes is kept and saved', () async {
+  test(
+      'Replay-Loop switch tapped before the first load finishes is kept and saved',
+      () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final SmartSettings settings = SmartSettings.instance;
 
@@ -36,6 +38,7 @@ void main() {
   });
 
   test('an unknown key is refused', () async {
-    expect(() => SmartSettings.instance.setValue('not_a_key', true), throwsArgumentError);
+    expect(() => SmartSettings.instance.setValue('not_a_key', true),
+        throwsArgumentError);
   });
 }

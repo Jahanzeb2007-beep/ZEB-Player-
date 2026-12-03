@@ -51,8 +51,10 @@ class AppDatabases {
     return _vaultOpening ??= () async {
       try {
         final dir = await DbOpen.dir();
-        final fileExists = await File(p.join(dir.path, DbOpen.vaultFile)).exists();
-        final hex = await (keys ?? VaultKeyStore()).getOrCreate(vaultFileExists: fileExists);
+        final fileExists =
+            await File(p.join(dir.path, DbOpen.vaultFile)).exists();
+        final hex = await (keys ?? VaultKeyStore())
+            .getOrCreate(vaultFileExists: fileExists);
         final db = VaultDatabase(DbOpen.encrypted(DbOpen.vaultFile, hex));
         _vault = db;
         return db;

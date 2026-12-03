@@ -13,7 +13,8 @@ class EngineSettings extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.memory),
           title: Text('Video engines'),
-          subtitle: Text('The app picks the best engine for each video automatically.'),
+          subtitle: Text(
+              'The app picks the best engine for each video automatically.'),
         ),
         for (final k in EngineKind.values)
           ListTile(

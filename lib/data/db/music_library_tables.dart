@@ -21,7 +21,8 @@ class MusicTrackMeta extends Table {
   BoolColumn get isPlayable => boolean().withDefault(const Constant(true))();
   TextColumn get playabilityReason => text().withDefault(const Constant(''))();
   TextColumn get fingerprintLite => text().withDefault(const Constant(''))();
-  BoolColumn get hasEmbeddedArt => boolean().withDefault(const Constant(false))();
+  BoolColumn get hasEmbeddedArt =>
+      boolean().withDefault(const Constant(false))();
   BoolColumn get hasLyrics => boolean().withDefault(const Constant(false))();
   BoolColumn get isHidden => boolean().withDefault(const Constant(false))();
   BoolColumn get isInVault => boolean().withDefault(const Constant(false))();
@@ -76,7 +77,8 @@ class LibraryHealthIssues extends Table {
 /// Additive v1 -> v2 migration helper to call from LibraryDb.migration.onUpgrade.
 class MusicLibraryMigration {
   /// Creates ONLY the music tables (never touches the existing ones).
-  static Future<void> applyV2(Migrator m, List<TableInfo<Table, dynamic>> tables) async {
+  static Future<void> applyV2(
+      Migrator m, List<TableInfo<Table, dynamic>> tables) async {
     for (final TableInfo<Table, dynamic> t in tables) {
       await m.createTable(t);
     }

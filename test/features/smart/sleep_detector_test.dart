@@ -162,10 +162,8 @@ void main() {
       setStill(detector, start);
 
       final firstCheck = start.add(const Duration(minutes: 2));
-      final beforeSixtySeconds =
-          firstCheck.add(const Duration(seconds: 59));
-      final afterSixtySeconds =
-          firstCheck.add(const Duration(seconds: 60));
+      final beforeSixtySeconds = firstCheck.add(const Duration(seconds: 59));
+      final afterSixtySeconds = firstCheck.add(const Duration(seconds: 60));
 
       expect(detector.shouldWarn(firstCheck), isFalse);
       expect(detector.shouldWarn(beforeSixtySeconds), isFalse);

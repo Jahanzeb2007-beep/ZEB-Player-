@@ -43,7 +43,8 @@ class _VideoDenoisePanelState extends State<VideoDenoisePanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Video Denoise', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        const Text('Video Denoise',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(
           widget.supported
@@ -58,7 +59,8 @@ class _VideoDenoisePanelState extends State<VideoDenoisePanel> {
           subtitle: Text(_settings.enabled ? 'Effect is ON' : 'Effect is OFF'),
           value: _settings.enabled,
           onChanged: widget.supported
-              ? (value) => _update(_settings.copyWith(enabled: value), save: true)
+              ? (value) =>
+                  _update(_settings.copyWith(enabled: value), save: true)
               : null,
         ),
         Opacity(
@@ -68,14 +70,19 @@ class _VideoDenoisePanelState extends State<VideoDenoisePanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('Noise reduction strength'),
-                  Text('${_settings.strength.round()}%'),
-                ]),
+                Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Noise reduction strength'),
+                      Text('${_settings.strength.round()}%'),
+                    ]),
                 Slider(
-                  min: 0, max: 100, divisions: 20,
+                  min: 0,
+                  max: 100,
+                  divisions: 20,
                   value: _settings.strength.clamp(0.0, 100.0).toDouble(),
-                  onChanged: (value) => _update(_settings.copyWith(strength: value)),
+                  onChanged: (value) =>
+                      _update(_settings.copyWith(strength: value)),
                   onChangeEnd: (_) => widget.onSave(_settings),
                 ),
                 const SizedBox(height: 4),
@@ -83,13 +90,19 @@ class _VideoDenoisePanelState extends State<VideoDenoisePanel> {
                 const SizedBox(height: 8),
                 SegmentedButton<VideoDenoiseQuality>(
                   segments: const [
-                    ButtonSegment(value: VideoDenoiseQuality.performance, label: Text('Low')),
-                    ButtonSegment(value: VideoDenoiseQuality.balanced, label: Text('Balanced')),
-                    ButtonSegment(value: VideoDenoiseQuality.detail, label: Text('High')),
+                    ButtonSegment(
+                        value: VideoDenoiseQuality.performance,
+                        label: Text('Low')),
+                    ButtonSegment(
+                        value: VideoDenoiseQuality.balanced,
+                        label: Text('Balanced')),
+                    ButtonSegment(
+                        value: VideoDenoiseQuality.detail, label: Text('High')),
                   ],
                   selected: {_settings.quality},
                   onSelectionChanged: (values) => _update(
-                    _settings.copyWith(quality: values.first), save: true),
+                      _settings.copyWith(quality: values.first),
+                      save: true),
                 ),
                 const SizedBox(height: 8),
                 Text(

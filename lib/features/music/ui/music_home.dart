@@ -110,9 +110,8 @@ class _MusicHomeState extends State<MusicHome> {
   @override
   Widget build(BuildContext context) {
     final MusicStrings str = MusicStrings.of(context);
-    final ThemeData effectiveTheme = _amoledOverride
-        ? ZebTheme.dark()
-        : Theme.of(context);
+    final ThemeData effectiveTheme =
+        _amoledOverride ? ZebTheme.dark() : Theme.of(context);
 
     return Theme(
       data: effectiveTheme,
@@ -122,7 +121,8 @@ class _MusicHomeState extends State<MusicHome> {
           library: _library,
           player: _player,
           child: ListenableBuilder(
-            listenable: Listenable.merge(<Listenable>[_library, _player, MusicHost.childLockNotifier]),
+            listenable: Listenable.merge(
+                <Listenable>[_library, _player, MusicHost.childLockNotifier]),
             builder: (BuildContext context, _) {
               return Scaffold(
                 appBar: AppBar(
@@ -165,7 +165,8 @@ class _MusicHomeState extends State<MusicHome> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.refresh_rounded),
                         onPressed: _library.isScanning
@@ -228,11 +229,13 @@ class _MusicHomeState extends State<MusicHome> {
                           const PopupMenuItem<String>(
                               value: 'dj', child: Text('Dual-Deck DJ & Flow')),
                           const PopupMenuItem<String>(
-                              value: 'hyper', child: Text('HyperCore Engine (C/C++)')),
+                              value: 'hyper',
+                              child: Text('HyperCore Engine (C/C++)')),
                           PopupMenuItem<String>(
                               value: 'tools', child: Text(str.t('tools'))),
                           PopupMenuItem<String>(
-                              value: 'privacy', child: Text(str.t('privacyProof'))),
+                              value: 'privacy',
+                              child: Text(str.t('privacyProof'))),
                           PopupMenuItem<String>(
                             value: 'childlock',
                             child: Text(MusicHost.childLock
@@ -261,7 +264,8 @@ class _MusicHomeState extends State<MusicHome> {
                     : Column(
                         children: <Widget>[
                           if (_oneHandedMode) const SizedBox(height: 110),
-                          if (_library.isScanning && _library.scanProgress != null)
+                          if (_library.isScanning &&
+                              _library.scanProgress != null)
                             LinearProgressIndicator(
                               value: _library.scanProgress!.total > 0
                                   ? _library.scanProgress!.scanned /
@@ -287,7 +291,8 @@ class _MusicHomeState extends State<MusicHome> {
                             height: 46,
                             child: ListView(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               children: <Widget>[
                                 _tabChip(0, str.t('home')),
                                 _tabChip(1, str.t('songs')),
@@ -381,7 +386,8 @@ class _MusicHomeState extends State<MusicHome> {
             ),
             FilledButton.tonalIcon(
               icon: const Icon(Icons.queue_music_rounded),
-              label: Text('${str.t('queues')} (${_player.queueManager.queues.length})'),
+              label: Text(
+                  '${str.t('queues')} (${_player.queueManager.queues.length})'),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(builder: (_) => const QueuesScreen()),
@@ -392,7 +398,8 @@ class _MusicHomeState extends State<MusicHome> {
               label: Text(str.t('equalizer')),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const EqualizerScreen()),
+                MaterialPageRoute<void>(
+                    builder: (_) => const EqualizerScreen()),
               ),
             ),
             FilledButton.tonalIcon(
@@ -408,7 +415,8 @@ class _MusicHomeState extends State<MusicHome> {
               label: const Text('HyperCore Engine'),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const HyperCoreScreen()),
+                MaterialPageRoute<void>(
+                    builder: (_) => const HyperCoreScreen()),
               ),
             ),
             OutlinedButton.icon(
@@ -416,7 +424,8 @@ class _MusicHomeState extends State<MusicHome> {
               label: Text(str.t('privacyProof')),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const PrivacyTrustScreen()),
+                MaterialPageRoute<void>(
+                    builder: (_) => const PrivacyTrustScreen()),
               ),
             ),
           ],
@@ -441,7 +450,8 @@ class _MusicHomeState extends State<MusicHome> {
             ),
           )
         else ...<Widget>[
-          Text('Auto Playlists', style: Theme.of(context).textTheme.titleMedium),
+          Text('Auto Playlists',
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           ..._library.smartRules.map((SmartRuleSet r) {
             final List<SongItem> list = _library.evaluateSmartRule(r);
@@ -536,7 +546,8 @@ class _MusicHomeState extends State<MusicHome> {
           ),
           onToggleHidden: () => _library.toggleHidden(song.mediaKey),
           onMoveToVault: () => _library.moveToVault(song),
-          onDelete: () => _library.deleteSongsWithSystemPrompt(<SongItem>[song]),
+          onDelete: () =>
+              _library.deleteSongsWithSystemPrompt(<SongItem>[song]),
         );
       },
     );
@@ -672,8 +683,10 @@ class _MusicHomeState extends State<MusicHome> {
   Widget _buildHierarchicalFolderView(BuildContext context) {
     FolderNode node = _library.folderTree;
     if (_currentTreePath != null && _currentTreePath != '/') {
-      final List<String> parts =
-          _currentTreePath!.split('/').where((String p) => p.isNotEmpty).toList();
+      final List<String> parts = _currentTreePath!
+          .split('/')
+          .where((String p) => p.isNotEmpty)
+          .toList();
       for (final String seg in parts) {
         final FolderNode? match = node.children
             .where((FolderNode c) => c.name == seg)

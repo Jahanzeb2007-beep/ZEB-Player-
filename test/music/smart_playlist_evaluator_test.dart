@@ -8,12 +8,26 @@ void main() {
   test('Evaluates lossless + rating rule and listening streaks', () {
     final List<SongItem> lib = <SongItem>[
       const SongItem(
-        mediaKey: '1', uri: '', path: '', fileName: '', folderPath: '', folderName: '',
-        title: 'FLAC Hit', isLossless: true, rating: 4.5,
+        mediaKey: '1',
+        uri: '',
+        path: '',
+        fileName: '',
+        folderPath: '',
+        folderName: '',
+        title: 'FLAC Hit',
+        isLossless: true,
+        rating: 4.5,
       ),
       const SongItem(
-        mediaKey: '2', uri: '', path: '', fileName: '', folderPath: '', folderName: '',
-        title: 'MP3 Low', isLossless: false, rating: 2.0,
+        mediaKey: '2',
+        uri: '',
+        path: '',
+        fileName: '',
+        folderPath: '',
+        folderName: '',
+        title: 'MP3 Low',
+        isLossless: false,
+        rating: 2.0,
       ),
     ];
 
@@ -22,10 +36,12 @@ void main() {
       name: 'Lossless 4+',
       conditions: <SmartRuleCondition>[
         SmartRuleCondition(field: SmartField.isLossless, op: SmartOp.isTrue),
-        SmartRuleCondition(field: SmartField.rating, op: SmartOp.greaterThan, value: '4'),
+        SmartRuleCondition(
+            field: SmartField.rating, op: SmartOp.greaterThan, value: '4'),
       ],
     );
-    final List<SongItem> matched = SmartPlaylistEvaluator.evaluate(rule, lib, now: now);
+    final List<SongItem> matched =
+        SmartPlaylistEvaluator.evaluate(rule, lib, now: now);
     expect(matched.length, 1);
     expect(matched.first.mediaKey, '1');
 
@@ -37,10 +53,12 @@ void main() {
       ),
       PlayLogEntry(
         mediaKey: '1',
-        playedAtMs: now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
+        playedAtMs:
+            now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
         listenedMs: 60000,
       ),
     ];
-    expect(SmartPlaylistEvaluator.calculateListeningStreakDays(logs, now: now), 2);
+    expect(
+        SmartPlaylistEvaluator.calculateListeningStreakDays(logs, now: now), 2);
   });
 }

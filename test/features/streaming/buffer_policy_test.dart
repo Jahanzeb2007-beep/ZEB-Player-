@@ -16,8 +16,10 @@ void main() {
   });
 
   test('speed is judged against the stream bitrate when it is known', () {
-    expect(BufferPolicy.forNetwork(kbps: 3000, streamKbps: 2500).profile, 'slow');
-    expect(BufferPolicy.forNetwork(kbps: 20000, streamKbps: 2500).profile, 'fast');
+    expect(
+        BufferPolicy.forNetwork(kbps: 3000, streamKbps: 2500).profile, 'slow');
+    expect(
+        BufferPolicy.forNetwork(kbps: 20000, streamKbps: 2500).profile, 'fast');
   });
 
   test('unknown speed gives the normal plan; low RAM lowers the cache', () {
@@ -33,7 +35,8 @@ void main() {
   test('plans turn into engine options', () {
     final p = BufferPolicy.forNetwork(kbps: 800);
     expect(BufferPolicy.mpvOptions(p)['demuxer-max-back-bytes'], '8MiB');
-    expect(BufferPolicy.mpvOptions(p)['stream-lavf-o'], contains('reconnect=1'));
+    expect(
+        BufferPolicy.mpvOptions(p)['stream-lavf-o'], contains('reconnect=1'));
     expect(BufferPolicy.vlcOptions(p), contains(':http-reconnect'));
   });
 }

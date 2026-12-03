@@ -11,7 +11,11 @@ Future<void> showChannelLicenseNote(BuildContext context) {
     builder: (_) => AlertDialog(
       title: Text(s.t('aboutTitle')),
       content: Text(s.t('aboutBody')),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('ok')))],
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.t('ok')))
+      ],
     ),
   );
 }

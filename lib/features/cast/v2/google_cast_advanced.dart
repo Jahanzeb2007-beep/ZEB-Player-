@@ -66,9 +66,12 @@ class GoogleCastStatus {
   bool get isPaused => playerState == 'PAUSED';
 
   factory GoogleCastStatus.fromJson(Map<String, Object?> json) {
-    final status = (json['status'] as Map?)?.cast<String, Object?>() ?? const {};
-    final media = (status['media'] as Map?)?.cast<String, Object?>() ?? const {};
-    final volume = (status['volume'] as Map?)?.cast<String, Object?>() ?? const {};
+    final status =
+        (json['status'] as Map?)?.cast<String, Object?>() ?? const {};
+    final media =
+        (status['media'] as Map?)?.cast<String, Object?>() ?? const {};
+    final volume =
+        (status['volume'] as Map?)?.cast<String, Object?>() ?? const {};
     final rawTime = status['currentTime'];
     final rawDuration = media['duration'];
     final rawSession = status['mediaSessionId'];
@@ -95,8 +98,7 @@ class GoogleCastAdvancedSession {
         _mediaSessionId = mediaSessionId,
         _requestTimeout = requestTimeout;
 
-  static const String receiverNamespace =
-      'urn:x-cast:com.google.cast.receiver';
+  static const String receiverNamespace = 'urn:x-cast:com.google.cast.receiver';
   static const String mediaNamespace = 'urn:x-cast:com.google.cast.media';
   static const String defaultMediaReceiverAppId = 'CC1AD845';
 
@@ -176,7 +178,8 @@ class GoogleCastAdvancedSession {
     _closed = true;
   }
 
-  Future<void> _sendMedia(String type, [Map<String, Object?> extra = const {}]) async {
+  Future<void> _sendMedia(String type,
+      [Map<String, Object?> extra = const {}]) async {
     _ensureOpen();
     await _transport.request(
       namespace: mediaNamespace,

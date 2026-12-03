@@ -5,19 +5,25 @@
 
 import 'package:flutter/widgets.dart';
 
-
 class MusicStrings {
   final String lang;
   const MusicStrings(this.lang);
 
   static MusicStrings of(BuildContext context) {
-    final String code = Localizations.localeOf(context).languageCode.toLowerCase();
+    final String code =
+        Localizations.localeOf(context).languageCode.toLowerCase();
     if (code.startsWith('ur')) return const MusicStrings('ur');
     if (code.startsWith('hi')) return const MusicStrings('hi');
     return const MusicStrings('en');
   }
 
-  bool get isRtl => lang == 'ur' || lang == 'ar' || lang == 'fa' || lang == 'ps' || lang == 'sd' || lang == 'he';
+  bool get isRtl =>
+      lang == 'ur' ||
+      lang == 'ar' ||
+      lang == 'fa' ||
+      lang == 'ps' ||
+      lang == 'sd' ||
+      lang == 'he';
 
   String t(String key) {
     final Map<String, String> table = switch (lang) {
@@ -43,7 +49,8 @@ class MusicStrings {
     'nowPlaying': 'Now Playing',
     'equalizer': 'Equalizer',
     'sleepTimer': 'Sleep Timer',
-    'volumeGuide': 'Your volume is very high. For your ears, keep it a little lower - the sound is already full and clean.',
+    'volumeGuide':
+        'Your volume is very high. For your ears, keep it a little lower - the sound is already full and clean.',
     'lyrics': 'Lyrics',
     'tagEditor': 'Tag Editor',
     'songInfo': 'Song Info & Engine',
@@ -89,7 +96,8 @@ class MusicStrings {
     'nowPlaying': 'ابھی چل رہا ہے',
     'equalizer': 'ایکوالائزر',
     'sleepTimer': 'سلیپ ٹائمر',
-    'volumeGuide': 'آپ کی آواز بہت تیز ہو گئی ہے۔ کانوں کی حفاظت کے لیے تھوڑی کم رکھیں، آواز پہلے ہی بھرپور اور صاف ہے۔',
+    'volumeGuide':
+        'آپ کی آواز بہت تیز ہو گئی ہے۔ کانوں کی حفاظت کے لیے تھوڑی کم رکھیں، آواز پہلے ہی بھرپور اور صاف ہے۔',
     'lyrics': 'بول (لِرکس)',
     'tagEditor': 'ٹیگ ایڈیٹر',
     'songInfo': 'گانے اور انجن کی تفصیل',
@@ -105,7 +113,8 @@ class MusicStrings {
     'scanLibrary': 'موسیقی اسکین کریں',
     'nothingPlaying': 'کوئی گانا نہیں چل رہا',
     'tapSongToPlay': 'آف لائن چلانے کے لیے کوئی گانا منتخب کریں',
-    'zeroNetworkClaim': 'ZEB موسیقی نے پس منظر میں کوئی نیٹ ورک درخواست نہیں کی',
+    'zeroNetworkClaim':
+        'ZEB موسیقی نے پس منظر میں کوئی نیٹ ورک درخواست نہیں کی',
     'searchHint': 'گانے، فنکار، البم، فولڈر یا بول تلاش کریں...',
     'linearFolders': 'تمام فولڈرز',
     'treeFolders': 'فولڈر ٹری',
@@ -135,7 +144,8 @@ class MusicStrings {
     'nowPlaying': 'अभी चल रहा है',
     'equalizer': 'इक्वलाइज़र',
     'sleepTimer': 'स्लीप टाइमर',
-    'volumeGuide': 'आपकी आवाज़ बहुत तेज़ हो गई है। कानों की सुरक्षा के लिए थोड़ी कम रखें, आवाज़ पहले से ही भरपूर और साफ़ है।',
+    'volumeGuide':
+        'आपकी आवाज़ बहुत तेज़ हो गई है। कानों की सुरक्षा के लिए थोड़ी कम रखें, आवाज़ पहले से ही भरपूर और साफ़ है।',
     'lyrics': 'बोल (लिरिक्स)',
     'tagEditor': 'टैग एडिटर',
     'songInfo': 'गाने और इंजन की जानकारी',
