@@ -22,6 +22,7 @@ Safe to run repeatedly. Used by GitHub Actions and for local builds:
     python3 tool/prepare_android.py
 Never edit android/ by hand; edit android_overrides/ or this script.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -34,7 +35,8 @@ OVERRIDES = ROOT / "android_overrides"
 
 APP_ID = "com.zeb.player"
 MIN_SDK = 21          # May need to rise if a plugin requires more (the build will say so).
-ABIS = ["armeabi-v7a", "arm64-v8a"]
+# ZEB_ABIS (comma separated) is only for the free emulator test build, e.g. ZEB_ABIS=x86_64. Normal builds: arm only.
+ABIS = [a.strip() for a in os.environ.get("ZEB_ABIS", "armeabi-v7a,arm64-v8a").split(",") if a.strip()]
 MARKER = "// ZEB-PATCHED"
 DEPS_BEGIN = "// ZEB-DEPS-BEGIN"
 DEPS_END = "// ZEB-DEPS-END"
