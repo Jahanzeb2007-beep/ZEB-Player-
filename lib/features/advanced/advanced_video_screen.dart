@@ -214,7 +214,7 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
       if (!mounted) return;
       if (!granted) {
         await _smart.setValue(SmartKeys.sleepUseMic, false);
-        setState(() {});
+        if (mounted) setState(() {});
         return;
       }
     }
@@ -231,7 +231,7 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
       if (!mounted) return;
       if (!granted) {
         await _smart.setValue(SmartKeys.noiseOn, false);
-        setState(() {});
+        if (mounted) setState(() {});
         return;
       }
     }

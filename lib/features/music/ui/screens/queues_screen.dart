@@ -203,37 +203,65 @@ class _QueuesScreenState extends State<QueuesScreen> {
   }
 
   void _createQueueDialog(BuildContext context, MusicPlayerController player) {
-    final TextEditingController ctrl = TextEditingController();
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('New Independent Queue'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(hintText: 'Queue name (e.g. Workout)'),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final String name = ctrl.text.trim();
-              if (name.isEmpty) return;
-              final NamedQueue created = player.queueManager.createOrReplaceQueue(
-                id: 'q_${DateTime.now().millisecondsSinceEpoch}',
-                name: name,
-                mediaKeys: <String>[],
-                makeActive: false,
-              );
-              setState(() => _editingQueueId = created.id);
-              Navigator.pop(context);
-            },
-            child: const Text('Create'),
-          ),
-        ],
+      builder: (_) => _NewQueueDialog(
+        onCreate: (String name) {
+          final NamedQueue created = player.queueManager.createOrReplaceQueue(
+            id: 'q_${DateTime.now().millisecondsSinceEpoch}',
+            name: name,
+            mediaKeys: <String>[],
+            makeActive: false,
+          );
+          if (mounted) setState(() => _editingQueueId = created.id);
+        },
       ),
+    );
+  }
+}
+
+/// Owns the text controller, so it is released only after the dialog is gone.
+class _NewQueueDialog extends StatefulWidget {
+  const _NewQueueDialog({required this.onCreate});
+
+  final void Function(String name) onCreate;
+
+  @override
+  State<_NewQueueDialog> createState() => _NewQueueDialogState();
+}
+
+class _NewQueueDialogState extends State<_NewQueueDialog> {
+  final TextEditingController _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New Independent Queue'),
+      content: TextField(
+        controller: _ctrl,
+        decoration: const InputDecoration(hintText: 'Queue name (e.g. Workout)'),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final String name = _ctrl.text.trim();
+            if (name.isEmpty) return;
+            widget.onCreate(name);
+            Navigator.pop(context);
+          },
+          child: const Text('Create'),
+        ),
+      ],
     );
   }
 }

@@ -52,7 +52,7 @@ class _PlayerSettingsState extends State<PlayerSettings> {
         onChanged: (v) async {
           await p!.setBool(key, v);
           await after?.call(v);
-          setState(() {});
+          if (mounted) setState(() {});
         },
       );
 

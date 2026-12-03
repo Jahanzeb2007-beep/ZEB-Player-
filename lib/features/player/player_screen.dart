@@ -629,7 +629,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     speed = s;
     final current = engine;
     if (current != null) await EngineGuard.run(current.runtimeType.toString(), 'set-speed', () => current.setSpeed(s));
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   bool get _hasPrevious => widget.playQueue.isNotEmpty && widget.queueIndex > 0;

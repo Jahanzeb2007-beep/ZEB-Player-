@@ -101,6 +101,7 @@ class _PlaylistPickerSheetState extends State<PlaylistPickerSheet> {
                     if (name.isEmpty) return;
                     final MusicPlaylist created =
                         await widget.library.createPlaylist(name);
+                    if (!mounted) return;
                     setState(() {
                       _selectedIds.add(created.id);
                       _newController.clear();
