@@ -1,12 +1,93 @@
 {
-  "version": 2,
-  "note": "A channel is shown ONLY if: licensed is true (the broadcaster itself publishes the stream for free public viewing, or it is public domain), proof is an https page of the broadcaster that shows this, country is the channel's OWN 2-letter country code, and the link passes the safety filter. Dead streams hide themselves at run time. Re-check every url and proof page before each release (the STREAMING CHECK workflow reports them).",
-  "channels": [
-    { "id": "aljazeera-en", "name": "Al Jazeera English", "country": "QA", "countryName": "Qatar", "category": "News", "url": "https://live-hls-web-aje.getaj.net/AJE/index.m3u8", "licensed": true, "proof": "https://www.aljazeera.com/video/live", "runnerNote": "Al Jazeera English blocks viewers in the USA, so the test server cannot reach it; it should work elsewhere", "verifiedAt": null },
-    { "id": "dw-en", "name": "DW English", "country": "DE", "countryName": "Germany", "category": "News", "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", "licensed": true, "proof": "https://www.dw.com/en/media-center/live-tv/s-100825", "verifiedAt": null },
-    { "id": "france24-en", "name": "FRANCE 24 English", "country": "FR", "countryName": "France", "category": "News", "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8", "licensed": true, "proof": "https://www.france24.com/en/live", "runnerNote": "the France 24 website refuses automatic checks (HTTP 403); the page itself opens in a browser", "verifiedAt": null },
-    { "id": "nasa-tv", "name": "NASA TV", "country": "US", "countryName": "United States", "category": "Science", "url": "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8", "licensed": true, "proof": "https://www.nasa.gov/live/", "verifiedAt": null },
-    { "id": "nhk-world", "name": "NHK WORLD-JAPAN", "country": "JP", "countryName": "Japan", "category": "News", "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8", "licensed": true, "proof": "https://www3.nhk.or.jp/nhkworld/en/live/", "verifiedAt": null },
-    { "id": "trt-world", "name": "TRT World", "country": "TR", "countryName": "Turkey", "category": "News", "url": "https://tv-trtworld.live.trt.com.tr/master.m3u8", "licensed": true, "proof": "https://www.trtworld.com/live", "runnerNote": "the TRT server certificate is not accepted by the test server; the app on a phone decides at run time", "verifiedAt": null }
-  ]
+ "version": 3,
+ "note": "A channel is shown ONLY if all THREE gates are clear (lib/features/streaming/channel_compliance.dart): 1) LICENCE: licensed is true, basis is official-free / public-domain / open-license, and proof is an https page of the broadcaster; 2) PUBLIC: publicFree is true (free, no login, no payment, no DRM) and the stream link is a clean https domain link; 3) LEGAL: legalClear is true, no takedown/blocked/closed/adult/sanctioned flag, and the publisher is not on the deny list. Anything missing counts as a failure. The country must be the channel's OWN 2-letter code. Dead streams hide themselves at run time and the list is re-checked every 30 seconds. Re-check every url and proof page before each release (the STREAMING CHECK workflow reports them).",
+ "channels": [
+  {
+   "id": "aljazeera-en",
+   "name": "Al Jazeera English",
+   "country": "QA",
+   "countryName": "Qatar",
+   "category": "News",
+   "url": "https://live-hls-web-aje.getaj.net/AJE/index.m3u8",
+   "licensed": true,
+   "proof": "https://www.aljazeera.com/video/live",
+   "runnerNote": "Al Jazeera English blocks viewers in the USA, so the test server cannot reach it; it should work elsewhere",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  },
+  {
+   "id": "dw-en",
+   "name": "DW English",
+   "country": "DE",
+   "countryName": "Germany",
+   "category": "News",
+   "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8",
+   "licensed": true,
+   "proof": "https://www.dw.com/en/media-center/live-tv/s-100825",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  },
+  {
+   "id": "france24-en",
+   "name": "FRANCE 24 English",
+   "country": "FR",
+   "countryName": "France",
+   "category": "News",
+   "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_5000.m3u8",
+   "licensed": true,
+   "proof": "https://www.france24.com/en/live",
+   "runnerNote": "the France 24 website refuses automatic checks (HTTP 403); the page itself opens in a browser",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  },
+  {
+   "id": "nasa-tv",
+   "name": "NASA TV",
+   "country": "US",
+   "countryName": "United States",
+   "category": "Science",
+   "url": "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8",
+   "licensed": true,
+   "proof": "https://www.nasa.gov/live/",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  },
+  {
+   "id": "nhk-world",
+   "name": "NHK WORLD-JAPAN",
+   "country": "JP",
+   "countryName": "Japan",
+   "category": "News",
+   "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8",
+   "licensed": true,
+   "proof": "https://www3.nhk.or.jp/nhkworld/en/live/",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  },
+  {
+   "id": "trt-world",
+   "name": "TRT World",
+   "country": "TR",
+   "countryName": "Turkey",
+   "category": "News",
+   "url": "https://tv-trtworld.live.trt.com.tr/master.m3u8",
+   "licensed": true,
+   "proof": "https://www.trtworld.com/live",
+   "runnerNote": "the TRT server certificate is not accepted by the test server; the app on a phone decides at run time",
+   "verifiedAt": null,
+   "basis": "official-free",
+   "publicFree": true,
+   "legalClear": true
+  }
+ ]
 }

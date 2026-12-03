@@ -1,4 +1,6 @@
+import 'channel_compliance.dart';
 import 'link_safety.dart';
+import 'stream_security.dart';
 
 /// The rules a channel must meet before ZEB Player will ever show it. Pure Dart, so the
 /// app, the unit tests and the GitHub check all use the very same rules.
@@ -25,6 +27,15 @@ class ChannelRules {
     final url = Uri.tryParse('${m['url'] ?? ''}');
     if (url == null || !url.hasAuthority || url.host.isEmpty) return 'bad stream url';
     if (!LinkSafety.check(url).allowed) return 'blocked by the link safety filter';
+    // The built-in list is held to the strict security rules: https, a real domain name, no
+    // programs/archives/pages, no look-alike domains. (Same gate StreamOpener applies again at play time.)
+    final streamGate = StreamSecurity.vetUrl('${m['url']}', strict: true);
+    if (!streamGate.allowed) return 'stream link refused by security: ${streamGate.reason}';
+    final proofGate = StreamSecurity.vetUrl('${m['proof']}', strict: true);
+    if (!proofGate.allowed) return 'proof link refused by security: ${proofGate.reason}';
+    // The three-question gate: LICENCE + PUBLIC + LEGAL. One failure hides the channel.
+    final gate = ChannelCompliance.firstProblem(m);
+    if (gate != null) return 'compliance gate: $gate';
     return null;
   }
 

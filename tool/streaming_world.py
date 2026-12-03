@@ -21,6 +21,10 @@ Usage:  python3 tool/streaming_world.py --out world_report [--offline DIR]
 """
 import argparse, concurrent.futures as cf, datetime, json, os, re, sys, urllib.request, urllib.error
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import streaming_security as sec  # the same security rules the app uses
+import streaming_compliance as comp  # the three-question gate: licence + public + legal
+
 API = "https://iptv-org.github.io/api/"
 UA = "Mozilla/5.0 (compatible; ZEBPlayerWorldCheck/1.0)"
 
@@ -121,7 +125,7 @@ def select_candidates(index, allow_domains, deny_domains):
             drop(code, "on blocklist (takedown/legal)"); continue
         if matches_any(whost, deny_domains):
             drop(code, "banned/sanctioned publisher"); continue
-        if unsafe_link(web):
+        if unsafe_link(web) or not sec.vet_url(web, strict=True)[0]:
             drop(code, "unsafe website"); continue
         per[code]["clean"] += 1
         # ---- official only
@@ -137,6 +141,8 @@ def select_candidates(index, allow_domains, deny_domains):
                 continue  # needs special headers: the app cannot promise it plays
             if matches_any(host_of(u), deny_domains) or unsafe_link(u):
                 continue
+            if not sec.vet_url(u, strict=True)[0]:
+                continue  # IP address, odd port, program/page file, look-alike domain ...
             good.append(s)
         if not good:
             drop(code, "no plain https stream"); continue
@@ -165,18 +171,56 @@ def review_domains(index, allow_domains, deny_domains, limit=300):
 
 
 # ------------------------------------------------------------------ live checks (network)
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Every redirect is vetted: never https -> http, never to a program/IP/odd place, at most 4 hops."""
+    max_redirections = sec.MAX_REDIRECTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        ok, why = sec.vet_redirect(req.full_url, newurl, strict=True)
+        if not ok:
+            raise urllib.error.URLError("security: " + why)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+PLAYLIST_READ = 262144
+
+
 def probe_stream(url, timeout=10):
-    """(ok, why). A real playlist or video must come back."""
+    """(ok, why). A real playlist or video must come back, and it must pass the SECURITY gate:
+    safe redirects only, no program/archive/script bytes, and (for playlists) every link inside is clean."""
+    ok, why = sec.vet_url(url, strict=True)
+    if not ok:
+        return False, "security: " + why
     try:
         req = urllib.request.Request(_only_web(url), headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+        with _OPENER.open(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             ctype = (r.headers.get("Content-Type") or "").lower()
-            head = r.read(4096)
-        if b"#EXTM3U" in head[:2048] or b"<MPD" in head or "mpegurl" in ctype or ctype.startswith("video/"):
+            final = r.geturl()
+            head = r.read(PLAYLIST_READ)
+        ok, why = sec.vet_url(final, strict=True)
+        if not ok:
+            return False, "security: final address: " + why
+        ok, why = sec.sniff_response(ctype, head[:4096])
+        if not ok:
+            return False, "security: " + why
+        is_playlist = b"#EXTM3U" in head[:2048] or b"<MPD" in head[:2048]
+        if is_playlist:
+            if len(head) >= PLAYLIST_READ:  # cut in the middle of a line: drop the half line
+                head = head[: head.rfind(b"\n") + 1] or head
+            ok, why = sec.inspect_playlist(head.decode("utf-8", "ignore"), final, strict=True)
+            if not ok:
+                return False, "security: " + why
+            return True, "ok"
+        if "mpegurl" in ctype or ctype.startswith("video/"):
             return True, "ok"
         return False, "not a video/playlist"
     except urllib.error.HTTPError as e:
         return False, f"HTTP {e.code}"
+    except urllib.error.URLError as e:
+        if str(e.reason).startswith("security:"):
+            return False, str(e.reason)
+        return False, type(e.reason).__name__ if not isinstance(e.reason, str) else e.reason
     except Exception as e:  # DNS, timeout, TLS ...
         return False, type(e).__name__
 
@@ -201,11 +245,14 @@ def verify(candidates, per, probe_s=probe_stream, probe_p=probe_proof, workers=2
         pst, pwhy = probe_p(c["website"])
         if pst == "bad":
             return c, None, f"proof page: {pwhy}", pst
+        reasons = []
         for u in c["streams"]:
             ok, why = probe_s(u)
             if ok:
                 return c, u, "", pst
-        return c, None, "stream did not answer", pst
+            reasons.append(why)
+        sec_why = next((r for r in reasons if isinstance(r, str) and r.startswith("security:")), "")
+        return c, None, sec_why or "stream did not answer", pst
 
     shipped, rejected = [], []
     with cf.ThreadPoolExecutor(max_workers=workers) as ex:
@@ -214,12 +261,12 @@ def verify(candidates, per, probe_s=probe_stream, probe_p=probe_proof, workers=2
                 rejected.append((c["name"], c["country"], why))
                 continue
             per[c["country"]]["live"] += 1
-            shipped.append({
+            shipped.append(comp.stamp({
                 "id": "w-" + c["id"], "name": c["name"], "country": c["country"], "countryName": c["countryName"],
                 "category": (c["categories"][0].capitalize() if c["categories"] else ""),
-                "url": url, "licensed": True, "proof": c["website"],
+                "url": url, "proof": c["website"],
                 "verifiedAt": datetime.date.today().isoformat(), "source": "iptv-org + official_broadcasters.json",
-            })
+            }))
     return shipped, rejected
 
 
@@ -313,6 +360,16 @@ def main(argv=None):
     except Exception:
         pass
     shipped = drop_already_known(shipped, known, per)
+    # LAST GATE: licence + public + legal must all be clear for every entry, or it is not written.
+    clear = []
+    for e in shipped:
+        bad = comp.issues(e, deny)
+        if bad:
+            rejected.append((e["name"], e["country"], "compliance: " + "; ".join(f"{g}: {r}" for g, r in bad)))
+            per[e["country"]]["shipped"] -= 1
+        else:
+            clear.append(e)
+    shipped = clear
     shipped.sort(key=lambda e: (e["countryName"], e["name"]))
 
     doc = {"version": 1,

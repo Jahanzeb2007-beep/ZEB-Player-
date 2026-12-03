@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'channel_catalog.dart';
+import 'channel_watcher.dart';
 import 'm3u_parser.dart';
 import 'stream_opener.dart';
 import 'streaming_about.dart';
@@ -14,27 +15,70 @@ class ChannelsScreen extends StatefulWidget {
   State<ChannelsScreen> createState() => _ChannelsScreenState();
 }
 
-class _ChannelsScreenState extends State<ChannelsScreen> {
+class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObserver {
   final List<Channel> _alive = [];
+  List<Channel> _all = [];
+  ChannelWatcher? _watcher;
   bool _checking = true;
   String _country = 'ALL';
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _watcher?.stop();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_checking) _startWatching();
+    } else if (state == AppLifecycleState.paused) {
+      _watcher?.stop(); // no network checks while the app is in the background
+    }
   }
 
   Future<void> _load() async {
     final all = await ChannelCatalog.loadLicensed();
+    _all = all;
     await ChannelHealth.alive(all, onAlive: (c) {
       if (mounted) setState(() => _alive.add(c));
     });
     if (mounted) setState(() => _checking = false);
+    _startWatching();
+  }
+
+  /// Every 30 seconds the channels are checked again: a channel whose link breaks disappears
+  /// from the list (and is never opened), and it comes back by itself when the link works again.
+  void _startWatching() {
+    if (!mounted || _all.isEmpty) return;
+    _watcher?.stop();
+    final byId = <String, Channel>{for (final c in _all) c.id: c};
+    _watcher = ChannelWatcher(
+      check: (id) {
+        final c = byId[id];
+        return c == null ? Future<bool>.value(false) : ChannelHealth.checkNow(c);
+      },
+      onChange: (alive) {
+        if (!mounted) return;
+        setState(() {
+          _alive
+            ..clear()
+            ..addAll(_all.where((c) => alive.contains(c.id)));
+        });
+      },
+    )..start(_all.map((c) => c.id), alive: _alive.map((c) => c.id));
   }
 
   Future<void> _open(Channel c) async {
-    final msg = await StreamOpener.openRaw(context, c.url);
+    final msg = await StreamOpener.openRaw(context, c.url, fromCatalog: true);
     if (msg != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }

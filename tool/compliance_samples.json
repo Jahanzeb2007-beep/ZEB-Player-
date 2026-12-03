@@ -1,0 +1,611 @@
+{
+ "cases": [
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [],
+   "name": "clean channel"
+  },
+  {
+   "channel": {
+    "basis": "public-domain",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [],
+   "name": "public-domain basis is fine"
+  },
+  {
+   "channel": {
+    "basis": "open-license",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [],
+   "name": "open-license basis is fine"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": false,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "licensed false"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "licensed missing"
+  },
+  {
+   "channel": {
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "basis missing"
+  },
+  {
+   "channel": {
+    "basis": "trust-me",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "basis unknown"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "http://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "proof is http"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "proof missing"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://8.8.8.8/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence"
+   ],
+   "name": "proof is an IP address"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "publicFree missing"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": false,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "publicFree false"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "requiresLogin": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "needs login"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "paid": true,
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "paid"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "drm": true,
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "drm"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "http://stream.example.net/live.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "stream is http"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://8.8.8.8/live.m3u8"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "stream is an IP"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/app.apk"
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "stream is an apk"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true
+   },
+   "expect": [
+    "public"
+   ],
+   "name": "stream missing"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "legalClear missing"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": false,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "legalClear false"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "takedown": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "takedown"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "blocked": true,
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "blocked"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "closed": true,
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "closed"
+  },
+  {
+   "channel": {
+    "adult": true,
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "adult"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "sanctioned": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "sanctioned"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "legalIssue": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "legalIssue"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.rt.com/live.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "banned publisher stream host"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://live.cgtn.com/en",
+    "publicFree": true,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal"
+   ],
+   "name": "banned publisher subdomain on proof"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": true,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": true,
+    "url": "https://stream.notrt.com/live.m3u8"
+   },
+   "expect": [],
+   "name": "look-alike of a banned domain is not banned"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": true,
+    "licensed": false,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": false,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "licence",
+    "public"
+   ],
+   "name": "licence and public both fail"
+  },
+  {
+   "channel": {
+    "basis": "official-free",
+    "category": "News",
+    "country": "PK",
+    "countryName": "Pakistan",
+    "id": "x-1",
+    "legalClear": false,
+    "licensed": false,
+    "name": "Channel X",
+    "proof": "https://broadcaster.example.org/live",
+    "publicFree": false,
+    "url": "https://stream.example.net/live/index.m3u8"
+   },
+   "expect": [
+    "legal",
+    "licence",
+    "public"
+   ],
+   "name": "all three fail"
+  }
+ ],
+ "note": "Generated by `python3 tool/streaming_compliance.py --dump-samples tool/compliance_samples.json`. Used by test/features/streaming/channel_compliance_test.dart. Do not edit by hand."
+}

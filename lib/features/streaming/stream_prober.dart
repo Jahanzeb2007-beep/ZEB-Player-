@@ -4,8 +4,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'stream_models.dart';
+import 'stream_security.dart';
 
-enum ProbeError { none, timeout, offline, denied, gone, server, tls }
+enum ProbeError { none, timeout, offline, denied, gone, server, tls, blocked }
 
 class HlsInfo {
   const HlsInfo({required this.isMaster, this.isLive, this.maxKbps = 0, this.codecs = const {}});
@@ -71,7 +72,7 @@ class StreamProber {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       var uri = s.uri;
-      for (var hop = 0; hop < 6; hop++) {
+      for (var hop = 0; hop <= StreamSecurity.maxRedirects; hop++) {
         final req = await client.getUrl(uri).timeout(timeout);
         req.followRedirects = false;
         _applyHeaders(req, s.headers);
@@ -80,7 +81,10 @@ class StreamProber {
           final loc = res.headers.value(HttpHeaders.locationHeader);
           await res.drain<void>();
           if (loc == null) return null;
-          uri = uri.resolve(loc);
+          final next = uri.resolve(loc);
+          // A redirect may not downgrade to http or lead to a program/other-app link.
+          if (!StreamSecurity.vetRedirect(uri, next).allowed) return null;
+          uri = next;
           continue;
         }
         if (res.statusCode >= 400) return null;
@@ -130,7 +134,7 @@ class StreamProber {
     final sw = Stopwatch()..start();
     var uri = s.uri;
     try {
-      for (var hop = 0; hop < 6; hop++) {
+      for (var hop = 0; hop <= StreamSecurity.maxRedirects; hop++) {
         final req = await client.getUrl(uri).timeout(timeout);
         req.followRedirects = false;
         _applyHeaders(req, s.headers);
@@ -140,7 +144,12 @@ class StreamProber {
           final loc = res.headers.value(HttpHeaders.locationHeader);
           await res.drain<void>();
           if (loc == null) break;
-          uri = uri.resolve(loc);
+          final next = uri.resolve(loc);
+          // Security gate: no https -> http, no program/archive/other-app link, same rules as the first link.
+          if (!StreamSecurity.vetRedirect(uri, next).allowed) {
+            return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.blocked);
+          }
+          uri = next;
           continue;
         }
         final latency = sw.elapsedMilliseconds;
@@ -168,6 +177,11 @@ class StreamProber {
         final micros = dl.elapsedMicroseconds;
         final kbps = (bytes.length >= 32768 && micros > 0) ? (bytes.length * 8 * 1000 / micros).round() : 0;
         final c = classify(mime, bytes);
+        // Security gate: a "video" that starts like a program, an archive or a script is refused
+        // before any decoder sees it. (Web pages / data files keep their friendlier "not a video".)
+        if (!c.notVideo && !StreamSecurity.vetResponse(mime, bytes).allowed) {
+          return ProbeResult(reachable: false, finalUrl: uri.toString(), status: code, mime: mime, latencyMs: latency, error: ProbeError.blocked);
+        }
         return ProbeResult(
           reachable: true,
           finalUrl: uri.toString(),

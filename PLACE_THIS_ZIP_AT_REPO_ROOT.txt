@@ -1,0 +1,11 @@
+ZEB Player - streaming fix
+1. Unzip this at the ROOT of repo ZEB-Player- (paths already match the repo).
+2. Make sure these files are committed on GitHub, especially:
+   tool/streaming_compliance.py
+   tool/streaming_security.py
+   tool/streaming_fix.py
+   tool/streaming_check_report.py
+   tool/compliance_samples.json
+   tool/security_samples.json
+3. Actions > "ZEB Player - STREAMING CHECK" > Run workflow.
+Optional cleanup: delete .github/workflows/streaming-check.yml.txt (old leftover copy).

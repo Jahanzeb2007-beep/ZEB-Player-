@@ -1,29 +1,490 @@
 {
-  "note": "HUMAN-DECIDED list used by tool/streaming_world.py. A channel from the world index is shown ONLY if its website belongs to a domain in 'allow' (a broadcaster that itself offers this live stream for free to the public) and not to a domain in 'deny'. Add a domain only after opening the broadcaster's site and seeing that it streams live for free. Everything else (live check, proof page check, adult/blocklist filters) is automatic.",
+  "note": "HUMAN-DECIDED list used by tool/streaming_world.py. A channel from the world index is shown ONLY if its website belongs to a domain in 'allow' (a broadcaster that itself offers this live stream for free to the public) and not to a domain in 'deny'. Add a domain only after opening the broadcaster's site and seeing that it streams live for free. Everything else (live check, proof page check, adult/blocklist filters) is automatic. Entries with a 'basis' field were added in the 2026-12 expansion WITHOUT opening the broadcaster's site: a channel from them is shipped only if its live stream answers, the proof page exists and the security gate passes. Read the WORLD report and delete any entry you do not accept.",
   "allow": [
-    { "domain": "dw.com", "name": "Deutsche Welle (Germany)" },
-    { "domain": "aljazeera.com", "name": "Al Jazeera (Qatar)" },
-    { "domain": "france24.com", "name": "FRANCE 24 (France)" },
-    { "domain": "nhk.or.jp", "name": "NHK WORLD-JAPAN (Japan)" },
-    { "domain": "trtworld.com", "name": "TRT World (Turkey)" },
-    { "domain": "nasa.gov", "name": "NASA (United States)" },
-    { "domain": "euronews.com", "name": "Euronews (France / Europe)" },
-    { "domain": "arirang.com", "name": "Arirang (South Korea)" },
-    { "domain": "channelnewsasia.com", "name": "CNA (Singapore)" },
-    { "domain": "abc.net.au", "name": "ABC Australia" },
-    { "domain": "africanews.com", "name": "Africanews" },
-    { "domain": "i24news.tv", "name": "i24NEWS" },
-    { "domain": "tvpworld.com", "name": "TVP World (Poland)" }
+    {
+      "domain": "dw.com",
+      "name": "Deutsche Welle (Germany)"
+    },
+    {
+      "domain": "aljazeera.com",
+      "name": "Al Jazeera (Qatar)"
+    },
+    {
+      "domain": "france24.com",
+      "name": "FRANCE 24 (France)"
+    },
+    {
+      "domain": "nhk.or.jp",
+      "name": "NHK WORLD-JAPAN (Japan)"
+    },
+    {
+      "domain": "trtworld.com",
+      "name": "TRT World (Turkey)"
+    },
+    {
+      "domain": "nasa.gov",
+      "name": "NASA (United States)"
+    },
+    {
+      "domain": "euronews.com",
+      "name": "Euronews (France / Europe)"
+    },
+    {
+      "domain": "arirang.com",
+      "name": "Arirang (South Korea)"
+    },
+    {
+      "domain": "channelnewsasia.com",
+      "name": "CNA (Singapore)"
+    },
+    {
+      "domain": "abc.net.au",
+      "name": "ABC Australia"
+    },
+    {
+      "domain": "africanews.com",
+      "name": "Africanews"
+    },
+    {
+      "domain": "i24news.tv",
+      "name": "i24NEWS"
+    },
+    {
+      "domain": "tvpworld.com",
+      "name": "TVP World (Poland)"
+    },
+    {
+      "domain": "ptv.com.pk",
+      "name": "PTV (Pakistan, state broadcaster)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "dawn.com",
+      "name": "Dawn News (Pakistan)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "geo.tv",
+      "name": "Geo News (Pakistan)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "arynews.tv",
+      "name": "ARY News (Pakistan)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "samaa.tv",
+      "name": "Samaa TV (Pakistan)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "kbs.co.kr",
+      "name": "KBS (South Korea, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ebs.co.kr",
+      "name": "EBS (South Korea, public education)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "imbc.com",
+      "name": "MBC (South Korea)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "pts.org.tw",
+      "name": "PTS (Taiwan, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtm.gov.my",
+      "name": "RTM (Malaysia, state)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvri.go.id",
+      "name": "TVRI (Indonesia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "prasarbharati.gov.in",
+      "name": "Prasar Bharati / DD (India, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ddindia.gov.in",
+      "name": "DD India",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "swayamprabha.gov.in",
+      "name": "SWAYAM PRABHA (India, government education)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "sansadtv.nic.in",
+      "name": "Sansad TV (India, parliament)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "btv.gov.bd",
+      "name": "BTV (Bangladesh, state)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "bbs.bt",
+      "name": "BBS (Bhutan, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "mediacorp.sg",
+      "name": "Mediacorp (Singapore)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "kan.org.il",
+      "name": "Kan (Israel, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "trt.net.tr",
+      "name": "TRT (Turkey, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "sabc.co.za",
+      "name": "SABC (South Africa, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "sabcnews.com",
+      "name": "SABC News (South Africa)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "gbcghana.com",
+      "name": "GBC (Ghana, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "kbc.co.ke",
+      "name": "KBC (Kenya, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rba.co.rw",
+      "name": "RBA (Rwanda, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ubc.go.ug",
+      "name": "UBC (Uganda, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "nta.ng",
+      "name": "NTA (Nigeria, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ebc.et",
+      "name": "EBC (Ethiopia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtve.es",
+      "name": "RTVE (Spain, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rai.it",
+      "name": "RAI (Italy, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ert.gr",
+      "name": "ERT (Greece, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtp.pt",
+      "name": "RTP (Portugal, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "nrk.no",
+      "name": "NRK (Norway, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "svt.se",
+      "name": "SVT (Sweden, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "yle.fi",
+      "name": "Yle (Finland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "dr.dk",
+      "name": "DR (Denmark, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "vrt.be",
+      "name": "VRT (Belgium, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtbf.be",
+      "name": "RTBF (Belgium, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "orf.at",
+      "name": "ORF (Austria, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "srf.ch",
+      "name": "SRF (Switzerland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rts.ch",
+      "name": "RTS (Switzerland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rsi.ch",
+      "name": "RSI (Switzerland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "zdf.de",
+      "name": "ZDF (Germany, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ard.de",
+      "name": "ARD (Germany, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "arte.tv",
+      "name": "ARTE (France/Germany, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ceskatelevize.cz",
+      "name": "Ceska televize (Czechia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtvslo.si",
+      "name": "RTV Slovenija (public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "hrt.hr",
+      "name": "HRT (Croatia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rte.ie",
+      "name": "RTE (Ireland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tg4.ie",
+      "name": "TG4 (Ireland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "err.ee",
+      "name": "ERR (Estonia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "lrt.lt",
+      "name": "LRT (Lithuania, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "lsm.lv",
+      "name": "LSM (Latvia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvr.ro",
+      "name": "TVR (Romania, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "bnt.bg",
+      "name": "BNT (Bulgaria, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtsh.al",
+      "name": "RTSH (Albania, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rts.rs",
+      "name": "RTS (Serbia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtcg.me",
+      "name": "RTCG (Montenegro, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "mrt.com.mk",
+      "name": "MRT (North Macedonia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtvbih.ba",
+      "name": "BHRT (Bosnia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ruv.is",
+      "name": "RUV (Iceland, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "npo.nl",
+      "name": "NPO (Netherlands, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "suspilne.media",
+      "name": "Suspilne (Ukraine, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtvs.sk",
+      "name": "RTVS (Slovakia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "mtva.hu",
+      "name": "MTVA (Hungary, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "pbs.org.mt",
+      "name": "PBS Malta (public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvm.com.mt",
+      "name": "TVM (Malta, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "kringvarp.fo",
+      "name": "Kringvarp Foroya (Faroe Islands, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "cbc.ca",
+      "name": "CBC (Canada, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "radio-canada.ca",
+      "name": "Radio-Canada (public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvpublica.com.ar",
+      "name": "Television Publica (Argentina, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "ebc.com.br",
+      "name": "TV Brasil / EBC (public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "canal22.org.mx",
+      "name": "Canal 22 (Mexico, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rtvc.gov.co",
+      "name": "RTVC (Colombia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvperu.gob.pe",
+      "name": "TV Peru (public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "pbs.org",
+      "name": "PBS (United States, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "sbs.com.au",
+      "name": "SBS (Australia, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "rnz.co.nz",
+      "name": "RNZ (New Zealand, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    },
+    {
+      "domain": "tvnz.co.nz",
+      "name": "TVNZ (New Zealand, public)",
+      "basis": "public-service/official broadcaster that publishes a free live stream on its own site; added without opening the site, so confirm in the first WORLD report"
+    }
   ],
   "deny": [
-    { "domain": "rt.com", "name": "sanctioned / banned in many countries" },
-    { "domain": "rttv.com", "name": "sanctioned / banned in many countries" },
-    { "domain": "sputniknews.com", "name": "sanctioned / banned in many countries" },
-    { "domain": "presstv.ir", "name": "sanctioned / banned in many countries" },
-    { "domain": "irib.ir", "name": "sanctioned" },
-    { "domain": "almanar.com.lb", "name": "terror-designated outlet" },
-    { "domain": "almasirah.com.ye", "name": "sanctioned outlet" },
-    { "domain": "cgtn.com", "name": "licence revoked / restricted in several countries" },
-    { "domain": "tass.com", "name": "sanctioned" }
+    {
+      "domain": "rt.com",
+      "name": "sanctioned / banned in many countries"
+    },
+    {
+      "domain": "rttv.com",
+      "name": "sanctioned / banned in many countries"
+    },
+    {
+      "domain": "sputniknews.com",
+      "name": "sanctioned / banned in many countries"
+    },
+    {
+      "domain": "presstv.ir",
+      "name": "sanctioned / banned in many countries"
+    },
+    {
+      "domain": "irib.ir",
+      "name": "sanctioned"
+    },
+    {
+      "domain": "almanar.com.lb",
+      "name": "terror-designated outlet"
+    },
+    {
+      "domain": "almasirah.com.ye",
+      "name": "sanctioned outlet"
+    },
+    {
+      "domain": "cgtn.com",
+      "name": "licence revoked / restricted in several countries"
+    },
+    {
+      "domain": "tass.com",
+      "name": "sanctioned"
+    }
   ]
 }

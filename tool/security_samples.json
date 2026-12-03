@@ -1,0 +1,172 @@
+{
+ "badBodies": [
+  {
+   "hex": "4d5a900003000000",
+   "mime": null
+  },
+  {
+   "hex": "7f454c46020101",
+   "mime": null
+  },
+  {
+   "hex": "504b03041400",
+   "mime": null
+  },
+  {
+   "hex": "6465780a30333500",
+   "mime": null
+  },
+  {
+   "hex": "23212f62696e2f73680a726d202d7266202f",
+   "mime": null
+  },
+  {
+   "hex": "3c7363726970743e616c6572742831293c2f7363726970743e",
+   "mime": null
+  },
+  {
+   "hex": "3c21444f43545950452068746d6c3e3c68746d6c3e",
+   "mime": null
+  },
+  {
+   "hex": "255044462d312e37",
+   "mime": null
+  },
+  {
+   "hex": "00000000",
+   "mime": "application/vnd.android.package-archive"
+  },
+  {
+   "hex": "00000000",
+   "mime": "application/zip"
+  },
+  {
+   "hex": "76617220613d31",
+   "mime": "application/javascript"
+  },
+  {
+   "hex": "00",
+   "mime": "application/x-msdownload"
+  }
+ ],
+ "badPlaylists": [
+  "#EXTM3U\n#EXTINF:10,\nhttp://example.com/seg.ts\n",
+  "#EXTM3U\n#EXTINF:10,\nhttps://example.com/evil.apk\n",
+  "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"https://127.0.0.1/key\"\n#EXTINF:10,\nseg.ts\n",
+  "#EXTM3U\n#EXTINF:10,\njavascript:alert(1)\n",
+  "#EXTM3U\n#EXTINF:10,\nfile:///sdcard/x.ts\n",
+  "#EXTM3U\n#EXTINF:10,\nhttps://user:p@example.com/seg.ts\n",
+  "#EXTM3U\n#EXT-X-MAP:URI=\"https://example.com/init.exe\"\n#EXTINF:10,\nseg.ts\n",
+  "<html><script>alert(1)</script></html>",
+  "MZ\u0090\u0000",
+  "#EXTM3U\n#EXTINF:1,\nhttps://h0.example.com/s.ts\n#EXTINF:1,\nhttps://h1.example.com/s.ts\n#EXTINF:1,\nhttps://h2.example.com/s.ts\n#EXTINF:1,\nhttps://h3.example.com/s.ts\n#EXTINF:1,\nhttps://h4.example.com/s.ts\n#EXTINF:1,\nhttps://h5.example.com/s.ts\n#EXTINF:1,\nhttps://h6.example.com/s.ts\n#EXTINF:1,\nhttps://h7.example.com/s.ts\n#EXTINF:1,\nhttps://h8.example.com/s.ts\n#EXTINF:1,\nhttps://h9.example.com/s.ts\n#EXTINF:1,\nhttps://h10.example.com/s.ts\n#EXTINF:1,\nhttps://h11.example.com/s.ts\n#EXTINF:1,\nhttps://h12.example.com/s.ts\n#EXTINF:1,\nhttps://h13.example.com/s.ts\n#EXTINF:1,\nhttps://h14.example.com/s.ts\n#EXTINF:1,\nhttps://h15.example.com/s.ts\n#EXTINF:1,\nhttps://h16.example.com/s.ts\n#EXTINF:1,\nhttps://h17.example.com/s.ts\n#EXTINF:1,\nhttps://h18.example.com/s.ts\n#EXTINF:1,\nhttps://h19.example.com/s.ts",
+  "<?xml version='1.0'?><MPD><script>x</script></MPD>",
+  "#EXTM3U\n#EXTINF:1,\nseg\u0000.ts\n"
+ ],
+ "goodBodies": [
+  {
+   "hex": "234558544d33550a234558542d582d56455253494f4e3a330a",
+   "mime": "application/vnd.apple.mpegurl"
+  },
+  {
+   "hex": "470000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000047",
+   "mime": "video/mp2t"
+  },
+  {
+   "hex": "00000018667479706d703432",
+   "mime": "video/mp4"
+  },
+  {
+   "hex": "4944330300",
+   "mime": "audio/mpeg"
+  },
+  {
+   "hex": "3c3f786d6c2076657273696f6e3d27312e30273f3e3c4d50443e",
+   "mime": "application/dash+xml"
+  },
+  {
+   "hex": "1a45dfa3",
+   "mime": null
+  }
+ ],
+ "goodPlaylists": [
+  "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXTINF:6,\nseg2.ts\n",
+  "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nlow/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nhigh/index.m3u8\n",
+  "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"https://example.com/key.bin\"\n#EXTINF:6,\nhttps://cdn.example.com/a.ts\n",
+  "<?xml version='1.0'?><MPD><Period><BaseURL>https://cdn.example.com/dash/</BaseURL></Period></MPD>"
+ ],
+ "mustAllowStandard": [
+  "http://192.168.1.20:8080/live/stream.m3u8",
+  "http://example.com:8000/radio.mp3",
+  "rtsp://camera.example.com/stream1",
+  "https://example.com/live.m3u8"
+ ],
+ "mustAllowStrict": [
+  "https://dw-live.akamaized.net/hls/live/2015525/dwstream1/index.m3u8",
+  "https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8",
+  "https://c.mjh.nz/abc-me.m3u8",
+  "https://example.com:443/live/index.m3u8?token=abc123&x=1",
+  "https://sussex.example.org/essex/live.m3u8"
+ ],
+ "mustBlockStandard": [
+  "javascript:alert(1)",
+  "file:///etc/passwd",
+  "content://x",
+  "intent://x",
+  "data:text/plain,hi",
+  "http://127.0.0.1/live.m3u8",
+  "http://169.254.169.254/latest/meta-data/",
+  "http://0.0.0.0/x",
+  "http://localhost/x",
+  "http://example.com/app.apk",
+  "https://example.com/setup.exe",
+  "https://example.com/x.zip",
+  "https://u:p@example.com/x.m3u8",
+  "http://2130706433/x.m3u8",
+  "https://x.onion/a",
+  "https://example.com/porn/a.m3u8"
+ ],
+ "mustBlockStrict": [
+  "http://example.com/live.m3u8",
+  "ftp://example.com/live.m3u8",
+  "file:///sdcard/x.m3u8",
+  "content://media/external/video/1",
+  "intent://scan/#Intent;scheme=zxing;end",
+  "javascript:alert(1)",
+  "data:text/html;base64,PHNjcmlwdD4=",
+  "https://user:pass@example.com/live.m3u8",
+  "https://example.com@evil.com/live.m3u8",
+  "https://127.0.0.1/live.m3u8",
+  "https://192.168.1.5/live.m3u8",
+  "https://8.8.8.8/live.m3u8",
+  "https://[::1]/live.m3u8",
+  "https://2130706433/live.m3u8",
+  "https://0x7f.0.0.1/live.m3u8",
+  "https://localhost/live.m3u8",
+  "https://printer.local/live.m3u8",
+  "https://router.lan/live.m3u8",
+  "https://xn--80ak6aa92e.com/live.m3u8",
+  "https://example.com:8081/live.m3u8",
+  "https://example.com/app.apk",
+  "https://example.com/setup.exe",
+  "https://example.com/payload.dex",
+  "https://example.com/archive.zip",
+  "https://example.com/run.sh",
+  "https://example.com/x.js",
+  "https://example.com/page.html",
+  "https://example.com/get.php?id=1",
+  "https://example.com/doc.pdf",
+  "https://abcdefgh.onion/live.m3u8",
+  "https://xvideos.example.com/live.m3u8",
+  "https://example.com/xxx/live.m3u8",
+  "https://example.com/live.m3u8?next=javascript:alert(1)",
+  "https://example.com/live .m3u8",
+  "https://example.com/live\n.m3u8",
+  "https://example/live.m3u8",
+  "",
+  "   ",
+  "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/x.m3u8"
+ ],
+ "note": "Generated by `python3 tool/streaming_security.py --dump-samples tool/security_samples.json`. Used by test/features/streaming/stream_security_test.dart. Do not edit by hand.",
+ "playlistBase": "https://example.com/live/index.m3u8"
+}

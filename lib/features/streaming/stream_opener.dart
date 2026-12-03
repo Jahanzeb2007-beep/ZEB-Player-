@@ -11,6 +11,7 @@ import 'stream_history.dart';
 import 'stream_models.dart';
 import 'stream_prober.dart';
 import 'stream_registry.dart';
+import 'stream_security.dart';
 import 'streaming_strings.dart';
 import 'vpn_detector.dart';
 import 'youtube_embed_page.dart';
@@ -27,6 +28,9 @@ class StreamOpener {
     String raw, {
     Map<String, String> extraHeaders = const {},
     void Function(String status)? onStatus,
+
+    /// true for a channel of the built-in list: it is held to the STRICT security rules.
+    bool fromCatalog = false,
   }) async {
     final s = StreamingStrings.of(context);
     final repaired = LinkRepair.repair(raw);
@@ -43,6 +47,8 @@ class StreamOpener {
 
     final strict = await VpnDetector.isActive();
     if (!LinkSafety.check(source.uri, strict: strict).allowed) return s.t('errBlocked');
+    // Security gate: https + real domain (catalogue), no programs/archives, no loopback, no @ tricks.
+    if (!StreamSecurity.vetUri(source.uri, strict: fromCatalog).allowed) return s.t('errBlocked');
 
     if (source.kind == StreamKind.youtube) {
       if (source.youtubeId == null) return s.t('errYoutube');
@@ -66,6 +72,15 @@ class StreamOpener {
     if (landed != null && landed.host != source.uri.host && !LinkSafety.check(landed, strict: strict).allowed) {
       return s.t('errBlocked');
     }
+    if (landed != null && !StreamSecurity.vetUri(landed, strict: fromCatalog).allowed) return s.t('errBlocked');
+
+    // Playlists (HLS / DASH): every link inside must pass the gate, or the whole stream is refused.
+    if (probe.kind == StreamKind.hls || probe.kind == StreamKind.dash) {
+      final manifest = await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
+      if (!context.mounted) return null;
+      if (manifest == null) return s.t('errOffline');
+      if (!StreamSecurity.vetPlaylist(manifest, landed ?? source.uri, strict: fromCatalog).allowed) return s.t('errBlocked');
+    }
 
     if (probe.isChannelPlaylist) {
       final text = await StreamProber.fetchText(source.copyWith(url: probe.finalUrl));
@@ -73,7 +88,7 @@ class StreamOpener {
       if (text == null) return s.t('errOffline');
       final entries = M3uParser.parse(text).where((e) {
         final u = Uri.tryParse(e.url.split('|').first);
-        return u != null && u.hasAuthority && LinkSafety.check(u, strict: strict).allowed;
+        return u != null && u.hasAuthority && LinkSafety.check(u, strict: strict).allowed && StreamSecurity.vetUri(u).allowed;
       }).toList();
       if (entries.isEmpty) return s.t('errNoLink');
       await StreamHistory.add(source.url);
@@ -104,6 +119,7 @@ class StreamOpener {
         ProbeError.gone => s.t('errGone'),
         ProbeError.server => s.t('errServer'),
         ProbeError.tls => s.t('errTls'),
+        ProbeError.blocked => s.t('errBlocked'),
         _ => s.t('errOffline'),
       };
 }

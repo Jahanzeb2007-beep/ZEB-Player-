@@ -1,15 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'channel_rules.dart';
 import 'link_repair.dart';
 import 'stream_prober.dart';
+import 'stream_security.dart';
 
 class Channel {
-  const Channel({required this.id, required this.name, required this.country, required this.countryName, required this.url, this.category = '', this.proof});
+  const Channel({required this.id, required this.name, required this.country, required this.countryName, required this.url, this.category = '', this.proof, this.raw = const <String, dynamic>{}});
   final String id, name, country, countryName, url, category;
+
+  /// The entry exactly as it is in the list file: the compliance gate is run on it again on every re-check.
+  final Map<String, dynamic> raw;
 
   /// Page where the broadcaster itself publishes this stream (kept for the owner's records).
   final String? proof;
@@ -22,6 +27,7 @@ class Channel {
         url: '${j['url']}',
         category: '${j['category'] ?? ''}',
         proof: j['proof'] as String?,
+        raw: j,
       );
 }
 
@@ -83,6 +89,21 @@ class ChannelHealth {
     return alive;
   }
 
+  /// The FULL re-check, run by the channel watcher every 30 seconds (ignores the 30-minute memory).
+  /// A channel stays in the list only if ALL of these still hold:
+  ///  1. the compliance gate: licence + public + legal are all clear,
+  ///  2. the security gate accepts the stream link,
+  ///  3. the broadcaster's proof page is still there (a 404 / 410 / no such site means: hide),
+  ///  4. the stream really answers as a video or playlist right now.
+  static Future<bool> checkNow(Channel c) async {
+    if (!ChannelRules.isShowable(c.raw)) return false; // an entry without its raw data cannot prove anything: hidden
+    if (!StreamSecurity.vetUrl(c.url, strict: true).allowed) return false;
+    final proof = c.proof;
+    if (proof != null && !await ProofPage.stillThere(proof)) return false;
+    _memo.remove(c.id);
+    return _check(c);
+  }
+
   static Future<bool> _check(Channel c) async {
     final memo = _memo[c.id];
     if (memo != null && DateTime.now().difference(memo.at) < _ttl) return memo.ok;
@@ -94,5 +115,33 @@ class ChannelHealth {
     }
     _memo[c.id] = (ok: ok, at: DateTime.now());
     return ok;
+  }
+}
+
+/// Is the broadcaster's own page (the proof that the stream is official and free) still there?
+/// Only a clear "gone" counts against the channel (404, 410, the site does not exist); a site that
+/// merely refuses robots (403, 429, 5xx) or is slow does not hide the channel, because that says
+/// nothing about the licence.
+class ProofPage {
+  ProofPage._();
+
+  static Future<bool> stillThere(String url, {Duration timeout = const Duration(seconds: 6)}) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !StreamSecurity.vetUri(uri, strict: true).allowed) return false;
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final req = await client.getUrl(uri).timeout(timeout);
+      req.followRedirects = false; // a redirect still means the page exists; never follow it anywhere
+      req.headers.set(HttpHeaders.userAgentHeader, 'ZEBPlayer/1.0 (Android)');
+      final res = await req.close().timeout(timeout);
+      await res.drain<void>();
+      return res.statusCode != 404 && res.statusCode != 410;
+    } on SocketException {
+      return false; // no such site
+    } catch (_) {
+      return true; // timeout / TLS hiccup: unknown, not proof of a problem
+    } finally {
+      client.close(force: true);
+    }
   }
 }

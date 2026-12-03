@@ -72,8 +72,13 @@ class Selection(unittest.TestCase):
         self.assertEqual(c, [])
 
     def test_best_quality_first(self):
-        per, c = self.run_sel([ch("A")], [st("A", url="https://a/360.m3u8", quality="360p"), st("A", url="https://a/1080.m3u8", quality="1080p")])
-        self.assertEqual(c[0]["streams"][0], "https://a/1080.m3u8")
+        per, c = self.run_sel([ch("A")], [st("A", url="https://a.example.net/360.m3u8", quality="360p"), st("A", url="https://a.example.net/1080.m3u8", quality="1080p")])
+        self.assertEqual(c[0]["streams"][0], "https://a.example.net/1080.m3u8")
+
+    def test_security_gate_drops_ip_port_and_program_streams(self):
+        per, c = self.run_sel([ch("A")], [st("A", url="https://8.8.8.8/a.m3u8"), st("A", url="https://x.example.net:8443/a.m3u8"),
+                                         st("A", url="https://x.example.net/update.apk"), st("A", url="https://x.example.net/page.html")])
+        self.assertEqual(c, [])
 
     def test_essex_style_names_are_not_blocked(self):
         self.assertFalse(w.unsafe_link("https://www.essex.example.org/live.m3u8"))
@@ -89,10 +94,10 @@ class Selection(unittest.TestCase):
 class Verify(unittest.TestCase):
     def cands(self):
         return [
-            {"id": "ok", "name": "OK", "country": "DE", "countryName": "Germany", "website": "https://dw.com", "categories": ["news"], "streams": ["https://a/1.m3u8"]},
-            {"id": "dead", "name": "Dead", "country": "DE", "countryName": "Germany", "website": "https://dw.com", "categories": [], "streams": ["https://a/dead.m3u8"]},
-            {"id": "gone", "name": "Gone", "country": "QA", "countryName": "Qatar", "website": "https://aljazeera.com/gone", "categories": [], "streams": ["https://a/1.m3u8"]},
-            {"id": "second", "name": "Second", "country": "QA", "countryName": "Qatar", "website": "https://aljazeera.com", "categories": [], "streams": ["https://a/dead.m3u8", "https://a/2.m3u8"]},
+            {"id": "ok", "name": "OK", "country": "DE", "countryName": "Germany", "website": "https://dw.com", "categories": ["news"], "streams": ["https://a.example.net/1.m3u8"]},
+            {"id": "dead", "name": "Dead", "country": "DE", "countryName": "Germany", "website": "https://dw.com", "categories": [], "streams": ["https://a.example.net/dead.m3u8"]},
+            {"id": "gone", "name": "Gone", "country": "QA", "countryName": "Qatar", "website": "https://aljazeera.com/gone", "categories": [], "streams": ["https://a.example.net/1.m3u8"]},
+            {"id": "second", "name": "Second", "country": "QA", "countryName": "Qatar", "website": "https://aljazeera.com", "categories": [], "streams": ["https://a.example.net/dead.m3u8", "https://a.example.net/2.m3u8"]},
         ]
 
     def test_live_and_proof_checks(self):
@@ -103,7 +108,14 @@ class Verify(unittest.TestCase):
         self.assertEqual({e["id"] for e in shipped}, {"w-ok", "w-second"})
         self.assertEqual({r[0] for r in rejected}, {"Dead", "Gone"})
         second = next(e for e in shipped if e["id"] == "w-second")
-        self.assertEqual(second["url"], "https://a/2.m3u8")
+        self.assertEqual(second["url"], "https://a.example.net/2.m3u8")
+
+    def test_security_failure_reason_is_reported(self):
+        per, _ = w.select_candidates(index([], []), ALLOW, DENY)
+        ps = lambda u: (False, "security: file starts like a Windows program")
+        shipped, rejected = w.verify(self.cands()[:1], per, probe_s=ps, probe_p=lambda u: ("ok", "200"), workers=1)
+        self.assertEqual(shipped, [])
+        self.assertIn("security:", rejected[0][2])
 
     def test_output_matches_the_app_rules(self):
         per, _ = w.select_candidates(index([], []), ALLOW, DENY)
@@ -114,10 +126,82 @@ class Verify(unittest.TestCase):
         self.assertTrue(e["proof"].startswith("https://"))
         self.assertTrue(e["url"].startswith("https://"))
 
+    def test_shipped_entries_carry_the_three_answers(self):
+        per, _ = w.select_candidates(index([], []), ALLOW, DENY)
+        shipped, _ = w.verify(self.cands()[:1], per, probe_s=lambda u: (True, ""), probe_p=lambda u: ("ok", "200"))
+        e = shipped[0]
+        self.assertIs(e["licensed"], True)
+        self.assertIn(e["basis"], ("official-free", "public-domain", "open-license"))
+        self.assertIs(e["publicFree"], True)
+        self.assertIs(e["legalClear"], True)
+        self.assertEqual(w.comp.issues(e, DENY), [])
+
     def test_already_known_stream_is_not_duplicated(self):
         per, _ = w.select_candidates(index([], []), ALLOW, DENY)
         shipped, _ = w.verify(self.cands()[:1], per, probe_s=lambda u: (True, ""), probe_p=lambda u: ("ok", "200"))
-        self.assertEqual(w.drop_already_known(shipped, {"https://a/1.m3u8"}, per), [])
+        self.assertEqual(w.drop_already_known(shipped, {"https://a.example.net/1.m3u8"}, per), [])
+
+
+class FakeResponse:
+    def __init__(self, body, ctype, url):
+        self._b, self.headers, self._u = body, {"Content-Type": ctype}, url
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def read(self, n=-1): return self._b[:n] if n >= 0 else self._b
+    def geturl(self): return self._u
+
+
+class FakeOpener:
+    def __init__(self, resp): self.resp = resp
+    def open(self, req, timeout=0): return self.resp
+
+
+class SecureProbe(unittest.TestCase):
+    def probe(self, body, ctype, final="https://cdn.example.net/live/index.m3u8"):
+        old = w._OPENER
+        w._OPENER = FakeOpener(FakeResponse(body, ctype, final))
+        try:
+            return w.probe_stream("https://cdn.example.net/live/index.m3u8")
+        finally:
+            w._OPENER = old
+
+    def test_clean_playlist_passes(self):
+        ok, why = self.probe(b"#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n", "application/vnd.apple.mpegurl")
+        self.assertTrue(ok, why)
+
+    def test_playlist_pointing_at_a_program_is_refused(self):
+        ok, why = self.probe(b"#EXTM3U\n#EXTINF:6,\nhttps://cdn.example.net/evil.apk\n", "application/vnd.apple.mpegurl")
+        self.assertFalse(ok)
+        self.assertTrue(why.startswith("security:"), why)
+
+    def test_program_pretending_to_be_video_is_refused(self):
+        ok, why = self.probe(b"MZ\x90\x00\x03", "video/mp4")
+        self.assertFalse(ok)
+        self.assertTrue(why.startswith("security:"), why)
+
+    def test_a_redirect_that_lands_on_an_ip_is_refused(self):
+        ok, why = self.probe(b"#EXTM3U\n", "application/vnd.apple.mpegurl", final="https://8.8.8.8/x.m3u8")
+        self.assertFalse(ok)
+        self.assertTrue(why.startswith("security:"), why)
+
+    def test_unsafe_start_link_is_refused_without_any_request(self):
+        ok, why = w.probe_stream("http://example.com/live.m3u8")
+        self.assertFalse(ok)
+        self.assertTrue(why.startswith("security:"), why)
+
+
+class RulesFile(unittest.TestCase):
+    def test_allow_list_is_clean(self):
+        import re as _re
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "streaming", "official_broadcasters.json")
+        with open(path, encoding="utf-8") as f:
+            r = json.load(f)
+        allow = [x["domain"] for x in r["allow"]]
+        deny = [x["domain"] for x in r["deny"]]
+        self.assertEqual(len(allow), len(set(allow)), "duplicate allow domain")
+        self.assertEqual(set(allow) & set(deny), set(), "a domain is both allowed and denied")
+        for d in allow:
+            self.assertRegex(d, r"^[a-z0-9.-]+\.[a-z]{2,}$")
 
 
 class EndToEnd(unittest.TestCase):
