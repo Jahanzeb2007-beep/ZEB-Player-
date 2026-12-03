@@ -1,0 +1,368 @@
+name: ZEB Adaptive - verify on every Android version
+
+# What this workflow proves (all automatic, nothing to click except "Run workflow"):
+#   1. rust      : the decision brain passes its 48+ unit tests, builds in release mode
+#   2. native    : the C++ probe passes its tests, also under AddressSanitizer + UBSan, and talks to the Rust brain
+#   3. kotlin    : the Kotlin fallback + glue compile and pass their tests
+#   4. catalog   : EVERY chip in the hardware database x 7 RAM sizes x Android 5..17+ x heat/battery/memory cases
+#   5. android-libs : Rust brain cross-built for arm64-v8a, armeabi-v7a, x86_64, x86 (16 KB aligned, exports checked)
+#   6. emulators : the REAL code runs on Android 5.0 ... 17 emulators with different RAM / CPU-core counts
+#   7. verdict   : one green/red answer
+#   8. commit-libs: ONLY when everything above is green and you started the run by hand: the verified Rust
+#                  libraries (arm64-v8a + armeabi-v7a, the CPU types the app is built for) are committed into
+#                  android_overrides/app/src/main/jniLibs, exactly like the ZEB Firewall workflow does.
+#                  The normal Android build then packs them. (Without them the app still works: the Kotlin
+#                  fallback brain does the same job.)
+#
+# Run it any time: Actions tab > "ZEB Adaptive - verify on every Android version" > Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      depth:
+        description: "full = every Android version 5-17 (about 21 emulators). quick = 6 emulators."
+        type: choice
+        options: [full, quick]
+        default: full
+      commit_libs:
+        description: "If everything passes, put the Rust libraries into the app (android_overrides/.../jniLibs)?"
+        type: boolean
+        default: true
+  push:
+    paths:
+      - "zeb_adaptive/**"
+      - ".github/workflows/zeb-adaptive.yml"
+  pull_request:
+    paths:
+      - "zeb_adaptive/**"
+      - ".github/workflows/zeb-adaptive.yml"
+
+concurrency:
+  group: zeb-adaptive-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  MODULE: zeb_adaptive
+  KOTLIN_VERSION: "2.0.21"
+
+jobs:
+  # ------------------------------------------------------------------------------------------
+  rust:
+    name: 1 - Rust brain (tests + release build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Unit tests (every rule, fuzz, governor, database integrity)
+        working-directory: ${{ env.MODULE }}/rust
+        run: cargo test --release
+      - name: Clippy (informational)
+        working-directory: ${{ env.MODULE }}/rust
+        run: cargo clippy --release --all-targets -- -W clippy::all
+        continue-on-error: true
+      - name: Release build + exported functions
+        working-directory: ${{ env.MODULE }}/rust
+        run: |
+          cargo build --release --lib
+          nm -D --defined-only target/release/libzeb_brain.so | grep zeb_brain_ | tee exports.txt
+          test "$(wc -l < exports.txt)" -ge 5
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rust-host-lib
+          path: ${{ env.MODULE }}/rust/target/release/libzeb_brain.so
+          retention-days: 7
+
+  # ------------------------------------------------------------------------------------------
+  native:
+    name: 2 - C++ probe (tests + sanitizers + Rust boundary)
+    runs-on: ubuntu-latest
+    needs: rust
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: rust-host-lib
+          path: brain
+      - name: Normal build + tests (with the real Rust library)
+        run: |
+          cmake -S $MODULE/native -B build-n -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-n -j2
+          ZEB_BRAIN_PATH="$PWD/brain/libzeb_brain.so" ./build-n/zeb_probe_test
+      - name: AddressSanitizer + UBSan build + tests
+        run: |
+          cmake -S $MODULE/native -B build-s -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          cmake --build build-s -j2
+          ZEB_BRAIN_PATH="$PWD/brain/libzeb_brain.so" ASAN_OPTIONS=detect_leaks=0 ./build-s/zeb_probe_test
+
+  # ------------------------------------------------------------------------------------------
+  kotlin:
+    name: 3 - Kotlin (fallback brain + glue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Cache Kotlin compiler
+        id: kc
+        uses: actions/cache@v4
+        with:
+          path: kotlinc
+          key: kotlinc-${{ env.KOTLIN_VERSION }}
+      - name: Download Kotlin compiler
+        if: steps.kc.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o kc.zip "https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip"
+          unzip -q kc.zip
+      - name: Pure Kotlin tests (wire format, Decision, fallback brain, governor)
+        run: |
+          K=$MODULE/kotlin
+          kotlinc/bin/kotlinc $K/SignalText.kt $K/Decision.kt $K/KotlinBrain.kt $MODULE/kotlin_host_test/HostTest.kt -include-runtime -d host.jar
+          java -cp host.jar com.zeb.player.adaptive.HostTestKt
+      - name: Type-check ALL Kotlin sources (Android + Flutter glue) and the emulator tests
+        run: |
+          kotlinc/bin/kotlinc $MODULE/kotlin/*.kt $MODULE/kotlin_host_test/stubs/*.kt $MODULE/kotlin_host_test/stubs_test/*.kt \
+            $MODULE/harness/app/src/androidTest/kotlin/com/zeb/player/adaptive/harness/AdaptiveInstrumentedTest.kt -d check.jar
+
+  # ------------------------------------------------------------------------------------------
+  catalog:
+    name: 4 - Hardware catalog (every chip x RAM x Android version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run the catalog (fails if any safety rule is broken)
+        working-directory: ${{ env.MODULE }}/rust
+        run: |
+          set -o pipefail
+          cargo run --release --bin zeb_catalog | tee "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        run: cp "$GITHUB_STEP_SUMMARY" catalog.md || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: hardware-catalog-report
+          path: catalog.md
+          retention-days: 30
+
+  # ------------------------------------------------------------------------------------------
+  android-libs:
+    name: 5 - Rust brain for every Android CPU type
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo-ndk
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-v1
+      - name: Build + check (exports, 16 KB alignment)
+        run: bash $MODULE/tool/build_rust_android.sh "$PWD/$MODULE/rust/jniLibs" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rust-android-libs
+          path: ${{ env.MODULE }}/rust/jniLibs
+          retention-days: 14
+
+  # ------------------------------------------------------------------------------------------
+  plan:
+    name: Plan emulator cells
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: p
+        run: python3 $MODULE/tool/plan_matrix.py "${{ inputs.depth || 'full' }}"
+
+  # ------------------------------------------------------------------------------------------
+  emulators:
+    name: 6 - Android ${{ matrix.api }} | ${{ matrix.ram }} MB | ${{ matrix.cores }} cores
+    runs-on: ubuntu-latest
+    needs: [plan, android-libs, native, kotlin]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: rust-android-libs
+          path: ${{ env.MODULE }}/rust/jniLibs
+
+      - name: Enable KVM (fast emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Android build parts (NDK, CMake, platform 36)
+        run: |
+          SDKM="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0" >/dev/null
+
+      - name: Build the test app and its tests (before the emulator starts)
+        working-directory: ${{ env.MODULE }}/harness
+        run: gradle assembleDebug assembleDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace
+
+      - name: Start Android ${{ matrix.api }} emulator and run the tests
+        id: emu
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          ram-size: ${{ matrix.ram }}M
+          heap-size: ${{ matrix.heap }}M
+          cores: ${{ matrix.cores }}
+          disk-size: 3072M
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          working-directory: ${{ env.MODULE }}/harness
+          script: |
+            adb logcat -c
+            gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
+            adb logcat -d -s ZebAdaptiveTest:I > "$GITHUB_WORKSPACE/zeb-logcat.txt"
+
+      - name: Turn the logs into a result
+        if: always()
+        run: python3 $MODULE/tool/cell_result.py "${{ matrix.name }}" ${{ matrix.api }} ${{ matrix.ram }} ${{ matrix.cores }} cells
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: cell-${{ matrix.name }}
+          path: cells/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: logs-${{ matrix.name }}
+          path: |
+            gradle-out.txt
+            zeb-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ------------------------------------------------------------------------------------------
+  tick-table:
+    name: Android version tick table
+    runs-on: ubuntu-latest
+    needs: emulators
+    if: always()
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: cell-*
+          path: results
+          merge-multiple: true
+      - name: Build the table
+        run: |
+          set +e
+          python3 $MODULE/tool/summarize_matrix.py results
+          code=$?
+          cat matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-version-tick-table
+          path: matrix-summary.md
+          retention-days: 30
+
+  # ------------------------------------------------------------------------------------------
+  verdict:
+    name: 7 - Verdict
+    runs-on: ubuntu-latest
+    needs: [rust, native, kotlin, catalog, android-libs, tick-table]
+    if: always()
+    steps:
+      - name: Final answer
+        run: |
+          {
+            echo "## ZEB Adaptive verdict"
+            echo
+            echo "| check | result |"
+            echo "|---|---|"
+            echo "| Rust brain tests | ${{ needs.rust.result }} |"
+            echo "| C++ probe tests + sanitizers | ${{ needs.native.result }} |"
+            echo "| Kotlin fallback + glue | ${{ needs.kotlin.result }} |"
+            echo "| Hardware catalog (all chips x RAM x Android) | ${{ needs.catalog.result }} |"
+            echo "| Rust build for every CPU type | ${{ needs.android-libs.result }} |"
+            echo "| Emulators on every Android version | ${{ needs.tick-table.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ needs.rust.result }}" = success ] && [ "${{ needs.native.result }}" = success ] && \
+             [ "${{ needs.kotlin.result }}" = success ] && [ "${{ needs.catalog.result }}" = success ] && \
+             [ "${{ needs.android-libs.result }}" = success ] && [ "${{ needs.tick-table.result }}" = success ]; then
+            echo "ALL CHECKS PASSED: the adaptive system is verified." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "SOMETHING FAILED: open the red job above and send me its log." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+  # ------------------------------------------------------------------------------------------
+  commit-libs:
+    name: 8 - Put the verified Rust libraries into the app
+    runs-on: ubuntu-latest
+    needs: verdict
+    if: needs.verdict.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.commit_libs
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: rust-android-libs
+          path: built
+      - name: Copy and commit
+        run: |
+          dest=android_overrides/app/src/main/jniLibs
+          for abi in arm64-v8a armeabi-v7a; do
+            test -f "built/$abi/libzeb_brain.so" || { echo "missing built/$abi/libzeb_brain.so"; exit 1; }
+            mkdir -p "$dest/$abi"
+            cp "built/$abi/libzeb_brain.so" "$dest/$abi/libzeb_brain.so"
+          done
+          git config user.name "zeb-adaptive-bot"
+          git config user.email "zeb-adaptive-bot@users.noreply.github.com"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "Libraries unchanged, nothing to commit."
+          else
+            git commit -m "ZEB Adaptive: Rust brain libraries (all checks passed)"
+            git push
+          fi
