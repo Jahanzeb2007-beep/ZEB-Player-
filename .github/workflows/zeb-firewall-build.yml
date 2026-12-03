@@ -1,0 +1,93 @@
+name: ZEB FIREWALL build (Rust + C)
+
+# Run this by hand: Actions -> "ZEB FIREWALL build (Rust + C)" -> Run workflow.
+#  1) TEST   : Rust unit tests + C tests (with memory-error checks). If anything fails, NOTHING else happens.
+#  2) BUILD  : builds the Rust library for arm64-v8a and armeabi-v7a (Android 5.0+, API 21).
+#  3) COMMIT : (optional, default yes) puts the two .so files into
+#              android_overrides/app/src/main/jniLibs/<abi>/ so the normal Android build packs them.
+# The C part (libzebfw_c.so) needs no step here: the normal Android build compiles it through CMake.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_libs:
+        description: "Commit the built Rust libraries into the repo (jniLibs)?"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust unit tests
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo test --manifest-path native/zebfw/rust/Cargo.toml
+
+      - name: C tests (address + undefined-behaviour checks)
+        run: |
+          cd android_overrides/app/src/main/cpp/zebfw
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -o /tmp/zebfw_test test_zebfw.c zebfw.c
+          /tmp/zebfw_test
+
+  build-android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust + Android targets
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install cargo-ndk --locked
+
+      - name: Build Rust library (arm64-v8a, 16 KB page aligned)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cd native/zebfw/rust
+          cargo ndk -t arm64-v8a --platform 21 -o "$GITHUB_WORKSPACE/jniLibs" build --release
+
+      - name: Build Rust library (armeabi-v7a)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          unset RUSTFLAGS
+          cd native/zebfw/rust
+          cargo ndk -t armeabi-v7a --platform 21 -o "$GITHUB_WORKSPACE/jniLibs" build --release
+
+      - name: Check the libraries
+        run: |
+          ls -l jniLibs/*/
+          for f in jniLibs/*/libzebfw_rust.so; do
+            file "$f"
+            nm -D "$f" | grep -q zebfw_rs_check_url || { echo "missing export in $f"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: zebfw-rust-jniLibs
+          path: jniLibs
+
+      - name: Commit libraries into the repo
+        if: ${{ github.event.inputs.commit_libs != 'false' }}
+        run: |
+          dest=android_overrides/app/src/main/jniLibs
+          mkdir -p "$dest"
+          cp -r jniLibs/* "$dest"/
+          git config user.name "zeb-firewall-bot"
+          git config user.email "zeb-firewall-bot@users.noreply.github.com"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "Libraries unchanged, nothing to commit."
+          else
+            git commit -m "ZEB firewall: Rust libraries (tests passed)"
+            git push
+          fi
