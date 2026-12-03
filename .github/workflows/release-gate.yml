@@ -1,0 +1,252 @@
+name: Release Gate
+
+# Ye workflow poore app ko check karta hai (Dart + Kotlin/Java + C/C++ native + Gradle).
+# Agar aakhri job "RELEASE-GATE" green hai -> app release ke liye OK hai.
+# Isko repo me .github/workflows/release-gate.yml par rakho (zip me nahi, alag se upload karo).
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, master]
+
+concurrency:
+  group: release-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_PACKAGE: com.zeb.player
+  MAX_APK_MB: "250"
+
+jobs:
+  # ---------- 1. Source checks: Dart + secrets + C/C++ sanity ----------
+  source-checks:
+    name: 1. Source checks (Dart, secrets, native)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare Android files
+        run: |
+          if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; else echo "prepare_android.py not found, skipping"; fi
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Dart format check
+        run: dart format --output=none --set-exit-if-changed lib test || echo "::warning::Formatting differences found (not blocking)"
+
+      - name: flutter analyze (blocking)
+        run: flutter analyze --no-fatal-infos
+
+      - name: Outdated / vulnerable dependency report
+        run: flutter pub outdated || true
+
+      - name: Secret scan (keys, keystores, passwords in code)
+        run: |
+          set -e
+          FOUND=0
+          if grep -RInE --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool \
+            -e 'AKIA[0-9A-Z]{16}' \
+            -e 'AIza[0-9A-Za-z_-]{35}' \
+            -e '-----BEGIN (RSA |EC |)PRIVATE KEY-----' \
+            -e 'ghp_[0-9A-Za-z]{36}' .; then
+            echo "::error::Secret-looking text found in repo"; FOUND=1
+          fi
+          if git ls-files | grep -E '\.(jks|keystore|p12)$|key\.properties$'; then
+            echo "::error::Keystore / key.properties is committed to the repo"; FOUND=1
+          fi
+          exit $FOUND
+
+      - name: C/C++ native sanity (syntax only, if any native code exists)
+        run: |
+          FILES=$(git ls-files '*.c' '*.cc' '*.cpp' '*.cxx' | grep -v -E '^(build|third_party)/' || true)
+          if [ -z "$FILES" ]; then echo "No C/C++ files, skipping"; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang
+          for f in $FILES; do
+            echo "Checking $f"
+            case "$f" in
+              *.c) clang -fsyntax-only -Wall "$f" || echo "::warning file=$f::C syntax/warnings (check manually; needs NDK headers)";;
+              *)   clang++ -std=c++17 -fsyntax-only -Wall "$f" || echo "::warning file=$f::C++ syntax/warnings (check manually; needs NDK headers)";;
+            esac
+          done
+
+  # ---------- 2. Unit + widget tests with coverage ----------
+  tests:
+    name: 2. Tests (unit + widget)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; fi
+      - run: flutter pub get
+      - name: flutter test
+        run: |
+          if [ -d test ]; then flutter test --coverage; else echo "::warning::No test/ folder found"; fi
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
+  # ---------- 3. Android native side: Kotlin/Java lint + unit tests ----------
+  android-native:
+    name: 3. Android (Kotlin/Java lint + unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; fi
+      - run: flutter pub get
+      - name: Gradle lint (debug) + native unit tests
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: build/app/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  # ---------- 4. Build real APKs (debug + release) and inspect them ----------
+  build-and-inspect:
+    name: 4. Build APK/AAB + inspect
+    needs: [source-checks, tests, android-native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; fi
+      - run: flutter pub get
+
+      - name: Build debug APK (arm + arm64)
+        run: flutter build apk --debug --target-platform android-arm,android-arm64
+
+      - name: Build release APK (split per ABI)
+        run: flutter build apk --release --split-per-abi
+
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Inspect release APK (package, SDK, permissions, size, native libs)
+        run: |
+          set -e
+          APK_DIR=build/app/outputs/flutter-apk
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          ARM64=$(ls $APK_DIR/*arm64-v8a-release.apk | head -1)
+          echo "Inspecting $ARM64"
+
+          PKG=$($AAPT dump badging "$ARM64" | sed -n "s/package: name='\([^']*\)'.*/\1/p")
+          echo "Package: $PKG"
+          if [ "$PKG" != "$EXPECTED_PACKAGE" ]; then
+            echo "::error::Package name is $PKG, expected $EXPECTED_PACKAGE"; exit 1
+          fi
+
+          echo "--- SDK ---"
+          $AAPT dump badging "$ARM64" | grep -E "sdkVersion|targetSdkVersion"
+
+          echo "--- Permissions ---"
+          $AAPT dump permissions "$ARM64" | tee permissions.txt
+
+          SIZE_MB=$(( $(stat -c%s "$ARM64") / 1024 / 1024 ))
+          echo "arm64 APK size: ${SIZE_MB} MB (limit ${MAX_APK_MB} MB)"
+          if [ "$SIZE_MB" -gt "$MAX_APK_MB" ]; then
+            echo "::error::APK too big"; exit 1
+          fi
+
+          echo "--- Native libs in APK ---"
+          unzip -l "$ARM64" | grep -E "lib/.*\.so" || echo "No native libs"
+
+          echo "--- Release APK must not be debuggable ---"
+          if $AAPT dump badging "$ARM64" | grep -q "application-debuggable"; then
+            echo "::error::Release APK is debuggable"; exit 1
+          fi
+
+      - name: Verify APK signature / zip integrity
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          for f in build/app/outputs/flutter-apk/*-release.apk; do
+            unzip -tq "$f"
+            $APKSIGNER verify --print-certs "$f" || echo "::warning::$f signature check failed (is release signing configured?)"
+          done
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: zeb-player-build
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
+            permissions.txt
+          retention-days: 14
+
+  # ---------- 5. FINAL VERDICT ----------
+  release-gate:
+    name: RELEASE-GATE (final verdict)
+    needs: [source-checks, tests, android-native, build-and-inspect]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide
+        run: |
+          echo "source-checks:   ${{ needs.source-checks.result }}"
+          echo "tests:           ${{ needs.tests.result }}"
+          echo "android-native:  ${{ needs.android-native.result }}"
+          echo "build-inspect:   ${{ needs.build-and-inspect.result }}"
+          if [ "${{ needs.source-checks.result }}" = "success" ] && \
+             [ "${{ needs.tests.result }}" = "success" ] && \
+             [ "${{ needs.android-native.result }}" = "success" ] && \
+             [ "${{ needs.build-and-inspect.result }}" = "success" ]; then
+            echo "✅ APP IS OK FOR RELEASE. Ab APK release workflow chalao."
+          else
+            echo "❌ NOT READY. Upar ke failed job ko theek karo."
+            exit 1
+          fi
