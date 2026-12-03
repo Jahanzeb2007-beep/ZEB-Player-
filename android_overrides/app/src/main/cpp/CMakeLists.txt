@@ -30,3 +30,23 @@ find_library(log-lib log)
 target_link_libraries(zeb_hyper_audio
     ${log-lib}
 )
+
+# ---------------------------------------------------------------------------------------------
+# ZEB Firewall (C part): phone probe + file-header scanner. A SEPARATE library, so if it ever fails
+# to load the rest of the app (including zeb_hyper_audio) is not affected. Rust part: libzebfw_rust.so
+# comes from native/zebfw/rust (built by the "ZEB FIREWALL build" workflow into jniLibs).
+# ---------------------------------------------------------------------------------------------
+add_library(zebfw_c SHARED zebfw/zebfw.c)
+
+target_compile_options(zebfw_c PRIVATE
+    -O2
+    -Wall
+    -Wextra
+    -fvisibility=hidden
+)
+
+if(ANDROID)
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a" OR CMAKE_ANDROID_ARCH_ABI STREQUAL "x86_64")
+        target_link_options(zebfw_c PRIVATE "-Wl,-z,max-page-size=16384")
+    endif()
+endif()

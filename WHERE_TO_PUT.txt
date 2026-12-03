@@ -1,11 +1,22 @@
-इस ज़िप की हर फाइल अपने ही path पर repo में डालें (मौजूद हो तो replace करें). कुल 19 कोड फाइलें.
-पिछले ज़िप की सारी फाइलें इसमें शामिल हैं, इसलिए सिर्फ़ यही ज़िप डालना काफ़ी है.
+ZEB Firewall - new / changed files only. Copy this zip's folders over your repo (same paths).
 
-इस बार नया / बदला:
-  lib/features/cast/cast_session.dart            (mediaSessionId + rawRequest जोड़े -> 4 errors ख़त्म)
-  lib/features/cast/v2/cast_v2_hub.dart          (लाइन 589 का hint ठीक)
-  lib/features/cast/v2/cast_transcode_wrapper.dart  (channel नाम const में -> WARN ख़त्म)
-  lib/features/cast/v2/cast_remux_wrapper.dart      (वही -> WARN ख़त्म)
-  test/features/cast/v2/cast_session_bridge_test.dart (NEW, 2 tests)
+NEW
+  native/zebfw/rust/                    Rust address-rule engine (Cargo.toml + src/lib.rs)
+  android_overrides/app/src/main/cpp/zebfw/   C probe + scanner (+ tests)
+  lib/core/security/zeb_firewall.dart, zeb_firewall_rules.dart, zeb_firewall_native.dart
+  test/zeb_firewall_rules_test.dart
+  .github/workflows/zeb-firewall-build.yml    (add this one by hand on GitHub: Add file > Create new file)
+  docs/ZEB_FIREWALL.md
 
-फिर चलाएँ:  bash verify.sh   (या GitHub पर cast-report workflow दोबारा चलाएँ)
+CHANGED (small)
+  lib/main.dart                                 3 lines: import + installGuard() + start after 25 s
+  android_overrides/app/src/main/cpp/CMakeLists.txt   + a separate zebfw_c library (appended at the end)
+
+ALSO ADD ONE LINE to pubspec.yaml, under dependencies (next to crypto):
+  ffi: ^2.1.0
+
+ORDER
+  1. Upload everything above, then run: Actions > "ZEB FIREWALL build (Rust + C)" > Run workflow.
+     It tests Rust and C first; only if all pass does it build and save the Rust libraries.
+  2. Then run the normal Android build. If anything fails, send me the red text.
+Until step 1 has run, the app still works: it uses the Dart rules (the native parts are optional).

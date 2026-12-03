@@ -8,6 +8,7 @@ import 'core/settings/settings_controller.dart';
 import 'data/app_databases.dart';
 import 'core/stability/crash_breaker.dart';
 import 'core/stability/stability_runtime.dart';
+import 'core/security/zeb_firewall.dart';
 import 'core/security/zeb_shield.dart';
 
 Future<void> main() async {
@@ -39,6 +40,8 @@ Future<void> main() async {
     );
   };
   StabilityRuntime.install();
+  // ZEB Firewall guard: only swaps one settings object (no work, no network). The checks start later.
+  ZebFirewall.installGuard();
   // If a native engine killed the app last time, that engine is skipped for that file now.
   unawaited(CrashBreaker.recover());
   registerNativeNotices();
@@ -54,6 +57,8 @@ Future<void> main() async {
       Future<void>.delayed(const Duration(milliseconds: 600), () => AppDatabases.instance.warmUp());
       // ZEB Shield: the app checks its own folders once every 24 hours, offline (starts 20 s after launch).
       Future<void>.delayed(const Duration(seconds: 20), ZebShield.start);
+      // ZEB Firewall: light watch + 24 h deep scan + net check (starts 25 s after launch, offline-safe).
+      Future<void>.delayed(const Duration(seconds: 25), ZebFirewall.start);
       // libmpv loads quietly in the background, so a video that needs it opens at once too.
       Future<void>.delayed(const Duration(milliseconds: 2500), () {
         try { MediaKit.ensureInitialized(); } catch (_) {}
