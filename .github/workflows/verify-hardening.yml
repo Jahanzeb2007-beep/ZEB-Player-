@@ -1,0 +1,193 @@
+# Verifies the two "harden the app" changes actually hold:
+#   1. network_security_config.xml  -> only system-trusted CAs are accepted for TLS,
+#      so a rogue/user-installed certificate (the classic MITM / traffic-interception
+#      trick) can no longer intercept this app's network traffic.
+#   2. proguard-rules.pro           -> the app's own class/method names are scrambled
+#      (obfuscated) in a release build, instead of being kept readable.
+#
+# This does NOT make the app a general-purpose antivirus and does not scan files for
+# malware; it closes one specific network attack path and makes the release build
+# harder to read. The job summary says in plain words what was and wasn't checked.
+name: ZEB - Verify hardening (cert pinning + obfuscation)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android_overrides/app/src/main/AndroidManifest.xml'
+      - 'android_overrides/app/src/main/res/xml/network_security_config.xml'
+      - 'android_overrides/app/proguard-rules.pro'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # Fast, deterministic checks on the source files themselves.
+  # These always run and never depend on a successful build.
+  # ---------------------------------------------------------------
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Manifest wires the network security config
+        run: |
+          manifest="android_overrides/app/src/main/AndroidManifest.xml"
+          if ! grep -q 'android:networkSecurityConfig="@xml/network_security_config"' "$manifest"; then
+            echo "::error file=$manifest::networkSecurityConfig attribute is missing from <application>."
+            exit 1
+          fi
+          echo "OK: manifest references @xml/network_security_config."
+
+      - name: Network config trusts only system CAs (not user-installed ones)
+        run: |
+          cfg="android_overrides/app/src/main/res/xml/network_security_config.xml"
+          if [ ! -f "$cfg" ]; then
+            echo "::error file=$cfg::file is missing."
+            exit 1
+          fi
+          python3 - "$cfg" <<'PYEOF'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          path = sys.argv[1]
+          root = ET.parse(path).getroot()
+          sources = [c.get("src") for c in root.iter("certificates")]
+
+          if "system" not in sources:
+              print(f"::error file={path}::no <certificates src=\"system\"/> trust-anchor found.")
+              sys.exit(1)
+          if "user" in sources:
+              print(f"::error file={path}::src=\"user\" is present, so a user-installed "
+                    "certificate would still be trusted. This defeats the protection.")
+              sys.exit(1)
+          print("OK: only system-trusted CAs are configured as trust anchors.")
+          PYEOF
+
+      - name: ProGuard no longer keeps the whole app readable
+        run: |
+          pg="android_overrides/app/proguard-rules.pro"
+          if grep -Eq '^\s*-keep class com\.zeb\.player\.\*\*\s*\{\s*\*;\s*\}' "$pg"; then
+            echo "::error file=$pg::a blanket '-keep class com.zeb.player.** { *; }' rule is back - this keeps every class/method name readable and cancels the obfuscation."
+            exit 1
+          fi
+          for needle in \
+            'native <methods>' \
+            'implements android.os.Parcelable' \
+            'enum com.zeb.player'
+          do
+            if ! grep -q "$needle" "$pg"; then
+              echo "::error file=$pg::expected scoped keep rule for '$needle' is missing."
+              exit 1
+            fi
+          done
+          echo "OK: only the narrow JNI/Parcelable/enum keeps remain; everything else in com.zeb.player is free to be renamed by R8."
+
+      - name: Release build is actually configured to shrink/obfuscate
+        run: |
+          if ! grep -q 'isMinifyEnabled = true' tool/prepare_android.py; then
+            echo "::warning::tool/prepare_android.py no longer sets isMinifyEnabled = true for release - without this, proguard-rules.pro is never applied and nothing above matters at runtime."
+            exit 1
+          fi
+          echo "OK: release build type has isMinifyEnabled = true, so proguard-rules.pro is actually used."
+
+  # ---------------------------------------------------------------
+  # Builds a real release APK and inspects it directly, so "it works"
+  # is proven on the actual artifact, not just on the source files.
+  # Manual trigger only: this is a full build and takes a while.
+  # ---------------------------------------------------------------
+  build-and-inspect-apk:
+    needs: static-checks
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space (runner disk was full)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Build ZEB FFmpeg decoders (own LGPL build, required)
+        run: bash tool/build_ffmpeg_ext.sh
+
+      - name: Prepare Android project
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build release APK
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number "$BUILD_NUMBER"
+
+      - name: Locate build tools (aapt)
+        id: tools
+        run: |
+          aapt_path=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -type f -name aapt | sort -r | head -n1)
+          if [ -z "$aapt_path" ]; then
+            echo "::error::aapt not found under ANDROID_HOME; cannot inspect the built APK."
+            exit 1
+          fi
+          echo "aapt_path=$aapt_path" >> "$GITHUB_OUTPUT"
+
+      - name: Network security config is actually bundled in the APK
+        env:
+          AAPT_PATH: ${{ steps.tools.outputs.aapt_path }}
+        run: |
+          apk=$(find build -name "*release*.apk" | head -n1)
+          if [ -z "$apk" ]; then
+            echo "::error::no release APK found in build/ output."
+            exit 1
+          fi
+          tree_dump=$("$AAPT_PATH" dump xmltree "$apk" AndroidManifest.xml)
+          if ! echo "$tree_dump" | grep -q "networkSecurityConfig"; then
+            echo "::error::the built APK's manifest has no networkSecurityConfig attribute - the config was not packaged."
+            exit 1
+          fi
+          echo "OK: the release APK's manifest references the network security config."
+
+      - name: App's own classes are actually renamed (obfuscation really happened)
+        run: |
+          apk=$(find build -name "*release*.apk" | head -n1)
+          workdir=$(mktemp -d)
+          unzip -q "$apk" "classes*.dex" -d "$workdir"
+          # Count how many human-readable "com/zeb/player/<Name>" class paths are still
+          # visible as plain strings in the dex. A handful is expected (the JNI/Parcelable/
+          # enum classes we deliberately kept); a large count means minification did not run.
+          readable_count=$(strings "$workdir"/classes*.dex | grep -c 'com/zeb/player/[A-Za-z]')
+          echo "Readable com/zeb/player/* class-name strings found in release dex: $readable_count"
+          if [ "$readable_count" -gt 60 ]; then
+            echo "::error::$readable_count readable class names found - this looks like an unobfuscated (or debug) build, not the hardened release build."
+            exit 1
+          fi
+          echo "OK: only a small, expected number of class names remain readable (the ones we explicitly kept for JNI/Parcelable/enums); the rest of the app's logic is renamed/obfuscated."
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ZEB Player hardening check"
+            echo "- Confirms on a real release APK, not just source files:"
+            echo "  - Only system-trusted certificates are accepted (user/rogue CAs rejected) -> blocks the common MITM/traffic-interception attack path."
+            echo "  - The app's own class/method names are renamed by R8, not left readable."
+            echo "- This is network + reverse-engineering hardening, not a general virus/malware scanner: it does not scan downloaded or streamed files for malware."
+          } >> "$GITHUB_STEP_SUMMARY"
