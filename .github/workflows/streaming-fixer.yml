@@ -1,0 +1,181 @@
+name: ZEB Player - STREAMING FIXER (स्ट्रीमिंग की गड़बड़ अपने आप ठीक करो + आख़िरी रिपोर्ट)
+
+# यह जो मशीन से सुरक्षित तरीके से ठीक हो सकता है, ठीक करता है, फिर पूरी जाँच दोबारा चलाकर आख़िरी रिपोर्ट देता है.
+#
+# क्या ठीक करता है (और सिर्फ़ यही):
+#  1. जो चैनल तीन गेट (लाइसेंस / पब्लिक-ओपन / कानूनी) या सिक्योरिटी में से कोई भी एक पास नहीं करता: हटा देता है
+#     (गलत दिखाने से बेहतर है न दिखाना). दोहराए चैनल हटाता है, देश का कोड सुधारता है.
+#  2. official_broadcasters.json: दोहराए domain हटाता है, और जो domain allow और deny दोनों में है उसे allow से निकालता है.
+#  3. ऐप में लगी deny-list को JSON वाली deny-list के बराबर करता है.
+#  4. पुराने पड़े security_samples.json / compliance_samples.json दोबारा बनाता है.
+#  5. Dart की analyzer वाली सुरक्षित मरम्मत (dart fix --apply) स्ट्रीमिंग की फाइलों में.
+# क्या नहीं करता: प्लेयर का कोड नहीं बदलता, कोई नियम ढीला नहीं करता, कोई चैनल नहीं जोड़ता,
+#                 और कुछ भी "licensed" नहीं मार्क करता. जो ठीक नहीं हो सकता वह रिपोर्ट में "हाथ से देखना है" लिखा आता है.
+#
+# कब चलता है:
+#  * हाथ से: Actions > "ZEB Player - STREAMING FIXER" > Run workflow  (apply = false रखें तो सिर्फ़ रिपोर्ट, कुछ सेव नहीं)
+#  * अपने आप: जब STREAMING CHECK फेल हो, और रोज़ एक बार
+# आख़िर में: पूरी STREAMING CHECK दोबारा चलती है और Summary में "आख़िरी रिपोर्ट: OK" या "NOT OK" आता है.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "ठीक करके repo में सेव भी करूँ? (false = सिर्फ़ रिपोर्ट)"
+        type: boolean
+        default: true
+  workflow_run:
+    workflows: ["ZEB Player - STREAMING CHECK (स्ट्रीमिंग की पूरी जाँच + summary)"]
+    types: [completed]
+  schedule:
+    - cron: '45 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: streaming-fixer
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  fix:
+    # workflow_run: सिर्फ़ तब जब जाँच फेल हुई हो और pull request की न हो
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: 1) Fixer - चैनल, allow/deny list, samples, deny-list का मिलान
+        run: |
+          mkdir -p fix_report
+          set +e
+          python3 tool/streaming_fix.py --out fix_report
+          echo $? > fix_report/fixer.code
+          exit 0
+
+      - name: 2) dart fix - analyzer की सुरक्षित मरम्मत (सिर्फ़ स्ट्रीमिंग की फाइलें)
+        run: |
+          set +e
+          dart fix --apply lib/features/streaming test/features/streaming tool/streaming_selfcheck.dart tool/streaming_channels_check.dart > fix_report/dart_fix.log 2>&1
+          cat fix_report/dart_fix.log
+          exit 0
+
+      - name: 3) सेव करो (सिर्फ़ स्ट्रीमिंग की अपनी फाइलें)
+        id: commit
+        run: |
+          set +e
+          git config user.name "zeb-streaming-fixer"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/streaming tool/security_samples.json tool/compliance_samples.json \
+                  lib/features/streaming test/features/streaming \
+                  tool/streaming_selfcheck.dart tool/streaming_channels_check.dart
+          if git diff --cached --quiet; then
+            echo "कुछ बदलना नहीं पड़ा"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.apply }}" = "false" ]; then
+            echo "apply=false: बदलाव बताए गए हैं, सेव नहीं किए"
+            git diff --cached --stat
+            git reset -q
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Streaming fixer: automatic safe fixes (see FIX_REPORT)"
+            git pull --rebase -q || true
+            if git push; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::push नहीं हो पाया (branch protection?). बदलाव सेव नहीं हुए."
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Keep the fix report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: FIX_REPORT
+          path: fix_report/
+          retention-days: 30
+
+  # ठीक करने के बाद की पूरी जाँच: वही STREAMING CHECK, नए commit पर
+  verify:
+    needs: fix
+    permissions:
+      contents: read
+    uses: ./.github/workflows/streaming-check.yml
+    with:
+      ref: ${{ needs.fix.outputs.sha }}
+
+  final-report:
+    needs: [fix, verify]
+    if: always() && needs.fix.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: FIX_REPORT
+          path: fix_report
+      - uses: actions/download-artifact@v6
+        continue-on-error: true
+        with:
+          name: STREAMING_REPORT
+          path: streaming_report
+      - name: आख़िरी रिपोर्ट
+        run: |
+          python3 - <<'PY'
+          import os
+          def read(p):
+              try:
+                  return open(p, encoding="utf-8").read()
+              except OSError:
+                  return ""
+          verdict = read("streaming_report/verdict.txt").strip()
+          human = read("fix_report/human_count.txt").strip()
+          ok = verdict == "OK" and human == "0"
+          out = ["# ZEB Player - STREAMING FIXER: आख़िरी रिपोर्ट", ""]
+          out.append("## " + ("✅ **OK** — सब ठीक है, कुछ भी हाथ से करने को नहीं बचा" if ok
+                              else "❌ **NOT OK** — कुछ चीज़ें हाथ से देखनी हैं (नीचे लिखा है)"))
+          out += ["", "- ठीक करने के बाद की पूरी STREAMING CHECK: " + (verdict or "नहीं चली"),
+                  "- हाथ से देखने वाली चीज़ें: " + (human or "?"), "", read("fix_report/FIX_REPORT.md"), ""]
+          if verdict != "OK":
+              out += ["## जाँच की रिपोर्ट (जो बची है)", "", read("streaming_report/STREAMING_REPORT.md") or "_रिपोर्ट नहीं मिली_", ""]
+          md = "\n".join(out)
+          open("FINAL_REPORT.md", "w", encoding="utf-8").write(md)
+          s = os.environ.get("GITHUB_STEP_SUMMARY")
+          if s:
+              open(s, "a", encoding="utf-8").write(md)
+          print(md[:1500])
+          raise SystemExit(0 if ok else 1)
+          PY
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: FINAL_REPORT
+          path: FINAL_REPORT.md
+          retention-days: 30

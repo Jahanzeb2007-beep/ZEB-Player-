@@ -1,20 +1,28 @@
 name: ZEB Player - WORLD CHANNELS (दुनिया के सुरक्षित चैनल खींचो + देश-वार गिनती)
 
-# यह सिर्फ़ चैनल खींचता और जाँचता है, ऐप का कोई कोड नहीं बदलता (जब तक आप commit_result न चुनें).
+# यह दुनिया भर के चैनल खींचता और जाँचता है. ऐप का कोड नहीं बदलता; सिर्फ़ assets/streaming/world_channels.json
+# (जब commit चुना हो या अपने आप चलने पर) बदलता है.
 #
 # क्या करता है:
-#  1. अपने ही unit tests चलाता है (offline) - साबित करता है कि छँटाई के नियम सही काम करते हैं
-#  2. दुनिया का public चैनल index (iptv-org) खींचता है - हर देश, छोटा या बड़ा
+#  1. अपने सारे offline tests चलाता है: छँटाई, सिक्योरिटी, तीन गेट, fixer (साबित करता है कि नियम सही काम करते हैं)
+#  2. दुनिया का public चैनल index (iptv-org) खींचता है: हर देश, छोटा या बड़ा
 #  3. हटाता है: बंद चैनल, adult, blocklist (takedown/कानूनी) वाले, banned/sanctioned publisher,
-#     खास header माँगने वाले stream, https के बिना वाले
+#     खास header माँगने वाले stream, https के बिना वाले, IP / अजीब port / program-file वाले link
 #  4. सिर्फ़ वो रखता है जिनकी वेबसाइट assets/streaming/official_broadcasters.json की "allow" list में है
 #     (यानी broadcaster खुद अपना stream मुफ़्त और officially देता है)
-#  5. हर stream को असल में चलाकर देखता है और broadcaster का अपना पेज (proof) जाँचता है
-#  6. बनाता है: world_channels.json (ऐप वाला ही format) + WORLD_REPORT.md (हर देश के कितने चैनल)
+#  5. हर stream को असल में चलाकर देखता है: सुरक्षित redirect, फाइल असल में video/playlist है, playlist के अंदर का
+#     हर link साफ़ है, और broadcaster का अपना पेज (proof) मौजूद है
+#  6. हर चैनल पर तीन गेट की मुहर लगाता है (लाइसेंस / पब्लिक-ओपन / कानूनी) और जो कोई एक भी पास न करे उसे लिखता ही नहीं
+#  7. लिखने से पहले बनी फाइल की दोबारा पूरी जाँच (सिक्योरिटी + तीन गेट). फेल तो कुछ सेव नहीं होता.
+#  8. बनाता है: world_channels.json (ऐप वाला ही format) + WORLD_REPORT.md (हर देश के कितने चैनल)
 #
-# चलाना: Actions > "ZEB Player - WORLD CHANNELS" > Run workflow
-#   commit_result = true  -> नतीजा खुद assets/streaming/world_channels.json में सेव हो जाएगा
-#   commit_result = false -> सिर्फ़ report और फाइल Artifacts में (पहले यही चुनें)
+# कब चलता है:
+#  * हाथ से: Actions > "ZEB Player - WORLD CHANNELS" > Run workflow
+#      commit_result = true  -> नतीजा खुद assets/streaming/world_channels.json में सेव हो जाएगा
+#      commit_result = false -> सिर्फ़ report और फाइल Artifacts में (पहले यही चुनें)
+#  * अपने आप: हर 6 घंटे में (नीचे cron). तब नतीजा सेव होता है, पर सिर्फ़ तब जब सब जाँच पास हों.
+#    (GitHub हर 30 सेकंड में workflow नहीं चला सकता: सबसे छोटा अंतर 5 मिनट है, और एक पूरा run कई मिनट लेता है.
+#     ऐप के अंदर हर 30 सेकंड में हर चैनल दोबारा जाँचा जाता है, यानी टूटा चैनल तुरंत छिप जाता है.)
 # नतीजा: run के Summary पेज पर देश-वार गिनती, और WORLD_REPORT Artifacts में.
 
 on:
@@ -24,9 +32,15 @@ on:
         description: "world_channels.json को repo में सेव करूँ? (पहले false रखें)"
         type: boolean
         default: false
+  schedule:
+    - cron: '23 */6 * * *'
 
 permissions:
   contents: write
+
+concurrency:
+  group: streaming-world
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -42,13 +56,35 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 1) छँटाई के नियमों का test (offline)
-        run: python3 -I -m unittest discover -s tool -p 'test_streaming_world.py' -v
+      - name: 1) सारे नियमों के tests (offline)
+        run: python3 -I -m unittest discover -s tool -p 'test_streaming_*.py' -v
 
       - name: 2) दुनिया के चैनल खींचो + जाँचो
         run: python3 tool/streaming_world.py --out world_report
 
-      - name: 3) नतीजा पढ़ो
+      - name: 3) बनी फाइल की दोबारा जाँच - सिक्योरिटी + लाइसेंस/पब्लिक/कानूनी (फेल तो आगे कुछ सेव नहीं)
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil, sys, tempfile
+          sys.path.insert(0, "tool")
+          import streaming_security as sec
+
+          root = tempfile.mkdtemp()
+          os.makedirs(os.path.join(root, "assets/streaming"))
+          shutil.copy("assets/streaming/official_broadcasters.json", os.path.join(root, "assets/streaming/"))
+          shutil.copy("assets/streaming/channels.json", os.path.join(root, "assets/streaming/"))
+          shutil.copy("world_report/world_channels.json", os.path.join(root, "assets/streaming/world_channels.json"))
+          a = sec.Audit()
+          sec.audit_channel_files(root, a)
+          bad = [r for r in a.rows if r[0] == "FAIL"]
+          d = json.load(open("world_report/world_channels.json", encoding="utf-8"))
+          print(f"बनी फाइल में {len(d['channels'])} चैनल, जाँच में {len(bad)} गड़बड़")
+          for r in bad:
+              print("  FAIL:", r[2], "-", r[3])
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: 4) नतीजा पढ़ो
         run: |
           python3 - <<'PY'
           import json
@@ -70,8 +106,8 @@ jobs:
           path: world_report/
           retention-days: 30
 
-      - name: 4) (चुना हो तो) repo में सेव करो
-        if: ${{ inputs.commit_result }}
+      - name: 5) (चुना हो या अपने आप चला हो तो) repo में सेव करो
+        if: ${{ inputs.commit_result || github.event_name == 'schedule' }}
         run: |
           cp world_report/world_channels.json assets/streaming/world_channels.json
           git config user.name "zeb-world-channels"
@@ -80,6 +116,23 @@ jobs:
           if git diff --cached --quiet; then
             echo "कोई बदलाव नहीं"
           else
-            git commit -m "Update world channels (verified: official, live, no adult/blocklist)"
+            git commit -m "Update world channels (verified: licence + public + legal clear, security gate passed)"
+            git pull --rebase -q || true
             git push
           fi
+
+      - name: 6) आख़िरी फ़ैसला
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("world_report/world_channels.json", encoding="utf-8"))
+          n = len(d["channels"])
+          c = len({e["country"] for e in d["channels"]})
+          saved = ("${{ inputs.commit_result }}" == "true") or ("${{ github.event_name }}" == "schedule")
+          msg = f"## ✅ WORLD CHANNELS: OK\n\n{n} चैनल, {c} देश. हर चैनल ने तीनों गेट (लाइसेंस / पब्लिक-ओपन / कानूनी) और सिक्योरिटी पास की. " \
+                + ("फाइल repo में सेव हुई." if saved else "फाइल सेव नहीं की गई (commit_result = false).")
+          print(msg)
+          s = os.environ.get("GITHUB_STEP_SUMMARY")
+          if s:
+              open(s, "a", encoding="utf-8").write("\n" + msg + "\n")
+          PY
