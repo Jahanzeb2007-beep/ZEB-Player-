@@ -141,7 +141,9 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest
+          # Jetifier is only needed for the real build. In lint it chokes on byte-buddy (Java 24 classes:
+          # "Unsupported class file major version 68"), so it is switched off for this command only.
+          ./gradlew --no-daemon -Pandroid.enableJetifier=false :app:lintDebug :app:testDebugUnitTest
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v6

@@ -212,7 +212,7 @@ jobs:
         run: |
           docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=ci_key \
             opensecurity/mobile-security-framework-mobsf:latest
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             curl -sf http://localhost:8000 >/dev/null && break
             sleep 5
           done

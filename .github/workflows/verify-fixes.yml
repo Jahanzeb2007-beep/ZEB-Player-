@@ -55,7 +55,6 @@ jobs:
         run: |
           set +e
           flutter analyze --no-fatal-infos --fatal-warnings > analyze.log 2>&1
-          CODE=$?
           cat analyze.log
           E=$(grep -cE '^\s*error •' analyze.log)
           W=$(grep -cE '^\s*warning •' analyze.log)
@@ -95,7 +94,7 @@ jobs:
           libs = set(glob.glob('lib/**/*.dart', recursive=True))
           def targets(f):
               t = rd(f); out = []
-              pats = [r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", r"""\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]"""]
+              pats = [r"""(?:^|;)[ \t]*(?:import|export|part)\s+['"]([^'"]+)['"]""", r"""\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]"""]
               for pat in pats:
                   for m in re.finditer(pat, t, re.M):
                       u = m.group(1)
@@ -136,6 +135,8 @@ jobs:
 
           # --- 4. manifest ke component ke class maujood hain?
           names = {os.path.splitext(os.path.basename(f))[0] for f in nat}
+          # a class can live inside a file with a different name (e.g. 4 widget classes in MusicWidgetBase.kt)
+          names |= set(re.findall(r'\b(?:class|object)\s+([A-Za-z_][A-Za-z0-9_]*)', kt))
           miss = []
           for mf in glob.glob('android*/app/src/main/AndroidManifest.xml'):
               for n in re.findall(r'<(?:activity|service|receiver|provider)[^>]*?android:name="([^"]+)"', rd(mf)):
@@ -316,6 +317,17 @@ jobs:
             if [ "$E" -eq 0 ]; then echo "| ✅ | Semgrep (code) | ERROR=0, total=$T |" > results/s2.row
             else echo "| ❌ | Semgrep (code) | ERROR=$E, total=$T |" > results/s2.row; fi
           else echo "| ⚠️ | Semgrep (code) | chala nahi |" > results/s2.row; fi
+          if [ -f semgrep.json ]; then
+            python3 - <<'PY' | tee results/semgrep-errors.txt
+          import json
+          r = json.load(open('semgrep.json'))['results']
+          errs = [x for x in r if x['extra']['severity'] == 'ERROR']
+          print(f'SEMGREP ERROR findings: {len(errs)}')
+          for x in errs:
+              print('- ' + x['check_id'].split('.')[-1] + ' | ' + x['path'] + ':' + str(x['start']['line']))
+              print('    ' + ' '.join(x['extra'].get('message', '').split())[:220])
+          PY
+          fi
           exit 0
 
       - name: Trivy (dependencies + config)
@@ -331,6 +343,12 @@ jobs:
             else echo "| ⚠️ | Trivy (HIGH/CRITICAL) | $N finding (trivy.json dekho) |" > results/s3.row; fi
           else echo "| ⚠️ | Trivy | chala nahi |" > results/s3.row; fi
           exit 0
+
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.32.8", cache: true }
+
+      - name: pubspec.lock banao (OSV ko yehi file chahiye; repo me git-ignored hai)
+        run: flutter pub get
 
       - name: OSV (dependencies)
         run: |
