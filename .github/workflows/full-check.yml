@@ -1,0 +1,467 @@
+# =====================================================================
+#  FULL CHECK - ek hi workflow me saare checkers
+#  Is file ko repo me yahan rakho:  .github/workflows/full-check.yml
+#
+#  Har step `if: always()` se chalta hai, yaani pehla error aane par
+#  rukta nahi - sab jobs aur sab steps poore chalte hain, aur aakhir me
+#  "final-verdict" job batata hai ki sab pass hue ya nahi.
+#  Error file:line ke saath GitHub ke Actions log me dikhta hai.
+# =====================================================================
+name: full-check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # "true": Sonar secrets na hon to Sonar job FAIL hoga.
+  # Sonar abhi nahi lagana to "false" kar do (skip + warning).
+  # Sonar ke liye repo me ye chahiye:
+  #   Secrets:   SONAR_TOKEN, SONAR_HOST_URL
+  #   Variables: SONAR_ORGANIZATION, SONAR_PROJECT_KEY
+  REQUIRE_SONAR: "true"
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1) DART / FLUTTER
+  # ------------------------------------------------------------------
+  dart-flutter:
+    name: Dart / Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        if: hashFiles('**/pubspec.yaml') != ''
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: flutter pub get
+        if: hashFiles('**/pubspec.yaml') != ''
+        run: flutter pub get
+
+      - name: dart format (strict, --set-exit-if-changed)
+        if: always() && hashFiles('**/pubspec.yaml') != ''
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: dart format (real Dart parser)
+        if: always() && hashFiles('**/pubspec.yaml') != ''
+        run: dart format .
+
+      - name: flutter analyze (galat naam, missing import, sab)
+        if: always() && hashFiles('**/pubspec.yaml') != ''
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+  # ------------------------------------------------------------------
+  # 2) KOTLIN / JAVA  (javac parse + poora Android compile)
+  # ------------------------------------------------------------------
+  kotlin-java:
+    name: Kotlin / Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: javac syntax check (saari .java files)
+        run: |
+          rc=0
+          while IFS= read -r -d '' f; do
+            javac -proc:none -XDshould-stop.at=PARSE -XDshould-stop.ifError=PARSE -d "$RUNNER_TEMP/javac-out" "$f" || rc=1
+          done < <(git ls-files -z -- '*.java')
+          exit "$rc"
+
+      - name: Setup Flutter (Android build ke liye)
+        if: always() && hashFiles('**/pubspec.yaml') != ''
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter Android compile (kotlinc + javac, poora classpath)
+        if: always() && hashFiles('**/pubspec.yaml') != ''
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - name: Gradle compile (non-Flutter Android/Kotlin project)
+        if: always() && hashFiles('**/pubspec.yaml') == '' && hashFiles('**/gradlew') != ''
+        run: |
+          gw="$(git ls-files -- 'gradlew' '**/gradlew' | head -n 1)"
+          dir="$(dirname "$gw")"
+          chmod +x "$gw"
+          cd "$dir"
+          ./gradlew assembleDebug --continue --stacktrace
+
+  # ------------------------------------------------------------------
+  # 3) C / C++  (clang)
+  # ------------------------------------------------------------------
+  c-cpp:
+    name: C / C++
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: clang -fsyntax-only (saari C/C++ files)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang
+          incs=()
+          while IFS= read -r -d '' h; do
+            incs+=("-I$(dirname "$h")")
+          done < <(git ls-files -z -- '*.h' '*.hpp' '*.hh')
+          ndk="${ANDROID_NDK_LATEST_HOME:-}"
+          extra=()
+          if [ -n "$ndk" ] && [ -d "$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot" ]; then
+            extra=("--target=aarch64-linux-android24" "--sysroot=$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot")
+          fi
+          rc=0
+          while IFS= read -r -d '' f; do
+            echo "::group::clang $f"
+            clang -fsyntax-only -Wall -Wextra "${extra[@]}" "${incs[@]}" "$f" || rc=1
+            echo "::endgroup::"
+          done < <(git ls-files -z -- '*.c')
+          while IFS= read -r -d '' f; do
+            echo "::group::clang++ $f"
+            clang++ -std=c++17 -fsyntax-only -Wall -Wextra "${extra[@]}" "${incs[@]}" "$f" || rc=1
+            echo "::endgroup::"
+          done < <(git ls-files -z -- '*.cc' '*.cpp' '*.cxx')
+          exit "$rc"
+
+  # ------------------------------------------------------------------
+  # 4) RUST  (cargo check - poora compile)
+  # ------------------------------------------------------------------
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Rust
+        if: hashFiles('**/Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cargo check (har Cargo.toml)
+        if: hashFiles('**/Cargo.toml') != ''
+        run: |
+          rc=0
+          while IFS= read -r -d '' m; do
+            echo "::group::cargo check $m"
+            cargo check --all-targets --manifest-path "$m" || rc=1
+            echo "::endgroup::"
+          done < <(git ls-files -z -- 'Cargo.toml' '**/Cargo.toml')
+          exit "$rc"
+
+  # ------------------------------------------------------------------
+  # 5) PYTHON / SHELL
+  # ------------------------------------------------------------------
+  python-shell:
+    name: Python / Shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Python syntax (ast.parse)
+        run: |
+          python - <<'PY'
+          import ast, subprocess, sys
+          files = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py"]).decode().split("\0")
+          bad = 0
+          for f in filter(None, files):
+              try:
+                  with open(f, "rb") as fh:
+                      ast.parse(fh.read(), filename=f)
+              except SyntaxError as e:
+                  bad += 1
+                  print(f"::error file={f},line={e.lineno or 1}::{e.msg}")
+          print(f"checked {len([x for x in files if x])} python files, {bad} error(s)")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Shell syntax (bash -n)
+        if: always()
+        run: |
+          rc=0
+          while IFS= read -r -d '' f; do
+            bash -n "$f" || rc=1
+          done < <(git ls-files -z -- '*.sh' '*.bash')
+          exit "$rc"
+
+  # ------------------------------------------------------------------
+  # 6) YAML + WORKFLOWS  (PyYAML + actionlint)
+  # ------------------------------------------------------------------
+  yaml-workflows:
+    name: YAML / Workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: PyYAML (saari .yml / .yaml)
+        run: |
+          pip install --quiet pyyaml
+          python - <<'PY'
+          import subprocess, sys, yaml
+          files = [f for f in subprocess.check_output(["git", "ls-files", "-z", "--", "*.yml", "*.yaml"]).decode().split("\0") if f]
+          bad = 0
+          for f in files:
+              try:
+                  with open(f, encoding="utf-8") as fh:
+                      list(yaml.safe_load_all(fh))
+              except yaml.YAMLError as e:
+                  bad += 1
+                  line = getattr(getattr(e, "problem_mark", None), "line", 0) + 1
+                  print(f"::error file={f},line={line}::{e}")
+          print(f"checked {len(files)} yaml files, {bad} error(s)")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: actionlint (GitHub workflow files)
+        if: always()
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+
+  # ------------------------------------------------------------------
+  # 7) JSON / XML / TOML  (manifest, layout, config)
+  # ------------------------------------------------------------------
+  data-files:
+    name: JSON / XML / TOML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON, XML, TOML
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys, tomllib
+          import xml.etree.ElementTree as ET
+
+          def ls(*pats):
+              out = subprocess.check_output(["git", "ls-files", "-z", "--", *pats]).decode().split("\0")
+              return [f for f in out if f]
+
+          bad = 0
+          # tsconfig*.json me comments allowed hote hain, isliye skip
+          for f in ls("*.json"):
+              if "tsconfig" in f.split("/")[-1] or "/.vscode/" in "/" + f:
+                  continue
+              try:
+                  with open(f, encoding="utf-8") as fh:
+                      json.load(fh)
+              except ValueError as e:
+                  bad += 1
+                  print(f"::error file={f},line={getattr(e, 'lineno', 1)}::{e}")
+          for f in ls("*.xml"):
+              try:
+                  ET.parse(f)
+              except ET.ParseError as e:
+                  bad += 1
+                  line = e.position[0] if getattr(e, "position", None) else 1
+                  print(f"::error file={f},line={line}::{e}")
+          for f in ls("*.toml"):
+              try:
+                  with open(f, "rb") as fh:
+                      tomllib.load(fh)
+              except tomllib.TOMLDecodeError as e:
+                  bad += 1
+                  print(f"::error file={f}::{e}")
+          print(f"{bad} error(s)")
+          sys.exit(1 if bad else 0)
+          PY
+
+  # ------------------------------------------------------------------
+  # 8) TYPESCRIPT + ESLINT
+  # ------------------------------------------------------------------
+  typescript-eslint:
+    name: TypeScript / ESLint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+
+      - name: npm install (jahan package.json ho)
+        if: hashFiles('**/package.json') != ''
+        run: |
+          while IFS= read -r -d '' p; do
+            d="$(dirname "$p")"
+            echo "::group::npm install in $d"
+            (cd "$d" && { npm ci || npm install; })
+            echo "::endgroup::"
+          done < <(git ls-files -z -- 'package.json' '**/package.json')
+
+      - name: tsc --noEmit
+        if: always() && hashFiles('**/tsconfig.json') != ''
+        run: |
+          rc=0
+          while IFS= read -r -d '' t; do
+            d="$(dirname "$t")"
+            echo "::group::tsc in $d"
+            if [ -x "$d/node_modules/.bin/tsc" ]; then
+              (cd "$d" && node_modules/.bin/tsc --noEmit -p tsconfig.json) || rc=1
+            else
+              (cd "$d" && npx -y -p typescript tsc --noEmit -p tsconfig.json) || rc=1
+            fi
+            echo "::endgroup::"
+          done < <(git ls-files -z -- 'tsconfig.json' '**/tsconfig.json')
+          exit "$rc"
+
+      - name: tsc --noEmit (bina tsconfig wali .ts files)
+        if: always() && hashFiles('**/tsconfig.json') == '' && hashFiles('**/*.ts') != ''
+        run: |
+          git ls-files -z -- '*.ts' '*.tsx' | xargs -0 npx -y -p typescript tsc --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler
+
+      - name: ESLint
+        if: always()
+        run: |
+          if [ -n "$(git ls-files -- 'eslint.config.*' '**/eslint.config.*' '.eslintrc*' '**/.eslintrc*')" ]; then
+            npx -y eslint@9 .
+          else
+            cat > "$RUNNER_TEMP/eslint.config.mjs" <<'EOF'
+          export default [
+            {
+              files: ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"],
+              languageOptions: { ecmaVersion: "latest", sourceType: "module" },
+              rules: {
+                "no-dupe-keys": "error", "no-dupe-args": "error", "no-unreachable": "error",
+                "no-redeclare": "error", "no-const-assign": "error", "no-func-assign": "error",
+                "no-unsafe-finally": "error", "no-cond-assign": "error", "no-self-assign": "error",
+                "use-isnan": "error", "valid-typeof": "error", "no-import-assign": "error",
+                "no-unused-labels": "error", "no-dupe-else-if": "error", "no-duplicate-case": "error"
+              }
+            }
+          ];
+          EOF
+            git ls-files -z -- '*.js' '*.mjs' '*.cjs' '*.jsx' | xargs -0 -r npx -y eslint@9 -c "$RUNNER_TEMP/eslint.config.mjs"
+          fi
+
+  # ------------------------------------------------------------------
+  # 9) SEMGREP
+  # ------------------------------------------------------------------
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: semgrep scan
+        run: |
+          pip install --quiet semgrep
+          semgrep scan --config p/default --error --metrics=off
+
+  # ------------------------------------------------------------------
+  # 10) SONARSCANNER + SONARQUBE
+  #     Repo Settings > Secrets me SONAR_TOKEN aur SONAR_HOST_URL chahiye
+  # ------------------------------------------------------------------
+  sonar:
+    name: SonarScanner / SonarQube
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Sonar secrets check
+        run: |
+          if [ -z "$SONAR_TOKEN" ] || [ -z "$SONAR_HOST_URL" ]; then
+            if [ "$REQUIRE_SONAR" = "true" ]; then
+              echo "::error::SONAR_TOKEN / SONAR_HOST_URL secrets missing hain"
+              exit 1
+            fi
+            echo "::warning::Sonar secrets nahi mile - SonarQube scan SKIP hua (REQUIRE_SONAR=false)"
+          fi
+
+      - name: SonarScanner
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: SonarSource/sonarqube-scan-action@v7
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'jahanzeb2007-beep' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Jahanzeb2007-beep_ZEB-Player' }}
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/build/**,**/.dart_tool/**,**/node_modules/**,**/.gradle/**,**/target/**,**/*.g.dart
+
+      - name: SonarQube Quality Gate
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+
+  # ------------------------------------------------------------------
+  # FINAL VERDICT - sab jobs ka result ek jagah
+  # ------------------------------------------------------------------
+  final-verdict:
+    name: FINAL VERDICT
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - dart-flutter
+      - kotlin-java
+      - c-cpp
+      - rust
+      - python-shell
+      - yaml-workflows
+      - data-files
+      - typescript-eslint
+      - semgrep
+      - sonar
+    steps:
+      - name: Summary + pass/fail
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          fail=0
+          {
+            echo "## FINAL VERDICT"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for job in $(echo "$NEEDS_JSON" | jq -r 'keys[]'); do
+            r="$(echo "$NEEDS_JSON" | jq -r --arg j "$job" '.[$j].result')"
+            echo "| $job | $r |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$r" != "success" ]; then fail=1; fi
+          done
+          if [ "$fail" -eq 0 ]; then
+            echo "ALL CHECKS PASSED"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**ALL CHECKS PASSED**" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Kuch checks fail hue - upar ke jobs me file:line wale errors dekho"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**FAILED - upar red jobs kholo, file:line errors wahin hain**" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
