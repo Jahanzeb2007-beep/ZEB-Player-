@@ -1,0 +1,440 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
+name: ZEB Player - SYNTAX CHECK (har file ka syntax, A se Z)
+
+# Ye workflow poore repo ke HAR code file ko uski asli language ke asli parser/compiler se padhti hai
+# aur batati hai: kahan (file:line:column) kya syntax galat hai. Kuch badalti nahi, sirf jaanchti hai.
+#
+#   Dart ......... dart format (asli Dart parser)  +  flutter analyze (galat naam, missing import, type error)
+#   Kotlin ....... kotlinc          Java ... javac          C/C++ ... clang
+#   Rust ......... cargo check (poora compile)
+#   Python ....... ast.parse        Shell ... bash -n
+#   YAML/workflows PyYAML + actionlint (GitHub workflow ka syntax, expressions, action inputs)
+#   JSON, XML (AndroidManifest/layout), TOML ... asli parser
+#   Text ......... UTF-8, git merge-conflict marker, chhupe hue ajeeb characters (jaise NBSP)
+#
+# Result: Actions > is workflow ka Summary me table + har galti ki jagah. Galti ho to run laal (❌) hota hai.
+# Ye sirf tab chalti hai jab aap khud "Run workflow" dabao.
+# Isko .github/workflows/syntax-check.yml par rakho (zip me nahi, alag se upload karo).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  KOTLIN_VERSION: "2.0.21"
+
+jobs:
+  syntax:
+    name: Syntax check (whole repo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Install checkers (PyYAML, kotlinc, actionlint)
+        run: |
+          pip install pyyaml -q
+          curl -fsSL -o kc.zip "https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip" \
+            && unzip -q kc.zip -d "$HOME" && echo "$HOME/kotlinc/bin" >> "$GITHUB_PATH" || echo "::warning::kotlinc download failed"
+          mkdir -p "$HOME/bin"
+          (cd "$HOME/bin" && bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)) \
+            && echo "$HOME/bin" >> "$GITHUB_PATH" || echo "::warning::actionlint download failed"
+
+      - name: Prepare Flutter project (needed for flutter analyze)
+        run: |
+          [ -f tool/prepare_android.py ] && python3 tool/prepare_android.py || true
+          [ -f pubspec.yaml ] && flutter pub get || true
+
+      - name: Write the checker
+        run: |
+          cat > syntax_check.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """ZEB syntax checker: parses every code file in the repo with the real parser/compiler of its language."""
+          import os, re, sys, json, subprocess, shutil, ast, glob, tempfile
+          import xml.etree.ElementTree as ET
+          import yaml
+          try:
+              import tomllib
+          except Exception:
+              tomllib = None
+
+          SKIP = ('/.git/', '/build/', '/.dart_tool/', '/node_modules/', '/.gradle/', '/target/', '/Pods/', '/.idea/', '/ephemeral/', '/.symlinks/')
+          issues = []      # (level, lang, file, line, col, msg)   level: error | warn
+          stats = {}       # lang -> [files_checked, note]
+
+
+          def files(*exts):
+              out = []
+              for root, _dirs, fs in os.walk('.'):
+                  p = root.replace('\\', '/') + '/'
+                  if any(s in p for s in SKIP):
+                      continue
+                  for f in fs:
+                      if f.endswith(exts):
+                          out.append(os.path.normpath(os.path.join(root, f)))
+              return sorted(out)
+
+
+          def add(level, lang, f, line, col, msg):
+              try:
+                  line = int(line or 1)
+                  col = int(col or 1)
+              except Exception:
+                  line, col = 1, 1
+              issues.append((level, lang, os.path.normpath(f) if f else '', line, col, (msg or '').strip().replace('\n', ' ')[:300]))
+
+
+          def run(cmd, timeout=1500, **kw):
+              try:
+                  return subprocess.run(cmd, capture_output=True, text=True, errors='replace', timeout=timeout, **kw)
+              except FileNotFoundError:
+                  return None
+              except subprocess.TimeoutExpired:
+                  return None
+
+
+          def note(lang, n, text=''):
+              stats[lang] = [n, text]
+
+
+          def read_text(f):
+              return open(f, 'rb').read().decode('utf-8')
+
+
+          # ---------------------------------------------------------------- Dart
+          def check_dart():
+              dart = files('.dart')
+              if not dart:
+                  return note('Dart', 0, 'no files')
+              if not shutil.which('dart'):
+                  return note('Dart', 0, 'TOOL MISSING (dart)')
+              bad = 0
+              for i in range(0, len(dart), 200):
+                  chunk = dart[i:i + 200]
+                  r = run(['dart', 'format', '--output=none'] + chunk)
+                  if r is None:
+                      return note('Dart', len(dart), 'dart format did not run')
+                  txt = r.stdout + '\n' + r.stderr
+                  found = False
+                  for m in re.finditer(r'line (\d+), column (\d+) of (\S+?): (.+)', txt):
+                      add('error', 'Dart', m.group(3), m.group(1), m.group(2), m.group(4))
+                      found = True
+                  if r.returncode not in (0, 1) and not found:
+                      add('error', 'Dart', chunk[0], 1, 1, 'dart format failed: ' + txt.strip()[:200])
+              note('Dart', len(dart), 'parsed with dart format (real Dart parser)')
+
+
+          def check_dart_analyze():
+              if not os.path.exists('pubspec.yaml') or not shutil.which('flutter'):
+                  return note('Dart (analyze)', 0, 'skipped (no pubspec or flutter)')
+              r = run(['flutter', 'analyze', '--no-fatal-infos', '--no-fatal-warnings'], timeout=1800)
+              if r is None:
+                  return note('Dart (analyze)', 0, 'flutter analyze did not run')
+              n = 0
+              for m in re.finditer(r'^\s*(error|warning|info)\s+•\s+(.*?)\s+•\s+(\S+?):(\d+):(\d+)\s+•\s+(\S+)', r.stdout, re.M):
+                  n += 1
+                  if m.group(1) == 'error':
+                      add('error', 'Dart (analyze)', m.group(3), m.group(4), m.group(5), f'{m.group(2)} [{m.group(6)}]')
+              note('Dart (analyze)', n, 'flutter analyze: only "error" lines count here (types, missing names, missing imports)')
+
+
+          # ---------------------------------------------------------------- Python
+          def check_python():
+              fs = files('.py')
+              for f in fs:
+                  try:
+                      ast.parse(open(f, 'rb').read(), f)
+                  except SyntaxError as e:
+                      add('error', 'Python', f, e.lineno, e.offset, e.msg)
+                  except Exception as e:
+                      add('error', 'Python', f, 1, 1, str(e))
+              note('Python', len(fs), 'ast.parse')
+
+
+          # ---------------------------------------------------------------- JSON / YAML / XML / TOML
+          def check_json():
+              fs = files('.json', '.arb')
+              for f in fs:
+                  try:
+                      json.loads(read_text(f))
+                  except json.JSONDecodeError as e:
+                      add('error', 'JSON', f, e.lineno, e.colno, e.msg)
+                  except Exception as e:
+                      add('error', 'JSON', f, 1, 1, str(e))
+              note('JSON', len(fs), 'json.loads')
+
+
+          def check_yaml():
+              fs = files('.yml', '.yaml')
+              for f in fs:
+                  try:
+                      list(yaml.safe_load_all(read_text(f)))
+                  except yaml.YAMLError as e:
+                      mk = getattr(e, 'problem_mark', None)
+                      add('error', 'YAML', f, (mk.line + 1) if mk else 1, (mk.column + 1) if mk else 1, getattr(e, 'problem', str(e)))
+                  except Exception as e:
+                      add('error', 'YAML', f, 1, 1, str(e))
+              note('YAML', len(fs), 'PyYAML')
+              if os.path.isdir('.github/workflows'):
+                  if not shutil.which('actionlint'):
+                      note('GitHub workflows', len(glob.glob('.github/workflows/*.y*ml')), 'TOOL MISSING (actionlint)')
+                  else:
+                      fmt = '{{range $e := .}}{{$e.Filepath}}:{{$e.Line}}:{{$e.Column}}: {{$e.Message}}\n{{end}}'
+                      r = run(['actionlint', '-shellcheck=', '-pyflakes=', '-format', fmt])
+                      n = len(glob.glob('.github/workflows/*.y*ml'))
+                      if r is not None:
+                          for m in re.finditer(r'^(.+?):(\d+):(\d+): (.*)$', r.stdout, re.M):
+                              add('error', 'GitHub workflows', m.group(1), m.group(2), m.group(3), m.group(4))
+                      note('GitHub workflows', n, 'actionlint (syntax + expressions + action inputs)')
+
+
+          def check_xml():
+              fs = files('.xml', '.svg')
+              for f in fs:
+                  try:
+                      ET.parse(f)
+                  except ET.ParseError as e:
+                      ln, col = getattr(e, 'position', (1, 0))
+                      add('error', 'XML', f, ln, col + 1, str(e))
+                  except Exception as e:
+                      add('error', 'XML', f, 1, 1, str(e))
+              note('XML', len(fs), 'AndroidManifest, layouts, icons (ElementTree)')
+
+
+          def check_toml():
+              fs = files('.toml')
+              if tomllib is None:
+                  return note('TOML', len(fs), 'TOOL MISSING (tomllib)')
+              for f in fs:
+                  try:
+                      tomllib.loads(read_text(f))
+                  except Exception as e:
+                      m = re.search(r'line (\d+), column (\d+)', str(e))
+                      add('error', 'TOML', f, m.group(1) if m else 1, m.group(2) if m else 1, str(e))
+              note('TOML', len(fs), 'tomllib')
+
+
+          def check_bash():
+              fs = files('.sh')
+              for f in fs:
+                  r = run(['bash', '-n', f])
+                  if r is not None and r.returncode != 0:
+                      m = re.search(r'line (\d+): (.*)', r.stderr)
+                      add('error', 'Shell', f, m.group(1) if m else 1, 1, m.group(2) if m else r.stderr)
+              note('Shell', len(fs), 'bash -n')
+
+
+          # ---------------------------------------------------------------- Kotlin / Java / C++ / Rust
+          KT_SYN = re.compile(r'expecting|unexpected tokens|unclosed|unterminated|illegal|syntax|unmatched|missing closing|expected', re.I)
+          JV_SYN = re.compile(r"expected|illegal start|not a statement|reached end of file|unclosed|illegal character|orphaned|malformed|invalid method declaration|class, interface, enum, or record|else without|unmatched|<identifier>", re.I)
+          C_SYN = re.compile(r"expected|unterminated|extraneous|stray|unbalanced|unmatched|invalid token|missing terminating|too many closing|invalid preprocessing|empty character", re.I)
+
+
+          def check_kotlin():
+              fs = files('.kt')
+              if not fs:
+                  return note('Kotlin', 0, 'no files')
+              if not shutil.which('kotlinc'):
+                  return note('Kotlin', len(fs), 'TOOL MISSING (kotlinc)')
+              out = tempfile.mkdtemp()
+              r = run(['kotlinc', '-nowarn', '-d', out] + fs, timeout=1700)
+              if r is None:
+                  return note('Kotlin', len(fs), 'kotlinc did not run')
+              for m in re.finditer(r'^(.+?\.kt):(\d+):(\d+): error: (.*)$', r.stdout + '\n' + r.stderr, re.M):
+                  if KT_SYN.search(m.group(4)):
+                      add('error', 'Kotlin', m.group(1), m.group(2), m.group(3), m.group(4))
+              note('Kotlin', len(fs), 'kotlinc parser (missing-Android-library errors are ignored, only syntax errors count)')
+
+
+          def check_java():
+              fs = files('.java')
+              if not fs:
+                  return note('Java', 0, 'no files')
+              if not shutil.which('javac'):
+                  return note('Java', len(fs), 'TOOL MISSING (javac)')
+              out = tempfile.mkdtemp()
+              r = run(['javac', '-proc:none', '-Xmaxerrs', '2000', '-d', out] + fs)
+              if r is None:
+                  return note('Java', len(fs), 'javac did not run')
+              lines = (r.stdout + '\n' + r.stderr).split('\n')
+              for i, l in enumerate(lines):
+                  m = re.match(r'^(.+\.java):(\d+): error: (.*)$', l)
+                  if m and JV_SYN.search(m.group(3)):
+                      col = 1
+                      if i + 2 < len(lines) and lines[i + 2].strip() == '^':
+                          col = lines[i + 2].index('^') + 1
+                      add('error', 'Java', m.group(1), m.group(2), col, m.group(3))
+              note('Java', len(fs), 'javac parser (missing-symbol errors are ignored, only syntax errors count)')
+
+
+          def check_cpp():
+              fs = files('.c', '.cc', '.cpp', '.cxx', '.h', '.hpp')
+              if not fs:
+                  return note('C/C++', 0, 'no files')
+              cc = shutil.which('clang++') or shutil.which('g++')
+              if not cc:
+                  return note('C/C++', len(fs), 'TOOL MISSING (clang++)')
+              partial = 0
+              for f in fs:
+                  lang = 'c' if f.endswith('.c') else 'c++'
+                  flags = ['-fsyntax-only', '-w', '-x', lang, '-std=c++17' if lang == 'c++' else '-std=c11']
+                  if 'clang' in cc:
+                      flags.insert(2, '-ferror-limit=0')
+                  r = run([cc] + flags + [f], timeout=300)
+                  if r is None:
+                      continue
+                  txt = r.stdout + '\n' + r.stderr
+                  if 'file not found' in txt or 'No such file or directory' in txt:
+                      partial += 1
+                  for m in re.finditer(r'^(.+?):(\d+):(\d+): (?:fatal )?error: (.*)$', txt, re.M):
+                      if C_SYN.search(m.group(4)):
+                          add('error', 'C/C++', m.group(1), m.group(2), m.group(3), m.group(4))
+              t = 'compiler front-end, syntax errors only'
+              if partial:
+                  t += f'; {partial} file(s) need Android headers that are not here, so only the part before the missing header was checked'
+              note('C/C++', len(fs), t)
+
+
+          def check_rust():
+              tomls = [t for t in files('Cargo.toml')]
+              if not tomls:
+                  return note('Rust', 0, 'no Cargo.toml')
+              if not shutil.which('cargo'):
+                  return note('Rust', len(tomls), 'TOOL MISSING (cargo)')
+              n = 0
+              for t in tomls:
+                  d = os.path.dirname(t) or '.'
+                  rs = len(glob.glob(os.path.join(d, '**', '*.rs'), recursive=True))
+                  n += rs
+                  r = run(['cargo', 'check', '--all-targets', '--message-format', 'short', '--manifest-path', t], timeout=1700)
+                  if r is None:
+                      add('error', 'Rust', t, 1, 1, 'cargo check did not run (timeout?)')
+                      continue
+                  txt = r.stderr + '\n' + r.stdout
+                  found = False
+                  for m in re.finditer(r'^(.+?\.rs):(\d+):(\d+): error(?:\[\w+\])?: (.*)$', txt, re.M):
+                      add('error', 'Rust', os.path.join(d, m.group(1)) if not os.path.exists(m.group(1)) else m.group(1), m.group(2), m.group(3), m.group(4))
+                      found = True
+                  if r.returncode != 0 and not found:
+                      add('error', 'Rust', t, 1, 1, 'cargo check failed: ' + txt.strip()[-250:])
+              note('Rust', n, 'cargo check (full compile of the Rust code)')
+
+
+          # ---------------------------------------------------------------- stray characters + merge markers
+          INVIS = re.compile('[\u00a0\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069]')
+
+
+          def check_text():
+              exts = ('.dart', '.kt', '.java', '.py', '.yml', '.yaml', '.json', '.xml', '.sh', '.c', '.cc', '.cpp', '.cxx', '.h', '.hpp', '.rs', '.toml', '.gradle', '.kts', '.properties', '.arb')
+              fs = files(*exts)
+              for f in fs:
+                  try:
+                      txt = read_text(f)
+                  except UnicodeDecodeError as e:
+                      add('error', 'Text', f, 1, 1, f'file is not valid UTF-8 (byte {e.start})')
+                      continue
+                  for n, line in enumerate(txt.split('\n'), 1):
+                      if line.startswith('<<<<<<< ') or line.startswith('>>>>>>> '):
+                          add('error', 'Text', f, n, 1, 'leftover git merge-conflict marker')
+                      m = INVIS.search(line)
+                      if m:
+                          add('warn', 'Text', f, n, m.start() + 1, f'invisible/odd character U+{ord(m.group()):04X} (can break code, look at this line)')
+                      if n == 1 and line.startswith('\ufeff') and f.endswith(('.yml', '.yaml', '.json', '.sh', '.py')):
+                          add('warn', 'Text', f, 1, 1, 'BOM at start of file')
+              note('Text', len(fs), 'UTF-8 check, merge-conflict markers, invisible characters')
+
+
+          # ---------------------------------------------------------------- run everything + report
+          def esc(s):
+              return s.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+
+
+          def main():
+              for fn in (check_dart, check_python, check_json, check_yaml, check_xml, check_toml, check_bash,
+                         check_kotlin, check_java, check_cpp, check_rust, check_text, check_dart_analyze):
+                  try:
+                      fn()
+                  except Exception as e:
+                      add('error', 'checker', '', 1, 1, f'{fn.__name__} crashed: {e}')
+              errs = [i for i in issues if i[0] == 'error']
+              warns = [i for i in issues if i[0] == 'warn']
+              unchecked = [l for l, (n, t) in stats.items() if n > 0 and ('TOOL MISSING' in t or 'did not run' in t)]
+              md = ['# ZEB Player: SYNTAX CHECK', '']
+              if errs:
+                  md.append(f'## ❌ {len(errs)} syntax error(s) found. Fix the lines listed below.')
+              elif unchecked:
+                  md.append('## ❌ No error found, but these could NOT be checked: ' + ', '.join(unchecked) + '. The check is not complete.')
+              else:
+                  md.append('## ✅ No syntax error anywhere. Every code file was parsed with its real parser/compiler.')
+              if warns:
+                  md.append(f'⚠️ {len(warns)} small warning(s) (odd characters): look at them, they do not stop the check.')
+              md += ['', '| Language | Files checked | Errors | Result | How |', '|---|---|---|---|---|']
+              for lang, (n, t) in stats.items():
+                  e = sum(1 for i in errs if i[1] == lang)
+                  if 'TOOL MISSING' in t or 'did not run' in t:
+                      res = '⚠️ not checked'
+                  elif n == 0:
+                      res = '➖ none in repo'
+                  else:
+                      res = '❌' if e else '✅'
+                  md.append(f'| {lang} | {n} | {e} | {res} | {t} |')
+              if errs:
+                  md += ['', '## Errors (file:line:column)', '', '| Language | Where | Problem |', '|---|---|---|']
+                  for lv, lang, f, ln, col, msg in errs[:300]:
+                      md.append(f'| {lang} | `{f}:{ln}:{col}` | {msg.replace("|", "/")} |')
+                  if len(errs) > 300:
+                      md.append(f'| | | ... and {len(errs) - 300} more, see issues.json in the artifact |')
+              if warns:
+                  md += ['', '## Odd characters (warnings)', '', '| Where | Problem |', '|---|---|']
+                  for lv, lang, f, ln, col, msg in warns[:100]:
+                      md.append(f'| `{f}:{ln}:{col}` | {msg} |')
+              md += ['', '---', 'Not covered: Groovy `.gradle`, Kotlin script `.kts`, GLSL shaders, Markdown. This checks syntax and the compiler front-end; it does not run the app.']
+              text = '\n'.join(md) + '\n'
+              open('syntax-report.md', 'w').write(text)
+              json.dump([dict(level=a, lang=b, file=c, line=d, col=e, msg=f) for a, b, c, d, e, f in issues], open('issues.json', 'w'), indent=1)
+              summ = os.environ.get('GITHUB_STEP_SUMMARY')
+              if summ:
+                  open(summ, 'a').write(text)
+              print(text)
+              for lv, lang, f, ln, col, msg in errs[:50]:
+                  print(f'::error file={f},line={ln},col={col},title=Syntax error ({lang})::{esc(msg)}')
+              for lv, lang, f, ln, col, msg in warns[:20]:
+                  print(f'::warning file={f},line={ln},col={col},title=Odd character::{esc(msg)}')
+              sys.exit(1 if (errs or unchecked) else 0)
+
+
+          if __name__ == '__main__':
+              main()
+          PYEOF
+
+      - name: Run the syntax check
+        run: python3 syntax_check.py
+
+      - name: Save the report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: syntax-report
+          path: |
+            syntax-report.md
+            issues.json
+          if-no-files-found: ignore
+          retention-days: 30
