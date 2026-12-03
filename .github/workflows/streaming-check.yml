@@ -128,8 +128,9 @@ jobs:
           mkdir -p streaming_report
           set +e
           flutter test test/features/streaming --coverage --reporter json > streaming_report/tests.json 2> streaming_report/tests.err
+          code=$?
           cp coverage/lcov.info streaming_report/lcov.info 2>/dev/null || true
-          echo $? > streaming_report/tests.code
+          echo $code > streaming_report/tests.code
           echo "unit tests exit code: $(cat streaming_report/tests.code)"
           exit 0
 
