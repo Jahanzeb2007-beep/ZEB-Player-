@@ -99,7 +99,8 @@ class StreamSecurity {
     return vetUri(uri, strict: strict);
   }
 
-  static SecurityVerdict vetUri(Uri uri, {bool strict = false}) {
+  /// [allowLoopback] is only for a redirect that stays on the very same host as the link it started from.
+  static SecurityVerdict vetUri(Uri uri, {bool strict = false, bool allowLoopback = false}) {
     final scheme = uri.scheme.toLowerCase();
     final host = uri.host.toLowerCase();
     if (strict && scheme != 'https') return const SecurityVerdict.blocked('catalogue links must be https');
@@ -112,7 +113,7 @@ class StreamSecurity {
     if (ip == null && _numericHost.hasMatch(host)) return const SecurityVerdict.blocked('disguised IP address');
     if (ip != null) {
       if (strict) return const SecurityVerdict.blocked('catalogue links must use a domain name, not an IP');
-      if (ip.isLoopback || ip.isLinkLocal || ip.isMulticast || _isUnspecified(ip)) {
+      if ((!allowLoopback && ip.isLoopback) || ip.isLinkLocal || ip.isMulticast || _isUnspecified(ip)) {
         return const SecurityVerdict.blocked('loopback/link-local address');
       }
     } else if (strict) {
@@ -145,7 +146,10 @@ class StreamSecurity {
     if (from.scheme.toLowerCase() == 'https' && to.scheme.toLowerCase() != 'https') {
       return const SecurityVerdict.blocked('redirect downgrades https');
     }
-    return vetUri(to, strict: strict);
+    // A redirect to the loopback address is refused, unless the link already started on that same
+    // host (never the case for a public site: public -> 127.0.0.1 stays blocked).
+    final sameHost = from.host.toLowerCase() == to.host.toLowerCase();
+    return vetUri(to, strict: strict, allowLoopback: sameHost && !strict);
   }
 
   /// Looks at the content type and the first bytes. A "video" that starts like a program,

@@ -24,6 +24,12 @@ class Rules(unittest.TestCase):
         self.assertFalse(s.vet_redirect("https://a.example.com/x", "http://b.example.com/x")[0])
         self.assertTrue(s.vet_redirect("https://a.example.com/x", "https://b.example.com/x")[0])
 
+    def test_redirect_to_the_phone_itself_is_blocked_unless_same_host(self):
+        self.assertFalse(s.vet_redirect("http://a.example.com/x", "http://127.0.0.1:8080/x")[0])
+        self.assertFalse(s.vet_redirect("http://a.example.com/x", "http://169.254.1.1/x")[0])
+        self.assertTrue(s.vet_redirect("http://127.0.0.1:8080/a", "http://127.0.0.1:8080/b")[0])
+        self.assertFalse(s.vet_redirect("http://127.0.0.1:8080/a", "http://127.0.0.1:8080/b", strict=True)[0])
+
     def test_redirect_to_a_program_is_blocked(self):
         self.assertFalse(s.vet_redirect("https://a.example.com/x", "https://b.example.com/update.apk")[0])
 

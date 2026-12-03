@@ -46,6 +46,12 @@ void main() {
       expect(StreamSecurity.vetRedirect(Uri.parse('https://a.example.com/x'), Uri.parse('https://b.example.com/x')).allowed, isTrue);
       expect(StreamSecurity.vetRedirect(Uri.parse('https://a.example.com/x'), Uri.parse('https://b.example.com/u.apk')).allowed, isFalse);
     });
+    test('a public site can never send you to the phone itself, a same-host redirect is fine', () {
+      expect(StreamSecurity.vetRedirect(Uri.parse('http://a.example.com/x'), Uri.parse('http://127.0.0.1:8080/x')).allowed, isFalse);
+      expect(StreamSecurity.vetRedirect(Uri.parse('http://a.example.com/x'), Uri.parse('http://169.254.1.1/x')).allowed, isFalse);
+      expect(StreamSecurity.vetRedirect(Uri.parse('http://127.0.0.1:8080/a'), Uri.parse('http://127.0.0.1:8080/b')).allowed, isTrue);
+      expect(StreamSecurity.vetRedirect(Uri.parse('http://127.0.0.1:8080/a'), Uri.parse('http://127.0.0.1:8080/b'), strict: true).allowed, isFalse);
+    });
   });
 
   group('downloaded bytes', () {

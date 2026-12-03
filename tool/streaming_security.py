@@ -107,7 +107,7 @@ def _adult_or_dark(parts):
     return None
 
 
-def vet_url(url, strict=False):
+def vet_url(url, strict=False, allow_loopback=False):
     """(ok, reason). strict=True is for the catalogue (every channel the app lists on its own)."""
     if not isinstance(url, str) or not url.strip():
         return False, "empty link"
@@ -138,7 +138,7 @@ def vet_url(url, strict=False):
     if ip is not None:
         if strict:
             return False, "catalogue links must use a domain name, not an IP"
-        if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved:
+        if (ip.is_loopback and not allow_loopback) or ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved:
             return False, "loopback/link-local address"
     elif strict:
         if "." not in host:
@@ -167,7 +167,9 @@ def vet_redirect(from_url, to_url, strict=False):
     ts = (urlsplit(to_url).scheme or "").lower()
     if fs == "https" and ts != "https":
         return False, "redirect downgrades https"
-    return vet_url(to_url, strict=strict)
+    # Loopback is refused unless the link already started on that same host (public -> 127.0.0.1 stays blocked).
+    same_host = (urlsplit(from_url).hostname or "").lower() == (urlsplit(to_url).hostname or "").lower()
+    return vet_url(to_url, strict=strict, allow_loopback=same_host and not strict)
 
 
 def sniff_response(mime, head):
