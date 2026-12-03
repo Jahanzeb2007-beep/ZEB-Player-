@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB Player - EMULATOR MATRIX (Android 5 to 14, many screen sizes, whole app)
 
 # The whole app is installed and used (open, then thousands of random taps / swipes with test video, music and
@@ -14,6 +15,7 @@ name: ZEB Player - EMULATOR MATRIX (Android 5 to 14, many screen sizes, whole ap
 # Run:    Actions > "ZEB Player - EMULATOR MATRIX" > Run workflow
 # Result: one Summary per phone, and a download "emulator-<label>" per phone. It takes a long time: that is fine.
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -114,7 +116,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Start ${{ matrix.label }} (Android API ${{ matrix.api }}) and use the app
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}

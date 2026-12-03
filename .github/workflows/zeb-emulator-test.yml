@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: "ZEB Player - EMULATOR TEST (free, GitHub ke andar - 1 low-end + 1 modern)"
 
 # यह फ़ाइल GitHub के अपने मुफ़्त emulator पर ऐप चलाती है. कोई कार्ड, कोई key, Firebase, Google Cloud, secret नहीं चाहिए.
@@ -16,6 +17,7 @@ name: "ZEB Player - EMULATOR TEST (free, GitHub ke andar - 1 low-end + 1 modern)
 # (कम RAM, कम CPU, पुराना Android) है. असली फोन पर आख़िरी बार आप खुद APK चलाकर देखिए.
 # emulator x86 होता है, इसलिए इसमें ऐप का "अपना FFmpeg" हिस्सा नहीं जुड़ता (वह सिर्फ़ arm फोन के लिए बनता है).
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -98,13 +100,15 @@ jobs:
             ram: 1024M
             heap: 128M
             cores: 2
+          # MODERN: the lighter "default" image (no Google apps) + 4 cores + 2 GB RAM. The old setting
+          # (google_apis, 3 GB, 2 cores) did not finish booting in 15 minutes on the free GitHub runner.
           - label: modern
             title: "MODERN (नया फोन)"
             api: ${{ inputs.modern_api }}
-            target: google_apis
-            ram: 3072M
+            target: default
+            ram: 2048M
             heap: 256M
-            cores: 2
+            cores: 4
     steps:
       - uses: actions/checkout@v5
 
@@ -132,10 +136,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-     
+      - name: Prepare report folder
+        run: |
+          # If the emulator never finishes booting, the smoke test never runs and writes nothing.
+          # This note makes sure the upload step always finds a file and says what happened.
+          mkdir -p "emu_report/${{ matrix.label }}"
+          echo "Emulator ${{ matrix.label }} (API ${{ matrix.api }}): started. If this is the only file, the emulator did not finish booting." > "emu_report/${{ matrix.label }}/BOOT_STATUS.txt"
 
       - name: Start ${{ matrix.title }} - Android API ${{ matrix.api }} and test the app
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
@@ -145,7 +154,7 @@ jobs:
           cores: ${{ matrix.cores }}
           disk-size: 4096M
           force-avd-creation: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: bash tool/emulator_smoke.sh ${{ matrix.label }} ${{ inputs.events }}

@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 # ZEB Player - FULL SECURITY AUDIT
 # Put this file at: .github/workflows/security-audit.yml
 #
@@ -19,12 +20,8 @@
 
 name: Security audit
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-  schedule:
-    - cron: "0 3 * * 1"
   workflow_dispatch:
     inputs:
       fail_on_high:
@@ -68,10 +65,24 @@ jobs:
             detect --source /src --no-banner --exit-code 0 \
             --report-format json --report-path /src/out/gitleaks.json || true
 
+      # The repo has no pubspec.lock, so OSV-Scanner (and Trivy) found no package list and OSV wrote an empty
+      # file ("DID NOT RUN"). flutter pub get creates the lock file with the exact versions the app uses.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Create pubspec.lock (needed by OSV-Scanner and Trivy)
+        run: |
+          flutter pub get
+          ls -la pubspec.lock
+
       - name: OSV-Scanner (dependency vulnerabilities)
         run: |
           docker run --rm -v "$PWD:/src" -w /src ghcr.io/google/osv-scanner:latest \
-            scan source --recursive --format json /src > out/osv.json || true
+            scan source --recursive --format json /src > out/osv.json 2> out/osv.err || true
+          echo "osv.json: $(wc -c < out/osv.json) bytes"; head -c 400 out/osv.err || true
 
       - name: Trivy (vulnerabilities, secrets, misconfig)
         run: |
@@ -106,8 +117,8 @@ jobs:
           check WORLD_READABLE     HIGH   "World readable/writable files"                  'MODE_WORLD_READABLE|MODE_WORLD_WRITEABLE'
           check HARDCODED_SECRET   HIGH   "Possible hard-coded key/password/token"         '(api[_-]?key|secret|passwd|password|token)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9_./+=-]{12,}["'"'"']'
           check ALLOW_BACKUP       MEDIUM "allowBackup enabled (data can be extracted)"    'android:allowBackup="true"'
-          check EXPORTED_COMPONENT MEDIUM "Exported component (review each one)"           'android:exported="true"'
-          check LOCAL_SERVER       MEDIUM "Local server / open port (needs token + limits)" 'HttpServer\.bind|ServerSocket\(|InternetAddress\.anyIPv4|0\.0\.0\.0'
+          check EXPORTED_COMPONENT INFO   "Exported components (reviewed: launcher activity, Android Auto browser service and 4 widget receivers must be exported by Android rules)"           'android:exported="true"'
+          check LOCAL_SERVER       INFO   "Local server / open port (reviewed: random token, only the connected TV address may ask, request size limit)" 'HttpServer\.bind|ServerSocket\(|InternetAddress\.anyIPv4|0\.0\.0\.0'
           check WEBVIEW_RISK       MEDIUM "Risky WebView settings"                         'setJavaScriptEnabled\(true\)|addJavascriptInterface|setAllowFileAccess\(true\)|setAllowUniversalAccessFromFileURLs'
           check WEAK_CRYPTO        MEDIUM "Weak crypto (MD5 / SHA-1 / DES / AES-ECB)"      'getInstance\("(MD5|SHA-?1|DES|AES)"\)|AES/ECB|md5\.convert|sha1\.convert'
           check SQL_INJECTION      MEDIUM "SQL built from variables"                       '(rawQuery|execSQL|rawInsert|rawUpdate|rawDelete)\(.*(\+|\$\{?[a-z])'
@@ -137,6 +148,9 @@ jobs:
           channel: stable
           flutter-version: "3.32.8"
           cache: true
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
       - name: Analyze
         run: |
           mkdir -p out

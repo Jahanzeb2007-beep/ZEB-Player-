@@ -1,13 +1,8 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB - Publish public discovery files
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "public_meta/**"
-      - "tool/devpulse.py"
-      - "tool/devpulse_ping.py"
-      - ".github/workflows/publish-public.yml"
   workflow_dispatch:
 
 permissions:

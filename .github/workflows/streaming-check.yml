@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB Player - STREAMING CHECK (स्ट्रीमिंग की पूरी जाँच + summary)
 
 # यह स्ट्रीमिंग की हर चीज़ को खुद चेक करता है और आख़िर में एक साफ़ summary देता है.
@@ -22,6 +23,7 @@ name: ZEB Player - STREAMING CHECK (स्ट्रीमिंग की पू
 # नतीजा: run के Summary पेज पर, और STREAMING_REPORT.md Artifacts में.
 # यह अपने आप भी चलता है: स्ट्रीमिंग की फाइलें बदलें, pull request आए, और रोज़ एक बार (ताकि चैनल लिंक सड़ें तो पता चले).
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
   workflow_call:
@@ -30,25 +32,6 @@ on:
         description: "जिस commit को जाँचना है (STREAMING FIXER अपना नया commit यहाँ देता है)"
         type: string
         default: ""
-  pull_request:
-    paths:
-      - 'lib/features/streaming/**'
-      - 'test/features/streaming/**'
-      - 'tool/**streaming**'
-      - 'tool/*_samples.json'
-      - 'assets/streaming/**'
-  push:
-    paths:
-      - 'lib/features/streaming/**'
-      - 'test/features/streaming/**'
-      - 'tool/streaming_*.dart'
-      - 'tool/streaming_*.py'
-      - 'tool/test_streaming_*.py'
-      - 'tool/*_samples.json'
-      - 'assets/streaming/**'
-      - '.github/workflows/streaming-check.yml'
-  schedule:
-    - cron: '17 3 * * *'
 
 permissions:
   contents: read

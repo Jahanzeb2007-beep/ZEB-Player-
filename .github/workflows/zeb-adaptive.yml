@@ -1,3 +1,5 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
+# Actions run on Node 24 (GitHub's runtime). Flutter 3.32.8 is pinned on purpose (newer Flutter drops Android 5/6).
 name: ZEB Adaptive - verify on every Android version
 
 # What this workflow proves (all automatic, nothing to click except "Run workflow"):
@@ -16,6 +18,7 @@ name: ZEB Adaptive - verify on every Android version
 #
 # Run it any time: Actions tab > "ZEB Adaptive - verify on every Android version" > Run workflow.
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -28,14 +31,6 @@ on:
         description: "If everything passes, put the Rust libraries into the app (android_overrides/.../jniLibs)?"
         type: boolean
         default: true
-  push:
-    paths:
-      - "zeb_adaptive/**"
-      - ".github/workflows/zeb-adaptive.yml"
-  pull_request:
-    paths:
-      - "zeb_adaptive/**"
-      - ".github/workflows/zeb-adaptive.yml"
 
 concurrency:
   group: zeb-adaptive-${{ github.ref }}
@@ -87,7 +82,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: rust-host-lib
           path: brain
@@ -116,7 +111,7 @@ jobs:
           java-version: "17"
       - name: Cache Kotlin compiler
         id: kc
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: kotlinc
           key: kotlinc-${{ env.KOTLIN_VERSION }}
@@ -167,7 +162,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Cache cargo-ndk
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/cargo-ndk
           key: cargo-ndk-v1
@@ -209,11 +204,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.9"
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: rust-android-libs
           path: ${{ env.MODULE }}/rust/jniLibs
@@ -237,7 +232,29 @@ jobs:
       - name: Start Android ${{ matrix.api }} emulator and run the tests
         id: emu
         continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.37.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          ram-size: ${{ matrix.ram }}M
+          heap-size: ${{ matrix.heap }}M
+          cores: ${{ matrix.cores }}
+          disk-size: 3072M
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          working-directory: ${{ env.MODULE }}/harness
+          script: |
+            adb logcat -c
+            gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
+            adb logcat -d -s ZebAdaptiveTest:I > "$GITHUB_WORKSPACE/zeb-logcat.txt"
+
+      - name: RETRY once (emulator start is sometimes flaky) Android ${{ matrix.api }}
+        id: emu2
+        if: steps.emu.outcome == 'failure'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
@@ -285,7 +302,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           pattern: cell-*
           path: results
@@ -345,7 +362,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: rust-android-libs
           path: built

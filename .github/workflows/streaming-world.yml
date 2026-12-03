@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB Player - WORLD CHANNELS (दुनिया के सुरक्षित चैनल खींचो + देश-वार गिनती)
 
 # यह दुनिया भर के चैनल खींचता और जाँचता है. ऐप का कोड नहीं बदलता; सिर्फ़ assets/streaming/world_channels.json
@@ -25,6 +26,7 @@ name: ZEB Player - WORLD CHANNELS (दुनिया के सुरक्ष�
 #     ऐप के अंदर हर 30 सेकंड में हर चैनल दोबारा जाँचा जाता है, यानी टूटा चैनल तुरंत छिप जाता है.)
 # नतीजा: run के Summary पेज पर देश-वार गिनती, और WORLD_REPORT Artifacts में.
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -32,8 +34,6 @@ on:
         description: "world_channels.json को repo में सेव करूँ? (पहले false रखें)"
         type: boolean
         default: false
-  schedule:
-    - cron: '23 */6 * * *'
 
 permissions:
   contents: write

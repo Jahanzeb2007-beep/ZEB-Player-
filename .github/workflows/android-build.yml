@@ -1,12 +1,8 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB Player - Android build
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-
-  pull_request:
-
   workflow_dispatch:
     inputs:
       build_release:

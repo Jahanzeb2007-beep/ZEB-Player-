@@ -1,0 +1,524 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
+# Actions run on Node 24 (GitHub's runtime). Flutter 3.32.8 is pinned on purpose (newer Flutter drops Android 5/6).
+name: Verify Fixes
+
+# Ye workflow kuch naya nahi banati. Ye sirf jaanchti hai ki pichhli reports
+# (BUG, FIX, SECURITY, STREAMING, CAST_WORLD, MUSIC, MEDIA, emulator-low-end, out-analyze,
+#  out-apk, out-code-scan) ki cheezein sach me theek ho chuki hain ya kuch bacha hai.
+# Aakhir me ek final summary deti hai: kya apni jagah par hai, kya sahi chal raha hai, kya baaki hai.
+# Isko .github/workflows/verify-fixes.yml par rakho (zip me nahi, alag se upload karo).
+
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
+on:
+  workflow_dispatch:
+    inputs:
+      run_emulator:
+        description: "Android 6 (API 23) emulator par asli run bhi karo?"
+        type: boolean
+        default: true
+
+concurrency:
+  group: verify-fixes-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  APP_ID: com.zeb.player
+  MIN_SDK_WANTED: "23"
+
+jobs:
+  # =====================================================================
+  # 1. CODE HEALTH: analyze errors, missing packages, orphans, native bridge,
+  #    manifest, assets, channel JSON  (BUG / out-analyze / MUSIC / MEDIA reports)
+  # =====================================================================
+  code-health:
+    name: 1. Code health (analyze + connected + native bridge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.32.8", cache: true }
+
+      - name: Prepare
+        run: |
+          mkdir -p results
+          [ -f tool/prepare_android.py ] && python3 tool/prepare_android.py || true
+          flutter pub get
+
+      - name: flutter analyze (error aur warning ek bhi nahi bachni chahiye)
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --fatal-warnings > analyze.log 2>&1
+          CODE=$?
+          cat analyze.log
+          E=$(grep -cE '^\s*error •' analyze.log)
+          W=$(grep -cE '^\s*warning •' analyze.log)
+          I=$(grep -cE '^\s*info •' analyze.log)
+          if [ "$E" -gt 0 ] || [ "$W" -gt 0 ]; then S="❌"; else S="✅"; fi
+          echo "| $S | flutter analyze | error=$E warning=$W info=$I |" > results/analyze.row
+          exit 0
+
+      - name: Structure checks (packages, connected files, Kotlin bridge, manifest, assets, JSON)
+        run: |
+          pip install pyyaml -q
+          python3 - <<'PY'
+          import re, os, glob, json, yaml
+          rows = []
+          def add(s, n, note=""): rows.append((s, n, note))
+
+          pub = yaml.safe_load(open('pubspec.yaml'))
+          app = pub['name']
+          deps = set((pub.get('dependencies') or {})) | set((pub.get('dev_dependencies') or {}))
+          sdk = {'flutter','flutter_test','flutter_localizations','flutter_driver','integration_test','flutter_web_plugins'}
+          rd = lambda f: open(f, errors='ignore').read()
+
+          # --- 1. har import kiya hua package pubspec me hai? (sherpa_onnx jaisa masla)
+          dart = [p for d in ('lib','test','tool','bin','integration_test','audit') for p in glob.glob(d + '/**/*.dart', recursive=True)]
+          missing = {}
+          for f in dart:
+              for m in re.finditer(r"""^\s*(?:import|export)\s+['"]package:([A-Za-z0-9_]+)/""", rd(f), re.M):
+                  pk = m.group(1)
+                  if pk != app and pk not in deps and pk not in sdk:
+                      missing.setdefault(pk, []).append(f)
+          if missing:
+              add("❌", "Imported packages declared in pubspec", "missing: " + ", ".join(f"{k} (in {v[0]})" for k, v in missing.items()))
+          else:
+              add("✅", "Imported packages declared in pubspec", "sab packages pubspec me hain")
+
+          # --- 2. main.dart se jude hue files (koi orphan file to nahi)
+          libs = set(glob.glob('lib/**/*.dart', recursive=True))
+          def targets(f):
+              t = rd(f); out = []
+              pats = [r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", r"""\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]"""]
+              for pat in pats:
+                  for m in re.finditer(pat, t, re.M):
+                      u = m.group(1)
+                      if u.startswith('dart:'): continue
+                      if u.startswith(f'package:{app}/'): out.append('lib/' + u[len(f'package:{app}/'):])
+                      elif u.startswith('package:'): continue
+                      else: out.append(os.path.normpath(os.path.join(os.path.dirname(f), u)))
+              return out
+          seen, q = {'lib/main.dart'}, ['lib/main.dart']
+          while q:
+              for t in targets(q.pop()):
+                  if t in libs and t not in seen: seen.add(t); q.append(t)
+          orphans = sorted(f for f in libs if f not in seen and not f.endswith(('.g.dart', '.freezed.dart')) and 'l10n' not in f)
+          if not os.path.exists('lib/main.dart'):
+              add("❌", "All Dart files connected to main.dart", "lib/main.dart nahi mila")
+          elif orphans:
+              add("❌", "All Dart files connected to main.dart", f"{len(orphans)} orphan: " + ", ".join(orphans[:6]))
+          else:
+              add("✅", "All Dart files connected to main.dart", f"{len(seen)} of {len(libs)} files connected, 0 orphan")
+
+          # --- 3. Dart <-> Kotlin native bridge (zeb/... channels)
+          nat = glob.glob('android*/**/*.kt', recursive=True) + glob.glob('android*/**/*.java', recursive=True)
+          kt = "\n".join(rd(f) for f in nat)
+          bad, nch, nme = [], 0, 0
+          for f in glob.glob('lib/**/*.dart', recursive=True):
+              t = rd(f)
+              chans = [c for c in re.findall(r"""MethodChannel\(\s*['"]([^'"]+)""", t) if c.startswith('zeb')]
+              if not chans: continue
+              for c in chans:
+                  nch += 1
+                  if c not in kt: bad.append(f"channel {c} ({f})")
+              for mth in set(re.findall(r"""invokeMethod(?:<[^>]*>)?\(\s*['"]([^'"]+)""", t)):
+                  nme += 1
+                  if f'"{mth}"' not in kt: bad.append(f"method {mth} ({f})")
+          if not nat: add("⚠️", "Dart->Kotlin native bridge", "Kotlin/Java files nahi mile (prepare_android.py chala?)")
+          elif bad: add("❌", "Dart->Kotlin native bridge", "; ".join(bad[:6]))
+          else: add("✅", "Dart->Kotlin native bridge", f"{nch} channel, {nme} method: sab ka Kotlin handler maujood")
+
+          # --- 4. manifest ke component ke class maujood hain?
+          names = {os.path.splitext(os.path.basename(f))[0] for f in nat}
+          miss = []
+          for mf in glob.glob('android*/app/src/main/AndroidManifest.xml'):
+              for n in re.findall(r'<(?:activity|service|receiver|provider)[^>]*?android:name="([^"]+)"', rd(mf)):
+                  if n.startswith('.') or n.startswith('com.zeb'):
+                      c = n.split('.')[-1]
+                      if c not in names: miss.append(f"{c} ({mf})")
+          add("❌" if miss else "✅", "Manifest components have a class", "; ".join(miss[:6]) if miss else "har component ki class maujood")
+
+          # --- 5. pubspec ke assets maujood hain?
+          lost = []
+          for a in (pub.get('flutter') or {}).get('assets') or []:
+              if isinstance(a, dict): a = a.get('path', '')
+              if not (os.path.isfile(a) or os.path.isdir(a)): lost.append(a)
+          add("❌" if lost else "✅", "Declared assets exist", ", ".join(lost[:6]) if lost else "sab assets apni jagah par")
+
+          # --- 6. streaming channel JSON valid + https
+          bad_json, http = [], 0
+          for f in glob.glob('assets/**/*.json', recursive=True):
+              try: txt = rd(f); json.loads(txt)
+              except Exception as e: bad_json.append(f"{f}: {e}"); continue
+              http += len(re.findall(r'"http://', txt))
+          if bad_json: add("❌", "Asset JSON files valid", "; ".join(bad_json[:4]))
+          else: add("✅", "Asset JSON files valid", "sab JSON theek")
+          add("⚠️" if http else "✅", "Asset JSON streams use https", f"{http} http:// link mile" if http else "sab https")
+
+          # --- 7. security cheezein jo SECURITY_REPORT me aayi thi
+          man = "\n".join(rd(f) for f in glob.glob('android*/app/src/main/AndroidManifest.xml'))
+          if 'usesCleartextTraffic="true"' in man and 'networkSecurityConfig' not in man:
+              add("⚠️", "Cleartext http traffic", "poore app ke liye ON hai, networkSecurityConfig se sirf LAN/localhost tak seemit karo")
+          else:
+              add("✅", "Cleartext http traffic", "poore app ke liye khula nahi hai")
+          srcs = glob.glob('lib/**/*.dart', recursive=True) + nat
+          weak = re.compile(r'MessageDigest\.getInstance\("(?:MD5|SHA-1|SHA1)"\)|md5\.convert|sha1\.convert|AES/ECB|AES/CBC/PKCS[57]Padding|"DES')
+          hits = [f for f in srcs if weak.search(rd(f))]
+          add("⚠️" if hits else "✅", "Weak crypto (MD5/SHA-1/DES/ECB/CBC-PKCS)", ", ".join(hits[:5]) if hits else "kuch nahi mila")
+          gr = "\n".join(rd(f) for f in glob.glob('android*/app/build.gradle*'))
+          add("⚠️" if re.search(r'signingConfigs\.(getByName\("debug"\)|debug)', gr) else "✅", "Release signing config", "release build debug key se sign ho raha hai" if re.search(r'signingConfigs\.(getByName\("debug"\)|debug)', gr) else "debug key release me nahi")
+
+          with open('results/structure.rows', 'w') as o:
+              for s, n, note in rows: o.write(f"| {s} | {n} | {note} |\n")
+          print(open('results/structure.rows').read())
+          PY
+
+      - name: Write result
+        if: always()
+        run: |
+          { echo "### 1. Code health"; echo "| | Check | Detail |"; echo "|---|---|---|";
+            cat results/analyze.row results/structure.rows 2>/dev/null; } > results/code-health.md
+          cat results/code-health.md
+          ! grep -q '^| ❌' results/code-health.md
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: result-code-health, path: results/code-health.md }
+
+  # =====================================================================
+  # 2. TESTS: sab unit/widget tests, cast world, streaming selfcheck, python tests
+  # =====================================================================
+  tests:
+    name: 2. Tests (app + cast world + streaming + python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.32.8", cache: true }
+      - run: |
+          mkdir -p results
+          [ -f tool/prepare_android.py ] && python3 tool/prepare_android.py || true
+          flutter pub get
+
+      - name: flutter test (poora)
+        run: |
+          set +e
+          if [ -d test ]; then
+            flutter test --reporter expanded > test.log 2>&1; CODE=$?
+            tail -25 test.log
+            LAST=$(grep -E '\+[0-9]+' test.log | tail -1)
+            if [ $CODE -eq 0 ]; then echo "| ✅ | flutter test (all) | $LAST |" > results/t1.row
+            else echo "| ❌ | flutter test (all) | fail hue, test.log dekho |" > results/t1.row; fi
+          else
+            echo "| ⚠️ | flutter test (all) | test/ folder nahi mila |" > results/t1.row
+          fi
+          exit 0
+
+      - name: "Cast world (virtual TVs, koi FAIL nahi chahiye)"
+        run: |
+          set +e
+          if [ -d test/cast_world ]; then
+            flutter test test/cast_world --reporter expanded > cast.log 2>&1; CODE=$?
+            if [ $CODE -eq 0 ]; then echo "| ✅ | Cast world simulation | koi fail nahi (warnings sirf real TV par dekhne wali) |" > results/t2.row
+            else echo "| ❌ | Cast world simulation | fail hua, cast.log dekho |" > results/t2.row; tail -30 cast.log; fi
+          else
+            echo "| ⚠️ | Cast world simulation | test/cast_world nahi mila |" > results/t2.row
+          fi
+          exit 0
+
+      - name: Streaming self-check
+        run: |
+          set +e
+          if [ -f tool/streaming_selfcheck.dart ]; then
+            dart run tool/streaming_selfcheck.dart > selfcheck.log 2>&1; CODE=$?
+            tail -15 selfcheck.log
+            if [ $CODE -eq 0 ]; then echo "| ✅ | Streaming channels self-check | pass |" > results/t3.row
+            else echo "| ❌ | Streaming channels self-check | fail, selfcheck.log dekho |" > results/t3.row; fi
+          else
+            echo "| ⚠️ | Streaming channels self-check | tool/streaming_selfcheck.dart nahi mila |" > results/t3.row
+          fi
+          exit 0
+
+      - name: Python tests (agar hain)
+        run: |
+          set +e
+          FILES=$(git ls-files '*test_*.py' '*_test.py' | head -50)
+          if [ -n "$FILES" ]; then
+            pip install pytest -q
+            python3 -m pytest -q $FILES > py.log 2>&1; CODE=$?
+            tail -10 py.log
+            if [ $CODE -eq 0 ]; then echo "| ✅ | Python tests | $(tail -1 py.log) |" > results/t4.row
+            else echo "| ❌ | Python tests | fail, py.log dekho |" > results/t4.row; fi
+          else
+            echo "| ✅ | Python tests | koi python test nahi (skip) |" > results/t4.row
+          fi
+          exit 0
+
+      - name: Write result
+        if: always()
+        run: |
+          { echo "### 2. Tests"; echo "| | Check | Detail |"; echo "|---|---|---|";
+            cat results/t?.row 2>/dev/null; } > results/tests.md
+          cat results/tests.md
+          ! grep -q '^| ❌' results/tests.md
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: result-tests
+          path: |
+            results/tests.md
+            test.log
+            cast.log
+            selfcheck.log
+            py.log
+          if-no-files-found: ignore
+
+  # =====================================================================
+  # 3. SECURITY: secrets, code scan, dependency scan (OSV pichhli baar chala hi nahi tha)
+  # =====================================================================
+  security:
+    name: 3. Security scans (gitleaks, semgrep, trivy, osv)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: mkdir -p results
+
+      - name: Gitleaks (secrets)
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --no-git --source /repo --redact --report-format json --report-path /repo/gitleaks.json
+          CODE=$?
+          N=$(python3 -c "import json;print(len(json.load(open('gitleaks.json'))))" 2>/dev/null || echo "?")
+          if [ "$CODE" -eq 0 ]; then echo "| ✅ | Gitleaks (secrets) | 0 secret mile |" > results/s1.row
+          elif [ "$CODE" -eq 1 ]; then echo "| ❌ | Gitleaks (secrets) | $N secret mile (gitleaks.json dekho) |" > results/s1.row
+          else echo "| ⚠️ | Gitleaks (secrets) | chala nahi (code $CODE) |" > results/s1.row; fi
+          exit 0
+
+      - name: Semgrep (code)
+        run: |
+          set +e
+          pip install semgrep -q
+          semgrep scan --config p/default --json --output semgrep.json --quiet . 
+          if [ -f semgrep.json ]; then
+            E=$(python3 -c "import json;r=json.load(open('semgrep.json'))['results'];print(sum(1 for x in r if x['extra']['severity']=='ERROR'))")
+            T=$(python3 -c "import json;print(len(json.load(open('semgrep.json'))['results']))")
+            if [ "$E" -eq 0 ]; then echo "| ✅ | Semgrep (code) | ERROR=0, total=$T |" > results/s2.row
+            else echo "| ❌ | Semgrep (code) | ERROR=$E, total=$T |" > results/s2.row; fi
+          else echo "| ⚠️ | Semgrep (code) | chala nahi |" > results/s2.row; fi
+          exit 0
+
+      - name: Trivy (dependencies + config)
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:latest fs --scanners vuln,misconfig --severity HIGH,CRITICAL --format json --output /repo/trivy.json /repo
+          if [ -s trivy.json ]; then
+            N=$(python3 -c "
+          import json
+          d=json.load(open('trivy.json'))
+          print(sum(len(r.get('Vulnerabilities') or [])+len(r.get('Misconfigurations') or []) for r in d.get('Results') or []))")
+            if [ "$N" -eq 0 ]; then echo "| ✅ | Trivy (HIGH/CRITICAL) | 0 |" > results/s3.row
+            else echo "| ⚠️ | Trivy (HIGH/CRITICAL) | $N finding (trivy.json dekho) |" > results/s3.row; fi
+          else echo "| ⚠️ | Trivy | chala nahi |" > results/s3.row; fi
+          exit 0
+
+      - name: OSV (dependencies)
+        run: |
+          set +e
+          if [ -f pubspec.lock ]; then
+            docker run --rm -v "$PWD:/repo" ghcr.io/google/osv-scanner:latest scan source -L /repo/pubspec.lock --format json > osv.json 2>osv.err
+            [ -s osv.json ] || docker run --rm -v "$PWD:/repo" ghcr.io/google/osv-scanner:latest --lockfile=/repo/pubspec.lock --format json > osv.json 2>>osv.err
+            if python3 -c "import json;json.load(open('osv.json'))" 2>/dev/null; then
+              N=$(python3 -c "import json;d=json.load(open('osv.json'));print(sum(len(p.get('vulnerabilities',[])) for r in d.get('results',[]) for p in r.get('packages',[])))")
+              if [ "$N" -eq 0 ]; then echo "| ✅ | OSV (dependencies) | 0 known vulnerability |" > results/s4.row
+              else echo "| ⚠️ | OSV (dependencies) | $N known vulnerability (osv.json dekho) |" > results/s4.row; fi
+            else echo "| ⚠️ | OSV (dependencies) | DID NOT RUN, ye cover nahi hua |" > results/s4.row; fi
+          else echo "| ⚠️ | OSV (dependencies) | pubspec.lock nahi mila |" > results/s4.row; fi
+          exit 0
+
+      - name: Write result
+        if: always()
+        run: |
+          { echo "### 3. Security"; echo "| | Check | Detail |"; echo "|---|---|---|";
+            cat results/s?.row 2>/dev/null; } > results/security.md
+          cat results/security.md
+          ! grep -q '^| ❌' results/security.md
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: result-security
+          path: |
+            results/security.md
+            gitleaks.json
+            semgrep.json
+            trivy.json
+            osv.json
+          if-no-files-found: ignore
+
+  # =====================================================================
+  # 4. APK: build + andar se jaancho (package, minSdk, debuggable, signature)
+  # =====================================================================
+  apk:
+    name: 4. Real APK inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.32.8", cache: true }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          mkdir -p results
+          [ -f tool/prepare_android.py ] && python3 tool/prepare_android.py || true
+          flutter pub get
+      - name: Build release APK
+        run: flutter build apk --release --split-per-abi
+      - name: Inspect
+        run: |
+          set +e
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          APK=$(ls build/app/outputs/flutter-apk/*arm64-v8a-release.apk | head -1)
+          B=$($AAPT dump badging "$APK")
+          PKG=$(echo "$B" | sed -n "s/package: name='\([^']*\)'.*/\1/p")
+          MIN=$(echo "$B" | sed -n "s/sdkVersion:'\([0-9]*\)'.*/\1/p")
+          [ "$PKG" = "$APP_ID" ] && echo "| ✅ | Package name | $PKG |" >> results/a.rows || echo "| ❌ | Package name | $PKG (chahiye $APP_ID) |" >> results/a.rows
+          [ "${MIN:-0}" -ge "$MIN_SDK_WANTED" ] && echo "| ✅ | minSdk | $MIN |" >> results/a.rows || echo "| ⚠️ | minSdk | $MIN (purane Android 5.x par vulnerable, $MIN_SDK_WANTED+ karo) |" >> results/a.rows
+          echo "$B" | grep -q application-debuggable && echo "| ❌ | Debuggable | release APK debuggable hai |" >> results/a.rows || echo "| ✅ | Debuggable | nahi |" >> results/a.rows
+          unzip -tq "$APK" >/dev/null && echo "| ✅ | APK zip integrity | theek |" >> results/a.rows || echo "| ❌ | APK zip integrity | kharab |" >> results/a.rows
+          CERT=$($APKSIGNER verify --print-certs "$APK" 2>&1)
+          if echo "$CERT" | grep -qi "Android Debug"; then echo "| ⚠️ | Signing | debug certificate se sign (Play Store/release ke liye asli keystore lagao) |" >> results/a.rows
+          elif echo "$CERT" | grep -qi "Verifies"; then echo "| ✅ | Signing | asli certificate se sign |" >> results/a.rows
+          else echo "| ⚠️ | Signing | verify nahi hua |" >> results/a.rows; fi
+          cat results/a.rows
+      - name: Write result
+        if: always()
+        run: |
+          { echo "### 4. APK"; echo "| | Check | Detail |"; echo "|---|---|---|"; cat results/a.rows 2>/dev/null; } > results/apk.md
+          cat results/apk.md
+          ! grep -q '^| ❌' results/apk.md
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: result-apk, path: results/apk.md }
+
+  # =====================================================================
+  # 5. EMULATOR: low-end Android 6 (API 23) par asli run + 3000 random tap
+  # =====================================================================
+  emulator:
+    name: 5. Low-end emulator (Android 6)
+    if: ${{ github.event.inputs.run_emulator != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.32.8", cache: true }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          mkdir -p results
+          [ -f tool/prepare_android.py ] && python3 tool/prepare_android.py || true
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator script
+        run: |
+          cat > emu_test.sh <<'EOS'
+          #!/bin/bash
+          APK=$(ls build/app/outputs/flutter-apk/app-debug.apk)
+          adb install -r "$APK" > install.log 2>&1
+          adb logcat -c
+          adb shell monkey -p com.zeb.player -c android.intent.category.LAUNCHER 1 > launch.log 2>&1
+          sleep 12
+          adb shell monkey -p com.zeb.player --throttle 40 -s 42 3000 > monkey.log 2>&1
+          adb logcat -d > logcat.txt
+          grep -E "FATAL EXCEPTION|ANR in com.zeb.player|Process: com.zeb.player.*died" logcat.txt > crash_lines.txt
+          adb shell pidof com.zeb.player > pid.txt
+          EOS
+          chmod +x emu_test.sh
+      - name: Run on API 23
+        uses: reactivecircus/android-emulator-runner@v2.37.0
+        with:
+          api-level: 23
+          arch: x86_64
+          target: default
+          ram-size: 1024M
+          disable-animations: true
+          script: ./emu_test.sh
+      - name: Write result
+        if: always()
+        run: |
+          if [ -s crash_lines.txt ]; then R="| ❌ | App crash / ANR | $(wc -l < crash_lines.txt) crash line (crash_lines.txt dekho) |"
+          elif [ -s pid.txt ]; then R="| ✅ | Android 6 par 3000 tap/swipe | ऐप चली, na crash na atki |"
+          else R="| ❌ | Android 6 par 3000 tap/swipe | ऐप band ho gayi (process nahi mila) |"; fi
+          { echo "### 5. Low-end emulator (API 23, 1 GB RAM)"; echo "| | Check | Detail |"; echo "|---|---|---|"; echo "$R"; } > results/emulator.md
+          cat results/emulator.md
+          ! grep -q '^| ❌' results/emulator.md
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: result-emulator
+          path: |
+            results/emulator.md
+            logcat.txt
+            crash_lines.txt
+            monkey.log
+            launch.log
+            install.log
+          if-no-files-found: ignore
+
+  # =====================================================================
+  # FINAL SUMMARY
+  # =====================================================================
+  final-summary:
+    name: FINAL SUMMARY
+    needs: [code-health, tests, security, apk, emulator]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: result-*
+          path: res
+          merge-multiple: true
+      - name: Summary
+        run: |
+          cat res/*.md > all.md 2>/dev/null || touch all.md
+          OK=$(grep -c '^| ✅' all.md); WARN=$(grep -c '^| ⚠️' all.md); BAD=$(grep -c '^| ❌' all.md)
+          SKIPPED=""
+          [ "${{ needs.emulator.result }}" = "skipped" ] && SKIPPED="(emulator check chhoda gaya)"
+          {
+            echo "# ZEB Player: FIX VERIFICATION"
+            echo
+            if [ "$BAD" -eq 0 ] && [ "${{ needs.code-health.result }}" = "success" ] && [ "${{ needs.tests.result }}" = "success" ] && [ "${{ needs.security.result }}" = "success" ] && [ "${{ needs.apk.result }}" = "success" ]; then
+              echo "## ✅ Haan bhai, sab kuch apni jagah par hai aur sahi kaam kar raha hai $SKIPPED"
+              [ "$WARN" -gt 0 ] && echo "Bas $WARN cheezein ⚠️ hain, wo hath se dekhne wali hain (neeche likhi hain), unse kuch toota nahi."
+            else
+              echo "## ❌ Abhi kuch baaki hai: $BAD cheez theek nahi"
+              echo "Neeche jahan ❌ hai wahi cheez theek karni hai."
+            fi
+            echo
+            echo "**✅ $OK theek | ⚠️ $WARN dhyan do | ❌ $BAD baaki**"
+            echo
+            cat all.md
+            echo
+            echo "---"
+            echo "Ye simulation hai, asli TV aur asli phone nahi. Release se pehle 2-3 asli TV/phone par ek baar zaroor chala lena."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$BAD" -eq 0 ]

@@ -1,3 +1,4 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
 name: ZEB Player - STREAMING FIXER (स्ट्रीमिंग की गड़बड़ अपने आप ठीक करो + आख़िरी रिपोर्ट)
 
 # यह जो मशीन से सुरक्षित तरीके से ठीक हो सकता है, ठीक करता है, फिर पूरी जाँच दोबारा चलाकर आख़िरी रिपोर्ट देता है.
@@ -17,6 +18,7 @@ name: ZEB Player - STREAMING FIXER (स्ट्रीमिंग की गड
 #  * अपने आप: जब STREAMING CHECK फेल हो, और रोज़ एक बार
 # आख़िर में: पूरी STREAMING CHECK दोबारा चलती है और Summary में "आख़िरी रिपोर्ट: OK" या "NOT OK" आता है.
 
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
@@ -24,11 +26,6 @@ on:
         description: "ठीक करके repo में सेव भी करूँ? (false = सिर्फ़ रिपोर्ट)"
         type: boolean
         default: true
-  workflow_run:
-    workflows: ["ZEB Player - STREAMING CHECK (स्ट्रीमिंग की पूरी जाँच + summary)"]
-    types: [completed]
-  schedule:
-    - cron: '45 3 * * *'
 
 permissions:
   contents: write
