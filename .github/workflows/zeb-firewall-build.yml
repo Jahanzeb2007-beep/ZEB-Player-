@@ -69,6 +69,7 @@ jobs:
           for f in jniLibs/*/libzebfw_rust.so; do
             file "$f"
             nm -D "$f" | grep -q zebfw_rs_check_url || { echo "missing export in $f"; exit 1; }
+            nm -D "$f" | grep -q zebfw_rs_abi_version || { echo "missing abi export in $f"; exit 1; }
           done
 
       - uses: actions/upload-artifact@v6
@@ -88,6 +89,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Libraries unchanged, nothing to commit."
           else
-            git commit -m "ZEB firewall: Rust libraries (tests passed)"
+            git commit -m "ZEB firewall V6: Rust libraries (tests passed)"
             git push
           fi
