@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -114,6 +113,7 @@ class ZebFirewall {
     try {
       installGuard();
       await _refreshProfile();
+      _lightTimer?.cancel();
       _lightTimer = Timer.periodic(Duration(minutes: _lightMinutes()), (_) => unawaited(_lightTick()));
       unawaited(_scheduleDeep());
       unawaited(ZebLog.add('firewall-start',
@@ -303,7 +303,7 @@ class ZebFirewall {
   /// Compares the active engine with the Dart reference. false = they disagree.
   static bool _selfTest({required bool full}) {
     try {
-      final list = ZebFwRules.vectors;
+      const list = ZebFwRules.vectors;
       final count = full ? list.length : 4;
       final step = full ? 1 : (list.length ~/ 4);
       for (var k = 0; k < count; k++) {
