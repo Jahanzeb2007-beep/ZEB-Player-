@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ZEB Player network security config.
+
+  What this does:
+  - Only system-trusted CAs are accepted for TLS connections. A user-installed or
+    profile-installed certificate (the classic way malware/MITM proxies intercept app
+    traffic) is now rejected, for every domain, by default.
+  - Cleartext (plain HTTP) behaviour is left exactly as it was
+    (android:usesCleartextTraffic="true" in the manifest), because ZEB Player's
+    casting / DLNA features stream to local devices over plain HTTP on the LAN.
+    Turning that off blind, without a device to test casting on, would silently
+    break "Cast to TV" rather than make anything safer.
+
+  If you later want to lock cleartext down too, add a <domain-config> block here
+  restricting it to your own known streaming/cast hosts and set
+  cleartextTrafficPermitted="false" on the base-config — but test casting after
+  that change before shipping it.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
