@@ -8,6 +8,7 @@ import 'core/settings/settings_controller.dart';
 import 'data/app_databases.dart';
 import 'core/stability/crash_breaker.dart';
 import 'core/stability/stability_runtime.dart';
+import 'core/security/zeb_shield.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +52,8 @@ Future<void> main() async {
     // After the first screen is on screen, so start-up never waits for the databases.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future<void>.delayed(const Duration(milliseconds: 600), () => AppDatabases.instance.warmUp());
+      // ZEB Shield: the app checks its own folders once every 24 hours, offline (starts 20 s after launch).
+      Future<void>.delayed(const Duration(seconds: 20), ZebShield.start);
       // libmpv loads quietly in the background, so a video that needs it opens at once too.
       Future<void>.delayed(const Duration(milliseconds: 2500), () {
         try { MediaKit.ensureInitialized(); } catch (_) {}
