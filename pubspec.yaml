@@ -29,6 +29,7 @@ dependencies:
   # Streaming: YouTube links play in YouTube's own official embedded player.
   youtube_player_iframe: ^5.2.1
   crypto: ^3.0.6
+  ffi: ^2.1.0                      # used by lib/core/security/zeb_firewall_native.dart (dart:ffi helpers)
   cryptography: ^2.7.0              # PBKDF2 + AES-GCM for PIN checks and backups
   flutter_secure_storage: ^9.2.4    # vault key in Android Keystore (v9 still supports old Android)
 
