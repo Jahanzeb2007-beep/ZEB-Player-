@@ -1,0 +1,325 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (Flutter 3.32.8 is pinned on purpose: newer Flutter drops Android 5/6) ====
+name: ZEB Player - PRE-RELEASE CHECK (GitHub only, no phone)
+
+# इसे यहाँ रखें:  .github/workflows/zeb-prerelease-check.yml   (ZIP से नहीं, GitHub पर हाथ से)
+# चलाना: Actions > "ZEB Player - PRE-RELEASE CHECK" > Run workflow
+#
+# मक़सद: FINAL RELEASE चलाने से पहले पूछना "क्या ऐप release के लिए ठीक है?"
+#        सिर्फ वही जाँचता है जो GitHub पर जाँचा जा सकता है. फोन/emulator पर होने वाली जाँच इसमें नहीं है.
+#        कोई APK/AAB डाउनलोड के लिए नहीं बनती (सिर्फ जाँच के लिए बनती है और फेंक दी जाती है).
+#
+# तीन जाँचें एक साथ चलती हैं (एक फेल हो तो भी बाकी पूरी चलती हैं, ताकि एक ही बार में सारी गड़बड़ दिखे):
+#  1) CODE   : Dart की errors/syntax, unit tests, secrets/keystore का repo में होना, merge-conflict के निशान
+#  2) NATIVE : Rust firewall के tests + C के tests (memory errors के साथ)
+#  3) BUILD  : सच में release (R8 + obfuscate) बनाकर जाँचना: package नाम, debuggable तो नहीं,
+#              दोनों CPU (arm64, arm32) की libraries, 16 KB alignment, साइज़, permissions, ZIP सही है या नहीं
+#  आख़िर में VERDICT: हरा = release के लिए OK, लाल = ऊपर की फेल जाँच ठीक करो.
+
+on:
+  workflow_dispatch:
+    inputs:
+      warnings_block:
+        description: "Dart warnings भी release रोकें? (बंद = सिर्फ errors रोकती हैं, warnings दिखती हैं)"
+        type: boolean
+        default: false
+      strict_16kb:
+        description: "16 KB alignment गलत हो तो release रोकें? (नए Android 15+ फोन के लिए)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: zeb-prerelease-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  EXPECTED_PACKAGE: com.zeb.player
+  MAX_APK_MB: "250"
+
+jobs:
+
+  # ---------------------------------------------------------------
+  # 1) CODE
+  # ---------------------------------------------------------------
+  code:
+    name: 1. CODE (errors, tests, secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Merge-conflict निशान और committed keystore
+        run: |
+          FOUND=0
+          if grep -RInE --include='*.dart' --include='*.kt' --include='*.java' --include='*.yaml' --include='*.yml' --include='*.xml' --include='*.gradle' --include='*.kts' \
+               --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool -e '^(<<<<<<< |>>>>>>> )' . ; then
+            echo "::error::किसी फाइल में अधूरा merge (<<<<<<< / >>>>>>>) बचा है"; FOUND=1
+          fi
+          if git ls-files | grep -E '\.(jks|keystore|p12)$|key\.properties$'; then
+            echo "::error::Keystore / key.properties repo में committed है"; FOUND=1
+          fi
+          exit $FOUND
+
+      - name: Secret scan (keys, passwords)
+        run: |
+          if grep -RInE --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool \
+               -e 'AKIA[0-9A-Z]{16}' \
+               -e 'AIza[0-9A-Za-z_-]{35}' \
+               -e '-----BEGIN (RSA |EC |)PRIVATE KEY-----' \
+               -e 'ghp_[0-9A-Za-z]{36}' . ; then
+            echo "::error::कोई secret जैसा text repo में मिला"; exit 1
+          fi
+
+      - name: Dart analyze (errors रोकती हैं)
+        env:
+          WARNINGS_BLOCK: ${{ inputs.warnings_block }}
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1
+          CODE=$?
+          set -e
+          ERRS=$(grep -c ' error • ' analyze.log || true)
+          WARN=$(grep -c ' warning • ' analyze.log || true)
+          {
+            echo "### CODE: analyze"
+            echo "- errors: **$ERRS**, warnings: **$WARN**"
+            if [ "$ERRS" != "0" ]; then echo '```'; grep ' error • ' analyze.log | head -40; echo '```'; fi
+            if [ "$WARN" != "0" ]; then echo '<details><summary>warnings</summary>'; echo; echo '```'; grep ' warning • ' analyze.log | head -60; echo '```'; echo '</details>'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep ' error • ' analyze.log | head -40 || true
+          if [ "$CODE" -ne 0 ] || [ "$ERRS" != "0" ]; then
+            echo "::error::Dart में errors हैं (ऊपर देखें)"; exit 1
+          fi
+          if [ "$WARN" != "0" ]; then
+            if [ "$WARNINGS_BLOCK" = "true" ]; then
+              echo "::error::$WARN Dart warnings हैं और warnings_block चालू है"; exit 1
+            fi
+            echo "::warning::$WARN Dart warnings हैं (release नहीं रोकेंगी)"
+          fi
+
+      - name: Unit tests
+        run: |
+          set +e
+          flutter test > unit_tests.log 2>&1
+          CODE=$?
+          set -e
+          tail -25 unit_tests.log
+          {
+            echo "### CODE: unit tests"
+            if [ "$CODE" -eq 0 ]; then echo "- **सब पास**"; else echo "- **कुछ फेल**"; echo '```'; tail -40 unit_tests.log; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $CODE
+
+  # ---------------------------------------------------------------
+  # 2) NATIVE (Rust firewall + C)
+  # ---------------------------------------------------------------
+  native:
+    name: 2. NATIVE (Rust + C tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust tests
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo test --manifest-path native/zebfw/rust/Cargo.toml
+
+      - name: C tests (memory-error checks के साथ)
+        run: |
+          cd android_overrides/app/src/main/cpp/zebfw
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -o /tmp/zebfw_test test_zebfw.c zebfw.c
+          /tmp/zebfw_test
+
+      - name: Committed Rust libraries दोनों CPU के लिए मौजूद हैं?
+        run: |
+          MISSING=0
+          for abi in arm64-v8a armeabi-v7a; do
+            f="android_overrides/app/src/main/jniLibs/$abi/libzebfw_rust.so"
+            if [ -f "$f" ]; then echo "ok  $f"; else echo "::warning::$f नहीं है (ऐप चलेगा, Dart वाले वही नियम इस्तेमाल होंगे)"; MISSING=1; fi
+          done
+          echo "- Rust libraries: $([ $MISSING = 0 ] && echo 'दोनों मौजूद' || echo 'कुछ नहीं है (ऐप फिर भी चलेगा)')" >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------
+  # 3) BUILD (सच में release बनाकर जाँचना; फाइल download के लिए नहीं)
+  # ---------------------------------------------------------------
+  build:
+    name: 3. BUILD (release बनाकर जाँच)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      STRICT_16KB: ${{ inputs.strict_16kb }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space (runner disk भर जाती है)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /opt/microsoft \
+            /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" \
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build ZEB FFmpeg decoders (own LGPL build, required)
+        run: bash tool/build_ffmpeg_ext.sh
+
+      - name: Free FFmpeg build leftovers
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zebff"; df -h /
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project
+        run: python3 tool/prepare_android.py
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # बिल्कुल FINAL RELEASE जैसी: R8 shrink + Dart obfuscate (release में ही दिखने वाली गड़बड़ें यहीं पकड़ी जाती हैं).
+      # Signing key की ज़रूरत नहीं: बिना secrets के temporary key से बनती है.
+      - name: Build release APK (arm64 + arm32)
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols/check \
+            --build-number ${{ github.run_number }}
+
+      - name: Inspect release APK
+        run: |
+          set -e
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          FAIL=0
+          S="$GITHUB_STEP_SUMMARY"
+          echo "### BUILD: release APK की जाँच" >> "$S"
+
+          # 1) ZIP सही है?
+          if unzip -tq "$APK" > /dev/null; then echo "- ZIP: ok" >> "$S"; else echo "::error::APK का ZIP खराब है"; echo "- ZIP: **खराब**" >> "$S"; FAIL=1; fi
+
+          # 2) package नाम
+          PKG=$($AAPT dump badging "$APK" | sed -n "s/package: name='\([^']*\)'.*/\1/p")
+          if [ "$PKG" = "$EXPECTED_PACKAGE" ]; then echo "- package: ok ($PKG)" >> "$S"; else echo "::error::Package नाम $PKG है, चाहिए $EXPECTED_PACKAGE"; echo "- package: **$PKG (गलत)**" >> "$S"; FAIL=1; fi
+
+          # 3) debuggable तो नहीं
+          if $AAPT dump badging "$APK" | grep -q "application-debuggable"; then echo "::error::Release APK debuggable है"; echo "- debuggable: **हाँ (गलत)**" >> "$S"; FAIL=1; else echo "- debuggable: नहीं (सही)" >> "$S"; fi
+
+          # 4) SDK और permissions
+          echo "- SDK: $($AAPT dump badging "$APK" | grep -E "^sdkVersion|^targetSdkVersion" | tr '\n' ' ')" >> "$S"
+          $AAPT dump permissions "$APK" | tee permissions.txt
+          echo "- permissions: $(grep -c '^uses-permission' permissions.txt || true) (पूरी सूची report फाइल में)" >> "$S"
+
+          # 5) साइज़
+          SIZE_MB=$(( $(stat -c%s "$APK") / 1024 / 1024 ))
+          if [ "$SIZE_MB" -le "$MAX_APK_MB" ]; then echo "- साइज़: ${SIZE_MB} MB (सीमा ${MAX_APK_MB} MB)" >> "$S"; else echo "::error::APK बहुत बड़ी है: ${SIZE_MB} MB"; echo "- साइज़: **${SIZE_MB} MB (बहुत बड़ी)**" >> "$S"; FAIL=1; fi
+
+          # 6) दोनों CPU की libraries
+          for abi in arm64-v8a armeabi-v7a; do
+            if unzip -l "$APK" | grep -q "lib/$abi/libflutter.so"; then echo "- $abi: libflutter ok" >> "$S"; else echo "::error::$abi की libflutter.so APK में नहीं है"; echo "- $abi: **libflutter नहीं है**" >> "$S"; FAIL=1; fi
+          done
+          if unzip -l "$APK" | grep -q "lib/arm64-v8a/libzebfw_rust.so"; then echo "- Rust firewall library: मौजूद" >> "$S"; else echo "::warning::arm64 में libzebfw_rust.so नहीं है (ऐप चलेगा, Dart नियम इस्तेमाल होंगे)"; echo "- Rust firewall library: नहीं है (Dart नियम चलेंगे)" >> "$S"; fi
+
+          # 7) signature ढाँचा सही है (temporary key भी चलेगी)
+          if $APKSIGNER verify "$APK" > /dev/null 2>&1; then echo "- signature: ok" >> "$S"; else echo "::error::APK की signature जाँच फेल"; echo "- signature: **फेल**" >> "$S"; FAIL=1; fi
+
+          # 8) 16 KB alignment
+          if python3 tool/check_16kb.py "$APK" > 16kb.log 2>&1; then
+            echo "- 16 KB alignment: ok" >> "$S"
+          else
+            cat 16kb.log
+            if [ "$STRICT_16KB" = "true" ]; then echo "::error::कुछ libraries 16 KB aligned नहीं हैं"; echo "- 16 KB alignment: **गलत**" >> "$S"; FAIL=1
+            else echo "::warning::कुछ libraries 16 KB aligned नहीं हैं (strict_16kb बंद है, release नहीं रुकेगी)"; echo "- 16 KB alignment: कुछ libraries गलत (रोक नहीं)" >> "$S"; fi
+          fi
+
+          exit $FAIL
+
+      - name: Keep report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: prerelease-report
+          path: |
+            permissions.txt
+            16kb.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------
+  # VERDICT
+  # ---------------------------------------------------------------
+  verdict:
+    name: VERDICT (release OK या नहीं)
+    needs: [code, native, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide
+        run: |
+          C="${{ needs.code.result }}"; N="${{ needs.native.result }}"; B="${{ needs.build.result }}"
+          echo "CODE=$C  NATIVE=$N  BUILD=$B"
+          {
+            echo "## VERDICT"
+            echo "| जाँच | नतीजा |"
+            echo "|---|---|"
+            echo "| 1. CODE | $C |"
+            echo "| 2. NATIVE | $N |"
+            echo "| 3. BUILD | $B |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$C" = "success" ] && [ "$N" = "success" ] && [ "$B" = "success" ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### ✅ ऐप release के लिए OK है. अब FINAL RELEASE workflow चलाइए." >> "$GITHUB_STEP_SUMMARY"
+            echo "✅ ऐप release के लिए OK है. अब FINAL RELEASE चलाइए."
+          else
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### ❌ अभी release के लिए तैयार नहीं. जो जाँच लाल है उसे खोलकर ठीक कीजिए." >> "$GITHUB_STEP_SUMMARY"
+            echo "❌ तैयार नहीं. लाल जाँच ठीक कीजिए."
+            exit 1
+          fi
