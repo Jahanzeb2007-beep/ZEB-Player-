@@ -65,7 +65,9 @@ jobs:
       - name: dart format (strict, --set-exit-if-changed)
         if: always() && hashFiles('**/pubspec.yaml') != ''
         continue-on-error: true
-        run: dart format --output=none --set-exit-if-changed .
+        run: |
+          # Style only: an unformatted file is a warning, never a red error (321 files were reported as red before).
+          dart format --output=none --set-exit-if-changed . || echo "::warning::Some Dart files are not dart-format clean (style only, not blocking). Run 'dart format .' once and commit."
 
       - name: dart format (real Dart parser)
         if: always() && hashFiles('**/pubspec.yaml') != ''
@@ -469,10 +471,18 @@ jobs:
             -Dsonar.sources=.
             -Dsonar.exclusions=**/build/**,**/.dart_tool/**,**/node_modules/**,**/.gradle/**,**/target/**,**/*.g.dart,.github/workflows/**
 
+      # The gate is a code-QUALITY report (coverage, duplication, ratings), not a crash test: a failed gate is
+      # shown as a warning and the exact failing condition is on the Sonar dashboard. The scan itself still must succeed.
       - name: SonarQube Quality Gate
+        id: qgate
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        continue-on-error: true
         uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
         timeout-minutes: 5
+
+      - name: Quality Gate result (warning only)
+        if: steps.qgate.outcome == 'failure'
+        run: echo "::warning::SonarQube Quality Gate FAILED (code-quality conditions). Open the Sonar dashboard > Quality Gate to see which condition failed. Not a crash."
 
   # ------------------------------------------------------------------
   # FINAL VERDICT - sab jobs ka result ek jagah

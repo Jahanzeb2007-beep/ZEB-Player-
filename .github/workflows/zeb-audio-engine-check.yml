@@ -275,7 +275,9 @@ jobs:
           heap-size: 1024M
           disable-animations: true
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # NOTE: no '-noaudio' here on purpose (same reason as music-verify.yml). Without a (virtual) sound card Android
+          # cannot open any AudioTrack, so every engine would stay at position 0 and this check cannot hear anything.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           script: bash ci/zeb_audio_check.sh
 
       - name: FINAL REPORT banao

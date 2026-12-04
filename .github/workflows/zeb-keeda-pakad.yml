@@ -140,6 +140,15 @@ jobs:
           flutter test --reporter json > zeb-report/tests.jsonl 2> zeb-report/tests.err || true
           wc -l zeb-report/tests.jsonl
 
+      - name: "Prepare the Android project (repo has no android folder; flutter create + android_overrides)"
+        id: prep
+        continue-on-error: true
+        env:
+          # The debug APK below is built for x86_64 only (emulator). Without this the Android project is
+          # set up for arm only, so "flutter build apk --target-platform android-x64" has nothing to build.
+          ZEB_ABIS: x86_64
+        run: python3 tool/prepare_android.py --ffext off
+
       - name: Debug APK build (x86_64)
         id: build
         continue-on-error: true
@@ -231,6 +240,34 @@ jobs:
           # ---------------- custom scanner ----------------
           CATCH = re.compile(r"catch\s*\([^)]*\)\s*\{\s*\}")
           BADCERT = re.compile(r"badCertificateCallback\s*=")
+
+          def cert_accepts(L, i):
+              """True only if the badCertificateCallback on line i ACCEPTS certificates (returns true).
+              A callback that only counts and returns false keeps the safe default (bad certificates are refused)."""
+              text = "\n".join(L[i - 1:i + 60])
+              m = re.search(r"badCertificateCallback\s*=", text)
+              if not m:
+                  return False
+              rest = text[m.end():]
+              arrow = re.search(r"=>", rest)
+              brace = rest.find("{")
+              if arrow and (brace < 0 or arrow.start() < brace):
+                  semi = rest.find(";", arrow.end())
+                  body = rest[arrow.end():semi] if semi >= 0 else rest[arrow.end():]
+                  return bool(re.match(r"\s*true\b", body))
+              if brace < 0:
+                  return False
+              depth = 0
+              body = rest[brace:]
+              for k in range(brace, len(rest)):
+                  if rest[k] == "{":
+                      depth += 1
+                  elif rest[k] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          body = rest[brace:k + 1]
+                          break
+              return bool(re.search(r"\breturn\s+true\b", body))
           HTTP = re.compile(r"""['"]http://(?!\$)""")
           HTTP_OK = re.compile(r"http://(www\.w3\.org|schemas\.|www\.apache\.org)")
           SYNC = re.compile(r"\.existsSync\(\)")
@@ -267,7 +304,7 @@ jobs:
                           continue
                       if CATCH.search(ln):
                           out.append(mk("MEDIUM", "Silent error", rel, i, "empty_catch_block", s))
-                      if BADCERT.search(ln):
+                      if BADCERT.search(ln) and cert_accepts(L, i):
                           out.append(mk("HIGH", "Security", rel, i, "trust_all_certificates", s))
                       if in_lib and HTTP.search(ln) and not HTTP_OK.search(ln):
                           out.append(mk("MEDIUM", "Security", rel, i, "cleartext_http_url", s))

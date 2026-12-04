@@ -78,7 +78,7 @@ jobs:
           - { label: a7-api24,   api: 24, target: google_apis, profile: "Nexus 5X",  ram: 2048M, heap: 256M, cores: 2 }
           - { label: a7-api25,   api: 25, target: google_apis, profile: "Nexus 5X",  ram: 2048M, heap: 256M, cores: 2 }
           - { label: a8-api26,   api: 26, target: google_apis, profile: "pixel",     ram: 2048M, heap: 256M, cores: 2 }
-          - { label: a8-api27,   api: 27, target: google_apis, profile: "pixel",     ram: 2048M, heap: 256M, cores: 2 }
+          - { label: a8-api27,   api: 27, target: default,    profile: "pixel",     ram: 2048M, heap: 256M, cores: 2 }
           - { label: a9-api28,   api: 28, target: google_apis, profile: "pixel",     ram: 2048M, heap: 256M, cores: 2 }
           - { label: a10-api29,  api: 29, target: google_apis, profile: "pixel_3",   ram: 3072M, heap: 256M, cores: 2 }
           - { label: a11-api30,  api: 30, target: google_apis, profile: "pixel_3",   ram: 3072M, heap: 256M, cores: 2 }
@@ -116,6 +116,28 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Start ${{ matrix.label }} (Android API ${{ matrix.api }}) and use the app
+        id: emu
+        # A failure here is not final: emulator start / SDK download is sometimes flaky ("Premature EOF"), so one retry follows.
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2.37.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram }}
+          heap-size: ${{ matrix.heap }}
+          cores: ${{ matrix.cores }}
+          disk-size: 4096M
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash tool/emulator_smoke.sh ${{ matrix.label }} ${{ inputs.events }}
+
+      - name: RETRY once (emulator start / SDK download is sometimes flaky) ${{ matrix.label }}
+        id: emu2
+        if: steps.emu.outcome == 'failure'
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
@@ -138,6 +160,12 @@ jobs:
           path: emu_report/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Result of ${{ matrix.label }} (first try or the retry)
+        if: steps.emu.outcome == 'failure' && steps.emu2.outcome != 'success'
+        run: |
+          echo "::error::${{ matrix.label }} failed on the first try and on the retry"
+          exit 1
 
   verdict:
     if: always()

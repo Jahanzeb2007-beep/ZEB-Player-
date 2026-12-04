@@ -225,6 +225,15 @@ jobs:
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0" >/dev/null
 
+      - name: Which SDK packages exist for Android ${{ matrix.api }}? (diagnostic only, never fails)
+        continue-on-error: true
+        run: |
+          SDKM="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKM" --list 2>/dev/null | grep -E "(platforms|system-images);android-${{ matrix.api }}([.;]|[^0-9])" | head -20 || true
+          if ! "$SDKM" --list 2>/dev/null | grep -q "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64"; then
+            echo "::warning::No x86_64 ${{ matrix.target }} system image named android-${{ matrix.api }} on this runner: this cell cannot start an emulator (runner/SDK problem, not an app bug)."
+          fi
+
       - name: Build the test app and its tests (before the emulator starts)
         working-directory: ${{ env.MODULE }}/harness
         run: gradle assembleDebug assembleDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace
@@ -232,6 +241,7 @@ jobs:
       - name: Start Android ${{ matrix.api }} emulator and run the tests
         id: emu
         continue-on-error: true
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
@@ -246,14 +256,17 @@ jobs:
           disable-animations: true
           working-directory: ${{ env.MODULE }}/harness
           script: |
-            adb logcat -c
-            gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
+            adb wait-for-device
+            adb logcat -c || sleep 8 || true
+            adb logcat -c || true
+            timeout 600 gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
             adb logcat -d -s ZebAdaptiveTest:I > "$GITHUB_WORKSPACE/zeb-logcat.txt"
 
       - name: RETRY once (emulator start is sometimes flaky) Android ${{ matrix.api }}
         id: emu2
         if: steps.emu.outcome == 'failure'
         continue-on-error: true
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2.37.0
         with:
           api-level: ${{ matrix.api }}
@@ -268,8 +281,10 @@ jobs:
           disable-animations: true
           working-directory: ${{ env.MODULE }}/harness
           script: |
-            adb logcat -c
-            gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
+            adb wait-for-device
+            adb logcat -c || sleep 8 || true
+            adb logcat -c || true
+            timeout 600 gradle connectedDebugAndroidTest -PzebAbis=x86_64 --no-daemon --stacktrace > "$GITHUB_WORKSPACE/gradle-out.txt" 2>&1; echo $? > "$GITHUB_WORKSPACE/gradle-exit.txt"
             adb logcat -d -s ZebAdaptiveTest:I > "$GITHUB_WORKSPACE/zeb-logcat.txt"
 
       - name: Turn the logs into a result
