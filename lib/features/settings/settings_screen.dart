@@ -1,11 +1,18 @@
+import '../../core/branding/pakistan_badge.dart';
+import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/ui_strings.dart';
+import '../../core/l10n/zeb_extra_text.dart';
+import '../../core/legal/terms_of_use.dart';
+import '../../core/theme/zeb_motion.dart';
+import '../../core/theme/zeb_theme.dart';
+import '../../core/update/update_service.dart';
+import '../../core/update/update_ui.dart';
 import '../advanced/advanced_video_screen.dart';
 import '../vault/vault_media_screen.dart';
 import '../../core/legal/privacy_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/legal/third_party_notices.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../data/services/vault_auth.dart';
 import '../security/biometric_vault_auth.dart';
@@ -32,9 +39,10 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = UiStrings.of(context);
+    final x = ZebText.of(context);
     final strings = AppStrings.of(context);
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge(<Listenable>[settings, ZebUpdateService.instance]),
       builder: (context, _) {
         final themeName = switch (settings.themeMode) {
           ThemeMode.light => strings.themeLight,
@@ -44,38 +52,56 @@ class SettingsScreen extends StatelessWidget {
         final langName = settings.locale == null
             ? strings.languageSystem
             : (AppStrings.nativeNames[settings.locale!.languageCode] ?? settings.locale!.languageCode);
+        final upd = ZebUpdateService.instance;
+        int n = 0;
+        Widget item(Widget w) => ZebReveal(index: n++, child: w);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
           children: [
-            _GroupTile(
+            item(_SettingsHero(settings: settings)),
+            item(_SectionLabel(x.t('groupPlayback'))),
+            item(_GroupTile(
               icon: Icons.play_circle_outline_rounded, color: const Color(0xFFEF6C00), title: t.playerH,
               onTap: () => _open(context, _SubPage(title: t.playerH, child: const PlayerSettings(section: PlayerSection.player))),
-            ),
-            _GroupTile(
+            )),
+            item(_GroupTile(
               icon: Icons.tune_rounded, color: const Color(0xFF00897B), title: t.playbackH,
               onTap: () => _open(context, _SubPage(title: t.playbackH, child: const PlayerSettings(section: PlayerSection.playback))),
-            ),
-            _GroupTile(
+            )),
+            item(_GroupTile(
               icon: Icons.auto_fix_high, color: const Color(0xFF3949AB), title: 'Advanced',
               subtitle: 'Video picture enhancements and smart features',
               onTap: () => AdvancedVideoEntry.open(context),
-            ),
-            _GroupTile(
+            )),
+            item(_SectionLabel(x.t('groupPersonal'))),
+            item(_GroupTile(
               icon: Icons.palette_outlined, color: const Color(0xFFD81B60), title: strings.appearance, subtitle: themeName,
               onTap: () => _open(context, _AppearancePage(settings: settings)),
-            ),
-            _GroupTile(
+            )),
+            item(_GroupTile(
               icon: Icons.language_rounded, color: const Color(0xFF1E88E5), title: strings.language, subtitle: langName,
               onTap: () => _open(context, _LanguagePage(settings: settings)),
-            ),
-            _GroupTile(
+            )),
+            item(_SectionLabel(x.t('groupPrivacy'))),
+            item(_GroupTile(
               icon: Icons.lock_outline_rounded, color: const Color(0xFF546E7A), title: t.sec,
               onTap: () => _open(context, const _SecurityPage()),
-            ),
-            _GroupTile(
+            )),
+            item(_SectionLabel(x.t('groupApp'))),
+            if (!kZebStoreBuild)
+              item(_GroupTile(
+                icon: Icons.system_update_alt_rounded, color: const Color(0xFF43A047), title: x.t('softwareUpdate'),
+                subtitle: upd.hasUpdate
+                    ? '${x.t('updateAvailable')}: ${upd.info?.versionName ?? ''}'
+                    : (upd.installedName.isEmpty ? x.t('checkForUpdates') : '${x.t('installedVersion')}: ${upd.installedName}'),
+                dot: upd.hasUpdate,
+                onTap: () => _open(context, ZebUpdatePage(settings: settings)),
+              )),
+            item(_GroupTile(
               icon: Icons.info_outline_rounded, color: const Color(0xFF6D4C41), title: 'About',
+              subtitle: x.t('aboutApp'),
               onTap: () => _open(context, const _AboutPage()),
-            ),
+            )),
           ],
         );
       },
@@ -83,12 +109,108 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// Premium header card of the Settings page.
+class _SettingsHero extends StatefulWidget {
+  const _SettingsHero({required this.settings});
+  final SettingsController settings;
+
+  @override
+  State<_SettingsHero> createState() => _SettingsHeroState();
+}
+
+class _SettingsHeroState extends State<_SettingsHero> {
+  @override
+  void initState() {
+    super.initState();
+    ZebUpdateService.instance.loadInstalled().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = ZebText.of(context);
+    final v = ZebUpdateService.instance.installedName;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            colors: <Color>[ZebColors.indigoDeep, ZebColors.indigo, ZebColors.violet],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: <BoxShadow>[BoxShadow(color: ZebColors.indigo.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8))],
+        ),
+        child: Row(children: <Widget>[
+          const ZebLogo(size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              const Text('ZEB Player', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(v.isEmpty ? x.t('tagline') : 'v$v  ·  ${x.t('tagline')}',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 12.5)),
+              if (widget.settings.showPakistanBadge) ...<Widget>[
+                const SizedBox(height: 8),
+                const Align(alignment: AlignmentDirectional.centerStart, child: _OnDarkBadge()),
+              ],
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _OnDarkBadge extends StatelessWidget {
+  const _OnDarkBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final x = ZebText.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        const PakistanFlag(width: 20),
+        const SizedBox(width: 6),
+        Text(x.t('madeInPk'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 14, 6, 8),
+        child: Text(
+          text.toUpperCase(),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+        ),
+      );
+}
+
 class _GroupTile extends StatelessWidget {
-  const _GroupTile({required this.icon, required this.color, required this.title, required this.onTap, this.subtitle});
+  const _GroupTile({required this.icon, required this.color, required this.title, required this.onTap, this.subtitle, this.dot = false});
   final IconData icon;
   final Color color;
   final String title;
   final String? subtitle;
+  final bool dot;
   final VoidCallback onTap;
 
   @override
@@ -96,29 +218,46 @@ class _GroupTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(children: [
-              Container(
-                width: 44, height: 44,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                ]),
-              ),
-              const Icon(Icons.chevron_right),
-            ]),
+      child: ZebPressable(
+        child: Material(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                Container(
+                  width: 46, height: 46,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    gradient: LinearGradient(
+                      colors: [color.withValues(alpha: 0.30), color.withValues(alpha: 0.12)],
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Icon(icon, color: color),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    if (subtitle != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                  ]),
+                ),
+                if (dot)
+                  Container(
+                    width: 10, height: 10, margin: const EdgeInsetsDirectional.only(end: 8),
+                    decoration: const BoxDecoration(color: Color(0xFFE53935), shape: BoxShape.circle),
+                  ),
+                Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+              ]),
+            ),
           ),
         ),
       ),
@@ -165,6 +304,16 @@ class _AppearancePage extends StatelessWidget {
               ],
               selected: {settings.themeMode},
               onSelectionChanged: (s) => settings.setThemeMode(s.first),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Card(
+            child: SwitchListTile(
+              secondary: const PakistanFlag(width: 30),
+              title: Text(ZebText.of(context).t('showPkBadge')),
+              subtitle: Text(ZebText.of(context).t('showPkBadgeSub')),
+              value: settings.showPakistanBadge,
+              onChanged: settings.setShowPakistanBadge,
             ),
           ),
         ]),
@@ -293,18 +442,144 @@ class _SecurityPage extends StatelessWidget {
   }
 }
 
-class _AboutPage extends StatelessWidget {
+class _AboutPage extends StatefulWidget {
   const _AboutPage();
 
   @override
-  Widget build(BuildContext context) => const _SubPage(
-        title: 'About',
-        child: Column(children: [
-          LicensesTile(),
-          // Engine list + the YouTube link (EngineSettings shows both).
-          EngineSettings(),
+  State<_AboutPage> createState() => _AboutPageState();
+}
+
+class _AboutPageState extends State<_AboutPage> {
+  @override
+  void initState() {
+    super.initState();
+    ZebUpdateService.instance.loadInstalled().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = ZebText.of(context);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final u = ZebUpdateService.instance;
+    final version = u.installedName.isEmpty ? '' : '${u.installedName} (${u.installedBuild})';
+    int n = 0;
+    Widget item(Widget w) => ZebReveal(index: n++, child: w);
+
+    Widget feature(IconData icon, String key) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 34, height: 34,
+              decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, size: 19, color: scheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(x.t(key), style: text.bodyMedium?.copyWith(height: 1.4)),
+            )),
+          ]),
+        );
+
+    Widget docTile(IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
+          contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(sub),
+          trailing: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+          onTap: onTap,
+        );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('About')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+          item(Container(
+            padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: const LinearGradient(
+                colors: <Color>[ZebColors.indigoDeep, ZebColors.indigo, ZebColors.violet],
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(children: [
+              const ZebLogo(size: 84),
+              const SizedBox(height: 14),
+              const Text('ZEB Player', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(x.t('tagline'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5)),
+              if (version.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
+                  child: Text('${x.t('installedVersion')}: $version', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                ),
+              ],
+              const SizedBox(height: 12),
+              const _OnDarkBadge(),
+            ]),
+          )),
+          item(_SectionLabel(x.t('whatItDoes'))),
+          item(Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              child: Column(children: [
+                feature(Icons.play_circle_outline_rounded, 'f1'),
+                feature(Icons.music_note_rounded, 'f2'),
+                feature(Icons.cast_rounded, 'f3'),
+                feature(Icons.public_rounded, 'f4'),
+                feature(Icons.lock_outline_rounded, 'f5'),
+                feature(Icons.auto_fix_high_rounded, 'f6'),
+                feature(Icons.subtitles_outlined, 'f7'),
+                feature(Icons.translate_rounded, 'f8'),
+                feature(Icons.shield_outlined, 'f9'),
+              ]),
+            ),
+          )),
+          item(_SectionLabel(x.t('documents'))),
+          item(Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              docTile(Icons.privacy_tip_outlined, UiStrings.of(context).privacy, UiStrings.of(context).privacySub,
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()))),
+              const Divider(height: 1),
+              docTile(Icons.description_outlined, x.t('terms'), x.t('termsSub'),
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TermsOfUseScreen()))),
+              const Divider(height: 1),
+              // Honest list: ZEB Player does use open-source components, so their licences are shown here.
+              docTile(Icons.gavel_outlined, x.t('openSource'), x.t('openSourceSub'),
+                  () => showLicensePage(
+                        context: context,
+                        applicationName: 'ZEB Player',
+                        applicationVersion: u.installedName,
+                        applicationIcon: const Padding(padding: EdgeInsets.all(12), child: ZebLogo(size: 56)),
+                      )),
+            ]),
+          )),
+          item(_SectionLabel(x.t('developer'))),
+          item(Card(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.person_outline_rounded),
+                  title: Text(x.t('developerName')),
+                  subtitle: Text(x.t('madeInPk')),
+                  trailing: const PakistanFlag(width: 28),
+                ),
+                const EngineSettings(),
+              ]),
+            ),
+          )),
         ]),
-      );
+      ),
+    );
+  }
 }
 
 class BiometricUnlockSettingsTile extends StatefulWidget {

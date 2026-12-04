@@ -2,7 +2,9 @@ import '../onboarding/onboarding_text.dart';
 import '../onboarding/storage_choices.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/branding/pakistan_badge.dart';
 import '../../core/branding/zeb_logo.dart';
+import '../../core/update/update_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../library/library_screen.dart';
@@ -38,6 +40,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final code = OnboardingText.code(Localizations.localeOf(context).languageCode);
       await ExternalStorageChoices.askAboutNew(context, code);
     });
+    // A few seconds after the home screen is up, look for a new version (small card, closes by itself).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ZebUpdateBanner.runStartupCheck(context, widget.settings).ignore();
+    });
   }
 
   /// Seven taps on the ZEB brand open the fixed, read-only Owner Info. No password; not
@@ -64,6 +71,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: ZebBrand(onSevenTaps: _openOwnerInfo),
+        actions: <Widget>[
+          ListenableBuilder(
+            listenable: widget.settings,
+            builder: (BuildContext context, _) => widget.settings.showPakistanBadge
+                ? const Padding(
+                    padding: EdgeInsetsDirectional.only(end: 14),
+                    child: PakistanBadge(compact: true),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
       body: SafeArea(child: IndexedStack(index: _index, children: pages)),
       bottomNavigationBar: NavigationBar(

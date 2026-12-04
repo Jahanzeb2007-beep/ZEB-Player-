@@ -253,8 +253,11 @@ class MusicPlayerController extends ChangeNotifier {
     );
     await _persistQueuesNow();
     final String? key = _queueManager.activeQueue.currentMediaKey;
-    if (key != null && library.songMap.containsKey(key)) {
-      await playSong(library.songMap[key]!, resetPosition: true);
+    // If the library has not caught up yet, still play the song that was tapped (before, the tap did nothing).
+    final SongItem? target = (key != null ? library.songMap[key] : null) ??
+        ((startIndex >= 0 && startIndex < songs.length) ? songs[startIndex] : null);
+    if (target != null) {
+      await playSong(target, resetPosition: true);
     }
   }
 
@@ -429,6 +432,20 @@ class MusicPlayerController extends ChangeNotifier {
     }
   }
 
+  /// Waits until an engine really has the file open (ready, or already playing), or has failed.
+  /// Before, an engine was accepted the moment it was created, so a file that was still opening
+  /// (or silently failing) showed "playing" with no sound. The last engine in the list gets longer.
+  Future<bool> _waitUntilReady(PlayerEngine e, {required bool last}) async {
+    final Duration limit = Duration(milliseconds: last ? 12000 : 6000);
+    final Stopwatch sw = Stopwatch()..start();
+    while (sw.elapsed < limit) {
+      if (e.failed) return false;
+      if (e.ready || e.playing) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    return last && !e.failed;
+  }
+
   Future<PlayerEngine?> _openWithFallback(
     SongItem song,
     AudioFx fx,
@@ -436,7 +453,8 @@ class MusicPlayerController extends ChangeNotifier {
     Duration startAt,
   ) async {
     final Video v = song.toVideo();
-    for (final EngineKind kind in order) {
+    for (int i = 0; i < order.length; i++) {
+      final EngineKind kind = order[i];
       PlayerEngine? candidate;
       try {
         candidate = PlayerEngine.create(kind, v, fx);
@@ -444,14 +462,19 @@ class MusicPlayerController extends ChangeNotifier {
         if (candidate.supportsAudioFx && fx.active) {
           await candidate.applyAudio(fx);
         }
-        if (startAt > Duration.zero) {
-          await candidate.seek(startAt);
-        }
-        await candidate.setPlaying(true);
-        if (!candidate.failed) {
-          _activeEngineKind = kind;
-          await ZebEngine.remember(v, kind);
-          return candidate;
+        final bool opened = await _waitUntilReady(candidate, last: i == order.length - 1);
+        if (opened) {
+          if (startAt > Duration.zero) {
+            await candidate.seek(startAt);
+          }
+          await candidate.setVolume(1.0);
+          await candidate.setPlaying(true);
+          if (!candidate.failed) {
+            _activeEngineKind = kind;
+            await ZebEngine.remember(v, kind);
+            unawaited(_ensureSoundStarted(candidate));
+            return candidate;
+          }
         }
         await ZebEngine.markBad(v, kind);
         await candidate.dispose();
@@ -462,6 +485,21 @@ class MusicPlayerController extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// A second chance for a song that opened but did not start: press play again after a moment.
+  Future<void> _ensureSoundStarted(PlayerEngine e) async {
+    for (int i = 0; i < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!identical(_engine, e) && _engine != null) return;
+      if (!_playing || e.failed) return;
+      if (!e.playing) {
+        try {
+          await e.setVolume(1.0);
+          await e.setPlaying(true);
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> playStreamUrl(String url, {String title = 'Internet Radio'}) async {

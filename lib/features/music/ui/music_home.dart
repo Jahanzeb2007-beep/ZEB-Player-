@@ -56,6 +56,7 @@ class _MusicHomeState extends State<MusicHome> {
     MusicHost.context = context;
     _library = MusicLibraryController();
     _player = MusicPlayerController(library: _library);
+    MusicScope.register(_library, _player);
     _boot();
   }
 
@@ -102,6 +103,7 @@ class _MusicHomeState extends State<MusicHome> {
   void dispose() {
     _rgAuto.cancel();
     _player.removeListener(_maybeShowVolumeGuide);
+    MusicScope.unregister(_player);
     _player.dispose();
     _library.dispose();
     super.dispose();

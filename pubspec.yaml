@@ -1,7 +1,7 @@
 name: zeb_player
 description: ZEB Player - a free, private, offline-first media player for Android.
 publish_to: "none"
-version: 1.0.0+1
+version: 2.5.0+1
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -32,6 +32,9 @@ dependencies:
   ffi: ^2.1.0                      # used by lib/core/security/zeb_firewall_native.dart (dart:ffi helpers)
   cryptography: ^2.7.0              # PBKDF2 + AES-GCM for PIN checks and backups
   flutter_secure_storage: ^9.2.4    # vault key in Android Keystore (v9 still supports old Android)
+  # In-app update (Settings > Software update): reads the installed version and opens the downloaded APK.
+  package_info_plus: ^8.3.0
+  open_filex: ^4.7.0
 
 dev_dependencies:
   flutter_test:

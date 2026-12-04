@@ -6,13 +6,23 @@ class SettingsController extends ChangeNotifier {
   static const _kTheme = 'theme_mode';
   static const _kLocale = 'locale_code';
   static const _kOnboarded = 'language_onboarded';
+  static const _kAutoUpdate = 'auto_update_check';
+  static const _kPkBadge = 'show_pk_badge';
 
   SharedPreferences? _prefs;
   ThemeMode _themeMode = ThemeMode.system;
   Locale? _locale;
   bool _onboarded = false;
+  bool _autoUpdateCheck = true;
+  bool _showPakistanBadge = true;
 
   ThemeMode get themeMode => _themeMode;
+
+  /// Look for a new version a few seconds after the app opens (on by default).
+  bool get autoUpdateCheck => _autoUpdateCheck;
+
+  /// Show the small Pakistan flag badge at the top of the app (on by default).
+  bool get showPakistanBadge => _showPakistanBadge;
 
   /// null means "follow the system language".
   Locale? get locale => _locale;
@@ -32,6 +42,8 @@ class SettingsController extends ChangeNotifier {
     final code = prefs.getString(_kLocale);
     _locale = (code == null || code.isEmpty) ? null : Locale(code);
     _onboarded = prefs.getBool(_kOnboarded) ?? false;
+    _autoUpdateCheck = prefs.getBool(_kAutoUpdate) ?? true;
+    _showPakistanBadge = prefs.getBool(_kPkBadge) ?? true;
   }
 
   Future<void> completeLanguageOnboarding() async {
@@ -53,5 +65,17 @@ class SettingsController extends ChangeNotifier {
     } else {
       await _prefs?.setString(_kLocale, locale.languageCode);
     }
+  }
+
+  Future<void> setAutoUpdateCheck(bool value) async {
+    _autoUpdateCheck = value;
+    notifyListeners();
+    await _prefs?.setBool(_kAutoUpdate, value);
+  }
+
+  Future<void> setShowPakistanBadge(bool value) async {
+    _showPakistanBadge = value;
+    notifyListeners();
+    await _prefs?.setBool(_kPkBadge, value);
   }
 }

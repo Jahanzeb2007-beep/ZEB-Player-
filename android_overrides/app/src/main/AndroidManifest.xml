@@ -23,6 +23,8 @@
 
     <!-- Network: only for user-started streams and Chromecast. Local playback never needs it. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- In-app update: lets the user allow ZEB Player to open the installer for its own new version. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Background playback and playback controls in the notification shade. -->

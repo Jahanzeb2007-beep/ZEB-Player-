@@ -21,11 +21,33 @@ class MusicScope extends InheritedWidget {
     required super.child,
   });
 
+  // Pages opened with Navigator.push (Now Playing, Queues, Equalizer, DJ Deck ...) live ABOVE the
+  // Music tab, so the scope is not in their widget tree. They use these two controllers instead.
+  static MusicLibraryController? _fallbackLibrary;
+  static MusicPlayerController? _fallbackPlayer;
+
+  static void register(MusicLibraryController library, MusicPlayerController player) {
+    _fallbackLibrary = library;
+    _fallbackPlayer = player;
+  }
+
+  static void unregister(MusicPlayerController player) {
+    if (identical(_fallbackPlayer, player)) {
+      _fallbackLibrary = null;
+      _fallbackPlayer = null;
+    }
+  }
+
   static MusicScope of(BuildContext context) {
     final MusicScope? scope =
         context.dependOnInheritedWidgetOfExactType<MusicScope>();
-    assert(scope != null, 'MusicScope not found in widget tree');
-    return scope!;
+    if (scope != null) return scope;
+    final MusicLibraryController? library = _fallbackLibrary;
+    final MusicPlayerController? player = _fallbackPlayer;
+    if (library != null && player != null) {
+      return MusicScope(library: library, player: player, child: const SizedBox.shrink());
+    }
+    throw FlutterError('MusicScope not found in widget tree');
   }
 
   @override
