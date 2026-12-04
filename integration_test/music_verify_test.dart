@@ -123,6 +123,10 @@ void main() {
     final bool moved = (p2 - p1) >= const Duration(seconds: 4) && player.isPlaying;
     _say(moved ? 'PASS' : 'FAIL',
         'Sound really runs: position ${p1.inMilliseconds} ms -> ${p2.inMilliseconds} ms in 6 s');
+    if (!moved) {
+      debugPrint('ZEBDIAG|engine=${player.activeEngineKind?.name} playing=${player.isPlaying} '
+          'duration=${player.duration} position=$p2 notice=${player.statusNotice}');
+    }
     expect(moved, isTrue, reason: 'Position did not move: $p1 -> $p2, notice: ${player.statusNotice}');
     _say(player.statusNotice == null ? 'PASS' : 'FAIL',
         'No "could not start" notice (${player.statusNotice ?? 'none'})');
