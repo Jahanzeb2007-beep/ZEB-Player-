@@ -49,6 +49,7 @@ permissions:
   contents: read
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   ZEB_PACKAGE: com.zeb.player
   FLUTTER_VERSION: "3.32.8"
   ZEB_ENGINES: ${{ github.event.inputs.engines || 'auto media3 libvlc ffmpeg mpv gstreamer' }}
@@ -81,8 +82,8 @@ jobs:
 
       - name: Tools (ffmpeg, python)
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg python3
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3
 
       - name: Enable KVM (emulator fast chalane ke liye)
         run: |
@@ -90,10 +91,25 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build debug APK (x86_64)
+      - name: Remove old subtitle / speech-model leftovers
+        working-directory: ${{ env.ZEB_APP_DIR }}
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project (x86_64, emulator only)
+        working-directory: ${{ env.ZEB_APP_DIR }}
+        env:
+          ZEB_ABIS: x86_64
+        run: python3 tool/prepare_android.py --ffext off
+
+      - name: Get packages and generate database code
         working-directory: ${{ env.ZEB_APP_DIR }}
         run: |
           flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build debug APK (x86_64)
+        working-directory: ${{ env.ZEB_APP_DIR }}
+        run: |
           flutter build apk --debug --target-platform android-x64
           ls -lh build/app/outputs/flutter-apk/
 
