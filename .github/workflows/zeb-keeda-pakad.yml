@@ -1,0 +1,707 @@
+# =====================================================================
+#  🪲 ZEB KEEDA-PAKAD  (bug chhanni)
+#  Rakhna hai: .github/workflows/zeb-keeda-pakad.yml
+#
+#  PEHLE EK KAAM (sirf ek baar):
+#    BUG_REPORT.zip me jo findings.json hai use repo me yahan rakho:
+#        bug_baseline/findings.json
+#    (ye "purani bug list" hai; workflow isi se compare karta hai)
+#
+#  Ye workflow kya karta hai:
+#   1. Purani bug list (82/100 wali report) ko ab ke code se milata hai:
+#        ✅ FIX ho gaye   |  ❌ abhi BAAKI hain  |  🆕 NAYE bug aa gaye
+#   2. Poore app ka naye sire se check:
+#        - strict analyzer (wahi lints jo report me the)
+#        - custom scan: empty catch, bad certificate, http://, leak, setState,
+#          hardcoded secret / signing key repo me
+#        - saare tests (report me 1234 test the, 0 fail)
+#        - debug APK build
+#        - emulator me app kholna + monkey stress test (random taps) -> crash/ANR?
+#   3. Aakhir me ek FINAL VERDICT:
+#        ✅ ALL CLEAR  = koi jaana-pehchana bug nahi mila
+#        ❌ ABHI NAHI  = ye ye wajah se rukna hai (poori list ke saath)
+#
+#  Kisi line ko jaan-bujh kar rakhna ho (jaise firewall test vectors ke http://):
+#  us line par ya uske upar likho:   // zeb-ignore: wajah
+#  Wo "accepted" me jayegi, bug nahi ginegi.
+#
+#  Dhyan: scanner sirf jaane-pehchane tarah ke bug dhoondta hai. 100% guarantee
+#  koi tool nahi deta; par ye sab green ho to release se pehle ka strong signal hai.
+# =====================================================================
+name: 🪲 ZEB Keeda-Pakad
+
+on:
+  workflow_dispatch:
+    inputs:
+      block_on:
+        description: "Kis level ke bug verdict rokenge? (HIGH / MEDIUM / LOW)"
+        type: choice
+        options: [MEDIUM, HIGH, LOW]
+        default: MEDIUM
+      run_emulator:
+        description: "Emulator me app chala kar crash test bhi karo?"
+        type: boolean
+        default: true
+      ignore_paths:
+        description: "In folders/files ko verdict se bahar rakho (comma se alag, e.g. lib/features/cast)"
+        default: ""
+      fail_if_not_clear:
+        description: "ALL CLEAR na ho to workflow ko red kar do?"
+        type: boolean
+        default: true
+      baseline_path:
+        description: "Purani bug list ki file"
+        default: "bug_baseline/findings.json"
+      app_package:
+        description: "Android package"
+        default: "com.zeb.player"
+
+concurrency:
+  group: zeb-keeda-pakad-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.32.8"
+  KP_BLOCK_ON: ${{ github.event.inputs.block_on || 'MEDIUM' }}
+  KP_IGNORE_PATHS: ${{ github.event.inputs.ignore_paths || '' }}
+  KP_BASELINE: ${{ github.event.inputs.baseline_path || 'bug_baseline/findings.json' }}
+  KP_PACKAGE: ${{ github.event.inputs.app_package || 'com.zeb.player' }}
+
+jobs:
+  # ===================================================================
+  #  JOB 1: static check + tests + build + purani list se compare
+  # ===================================================================
+  sieve:
+    name: 1) Chhanni - analyzer, scan, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: pub get
+        id: pubget
+        continue-on-error: true
+        run: flutter pub get
+
+      - name: Strict analyzer config (report jaisi lints)
+        run: |
+          if [ -f analysis_options.yaml ]; then
+            mv analysis_options.yaml analysis_options.zeb_orig.yaml
+            INC="include: analysis_options.zeb_orig.yaml"
+          else
+            INC=""
+          fi
+          cat > analysis_options.yaml <<ZEBEOF
+          ${INC}
+          linter:
+            rules:
+              avoid_catches_without_on_clauses: true
+              discarded_futures: true
+              avoid_slow_async_io: true
+              unawaited_futures: true
+              unnecessary_import: true
+              prefer_const_declarations: true
+              depend_on_referenced_packages: true
+              no_adjacent_strings_in_list: true
+              cancel_subscriptions: true
+              unnecessary_null_checks: true
+              only_throw_errors: true
+              prefer_final_locals: true
+          ZEBEOF
+          cat analysis_options.yaml
+
+      - name: Analyzer chalao
+        continue-on-error: true
+        run: |
+          mkdir -p zeb-report
+          dart analyze --format=machine . > zeb-report/analyze.raw 2>&1 || true
+          wc -l zeb-report/analyze.raw
+
+      - name: Tests chalao (flutter test)
+        continue-on-error: true
+        run: |
+          flutter test --reporter json > zeb-report/tests.jsonl 2> zeb-report/tests.err || true
+          wc -l zeb-report/tests.jsonl
+
+      - name: Debug APK build (x86_64)
+        id: build
+        continue-on-error: true
+        run: |
+          flutter build apk --debug --target-platform android-x64
+          mkdir -p apk
+          cp build/app/outputs/flutter-apk/app-debug.apk apk/app-debug.apk
+
+      - name: Scanner + purani list se compare
+        if: always()
+        env:
+          KP_PUBGET: ${{ steps.pubget.outcome }}
+          KP_BUILD: ${{ steps.build.outcome }}
+        run: |
+          mkdir -p ci zeb-report
+          cat > ci/keeda_scan.py <<'PY'
+          #!/usr/bin/env python3
+          import json, os, re
+          from collections import defaultdict, Counter
+
+          ROOT = os.getcwd()
+          OUT = os.path.join(ROOT, "zeb-report")
+          os.makedirs(OUT, exist_ok=True)
+          BASE_PATH = os.environ.get("KP_BASELINE", "bug_baseline/findings.json")
+          BLOCK_ON = os.environ.get("KP_BLOCK_ON", "MEDIUM").upper()
+          IGNORE = [p.strip() for p in os.environ.get("KP_IGNORE_PATHS", "").split(",") if p.strip()]
+          RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "INFO": 0}
+          THRESH = RANK.get(BLOCK_ON, 2)
+          TEXT_RULES = {"empty_catch_block", "trust_all_certificates", "cleartext_http_url", "sync_io_in_ui"}
+          APPROX_RULES = {"sync_io_in_ui", "possible_leak", "setstate_after_await", "huge_file"}
+          SKIP_DIRS = {".git", ".dart_tool", "build", ".idea", "node_modules", "ios", "android",
+                       "macos", "windows", "linux", "web", ".gradle", "zeb-report", "bug_baseline", "ci", "apk"}
+
+          def norm(s):
+              return re.sub(r"\s+", " ", s or "").strip()
+
+          def key(it):
+              m = it["msg"]
+              if it["rule"] == "huge_file":
+                  m = re.sub(r"\d+", "#", m)
+              return (it["file"], it["rule"], m)
+
+          _cache = {}
+          def read_lines(rel):
+              if rel not in _cache:
+                  try:
+                      _cache[rel] = open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace").read().split("\n")
+                  except Exception:
+                      _cache[rel] = []
+              return _cache[rel]
+
+          def accepted(rel, line):
+              L = read_lines(rel)
+              for i in (line - 1, line - 2):
+                  if 0 <= i < len(L) and "zeb-ignore" in L[i]:
+                      return True
+              return False
+
+          def mk(sev, cat, rel, line, rule, msg):
+              return dict(sev=sev, cat=cat, file=rel, line=line, rule=rule, msg=norm(msg),
+                          approx=rule in APPROX_RULES, acc=False)
+
+          def ignored(rel):
+              return any(rel.startswith(p) for p in IGNORE)
+
+          # ---------------- analyzer ----------------
+          def load_analyzer():
+              out, seen = [], set()
+              p = os.path.join(OUT, "analyze.raw")
+              if not os.path.exists(p):
+                  return out
+              for l in open(p, encoding="utf-8", errors="replace"):
+                  parts = l.rstrip("\n").split("|", 7)
+                  if len(parts) < 8 or parts[0] not in ("ERROR", "WARNING", "INFO"):
+                      continue
+                  sev_raw, typ, code, f, line, col, _ln, msg = parts
+                  rel = os.path.relpath(f, ROOT) if os.path.isabs(f) else f
+                  if rel.startswith(".."):
+                      continue
+                  k = (rel, line, col, code)
+                  if k in seen:
+                      continue
+                  seen.add(k)
+                  sev = {"ERROR": "CRITICAL", "WARNING": "MEDIUM"}.get(sev_raw, "LOW")
+                  out.append(mk(sev, "Analyzer (%s)" % typ.lower(), rel, int(line or 1), code.lower(),
+                                msg.replace("\\|", "|")))
+              return out
+
+          # ---------------- custom scanner ----------------
+          CATCH = re.compile(r"catch\s*\([^)]*\)\s*\{\s*\}")
+          BADCERT = re.compile(r"badCertificateCallback\s*=")
+          HTTP = re.compile(r"""['"]http://(?!\$)""")
+          HTTP_OK = re.compile(r"http://(www\.w3\.org|schemas\.|www\.apache\.org)")
+          SYNC = re.compile(r"\.existsSync\(\)")
+          DECL = re.compile(r"^ {0,4}(?:@override|(?:static\s+)?(?:Future|void|Widget|bool|String|int|double|Stream|List|Map)\S*\s+\w+\s*\()")
+          SECRETS = [
+              ("private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+              ("Google API key", re.compile(r"AIza[0-9A-Za-z_\-]{35}")),
+              ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}")),
+              ("AWS key id", re.compile(r"AKIA[0-9A-Z]{16}")),
+              ("sk- style key", re.compile(r"\bsk-[A-Za-z0-9]{32,}\b")),
+          ]
+          BIN = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".zip", ".jar", ".aar", ".so", ".apk", ".aab",
+                 ".ttf", ".otf", ".woff", ".woff2", ".mp3", ".mp4", ".mkv", ".onnx", ".bin", ".pdf", ".lock", ".gz", ".tflite"}
+
+          def walk(skip):
+              for d, dirs, files in os.walk(ROOT):
+                  dirs[:] = [x for x in dirs if x not in skip and not (x.startswith(".") and x not in (".github",))]
+                  for f in files:
+                      yield os.path.relpath(os.path.join(d, f), ROOT)
+
+          def scan():
+              out = []
+              for rel in walk(SKIP_DIRS):
+                  if not rel.endswith(".dart"):
+                      continue
+                  L = read_lines(rel)
+                  text = "\n".join(L)
+                  in_lib = rel.startswith("lib/")
+                  if len(L) > 1500:
+                      out.append(mk("INFO", "Maintenance", rel, 1, "huge_file", "File has %d lines." % len(L)))
+                  for i, ln in enumerate(L, 1):
+                      s = ln.strip()
+                      if s.startswith("//"):
+                          continue
+                      if CATCH.search(ln):
+                          out.append(mk("MEDIUM", "Silent error", rel, i, "empty_catch_block", s))
+                      if BADCERT.search(ln):
+                          out.append(mk("HIGH", "Security", rel, i, "trust_all_certificates", s))
+                      if in_lib and HTTP.search(ln) and not HTTP_OK.search(ln):
+                          out.append(mk("MEDIUM", "Security", rel, i, "cleartext_http_url", s))
+                      if in_lib and SYNC.search(ln):
+                          out.append(mk("LOW", "Performance", rel, i, "sync_io_in_ui", s))
+                  if in_lib:
+                      for pat, closer, msg in (("HttpClient(", ".close(", "HttpClient is created here but this file never calls close()."),
+                                               (".listen(", "cancel(", "stream .listen() is created here but this file never calls cancel().")):
+                          if pat in text and closer not in text:
+                              ln_no = next((i for i, l in enumerate(L, 1) if pat in l and not l.strip().startswith("//")), 1)
+                              out.append(mk("MEDIUM", "Leak risk", rel, ln_no, "possible_leak", msg))
+                      if "extends State<" in text:
+                          for i, ln in enumerate(L):
+                              if "setState(" in ln and not ln.strip().startswith("//"):
+                                  for j in range(i - 1, max(-1, i - 40), -1):
+                                      t = L[j]
+                                      if "mounted" in t or DECL.match(t):
+                                          break
+                                      if re.search(r"\bawait\b", t) and not t.strip().startswith("//"):
+                                          out.append(mk("MEDIUM", "Crash risk", rel, i + 1, "setstate_after_await",
+                                                        "setState() after an await without a `mounted` check."))
+                                          break
+              # secrets + signing keys (sab text files)
+              skip2 = {".git", ".dart_tool", "build", "node_modules", ".gradle", "zeb-report", "bug_baseline", "apk"}
+              for rel in walk(skip2):
+                  base = os.path.basename(rel)
+                  if base.endswith((".jks", ".keystore", ".p12")) or base == "key.properties":
+                      out.append(mk("HIGH", "Security", rel, 1, "signing_key_in_repo", "Signing key file is in the repo."))
+                  if os.path.splitext(rel)[1].lower() in BIN:
+                      continue
+                  try:
+                      if os.path.getsize(os.path.join(ROOT, rel)) > 1_000_000:
+                          continue
+                  except OSError:
+                      continue
+                  for i, ln in enumerate(read_lines(rel), 1):
+                      if len(ln) > 4000:
+                          continue
+                      for name, rx in SECRETS:
+                          if rx.search(ln):
+                              out.append(mk("HIGH", "Security", rel, i, "hardcoded_secret",
+                                            "Possible %s in file (value hidden)." % name))
+              return out
+
+          # ---------------- baseline ----------------
+          base, base_meta = [], {}
+          baseline_found = os.path.exists(os.path.join(ROOT, BASE_PATH))
+          if baseline_found:
+              d = json.load(open(os.path.join(ROOT, BASE_PATH), encoding="utf-8"))
+              base_meta = {k: d.get(k) for k in ("score", "label", "tests_total", "tests_failed", "files", "lines", "by_severity", "by_rule")}
+              for f in d.get("findings", []):
+                  base.append(dict(sev=f["sev"], cat=f.get("cat", ""), file=f["file"], line=f.get("line", 1),
+                                   rule=f["rule"], msg=norm(f["msg"]), approx=f["rule"] in APPROX_RULES, acc=False))
+
+          cur = load_analyzer() + scan()
+
+          # text-wale rules: baseline ki line abhi bhi file me hai? (scanner se alag, seedha text check)
+          have = {(c["file"], c["line"], c["rule"]) for c in cur}
+          for b in base:
+              if b["rule"] in TEXT_RULES:
+                  for i, ln in enumerate(read_lines(b["file"]), 1):
+                      if norm(ln) == b["msg"] and (b["file"], i, b["rule"]) not in have:
+                          cur.append(mk(b["sev"], b["cat"], b["file"], i, b["rule"], b["msg"]))
+                          have.add((b["file"], i, b["rule"]))
+
+          skipped = 0
+          def keep(x):
+              global skipped
+              if ignored(x["file"]):
+                  skipped += 1
+                  return False
+              return True
+          base = [b for b in base if keep(b)]
+          cur = [c for c in cur if keep(c)]
+          for c in cur:
+              c["acc"] = accepted(c["file"], c["line"])
+
+          B, C = defaultdict(list), defaultdict(list)
+          for b in base:
+              B[key(b)].append(b)
+          for c in cur:
+              C[key(c)].append(c)
+
+          fixed, remaining, new, acc_list = [], [], [], []
+          for k in set(B) | set(C):
+              b = B.get(k, [])
+              c = sorted(C.get(k, []), key=lambda x: x["line"])
+              acc = [x for x in c if x["acc"]]
+              live = [x for x in c if not x["acc"]]
+              ba = min(len(acc), len(b))
+              b2 = len(b) - ba
+              r = min(b2, len(live))
+              for idx in range(r):
+                  live[idx]["sev"] = b[ba + idx]["sev"]
+                  remaining.append(live[idx])
+              fixed.extend(b[ba + r:])
+              new.extend(live[r:])
+              acc_list.extend(acc)
+
+          def blocking(x):
+              return RANK.get(x["sev"], 0) >= THRESH
+          rem_block = [x for x in remaining if blocking(x)]
+          rem_soft = [x for x in remaining if not blocking(x)]
+          new_block = [x for x in new if blocking(x) and not x["approx"]]
+          new_check = [x for x in new if x not in new_block]
+          an_errors = [x for x in cur if x["sev"] == "CRITICAL" and x["cat"].startswith("Analyzer")]
+
+          # ---------------- tests ----------------
+          t_total = t_failed = 0
+          failed_names = []
+          names = {}
+          tp = os.path.join(OUT, "tests.jsonl")
+          if os.path.exists(tp):
+              for l in open(tp, encoding="utf-8", errors="replace"):
+                  try:
+                      e = json.loads(l)
+                  except Exception:
+                      continue
+                  if not isinstance(e, dict):
+                      continue
+                  if e.get("type") == "testStart":
+                      names[e["test"]["id"]] = e["test"]["name"]
+                  if e.get("type") == "testDone":
+                      hidden = e.get("hidden")
+                      if not hidden:
+                          t_total += 1
+                      if e.get("result") != "success":
+                          t_failed += 1
+                          failed_names.append(names.get(e["testID"], "?"))
+
+          # ---------------- verdict parts ----------------
+          reasons, warnings = [], []
+          if os.environ.get("KP_PUBGET") not in (None, "", "success"):
+              reasons.append("`flutter pub get` fail hua")
+          if os.environ.get("KP_BUILD") not in (None, "", "success"):
+              reasons.append("debug APK build fail hua")
+          if t_total == 0:
+              reasons.append("tests chale hi nahi (0 test mile)")
+          if t_failed:
+              reasons.append("%d test fail hue" % t_failed)
+          bt = base_meta.get("tests_total") or 0
+          if t_total and bt and t_total < bt:
+              warnings.append("tests kam ho gaye: ab %d, pehle %d" % (t_total, bt))
+          if an_errors:
+              reasons.append("%d analyzer ERROR" % len(an_errors))
+          if rem_block:
+              reasons.append("%d purane bug abhi BAAKI (%s+)" % (len(rem_block), BLOCK_ON))
+          if new_block:
+              reasons.append("%d NAYE bug (%s+)" % (len(new_block), BLOCK_ON))
+          if not baseline_found:
+              warnings.append("purani bug list nahi mili (%s) - sab kuch 'naya' ginna gaya" % BASE_PATH)
+
+          # ---------------- report ----------------
+          def esc(s):
+              return (s or "").replace("|", "\\|").replace("`", "'")[:120]
+          def table(items, cap=300):
+              if not items:
+                  return "_koi nahi_\n"
+              rows = ["| Jagah | Rule | Level | Detail |", "|---|---|---|---|"]
+              for x in sorted(items, key=lambda z: (-RANK.get(z["sev"], 0), z["file"], z["line"]))[:cap]:
+                  rows.append("| `%s:%s` | `%s` | %s | %s |" % (x["file"], x["line"], x["rule"], x["sev"], esc(x["msg"])))
+              if len(items) > cap:
+                  rows.append("| ... | | | aur %d (poori list static.json me) |" % (len(items) - cap))
+              return "\n".join(rows) + "\n"
+
+          md = []
+          md.append("## 1) Purani bug list ke hisaab se\n")
+          md.append("| | Purani report | Ab |\n|---|---|---|")
+          md.append("| Kul problems | %d | %d |" % (len(base), len(remaining) + len(new)))
+          md.append("| ✅ Fix ho gaye | | **%d** |" % len(fixed))
+          md.append("| ❌ Abhi baaki | | **%d** (rokne wale: %d) |" % (len(remaining), len(rem_block)))
+          md.append("| 🆕 Naye | | **%d** (rokne wale: %d) |" % (len(new), len(new_block)))
+          md.append("| 🙈 Accepted (`zeb-ignore`) | | %d |" % len(acc_list))
+          if skipped:
+              md.append("| ⏭️ ignore_paths se bahar | | %d |" % skipped)
+          md.append("")
+          md.append("### ❌ Abhi BAAKI - ye fix karne hain (level %s ya upar)\n" % BLOCK_ON)
+          md.append(table(rem_block))
+          md.append("### 🆕 NAYE bug jo purani list me nahi the (rokne wale)\n")
+          md.append(table(new_block))
+          if new_check:
+              md.append("<details><summary>🔎 Naye par rokte nahi (chhote/anumaani rules) - %d</summary>\n" % len(new_check))
+              md.append(table(new_check, 150))
+              md.append("</details>\n")
+          if rem_soft:
+              c = Counter((x["rule"], x["sev"]) for x in rem_soft)
+              md.append("<details><summary>⏳ Baaki par rokte nahi (level %s se neeche) - %d</summary>\n" % (BLOCK_ON, len(rem_soft)))
+              md.append("| Rule | Level | Ginti |\n|---|---|---|")
+              for (rule, sev), n in c.most_common():
+                  md.append("| `%s` | %s | %d |" % (rule, sev, n))
+              md.append("\n</details>\n")
+          cf = Counter(x["rule"] for x in fixed)
+          md.append("<details><summary>✅ Jo fix ho gaye - %d</summary>\n" % len(fixed))
+          md.append("| Rule | Fix hue |\n|---|---|")
+          for rule, n in cf.most_common():
+              md.append("| `%s` | %d |" % (rule, n))
+          md.append("")
+          md.append(table(fixed, 250))
+          md.append("</details>\n")
+          if any(x["rule"] in APPROX_RULES for x in fixed):
+              md.append("> ℹ️ `sync_io_in_ui`, `possible_leak`, `setstate_after_await`, `huge_file` anumaani scan se pakde jaate hain; inme 'fix' ko ek baar khud dekh lena.\n")
+          if acc_list:
+              md.append("<details><summary>🙈 Accepted (zeb-ignore) - %d</summary>\n" % len(acc_list))
+              md.append(table(acc_list, 150))
+              md.append("</details>\n")
+
+          md.append("## 2) Rule-wise: pehle vs ab\n")
+          rb, rc = Counter(b["rule"] for b in base), Counter(x["rule"] for x in remaining + new)
+          md.append("| Rule | Pehle | Ab |\n|---|---|---|")
+          for rule in sorted(set(rb) | set(rc), key=lambda r: -(rb.get(r, 0) + rc.get(r, 0))):
+              md.append("| `%s` | %d | %d |" % (rule, rb.get(rule, 0), rc.get(rule, 0)))
+          md.append("")
+          md.append("## 3) Tests aur build\n")
+          md.append("- Tests: **%d** chale, **%d** fail (purani report: %s chale, %s fail)" % (t_total, t_failed, base_meta.get("tests_total", "?"), base_meta.get("tests_failed", "?")))
+          for n in failed_names[:30]:
+              md.append("  - ❌ `%s`" % esc(n))
+          md.append("- pub get: **%s**   |   debug APK build: **%s**" % (os.environ.get("KP_PUBGET", "?"), os.environ.get("KP_BUILD", "?")))
+          md.append("- Analyzer ERROR: **%d**" % len(an_errors))
+          for w in warnings:
+              md.append("- ⚠️ %s" % w)
+          report = "\n".join(md)
+
+          open(os.path.join(OUT, "static_report.md"), "w", encoding="utf-8").write(report)
+          def slim(L):
+              return [{k: x.get(k) for k in ("sev", "file", "line", "rule", "msg")} for x in L]
+          json.dump(dict(reasons=reasons, warnings=warnings, block_on=BLOCK_ON,
+                         counts=dict(baseline=len(base), fixed=len(fixed), remaining=len(remaining),
+                                     remaining_blocking=len(rem_block), new=len(new), new_blocking=len(new_block),
+                                     accepted=len(acc_list), tests_total=t_total, tests_failed=t_failed),
+                         fixed=slim(fixed), remaining=slim(remaining), new=slim(new), accepted=slim(acc_list)),
+                    open(os.path.join(OUT, "static.json"), "w"), indent=1)
+          print(report[:6000])
+          PY
+          python3 ci/keeda_scan.py
+
+      - name: Report upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeda-static
+          path: zeb-report/
+          retention-days: 14
+
+      - name: APK upload (emulator ke liye)
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeda-apk
+          path: apk/app-debug.apk
+          retention-days: 2
+
+  # ===================================================================
+  #  JOB 2: emulator me app kholo, monkey se tod-phod, crash dhoondo
+  # ===================================================================
+  smoke:
+    name: 2) Emulator - app kholo + monkey stress
+    needs: sieve
+    if: ${{ always() && needs.sieve.result != 'cancelled' && (github.event.inputs.run_emulator || 'true') == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: APK download
+        id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: keeda-apk
+          path: apk
+
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke script likho
+        run: |
+          mkdir -p ci zeb-report
+          cat > ci/keeda_smoke.sh <<'EOS'
+          #!/usr/bin/env bash
+          set +e
+          PKG="${KP_PACKAGE}"
+          OUT="${GITHUB_WORKSPACE}/zeb-report"; mkdir -p "$OUT"
+          APK="${GITHUB_WORKSPACE}/apk/app-debug.apk"
+          REASONS=""
+          add() { REASONS="${REASONS}${1}|"; }
+
+          adb install -r -g "$APK" || add "APK install nahi hua"
+          for p in READ_MEDIA_AUDIO READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE POST_NOTIFICATIONS; do
+            adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
+          done
+          adb logcat -c
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+          sleep 25
+          PID=$(adb shell pidof "$PKG" | tr -d '\r')
+          [ -z "$PID" ] && add "app launch ke baad process zinda nahi (crash / band)"
+
+          # Monkey: random taps/swipes (crash aur hang pakadne ke liye)
+          adb shell monkey -p "$PKG" --throttle 250 --pct-syskeys 0 --pct-appswitch 0 \
+            --monitor-native-crashes -s 1234 -v 1500 > "$OUT/monkey.txt" 2>&1
+          sleep 3
+          adb logcat -d > "$OUT/logcat.txt" 2>&1
+          adb exec-out screencap -p > "$OUT/last_screen.png" 2>/dev/null
+
+          grep -qE '// CRASH' "$OUT/monkey.txt"            && add "monkey test me app CRASH hua"
+          grep -qE '// NOT RESPONDING' "$OUT/monkey.txt"   && add "monkey test me app HANG / ANR hua"
+          grep -qE 'FATAL EXCEPTION|Fatal signal' "$OUT/logcat.txt" && add "logcat me FATAL EXCEPTION / native crash"
+          grep -qE "ANR in ${PKG}" "$OUT/logcat.txt"       && add "logcat me ANR"
+          grep -E "Unhandled Exception|EXCEPTION CAUGHT BY|RenderFlex overflowed|setState\(\) called after dispose|A RenderFlex" \
+            "$OUT/logcat.txt" | sort -u | head -n 25 > "$OUT/flutter_errors.txt"
+          [ -s "$OUT/flutter_errors.txt" ] && add "Flutter runtime errors mile (flutter_errors.txt)"
+          PID2=$(adb shell pidof "$PKG" | tr -d '\r')
+          [ -z "$PID2" ] && add "monkey ke baad app band mila"
+
+          REASONS="$REASONS" python3 - <<'PYX'
+          import json, os
+          r = [x for x in os.environ.get("REASONS", "").split("|") if x]
+          open(os.path.join(os.environ["GITHUB_WORKSPACE"], "zeb-report", "smoke.json"), "w").write(json.dumps({"ok": not r, "reasons": r}))
+          print(json.dumps({"ok": not r, "reasons": r}, indent=1))
+          PYX
+          exit 0
+          EOS
+          chmod +x ci/keeda_smoke.sh
+
+      - name: Emulator + smoke test
+        if: steps.dl.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 4096M
+          heap-size: 1024M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash ci/keeda_smoke.sh
+
+      - name: APK nahi mila to likho
+        if: steps.dl.outcome != 'success'
+        run: |
+          mkdir -p zeb-report
+          echo '{"ok": false, "reasons": ["debug APK bana hi nahi, emulator test nahi ho saka"]}' > zeb-report/smoke.json
+
+      - name: Smoke upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeda-smoke
+          path: zeb-report/
+          retention-days: 14
+
+  # ===================================================================
+  #  JOB 3: FINAL VERDICT
+  # ===================================================================
+  verdict:
+    name: 3) FINAL VERDICT
+    needs: [sieve, smoke]
+    if: ${{ always() && needs.sieve.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Static report download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: keeda-static
+          path: static
+
+      - name: Smoke report download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: keeda-smoke
+          path: smoke
+
+      - name: Verdict banao
+        env:
+          RUN_EMU: ${{ github.event.inputs.run_emulator || 'true' }}
+          FAIL_IF_NOT_CLEAR: ${{ github.event.inputs.fail_if_not_clear || 'true' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          def load(p):
+              try:
+                  return json.load(open(p))
+              except Exception:
+                  return None
+          st = load("static/static.json")
+          sm = load("smoke/smoke.json")
+          reasons, warnings = [], []
+          if st is None:
+              reasons.append("static check ka result hi nahi bana (sieve job fail hua)")
+          else:
+              reasons += st["reasons"]
+              warnings += st["warnings"]
+          emu_on = os.environ.get("RUN_EMU", "true") == "true"
+          if emu_on:
+              if sm is None:
+                  reasons.append("emulator test ka result nahi mila")
+              else:
+                  reasons += ["Emulator: " + r for r in sm["reasons"]]
+          else:
+              warnings.append("emulator test band tha - runtime crash check NAHI hua")
+
+          if not reasons and emu_on:
+              banner = "# ✅ ALL CLEAR\n\n**Koi jaana-pehchana bug nahi mila.** Purani report ke saare rokne wale bug fix hain, naye bug nahi aaye, tests pass, build ok, app emulator me bina crash ke chala.\n"
+          elif not reasons:
+              banner = "# ✅ STATIC CLEAR (runtime check nahi hua)\n\nCode, tests aur build theek hain, par emulator test band tha.\n"
+          else:
+              banner = "# ❌ ABHI NAHI - release se pehle ye theek karo\n\n" + "\n".join("- " + r for r in reasons) + "\n"
+          if warnings:
+              banner += "\n" + "\n".join("> ⚠️ " + w for w in warnings) + "\n"
+          banner += "\n_Note: scanner sirf jaane-pehchane tarah ke bug dhoondta hai; ye 100% guarantee nahi, par strong green signal hai._\n"
+
+          body = ""
+          try:
+              body = open("static/static_report.md", encoding="utf-8").read()
+          except Exception:
+              pass
+          if sm:
+              body += "\n## 4) Emulator (app chalana + monkey stress)\n\n"
+              body += ("- ✅ Sab theek\n" if sm["ok"] else "".join("- ❌ %s\n" % r for r in sm["reasons"]))
+          out = banner + "\n" + body
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(out[:900000])
+          print(banner)
+          open("verdict.txt", "w").write("clear" if not reasons else "notclear")
+          PY
+
+      - name: Gate
+        if: ${{ always() && github.event.inputs.fail_if_not_clear != 'false' }}
+        run: |
+          if [ "$(cat verdict.txt 2>/dev/null)" != "clear" ]; then
+            echo "ALL CLEAR nahi hai - Summary page dekho"; exit 1
+          fi
