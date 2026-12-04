@@ -91,7 +91,7 @@ jobs:
   tests:
     name: 2. Tests (unit + widget)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -108,7 +108,12 @@ jobs:
       - run: flutter pub get
       - name: flutter test
         run: |
-          if [ -d test ]; then flutter test --coverage; else echo "::warning::No test/ folder found"; fi
+          if [ -d test ]; then
+            # test/cast_world = ~180 virtual TVs x 7 items, ~30+ minutes alone. It has its own workflows
+            # (zeb-cast-world-media.yml / zeb-cast-world-streaming.yml), so the gate skips it to stay fast.
+            FILES=$(find test -name '*_test.dart' -not -path 'test/cast_world/*' | sort)
+            timeout 38m flutter test --coverage --reporter expanded $FILES
+          else echo "::warning::No test/ folder found"; fi
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v6
@@ -143,7 +148,11 @@ jobs:
           chmod +x ./gradlew
           # Jetifier is only needed for the real build. In lint it chokes on byte-buddy (Java 24 classes:
           # "Unsupported class file major version 68"), so it is switched off for this command only.
-          ./gradlew --no-daemon -Pandroid.enableJetifier=false :app:lintDebug :app:testDebugUnitTest
+          # The plugins' own unit-test lint models also pull in byte-buddy, so they are skipped (they are not our code).
+          ./gradlew --no-daemon --continue -Pandroid.enableJetifier=false \
+            -x generateDebugUnitTestLintModel -x lintAnalyzeDebugUnitTest \
+            -x generateDebugAndroidTestLintModel -x lintAnalyzeDebugAndroidTest \
+            :app:lintDebug :app:testDebugUnitTest
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v6
