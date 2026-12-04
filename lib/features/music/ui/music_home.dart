@@ -28,6 +28,7 @@ import 'screens/library_tools_screen.dart';
 import 'screens/lyrics_tag_editor_screen.dart';
 import 'screens/now_playing_screen.dart';
 import 'screens/privacy_trust_screen.dart';
+import 'screens/auto_playlist_screen.dart';
 import 'screens/queues_screen.dart';
 
 class MusicHome extends StatefulWidget {
@@ -145,10 +146,7 @@ class _MusicHomeState extends State<MusicHome> {
                             if (picked.isEmpty) return;
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    LyricsTagEditorScreen(songs: picked),
-                              ),
+                              MusicScope.route<void>(context, LyricsTagEditorScreen(songs: picked)),
                             );
                           },
                         ),
@@ -179,9 +177,7 @@ class _MusicHomeState extends State<MusicHome> {
                         icon: const Icon(Icons.directions_car_rounded),
                         onPressed: () => Navigator.push(
                           context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CarModeScreen(),
-                          ),
+                          MusicScope.route<void>(context, const CarModeScreen()),
                         ),
                       ),
                       PopupMenuButton<String>(
@@ -189,32 +185,27 @@ class _MusicHomeState extends State<MusicHome> {
                           if (act == 'eq') {
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => const EqualizerScreen()),
+                              MusicScope.route<void>(context, const EqualizerScreen()),
                             );
                           } else if (act == 'dj') {
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => const DjDeckScreen()),
+                              MusicScope.route<void>(context, const DjDeckScreen()),
                             );
                           } else if (act == 'hyper') {
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => const HyperCoreScreen()),
+                              MusicScope.route<void>(context, const HyperCoreScreen()),
                             );
                           } else if (act == 'tools') {
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => const LibraryToolsScreen()),
+                              MusicScope.route<void>(context, const LibraryToolsScreen()),
                             );
                           } else if (act == 'privacy') {
                             Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => const PrivacyTrustScreen()),
+                              MusicScope.route<void>(context, const PrivacyTrustScreen()),
                             );
                           } else if (act == 'amoled') {
                             setState(() => _amoledOverride = !_amoledOverride);
@@ -305,15 +296,11 @@ class _MusicHomeState extends State<MusicHome> {
                           MusicMiniPlayer(
                             onOpenNowPlaying: () => Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => const NowPlayingScreen(),
-                              ),
+                              MusicScope.route<void>(context, const NowPlayingScreen()),
                             ),
                             onOpenQueues: () => Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => const QueuesScreen(),
-                              ),
+                              MusicScope.route<void>(context, const QueuesScreen()),
                             ),
                           ),
                         ],
@@ -386,7 +373,7 @@ class _MusicHomeState extends State<MusicHome> {
               label: Text('${str.t('queues')} (${_player.queueManager.queues.length})'),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const QueuesScreen()),
+                MusicScope.route<void>(context, const QueuesScreen()),
               ),
             ),
             FilledButton.tonalIcon(
@@ -394,7 +381,7 @@ class _MusicHomeState extends State<MusicHome> {
               label: Text(str.t('equalizer')),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const EqualizerScreen()),
+                MusicScope.route<void>(context, const EqualizerScreen()),
               ),
             ),
             FilledButton.tonalIcon(
@@ -402,7 +389,7 @@ class _MusicHomeState extends State<MusicHome> {
               label: const Text('DJ Deck & Flow'),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const DjDeckScreen()),
+                MusicScope.route<void>(context, const DjDeckScreen()),
               ),
             ),
             FilledButton.tonalIcon(
@@ -410,7 +397,7 @@ class _MusicHomeState extends State<MusicHome> {
               label: const Text('HyperCore Engine'),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const HyperCoreScreen()),
+                MusicScope.route<void>(context, const HyperCoreScreen()),
               ),
             ),
             OutlinedButton.icon(
@@ -418,7 +405,7 @@ class _MusicHomeState extends State<MusicHome> {
               label: Text(str.t('privacyProof')),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const PrivacyTrustScreen()),
+                MusicScope.route<void>(context, const PrivacyTrustScreen()),
               ),
             ),
           ],
@@ -451,10 +438,12 @@ class _MusicHomeState extends State<MusicHome> {
               leading: const Icon(Icons.auto_awesome_rounded),
               title: Text(r.name),
               subtitle: Text('${list.length} songs'),
-              onTap: () => _player.playQueueFromSongs(
-                queueId: r.id,
-                queueName: r.name,
-                songs: list,
+              onTap: () => Navigator.push(
+                context,
+                MusicScope.route<void>(
+                  context,
+                  AutoPlaylistScreen(queueId: r.id, title: r.name, songs: list),
+                ),
               ),
             );
           }),
@@ -514,9 +503,7 @@ class _MusicHomeState extends State<MusicHome> {
               PlaylistPickerSheet.show(context, _library, song),
           onEditTags: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(
-              builder: (_) => LyricsTagEditorScreen(songs: <SongItem>[song]),
-            ),
+            MusicScope.route<void>(context, LyricsTagEditorScreen(songs: <SongItem>[song])),
           ),
           onShowInfo: () => showDialog<void>(
             context: context,

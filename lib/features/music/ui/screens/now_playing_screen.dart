@@ -329,9 +329,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           label: Text(str.t('equalizer')),
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const EqualizerScreen(),
-                            ),
+                            MusicScope.route<void>(context, const EqualizerScreen()),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -351,9 +349,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           label: const Text('DJ Deck'),
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const DjDeckScreen(),
-                            ),
+                            MusicScope.route<void>(context, const DjDeckScreen()),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -362,9 +358,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           label: const Text('HyperCore'),
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const HyperCoreScreen(),
-                            ),
+                            MusicScope.route<void>(context, const HyperCoreScreen()),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -413,11 +407,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             label: Text(str.t('tagEditor')),
                             onPressed: () => Navigator.push(
                               context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => LyricsTagEditorScreen(
+                              MusicScope.route<void>(context, LyricsTagEditorScreen(
                                   songs: <SongItem>[song],
-                                ),
-                              ),
+                                )),
                             ),
                           ),
                         ],
@@ -554,12 +546,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               FilledButton.tonal(
                 onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => LyricsTagEditorScreen(
+                  MusicScope.route<void>(context, LyricsTagEditorScreen(
                       songs: <SongItem>[song],
                       openLyricsTab: true,
-                    ),
-                  ),
+                    )),
                 ),
                 child: const Text('Add or Sync Lyrics'),
               ),

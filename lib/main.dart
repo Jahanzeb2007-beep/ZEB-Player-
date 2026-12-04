@@ -25,16 +25,31 @@ Future<void> main() async {
   };
   // A broken widget shows a small calm message instead of the red/grey error screen.
   ErrorWidget.builder = (FlutterErrorDetails details) {
-    return const Material(
-      color: Color(0xFF101820),
+    // The real reason is shown in small text under the calm message, so a screenshot is enough to find the bug.
+    String reason = details.exceptionAsString().replaceAll('\n', ' ');
+    if (reason.length > 320) reason = '${reason.substring(0, 320)}...';
+    return Material(
+      color: const Color(0xFF101820),
       child: Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Something went wrong on this screen. Go back and try again.',
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.ltr,
-            style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 16),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Text(
+                'Something went wrong on this screen. Go back and try again.',
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 16),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                reason,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(color: Color(0xFF9FB0C0), fontSize: 11),
+              ),
+            ],
           ),
         ),
       ),

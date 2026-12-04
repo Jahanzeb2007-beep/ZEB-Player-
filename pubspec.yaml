@@ -1,7 +1,7 @@
 name: zeb_player
 description: ZEB Player - a free, private, offline-first media player for Android.
 publish_to: "none"
-version: 2.5.0+1
+version: 2.5.1+1
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -38,6 +38,8 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   drift_dev: ">=2.26.0 <2.32.0"

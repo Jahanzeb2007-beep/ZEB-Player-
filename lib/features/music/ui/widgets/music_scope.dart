@@ -50,6 +50,18 @@ class MusicScope extends InheritedWidget {
     throw FlutterError('MusicScope not found in widget tree');
   }
 
+  /// A page opened with Navigator.push lives ABOVE the Music tab, so it cannot see this scope by itself.
+  /// This route carries the two controllers INTO the new page, taken from the page that opens it, so
+  /// Now Playing, Queues, Equalizer, DJ Deck ... always find them (no global variable involved).
+  static MaterialPageRoute<T> route<T>(BuildContext context, Widget page) {
+    final MusicScope scope = MusicScope.of(context);
+    final MusicLibraryController library = scope.library;
+    final MusicPlayerController player = scope.player;
+    return MaterialPageRoute<T>(
+      builder: (BuildContext _) => MusicScope(library: library, player: player, child: page),
+    );
+  }
+
   @override
   bool updateShouldNotify(MusicScope oldWidget) =>
       library != oldWidget.library || player != oldWidget.player;

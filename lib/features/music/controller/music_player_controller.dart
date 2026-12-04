@@ -995,6 +995,58 @@ class MusicPlayerController extends ChangeNotifier {
     }
   }
 
+  // ---------- Silence watchdog: "playing" must really be playing ----------
+  Duration _silenceLastPos = Duration.zero;
+  int _silenceMs = 0;
+  int _silenceFixes = 0;
+  String? _silenceSongKey;
+
+  /// If the engine position does not move for about 4 seconds while the app says "playing", the sound
+  /// did not really start. Step 1: press play again. Step 2: mark this engine bad for this file and open
+  /// the song with the next engine. Step 3: stop showing "playing" and say so on screen.
+  Future<void> _watchForSilence(Duration engPos, Duration dt) async {
+    final PlayerEngine? e = _engine;
+    final SongItem? s = _currentSong;
+    if (e == null || s == null || s.uri.startsWith('http')) return;
+    if (_silenceSongKey != s.mediaKey) {
+      _silenceSongKey = s.mediaKey;
+      _silenceFixes = 0;
+      _silenceMs = 0;
+      _silenceLastPos = engPos;
+      return;
+    }
+    final bool moving = engPos != _silenceLastPos;
+    _silenceLastPos = engPos;
+    if (moving && e.playing) {
+      _silenceMs = 0;
+      return;
+    }
+    _silenceMs += dt.inMilliseconds;
+    if (_silenceMs < 4000) return;
+    _silenceMs = 0;
+    try {
+      if (_silenceFixes == 0) {
+        _silenceFixes = 1;
+        await e.setVolume(1.0);
+        await e.setPlaying(true);
+      } else if (_silenceFixes == 1) {
+        _silenceFixes = 2;
+        final EngineKind? k = _activeEngineKind;
+        if (k != null) await ZebEngine.markBad(s.toVideo(), k);
+        await playSong(s, startPosition: _position);
+        _silenceSongKey = s.mediaKey;
+        _silenceFixes = 2;
+      } else if (_silenceFixes == 2) {
+        _silenceFixes = 3;
+        _playing = false;
+        _statusNotice = 'No sound could be started for ${s.fileName}. The file may be empty or damaged.';
+        notifyListeners();
+      }
+    } catch (_) {
+      // The watchdog must never disturb the music.
+    }
+  }
+
   Future<void> _onTick() async {
     final DateTime now = DateTime.now();
     final Duration dt = now.difference(_lastTickAt);
@@ -1012,9 +1064,13 @@ class MusicPlayerController extends ChangeNotifier {
     final Duration engPos = _engine!.position;
     if (engPos > Duration.zero || _position == Duration.zero) {
       _position = engPos;
-    } else {
+    } else if (_engine!.playing) {
+      // The engine says it plays but has not reported a position yet: follow the clock for a moment.
+      // (Before, the clock ran even when the engine was silent, so the screen showed a song "playing"
+      // with moving time while nothing could be heard.)
       _position += dt;
     }
+    await _watchForSilence(engPos, dt);
     if (_engine!.duration > Duration.zero) {
       _duration = _engine!.duration;
     }
