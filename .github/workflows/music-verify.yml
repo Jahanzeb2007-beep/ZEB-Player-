@@ -98,7 +98,9 @@ jobs:
           disk-size: 4096M
           force-avd-creation: true
           emulator-boot-timeout: 1800
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # NOTE: no '-noaudio' here on purpose. Without a (virtual) sound card Android cannot open any AudioTrack,
+          # so Media3 and libmpv both stay silent at position 0 and this test cannot hear anything.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: bash tool/music_verify.sh
 
