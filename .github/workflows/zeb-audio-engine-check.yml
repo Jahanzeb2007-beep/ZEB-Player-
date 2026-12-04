@@ -1,0 +1,350 @@
+# =====================================================================
+#  ZEB Player - Audio & Engine Check
+#  Rakhna hai: .github/workflows/zeb-audio-engine-check.yml
+#
+#  Ye workflow kya karta hai:
+#   1. Flutter debug APK banata hai (x86_64, emulator ke liye)
+#   2. Android emulator chalata hai
+#   3. ffmpeg se test music files banata hai (mp3, flac, ogg, opus, wav, m4a, mp4)
+#   4. Har ENGINE x har FORMAT ke liye app me music chalata hai aur check karta hai:
+#        - player sach me "started" state me hai ya nahi
+#        - playback position aage badh rahi hai ya nahi (freeze/hang nahi)
+#        - music volume mute to nahi / awaaz band to nahi
+#        - AudioFlinger me audio track ACTIVE hai aur data beh raha hai
+#        - crash / ANR / FATAL EXCEPTION to nahi
+#        - logcat me kaun sa engine (Media3/libVLC/FFmpeg/mpv/GStreamer) chala
+#   5. Aakhir me FINAL REPORT deta hai (Summary page + report.md + report.json)
+#
+#  App me chhota sa "test hook" (engine select karne ke liye) - neeche
+#  README section dekho. Agar hook nahi hai to bhi workflow chalega, bas
+#  default/auto engine se test hoga aur report me "hook nahi mila" likhega.
+# =====================================================================
+name: ZEB Audio Engine Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: "Engines (space se alag): media3 libvlc ffmpeg mpv gstreamer auto"
+        default: "auto media3 libvlc ffmpeg mpv gstreamer"
+      formats:
+        description: "Formats: mp3 flac ogg opus wav m4a mp4"
+        default: "mp3 flac ogg opus wav m4a mp4"
+      fail_on_error:
+        description: "Koi engine fail ho to workflow ko red kar do?"
+        type: boolean
+        default: false
+      app_dir:
+        description: "Flutter project ka folder (root hai to '.')"
+        default: "."
+  # Chaaho to push par bhi chalao (comment hata do):
+  # push:
+  #   branches: [main]
+
+concurrency:
+  group: zeb-audio-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ZEB_PACKAGE: com.zeb.player
+  FLUTTER_VERSION: "3.32.8"
+  ZEB_ENGINES: ${{ github.event.inputs.engines || 'auto media3 libvlc ffmpeg mpv gstreamer' }}
+  ZEB_FORMATS: ${{ github.event.inputs.formats || 'mp3 flac ogg opus wav m4a mp4' }}
+  ZEB_FAIL_ON_ERROR: ${{ github.event.inputs.fail_on_error || 'false' }}
+  ZEB_APP_DIR: ${{ github.event.inputs.app_dir || '.' }}
+
+jobs:
+  audio-engine-check:
+    name: Audio / Engine check (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Tools (ffmpeg, python)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg python3
+
+      - name: Enable KVM (emulator fast chalane ke liye)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build debug APK (x86_64)
+        working-directory: ${{ env.ZEB_APP_DIR }}
+        run: |
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64
+          ls -lh build/app/outputs/flutter-apk/
+
+      - name: Test music files banao
+        run: |
+          mkdir -p testmedia && cd testmedia
+          S='sine=frequency=440:duration=90'
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a libmp3lame   zeb_test.mp3
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a flac         zeb_test.flac
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a libvorbis    zeb_test.ogg
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a libopus      zeb_test.opus
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a pcm_s16le    zeb_test.wav
+          ffmpeg -y -loglevel error -f lavfi -i "$S" -c:a aac          zeb_test.m4a
+          ffmpeg -y -loglevel error -f lavfi -i "testsrc=size=640x360:rate=24:duration=90" \
+                 -f lavfi -i "$S" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest zeb_test.mp4
+          ls -lh
+
+      - name: Test script likho
+        run: |
+          mkdir -p ci
+          cat > ci/zeb_audio_check.sh <<'EOS'
+          #!/usr/bin/env bash
+          # Emulator ke andar chalta hai. Har test ka natija results.tsv me jaata hai.
+          set +e
+          PKG="${ZEB_PACKAGE}"
+          ROOT="${GITHUB_WORKSPACE}"
+          OUT="${ROOT}/zeb-report"; LOGS="${OUT}/logs"
+          mkdir -p "$LOGS"
+          RES="${OUT}/results.tsv"; : > "$RES"
+          APK="${ROOT}/${ZEB_APP_DIR}/build/app/outputs/flutter-apk/app-debug.apk"
+          read -r -a ENGINES <<< "${ZEB_ENGINES}"
+          read -r -a FORMATS <<< "${ZEB_FORMATS}"
+
+          declare -A MIME=( [mp3]=audio/mpeg [flac]=audio/flac [ogg]=audio/ogg [opus]=audio/ogg \
+                            [wav]=audio/x-wav [m4a]=audio/mp4 [mp4]=video/mp4 )
+
+          echo "== Device =="; adb shell getprop ro.build.version.sdk; adb devices
+
+          # ---- install + permissions ----
+          adb install -r -g "$APK" || { echo "APK install fail"; echo -e "ALL\tALL\tFAIL\tapk_install_failed" >> "$RES"; exit 0; }
+          for p in READ_MEDIA_AUDIO READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE POST_NOTIFICATIONS RECORD_AUDIO; do
+            adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1
+          done
+          adb shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
+
+          # ---- test files push ----
+          adb shell mkdir -p /sdcard/Music/ZEBTest
+          for f in "${ROOT}"/testmedia/zeb_test.*; do
+            adb push "$f" /sdcard/Music/ZEBTest/ >/dev/null
+            adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+              -d "file:///sdcard/Music/ZEBTest/$(basename "$f")" >/dev/null 2>&1
+          done
+
+          APP_UID=$(adb shell dumpsys package "$PKG" | grep -m1 -oE 'userId=[0-9]+' | cut -d= -f2 | tr -d '\r')
+          ACT=$(adb shell cmd package resolve-activity --brief "$PKG" | tail -n1 | tr -d '\r')
+          echo "UID=$APP_UID  ACTIVITY=$ACT"
+
+          # ---- volume ucha karo ----
+          for i in $(seq 1 15); do adb shell input keyevent KEYCODE_VOLUME_UP >/dev/null 2>&1; done
+          adb shell cmd media_session volume --stream 3 --set 12 >/dev/null 2>&1
+
+          # ---- helpers ----
+          get_pos() {  # "state position" of our app's media session
+            adb shell dumpsys media_session | tr -d '\r' | awk -v pkg="$PKG" '
+              /\(userId=/ { inblk = ($0 ~ pkg) }
+              inblk && /PlaybackState/ {
+                match($0, /state=[0-9]+/);    st=substr($0, RSTART+6, RLENGTH-6);
+                match($0, /position=[0-9]+/); ps=substr($0, RSTART+9, RLENGTH-9);
+                print st, ps; exit }'
+          }
+          players_started() {
+            adb shell dumpsys audio | tr -d '\r' | grep "state:started" | grep -c "u/pid:${APP_UID}/"
+          }
+          flinger_snapshot() {
+            adb shell dumpsys media.audio_flinger 2>/dev/null | tr -d '\r' | grep -E '\bACTIVE\b'
+          }
+          music_muted() {
+            adb shell dumpsys audio | tr -d '\r' | sed -n '/- STREAM_MUSIC:/,/- STREAM_[A-Z_]*:/p' \
+              | grep -m1 -oE 'Muted: (true|false)' | awk '{print $2}'
+          }
+          detect_engines() {  # logcat se engine ke nishan
+            local f="$1" found=""
+            grep -qiE 'ExoPlayerImpl|androidx.media3|MediaCodecRenderer' "$f" && found="$found media3"
+            grep -qiE 'libvlc|org.videolan|VLC' "$f"                    && found="$found libvlc"
+            grep -qiE 'media_kit|libmpv.*ffmpeg|avcodec|ffmpeg'  "$f"   && found="$found ffmpeg"
+            grep -qiE '\bmpv\b|libmpv'                            "$f"   && found="$found mpv"
+            grep -qiE 'gstreamer|gst_'                            "$f"   && found="$found gstreamer"
+            echo "${found:-none}" | xargs
+          }
+
+          run_case() {
+            local ENG="$1" FMT="$2"
+            local FILE="/sdcard/Music/ZEBTest/zeb_test.${FMT}"
+            local LOG="${LOGS}/${ENG}_${FMT}.log"
+            adb shell am force-stop "$PKG"; sleep 1
+            adb logcat -c
+            adb shell am start -W -n "$ACT" \
+              -a android.intent.action.VIEW -d "file://${FILE}" -t "${MIME[$FMT]}" \
+              --es zeb_test_engine "$ENG" --es zeb_test_file "$FILE" --ez zeb_test_autoplay true >/dev/null 2>&1
+            sleep "${ZEB_WAIT_START:-10}"
+            adb shell input keyevent 126 >/dev/null 2>&1   # MEDIA_PLAY (agar auto-play na hua ho)
+            sleep 2
+
+            local started1 pos1 fl1 muted
+            started1=$(players_started)
+            pos1=$(get_pos)
+            fl1=$(flinger_snapshot)
+            sleep 4
+            local started2 pos2 fl2
+            started2=$(players_started)
+            pos2=$(get_pos)
+            fl2=$(flinger_snapshot)
+            muted=$(music_muted)
+
+            adb logcat -d > "$LOG" 2>&1
+
+            local s1 p1 s2 p2
+            read -r s1 p1 <<< "$pos1"; read -r s2 p2 <<< "$pos2"
+            local playing="no" advancing="no" flinger_active="no" flowing="no" crash="no"
+            { [ "${started2:-0}" -ge 1 ] || [ "$s2" = "3" ]; } && playing="yes"
+            [ -n "$p1" ] && [ -n "$p2" ] && [ "$p2" -gt "$p1" ] && advancing="yes"
+            [ -n "$fl2" ] && flinger_active="yes"
+            [ -n "$fl2" ] && [ "$fl1" != "$fl2" ] && flowing="yes"
+            grep -qE 'FATAL EXCEPTION|ANR in '"$PKG"'|Fatal signal' "$LOG" && crash="yes"
+            local eng_seen; eng_seen=$(detect_engines "$LOG")
+
+            local status="PASS" why=""
+            [ "$playing" != "yes" ]   && { status="FAIL"; why="$why player_not_started"; }
+            [ "$advancing" != "yes" ] && { status="FAIL"; why="$why position_not_advancing"; }
+            [ "$muted" = "true" ]     && { status="FAIL"; why="$why music_muted"; }
+            [ "$crash" = "yes" ]      && { status="FAIL"; why="$why crash_or_anr"; }
+            if [ "$status" = "PASS" ]; then
+              [ "$flinger_active" != "yes" ] && { status="WARN"; why="$why audioflinger_not_active"; }
+              [ "$flinger_active" = "yes" ] && [ "$flowing" != "yes" ] && { status="WARN"; why="$why audio_data_not_moving"; }
+            fi
+            local detail="playing=$playing pos=${p1:-?}->${p2:-?}ms advancing=$advancing muted=${muted:-?} flinger_active=$flinger_active flowing=$flowing crash=$crash logcat_engine=[$eng_seen]${why:+ issues:$why}"
+            echo -e "${ENG}\t${FMT}\t${status}\t${detail}" | tee -a "$RES"
+            adb shell input keyevent 127 >/dev/null 2>&1   # MEDIA_PAUSE
+          }
+
+          for ENG in "${ENGINES[@]}"; do
+            for FMT in "${FORMATS[@]}"; do
+              run_case "$ENG" "$FMT"
+            done
+          done
+
+          adb shell dumpsys audio          > "${LOGS}/final_dumpsys_audio.txt"        2>&1
+          adb shell dumpsys media_session  > "${LOGS}/final_dumpsys_media_session.txt" 2>&1
+          adb shell dumpsys media.audio_flinger > "${LOGS}/final_dumpsys_audioflinger.txt" 2>&1
+          adb exec-out screencap -p > "${OUT}/last_screen.png" 2>/dev/null
+          echo "done"
+          EOS
+          chmod +x ci/zeb_audio_check.sh
+
+      - name: Emulator chalao + audio tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 4096M
+          heap-size: 1024M
+          disable-animations: true
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash ci/zeb_audio_check.sh
+
+      - name: FINAL REPORT banao
+        if: always()
+        run: |
+          mkdir -p zeb-report
+          python3 - <<'PY'
+          import json, os, collections
+          path = "zeb-report/results.tsv"
+          rows = []
+          if os.path.exists(path):
+              for line in open(path, encoding="utf-8"):
+                  p = line.rstrip("\n").split("\t")
+                  if len(p) >= 4:
+                      rows.append(dict(engine=p[0], format=p[1], status=p[2], detail=p[3]))
+
+          icon = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}
+          by_engine = collections.OrderedDict()
+          for r in rows:
+              by_engine.setdefault(r["engine"], []).append(r)
+
+          def verdict(rs):
+              st = [r["status"] for r in rs]
+              if all(s == "PASS" for s in st): return "PASS"
+              if all(s == "FAIL" for s in st): return "FAIL"
+              if any(s == "FAIL" for s in st): return "PARTIAL"
+              return "WARN"
+
+          md = ["# 🎵 ZEB Player - Audio / Engine Final Report", ""]
+          md += ["## Engine summary", "", "| Engine | Result | Pass | Warn | Fail |", "|---|---|---|---|---|"]
+          summary = {}
+          for eng, rs in by_engine.items():
+              c = collections.Counter(r["status"] for r in rs)
+              v = verdict(rs)
+              summary[eng] = dict(verdict=v, pass_=c["PASS"], warn=c["WARN"], fail=c["FAIL"])
+              md.append(f"| `{eng}` | {icon.get(v, '🟠')} {v} | {c['PASS']} | {c['WARN']} | {c['FAIL']} |")
+
+          md += ["", "## Engine x Format detail", ""]
+          for eng, rs in by_engine.items():
+              md += [f"### {eng}", "", "| Format | Status | Detail |", "|---|---|---|"]
+              for r in rs:
+                  md.append(f"| {r['format']} | {icon.get(r['status'], '')} {r['status']} | {r['detail']} |")
+              md.append("")
+
+          md += ["## Kaise padhein", "",
+                 "- **playing**: player sach me start hua (audio player state = started)",
+                 "- **pos a->b**: 4 second me playback position badhi = music atka nahi, chal raha hai",
+                 "- **muted**: music stream mute to nahi",
+                 "- **flinger_active / flowing**: system audio mixer me track ACTIVE hai aur data beh raha hai",
+                 "- **logcat_engine**: logs me kaun sa engine dikha (info ke liye)",
+                 "- Agar sab engines ka `logcat_engine` ek hi hai ya `none`, to app me engine-select hook nahi laga (README dekho).",
+                 "- Awaaz ki asli *loudness* emulator me record nahi hoti; yahan check hota hai ki audio pipeline sach me chal rahi hai."]
+          report = "\n".join(md)
+          open("zeb-report/report.md", "w", encoding="utf-8").write(report)
+          json.dump(dict(engines=summary, results=rows), open("zeb-report/report.json", "w"), indent=2)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(report if rows else "# ❌ Koi result nahi mila - build ya emulator step fail hua. Logs dekho.")
+          print(report)
+          PY
+
+      - name: Report + logs upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zeb-audio-report
+          path: zeb-report/
+          retention-days: 14
+
+      - name: Gate (optional)
+        if: always() && env.ZEB_FAIL_ON_ERROR == 'true'
+        run: |
+          if [ ! -s zeb-report/results.tsv ]; then echo "No results"; exit 1; fi
+          if grep -q -P '\tFAIL\t' zeb-report/results.tsv; then
+            echo "Kuch engine/format FAIL hue"; exit 1
+          fi
+
+# =====================================================================
+# README - app me test hook (optional par recommended)
+# ---------------------------------------------------------------------
+# Workflow app ko ye Intent extras bhejta hai:
+#   zeb_test_engine   = auto | media3 | libvlc | ffmpeg | mpv | gstreamer
+#   zeb_test_file     = /sdcard/Music/ZEBTest/zeb_test.<ext>
+#   zeb_test_autoplay = true
+# MainActivity (Kotlin) me intent se ye extras padho (sirf debug build me)
+# aur Dart side ko bhejo: engine select karo -> file kholo -> play karo.
+# Isse har engine alag-alag test hota hai. Hook na ho to sab runs default
+# engine se honge.
+# =====================================================================
