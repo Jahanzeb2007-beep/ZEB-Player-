@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -40,9 +41,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     }
     await widget.settings.completeLanguageOnboarding();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    unawaited(Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => HomeScreen(settings: widget.settings)),
-    );
+    ));
   }
 
   bool _matches(AppLanguage l, String q) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -42,13 +43,13 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   String get _generic => _ur ? 'پن تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔' : _hi ? 'पिन नहीं बदला जा सका। फिर कोशिश करें।' : 'Could not change the PIN. Please try again.';
 
   @override
-  void initState() { super.initState(); SecureScreen.acquire(); }
+  void initState() { super.initState(); unawaited(SecureScreen.acquire()); }
 
   @override
   void dispose() {
     _oldPin.clear(); _newPin.clear(); _confirmPin.clear();
     _oldPin.dispose(); _newPin.dispose(); _confirmPin.dispose();
-    SecureScreen.release(); super.dispose();
+    unawaited(SecureScreen.release()); super.dispose();
   }
 
   Future<void> _save() async {
@@ -60,7 +61,7 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       final ok = await widget.auth.changePin(_oldPin.text, _newPin.text);
       if (!mounted) return;
       if (ok) { Navigator.of(context).pop(true); } else { setState(() { _busy = false; _error = _wrong; }); }
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
       setState(() { _busy = false; _error = _generic; });
     }

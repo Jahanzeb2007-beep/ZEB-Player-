@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/security/secure_screen.dart';
@@ -117,8 +118,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     _maskedIdController = TextEditingController();
     _notesController = TextEditingController();
 
-    SecureScreen.acquire();
-    _loadOwner();
+    unawaited(SecureScreen.acquire());
+    unawaited(_loadOwner());
   }
 
   @override
@@ -129,7 +130,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     _dateController.dispose();
     _maskedIdController.dispose();
     _notesController.dispose();
-    SecureScreen.release();
+    unawaited(SecureScreen.release());
 
     super.dispose();
   }
@@ -150,7 +151,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
       if (owner != null) {
         _populateControllers(owner);
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -313,7 +314,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
       }
 
       _showMessage(widget.labels.saved);
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -647,7 +648,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
                           _loading = true;
                           _loadFailed = false;
                         });
-                        _loadOwner();
+                        unawaited(_loadOwner());
                       },
                       child: Text(widget.labels.retry),
                     ),

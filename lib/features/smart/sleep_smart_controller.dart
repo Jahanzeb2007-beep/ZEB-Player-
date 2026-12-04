@@ -43,6 +43,8 @@ class SleepSmartController extends ChangeNotifier
 
   SleepPhase _phase = SleepPhase.idle;
   SleepDetector? _detector;
+  // Cancelled in stop() through a local alias (so a restart during the await is safe).
+  // ignore: cancel_subscriptions
   StreamSubscription<SmartEvent>? _eventSubscription;
 
   DateTime? _warningStartedAt;
@@ -145,7 +147,7 @@ class SleepSmartController extends ChangeNotifier
           mic: useMic,
         );
         _hasSensorOwner = true;
-      } catch (_) {
+      } on Object catch (_) {
         // Continue with touch only.
       }
     }
@@ -172,7 +174,7 @@ class SleepSmartController extends ChangeNotifier
       final bool? ok = await const MethodChannel('zeb/smart')
           .invokeMethod<bool>('permissionStatus', {'kind': 'mic'});
       return ok == true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -197,7 +199,7 @@ class SleepSmartController extends ChangeNotifier
 
       try {
         await SmartSensors.instance.release(_sensorOwner);
-      } catch (_) {
+      } on Object catch (_) {
         // Sensor release must not interrupt normal playback.
       }
     }
@@ -311,7 +313,7 @@ class SleepSmartController extends ChangeNotifier
       if (detector.shouldWarn(now)) {
         await _beginWarning(now);
       }
-    } catch (_) {
+    } on Object catch (_) {
       // A smart feature error must not stop normal playback.
       await _cancelWarning(restoreVolume: true);
     } finally {
@@ -331,7 +333,7 @@ class SleepSmartController extends ChangeNotifier
 
     try {
       await AwakePositionStore.save(videoKey, position());
-    } catch (_) {
+    } on Object catch (_) {
       // Saving an awake position is optional.
     }
   }
@@ -353,7 +355,7 @@ class SleepSmartController extends ChangeNotifier
 
       _originalVolume = volume.clamp(0.0, 1.0).toDouble();
       await _applyWarningVolume(now);
-    } catch (_) {
+    } on Object catch (_) {
       // Keep the warning active even if volume control is unavailable.
     }
   }
@@ -390,7 +392,7 @@ class SleepSmartController extends ChangeNotifier
 
     try {
       await setVolume(targetVolume.toDouble());
-    } catch (_) {
+    } on Object catch (_) {
       // Volume control may not be supported on every device.
     }
   }
@@ -445,7 +447,7 @@ class SleepSmartController extends ChangeNotifier
 
     try {
       await setVolume(original.clamp(0.0, 1.0).toDouble());
-    } catch (_) {
+    } on Object catch (_) {
       // Do not let a volume error interrupt playback.
     }
   }
@@ -457,7 +459,7 @@ class SleepSmartController extends ChangeNotifier
 
     try {
       await SmartSensors.instance.release(_sensorOwner);
-    } catch (_) {
+    } on Object catch (_) {
       // Sensor release must not interrupt normal playback.
     }
   }

@@ -5,6 +5,7 @@
 // Cast Sheet, and Honest Song Info (showing active Engine & Why).
 // =============================================================================
 
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:zeb_player/core/music_host.dart';
@@ -115,11 +116,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 selected: <int>{_pageIndex},
                                 onSelectionChanged: (Set<int> sel) {
                                   final int target = sel.first;
-                                  _pageController.animateToPage(
+                                  unawaited(_pageController.animateToPage(
                                     target,
                                     duration: const Duration(milliseconds: 220),
                                     curve: Curves.easeOutCubic,
-                                  );
+                                  ));
                                 },
                               ),
                             ],
@@ -435,9 +436,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       onHorizontalDragEnd: (DragEndDetails details) {
         final double v = details.primaryVelocity ?? 0;
         if (v < -300) {
-          player.next();
+          unawaited(player.next());
         } else if (v > 300) {
-          player.previous();
+          unawaited(player.previous());
         }
       },
       onLongPress: () => setState(() => _blurredBackdrop = !_blurredBackdrop),
@@ -467,7 +468,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   onPressed: () {
                     final double next =
                         (song.rating == starVal) ? starVal - 0.5 : starVal;
-                    library.setRating(song.mediaKey, next);
+                    unawaited(library.setRating(song.mediaKey, next));
                   },
                 );
               }),
@@ -511,7 +512,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 subtitle: Text(s.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () {
                   player.queueManager.updateQueue(q.copyWith(currentIndex: i));
-                  player.playSong(s, resetPosition: true);
+                  unawaited(player.playSong(s, resetPosition: true));
                 },
               );
             },
@@ -527,14 +528,37 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     MusicLibraryController library,
     SongItem song,
   ) {
-    String rawLyrics = song.embeddedLyrics;
-    if (rawLyrics.isEmpty && song.lyricsPath.isNotEmpty) {
-      try {
-        final File f = File(song.lyricsPath);
-        if (f.existsSync()) rawLyrics = f.readAsStringSync();
-      } catch (_) {}
+    // The .lrc file is read in the background, so building the screen never blocks on disk.
+    // The file is read again on every rebuild (as before), so edits made in the lyrics editor show up.
+    if (song.embeddedLyrics.isNotEmpty || song.lyricsPath.isEmpty) {
+      return _lyricsBody(context, player, song, song.embeddedLyrics);
     }
+    return FutureBuilder<String>(
+      future: _readLyricsFile(song.lyricsPath),
+      builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
+        // While the file is being read again, the last text stays on screen (no flicker).
+        if (!snapshot.hasData) return const SizedBox.shrink();
+        return _lyricsBody(context, player, song, snapshot.data!);
+      },
+    );
+  }
 
+  Future<String> _readLyricsFile(String path) async {
+    try {
+      final File f = File(path);
+      if (await f.exists()) return await f.readAsString();
+    } on Object catch (e) {
+      debugPrint('lyrics file could not be read: $e');
+    }
+    return '';
+  }
+
+  Widget _lyricsBody(
+    BuildContext context,
+    MusicPlayerController player,
+    SongItem song,
+    String rawLyrics,
+  ) {
     if (rawLyrics.trim().isEmpty) {
       return Center(
         child: Column(
@@ -566,7 +590,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     MusicPlayerController player,
     SongItem song,
   ) {
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
         title: Text(MusicStrings.of(context).t('songInfo')),
@@ -605,7 +629,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _kv(String k, String v) => Padding(
@@ -622,7 +646,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       );
 
   void _showSpeedDialog(BuildContext context, MusicPlayerController player) {
-    showModalBottomSheet<void>(
+    unawaited(showModalBottomSheet<void>(
       context: context,
       builder: (_) => ListenableBuilder(
         listenable: player,
@@ -656,11 +680,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   void _showSleepTimerSheet(BuildContext context, MusicPlayerController player) {
-    showModalBottomSheet<void>(
+    unawaited(showModalBottomSheet<void>(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setLocal) {
@@ -729,7 +753,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           );
         },
       ),
-    );
+    ));
   }
 
   void _addBookmarkDialog(
@@ -739,7 +763,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     SongItem song,
   ) {
     final TextEditingController ctrl = TextEditingController();
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
         title: Text('Bookmark at ${formatDurationMs(player.position.inMilliseconds)}'),
@@ -765,7 +789,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Future<void> _showCastSheet(
@@ -775,7 +799,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   ) async {
     final List<CastDevice> devices = await player.castAdapter.discoverDevices();
     if (!context.mounted) return;
-    showModalBottomSheet<void>(
+    unawaited(showModalBottomSheet<void>(
       context: context,
       builder: (_) => Padding(
         padding: const EdgeInsets.all(20),
@@ -823,6 +847,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

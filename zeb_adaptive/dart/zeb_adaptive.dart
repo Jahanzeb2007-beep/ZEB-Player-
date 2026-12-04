@@ -173,6 +173,6 @@ class ZebAdaptive {
     final int p95Ms10 = (spans[idx] / 100.0).round();
     final int drops = spans.where((int s) => s > budgetUs * 1.5).length;
     final int dropPct = (drops * 100 / spans.length).round();
-    _ch.invokeMethod<bool>('reportFrames', <String, int>{'p95Ms10': p95Ms10, 'dropPct': dropPct}).catchError((_) => null);
+    unawaited(_ch.invokeMethod<bool>('reportFrames', <String, int>{'p95Ms10': p95Ms10, 'dropPct': dropPct}).catchError((_) => null));
   }
 }

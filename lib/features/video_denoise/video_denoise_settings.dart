@@ -66,7 +66,7 @@ class VideoDenoiseSettings {
             .clamp(0.0, 100.0).toDouble(),
         quality: quality,
       );
-    } catch (_) {
+    } on Object catch (_) {
       return const VideoDenoiseSettings();
     }
   }

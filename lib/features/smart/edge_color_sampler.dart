@@ -22,7 +22,7 @@ class EdgeColorSampler {
     if (sdk == null) {
       try {
         sdk = await _system.invokeMethod<int>('sdk');
-      } catch (_) {
+      } on Object catch (_) {
         sdk = null;
       }
 
@@ -95,7 +95,7 @@ class EdgeColorSampler {
       _cooldownUntil = null;
 
       return colors;
-    } catch (_) {
+    } on Object catch (_) {
       _recordUnavailable();
       return null;
     }

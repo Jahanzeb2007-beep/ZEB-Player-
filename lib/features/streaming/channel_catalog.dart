@@ -69,13 +69,13 @@ class ChannelCatalog {
         addFrom(cached);
         haveDownloaded = true;
       }
-    } catch (_) {
+    } on Object catch (_) {
       // a broken downloaded file must never hide the bundled lists
     }
     for (final path in [assetPath, if (!haveDownloaded) worldAssetPath]) {
       try {
         addFrom(await rootBundle.loadString(path));
-      } catch (_) {
+      } on Object catch (_) {
         // a missing or broken list file must never hide the other one
       }
     }
@@ -104,7 +104,7 @@ class RemoteChannelList {
   static Future<String?> readCached() async {
     try {
       return (await SharedPreferences.getInstance()).getString(_prefKey);
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -114,7 +114,7 @@ class RemoteChannelList {
     try {
       final j = jsonDecode(body);
       return j is Map<String, dynamic> && j['channels'] is List;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -146,7 +146,7 @@ class RemoteChannelList {
       if (prefs.getString(_prefKey) == body) return false; // nothing new
       await prefs.setString(_prefKey, body);
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false; // offline / slow / blocked: keep what we have
     } finally {
       client.close(force: true);
@@ -230,7 +230,7 @@ class ProofPage {
       return res.statusCode != 404 && res.statusCode != 410;
     } on SocketException {
       return false; // no such site
-    } catch (_) {
+    } on Object catch (_) {
       return true; // timeout / TLS hiccup: unknown, not proof of a problem
     } finally {
       client.close(force: true);

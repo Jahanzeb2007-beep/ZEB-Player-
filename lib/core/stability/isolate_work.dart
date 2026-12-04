@@ -7,7 +7,7 @@ Future<Object?> decodeJsonOffThread(String raw) => compute(_decodeJson, raw);
 Object? _decodeJson(String raw) {
   try {
     return jsonDecode(raw);
-  } catch (_) {
+  } on Object catch (_) {
     return null;
   }
 }

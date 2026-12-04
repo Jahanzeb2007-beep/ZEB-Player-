@@ -49,13 +49,13 @@ bool _tvVideoOk(TvProfile p, MediaFacts f) {
 
 Future<T> _guard<T>(Future<T> Function() body, void Function(Object e) onUncaught) {
   final Completer<T> done = Completer<T>();
-  runZonedGuarded(() async {
+  unawaited(runZonedGuarded(() async {
     try {
       done.complete(await body());
-    } catch (e, st) {
+    } on Object catch (e, st) {
       if (!done.isCompleted) done.completeError(e, st);
     }
-  }, (Object e, StackTrace st) => onUncaught(e));
+  }, (Object e, StackTrace st) => onUncaught(e)));
   return done.future;
 }
 
@@ -168,15 +168,15 @@ void main() {
               // A TV that refuses (strict MIME) must give a clean CastException - that is correct behaviour.
               final bool expected = p.has('strictMime') && e.code == 'unsupported';
               report.add(p.id, 'play $what', expected ? 'ok' : 'fail', 'CastException ${e.code} ${e.detail}');
-            } catch (e) {
+            } on Object catch (e) {
               report.add(p.id, 'play $what', 'fail', 'unexpected ${e.runtimeType}: $e');
             } finally {
               try {
                 await s.close();
-              } catch (_) {}
+              } on Object catch (_) {}
               try {
                 await s.dispose();
-              } catch (_) {}
+              } on Object catch (_) {}
             }
           }
           for (final String pr in tv.problems.toSet()) {
@@ -231,7 +231,7 @@ void main() {
             await r.drain<void>();
             final bool ok = r.statusCode == status && (contentRange == null || r.headers.value('content-range') == contentRange);
             report.add('server:$ua', name, ok ? 'ok' : 'fail', 'status ${r.statusCode} range ${r.headers.value('content-range')}');
-          } catch (e) {
+          } on Object catch (e) {
             report.add('server:$ua', name, 'fail', '$e');
           }
         }

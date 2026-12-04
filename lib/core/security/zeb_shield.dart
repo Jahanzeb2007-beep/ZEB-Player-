@@ -165,7 +165,7 @@ class ZebShield {
     final Set<String> seen = <String>{};
 
     for (final ShieldRoot root in roots) {
-      if (!root.dir.existsSync()) continue;
+      if (!await root.dir.exists()) continue;
       try {
         await for (final FileSystemEntity e in root.dir.list(recursive: true, followLinks: false)) {
           if (e is! File) continue;
@@ -263,7 +263,7 @@ class ZebShield {
     ];
     for (final String s in suPaths) {
       try {
-        if (File(s).existsSync() || Directory(s).existsSync()) {
+        if (await File(s).exists() || await Directory(s).exists()) {
           out.add('rooted device (found $s): other apps with root can read this app\'s data');
           break;
         }
@@ -271,7 +271,7 @@ class ZebShield {
     }
     try {
       final File maps = File('/proc/self/maps');
-      if (maps.existsSync()) {
+      if (await maps.exists()) {
         final String m = (await maps.readAsString()).toLowerCase();
         if (m.contains('frida') || m.contains('gadget')) out.add('Frida-style hooking library is loaded in this app');
         if (m.contains('xposed') || m.contains('lsposed') || m.contains('substrate')) out.add('Xposed/Substrate-style hooking framework is loaded in this app');

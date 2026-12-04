@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../core/l10n/ui_strings.dart';
 import 'dart:io';
 
@@ -44,7 +45,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
           SnackBar(content: Text(count == 0 ? 'No recoverable orphan files found' : 'Recovered $count encrypted file(s) into the Vault index')),
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Recovery scan failed: $e');
     } finally {
       if (mounted) setState(() => _recovering = false);
@@ -105,7 +106,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
       try {
         final envelope = await _recovery.exportEnvelopeText();
         await File(p.join(destination.path, 'vault_recovery.zebr')).writeAsString(envelope, flush: true);
-      } catch (_) { /* Recovery phrase is optional until the owner creates one. */ }
+      } on Object catch (_) { /* Recovery phrase is optional until the owner creates one. */ }
       final treeUri = await _saf.pickFolder();
       await _saf.exportDirectory(destination, treeUri);
       if (mounted) {
@@ -115,7 +116,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
         ));
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Backup failed: $e');
     } finally { if (mounted) setState(() => _backupBusy = false); }
   }
@@ -133,7 +134,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
       setState(() { _backupBusy = true; _error = null; });
       final count = await _backupService.restoreBackup(selected, widget.database, password);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Restored $count encrypted media item(s). Database backup is also present as zeb_databases_2_3.zebdb; restore it only through the database restore flow after closing the app databases.')));
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Backup restore failed: $e');
     } finally { if (mounted) setState(() => _backupBusy = false); }
   }
@@ -149,7 +150,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
         content: SelectableText('$phrase\n\nWrite this down and keep it offline. It is shown only now. Rotation changes the recovery wrapping phrase; it does not change the media encryption key. Keep vault_recovery.zebr together with this phrase.'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('I saved it'))],
       ));
-    } catch (e) { if (mounted) setState(() => _error = 'Recovery phrase operation failed: $e'); }
+    } on Object catch (e) { if (mounted) setState(() => _error = 'Recovery phrase operation failed: $e'); }
   }
 
   Future<void> _recoverKeysFromPortableFolder() async {
@@ -164,7 +165,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
       await _recovery.importEnvelopeText(await envelopeFile.readAsString());
       await _recovery.recover(phrase, allowReplaceExistingKeys: false);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Recovery keys installed. Restart ZEB Player before opening the Vault database.')));
-    } catch (e) { if (mounted) setState(() => _error = 'Key recovery failed: $e'); }
+    } on Object catch (e) { if (mounted) setState(() => _error = 'Key recovery failed: $e'); }
   }
 
   Future<String?> _askRecoveryPhrase(String title, {bool optional = false}) async {
@@ -187,7 +188,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
           SnackBar(content: Text('${item.displayName} restored to ${vaultRestoreFolder(vaultKindOf(item.type))}')),
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Restore failed: $e');
     } finally {
       if (mounted) setState(() => _busy.remove(item.id));
@@ -226,7 +227,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
         final video = Video({'name': item.displayName, 'uri': 'file://$path', 'path': path, 'size': item.size});
         await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PlayerScreen(video: video)));
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Could not open: $e');
     } finally {
       await _service.clearPlayCache();
@@ -269,7 +270,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
     setState(() { _busy.add(item.id); _error = null; });
     try {
       await _service.deleteForever(widget.database, item);
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Delete failed: $e');
     } finally {
       if (mounted) setState(() => _busy.remove(item.id));
@@ -298,7 +299,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
         try {
           await _service.hide(widget.database, uri: m.uri, name: m.name, type: vaultTypeLabel(kind));
           done++;
-        } catch (_) {
+        } on Object catch (_) {
           failed++;
         }
       }
@@ -307,7 +308,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
           failed == 0 ? '$done moved into the Vault' : '$done moved, $failed could not be moved',
         )));
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) setState(() => _error = 'Could not add: $e');
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -327,7 +328,7 @@ class _VaultMediaScreenState extends State<VaultMediaScreen> {
             PopupMenuButton<String>(
               enabled: !_backupBusy,
               tooltip: 'Vault backup and restore',
-              onSelected: (value) { if (value == 'backup') { _createPortableBackup(); } else if (value == 'restore') { _restorePortableBackup(); } else if (value == 'recovery') { _createRecoveryPhrase(); } else { _recoverKeysFromPortableFolder(); } },
+              onSelected: (value) { if (value == 'backup') { unawaited(_createPortableBackup()); } else if (value == 'restore') { unawaited(_restorePortableBackup()); } else if (value == 'recovery') { unawaited(_createRecoveryPhrase()); } else { unawaited(_recoverKeysFromPortableFolder()); } },
               itemBuilder: (context) {
                 final t = UiStrings.of(context);
                 return [

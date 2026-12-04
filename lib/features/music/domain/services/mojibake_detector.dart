@@ -59,7 +59,7 @@ class MojibakeDetector {
           confidence: score,
         ));
       }
-    } catch (_) {
+    } on Object catch (_) {
       // Not valid UTF-8 byte sequence
     }
 

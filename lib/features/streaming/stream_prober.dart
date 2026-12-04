@@ -95,7 +95,7 @@ class StreamProber {
         }
         return utf8.decode(b.takeBytes(), allowMalformed: true);
       }
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     } finally {
       client.close(force: true);
@@ -124,7 +124,7 @@ class StreamProber {
       return ProbeResult(reachable: true, finalUrl: s.url, kind: s.kind, latencyMs: sw.elapsedMilliseconds);
     } on TimeoutException {
       return ProbeResult(reachable: false, finalUrl: s.url, kind: s.kind, error: ProbeError.timeout);
-    } catch (_) {
+    } on Object catch (_) {
       return ProbeResult(reachable: false, finalUrl: s.url, kind: s.kind, error: ProbeError.offline);
     }
   }
@@ -200,7 +200,7 @@ class StreamProber {
       return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.timeout);
     } on HandshakeException {
       return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.tls);
-    } catch (_) {
+    } on Object catch (_) {
       return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.offline);
     } finally {
       client.close(force: true);

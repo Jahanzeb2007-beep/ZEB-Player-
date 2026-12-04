@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../engines/player_engine.dart';
 import '../cast/cast_controller.dart';
 import 'stream_registry.dart';
@@ -54,9 +55,9 @@ class StreamCast {
     // A plain DLNA TV usually cannot play HLS / DASH: the stream then stays on the phone instead of
     // being sent to a TV that would show a black screen. Other TV kinds report nothing, so nothing is blocked.
     if (!tvCanPlay(v.uri, tvContainers: _containersFor(cast))) return;
-    () async {
+    unawaited(() async {
       final ok = await cast.loadVideo(v, start: pos);
       if (ok) await engine.setPlaying(false);
-    }();
+    }());
   }
 }

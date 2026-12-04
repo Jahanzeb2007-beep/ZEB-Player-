@@ -74,7 +74,7 @@ class AuthorshipRecord {
       final check = text.substring(cut + 1);
       if (sha256.convert(utf8.encode(body)).toString().substring(0, 16) != check) return null;
       return [for (final row in body.split('\u0002')) row.split('\u0003')];
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }

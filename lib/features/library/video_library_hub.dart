@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/app_databases.dart';
@@ -101,9 +102,9 @@ class _VideoLibraryHubScreenState extends State<VideoLibraryHubScreen> with Sing
 
   void _open(BuildContext context, List<Video> list, int index, {int? startAt}) {
     if (list.isEmpty) return;
-    Navigator.push(context, MaterialPageRoute(
+    unawaited(Navigator.push(context, MaterialPageRoute(
       builder: (_) => PlayerScreen(video: list[index], playQueue: list, queueIndex: index, startAtMs: startAt),
-    )).then((_) => _refresh());
+    )).then((_) => _refresh()));
   }
 }
 
@@ -195,9 +196,9 @@ class _PlaylistDetailState extends State<_PlaylistDetail> {
             final videos = await _future;
             if (!context.mounted || videos.isEmpty) return;
             final shuffled = List<Video>.from(videos)..shuffle();
-            Navigator.push(context, MaterialPageRoute(
+            unawaited(Navigator.push(context, MaterialPageRoute(
               builder: (_) => PlayerScreen(video: shuffled.first, playQueue: shuffled, queueIndex: 0),
-            ));
+            )));
           },
         ),
       ],

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'video_color_settings.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Stores a separate color profile for each video URI on this device.
 class VideoColorProfileStore {
@@ -14,7 +15,7 @@ class VideoColorProfileStore {
       if (raw == null) return <String, dynamic>{};
       final decoded = jsonDecode(raw);
       if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('video_color_profile_store._read', caught); }
     return <String, dynamic>{};
   }
 

@@ -44,7 +44,7 @@ class ZebUpdateBanner {
         onClose: close,
         onUpdate: () {
           close();
-          showZebUpdateSheet(context);
+          unawaited(showZebUpdateSheet(context));
         },
       ),
     );
@@ -311,9 +311,9 @@ class _ZebUpdatePageState extends State<ZebUpdatePage> {
   void initState() {
     super.initState();
     final ZebUpdateService s = ZebUpdateService.instance;
-    s.loadInstalled().then((_) {
+    unawaited(s.loadInstalled().then((_) {
       if (mounted) setState(() {});
-    });
+    }));
     if (!kZebStoreBuild) unawaited(s.check());
   }
 
@@ -324,8 +324,8 @@ class _ZebUpdatePageState extends State<ZebUpdatePage> {
       appBar: AppBar(title: Text(t.t('softwareUpdate'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: <Widget>[
-          Card(
-            child: Padding(padding: const EdgeInsets.all(18), child: const ZebUpdatePanel()),
+          const Card(
+            child: Padding(padding: EdgeInsets.all(18), child: ZebUpdatePanel()),
           ),
           const SizedBox(height: 10),
           ListenableBuilder(

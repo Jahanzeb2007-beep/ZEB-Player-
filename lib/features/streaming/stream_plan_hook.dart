@@ -13,7 +13,7 @@ class StreamPlanHook {
     if (s == null) return order;
     try {
       return await EngineLab.order(s, StreamRegistry.probeFor(uri), order, audioFxActive: audioFxActive);
-    } catch (_) {
+    } on Object catch (_) {
       return order;
     }
   }

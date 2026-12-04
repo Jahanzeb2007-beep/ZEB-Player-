@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/l10n/ui_strings.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Battery-saver guide (Settings > Player).
 ///
@@ -264,7 +266,7 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
+    unawaited(_load());
   }
 
   @override
@@ -276,7 +278,7 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
   // Coming back from the system screen: refresh the status line.
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _load();
+    if (s == AppLifecycleState.resumed) unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -288,12 +290,12 @@ class _BatteryGuideScreenState extends State<BatteryGuideScreen> with WidgetsBin
         saverOn = m['powerSave'] == true;
         unrestricted = m['unrestricted'] == true;
       });
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('battery_guide._load', caught); }
   }
 
   Future<void> _open(String method, String lang) async {
     bool ok = false;
-    try { ok = await _sys.invokeMethod<bool>(method) ?? false; } catch (_) {}
+    try { ok = await _sys.invokeMethod<bool>(method) ?? false; } on Object catch (caught) { ignoredError('battery_guide._open', caught); }
     if (mounted) setState(() => note = ok ? null : BatteryGuideText.notOnThisPhone(lang));
   }
 

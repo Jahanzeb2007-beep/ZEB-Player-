@@ -89,7 +89,7 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
     _started = true;
     try {
       _on = (await SharedPreferences.getInstance()).getBool(prefKey) ?? true;
-    } catch (_) {
+    } on Object catch (_) {
       _on = true;
     }
     if (!_on) {
@@ -107,7 +107,7 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
     bool ok = false;
     try {
       ok = await _ch.invokeMethod<bool>('start') ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       ok = false;
     }
     if (_disposed) return;
@@ -133,7 +133,7 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_started || !_on || _disposed) return;
     if (state == AppLifecycleState.resumed) {
-      _ch.invokeMethod<bool>('start').catchError((Object _) => false);
+      unawaited(_ch.invokeMethod<bool>('start').catchError((Object _) => false));
     }
   }
 
@@ -144,7 +144,7 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
     if (_started) {
       WidgetsBinding.instance.removeObserver(this);
       _ch.setMethodCallHandler(null);
-      _ch.invokeMethod<void>('stop').catchError((Object _) {});
+      unawaited(_ch.invokeMethod<void>('stop').catchError((Object _) {}));
     }
     super.dispose();
   }

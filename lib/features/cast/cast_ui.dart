@@ -132,7 +132,7 @@ class _CastSheetState extends State<_CastSheet> {
     });
     // Start the search AFTER this sheet's first frame, never while it is being built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !c.connected && !c.connecting) c.startScan();
+      if (mounted && !c.connected && !c.connecting) unawaited(c.startScan());
     });
   }
 
@@ -144,7 +144,7 @@ class _CastSheetState extends State<_CastSheet> {
   void dispose() {
     _tick?.cancel();
     c.removeListener(_rebuild);
-    if (!c.connected && !c.connecting) c.stopScan();
+    if (!c.connected && !c.connecting) unawaited(c.stopScan());
     super.dispose();
   }
 
@@ -472,7 +472,7 @@ class _CastSheetState extends State<_CastSheet> {
             onChanged: dur > 0 ? (v) => setState(() => _dragPos = v) : null,
             onChangeEnd: dur > 0
                 ? (v) {
-                    c.seekTo(Duration(milliseconds: v.round()));
+                    unawaited(c.seekTo(Duration(milliseconds: v.round())));
                     setState(() => _dragPos = null);
                   }
                 : null,
@@ -492,7 +492,7 @@ class _CastSheetState extends State<_CastSheet> {
             value: _dragVol ?? c.volume,
             onChanged: (v) => setState(() => _dragVol = v),
             onChangeEnd: (v) {
-              c.setVolume(v);
+              unawaited(c.setVolume(v));
               setState(() => _dragVol = null);
             },
           ),

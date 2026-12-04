@@ -16,7 +16,7 @@ class AwakePositionStore {
     _writeQueue = _writeQueue.then((_) async {
       try {
         completer.complete(await action());
-      } catch (error, stackTrace) {
+      } on Object catch (error, stackTrace) {
         completer.completeError(error, stackTrace);
       }
     });
@@ -81,7 +81,7 @@ class AwakePositionStore {
         if (decoded is List) {
           return decoded.whereType<String>().toSet().toList();
         }
-      } catch (_) {
+      } on Object catch (_) {
         // Rebuild the index if its stored JSON is invalid.
       }
     }

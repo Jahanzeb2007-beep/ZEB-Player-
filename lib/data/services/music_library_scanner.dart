@@ -178,7 +178,7 @@ class MusicLibraryScanner {
             cues.add(CueParser.parse(content));
           }
         }
-      } catch (e) {
+      } on Object catch (e) {
         debugPrint('CUE scan skipped in $dirPath: $e');
       }
     }

@@ -15,7 +15,7 @@ class VpnDetector {
         final n = i.name.toLowerCase();
         return _prefixes.any(n.startsWith);
       });
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }

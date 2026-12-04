@@ -34,7 +34,7 @@ class MockTv {
   Future<void> stop() async {
     try {
       await _srv?.close(force: true);
-    } catch (_) {}
+    } on Object catch (_) {}
   }
 
   String get descriptionXml => '<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device>'
@@ -114,10 +114,10 @@ class MockTv {
       res.headers.contentType = ContentType('text', 'xml', charset: 'utf-8');
       res.write(_envelope('AVTransport', action, inner));
       await res.close();
-    } catch (_) {
+    } on Object catch (_) {
       try {
         await res.close();
-      } catch (_) {}
+      } on Object catch (_) {}
     }
   }
 

@@ -26,7 +26,7 @@ class MusicReplayGainService {
 
   void cancel() {
     _cancelled = true;
-    MusicChannel.cancelReplayGain();
+    unawaited(MusicChannel.cancelReplayGain());
   }
 
   /// Scans a list of songs sequentially in native Android background decoder

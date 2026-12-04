@@ -39,7 +39,7 @@ class FrameCache {
         _mem.remove(_mem.keys.first);
       }
       return bytes;
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -194,7 +194,7 @@ class _SeekPreviewSliderState extends State<SeekPreviewSlider> {
                   final int now = chapterIndexAt(widget.chapters, Duration(milliseconds: v.round()));
                   if (now != _lastChapter) {
                     _lastChapter = now;
-                    HapticFeedback.selectionClick(); // a light tick when you cross a chapter
+                    unawaited(HapticFeedback.selectionClick()); // a light tick when you cross a chapter
                   }
                   setState(() { _dragValue = v; _img = null; });
                   _schedule(v);

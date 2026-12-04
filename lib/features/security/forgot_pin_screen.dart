@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,7 +47,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
   @override
   void initState() {
     super.initState();
-    SecureScreen.acquire();
+    unawaited(SecureScreen.acquire());
   }
 
   @override
@@ -57,7 +58,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
     _key.dispose();
     _pin.dispose();
     _confirm.dispose();
-    SecureScreen.release();
+    unawaited(SecureScreen.release());
     super.dispose();
   }
 
@@ -82,7 +83,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
       } else {
         setState(() { _busy = false; _error = _invalidKey; });
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
       setState(() { _busy = false; _error = _generic; });
     }

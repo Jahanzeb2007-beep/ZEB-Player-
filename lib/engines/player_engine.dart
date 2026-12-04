@@ -17,6 +17,7 @@ import '../features/video_color/video_color_settings.dart';
 import 'decode_mode.dart';
 import '../features/streaming/stream_registry.dart';
 import '../features/streaming/stream_tuning.dart';
+import '../core/stability/ignored_error.dart';
 
 /// All playback engines. Users never see this list: ZebEngine (see
 /// zeb_engine.dart), backed by AutoEngine's analysis, picks one.
@@ -119,7 +120,7 @@ abstract class PlayerEngine {
       for (final k in EngineKind.values) {
         if (names.contains(k.name)) out.add(k);
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('player_engine.available', caught); }
     return out;
   }
 
@@ -185,7 +186,7 @@ abstract class PlayerEngine {
       if (end > Duration.zero && to > end) to = end;
       await seek(to);
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -199,7 +200,7 @@ class _Media3 extends PlayerEngine {
       : c = StreamRegistry.isNetwork(v.uri)
             ? VideoPlayerController.networkUrl(Uri.parse(v.uri), httpHeaders: StreamRegistry.headersFor(v.uri))
             : VideoPlayerController.contentUri(Uri.parse(v.uri)) {
-    c.initialize().then((_) async { if (!_disposed) await c.play(); }).catchError((Object _) { if (!_disposed) _error = true; });
+    unawaited(c.initialize().then((_) async { if (!_disposed) await c.play(); }).catchError((Object _) { if (!_disposed) _error = true; }));
   }
   final VideoPlayerController c;
   bool _error = false, _disposed = false;
@@ -271,10 +272,10 @@ class _Vlc extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) async { await c.setPlaybackSpeed(s); }
   @override
-  Future<void> setVolume(double v) async { try { await c.setVolume((v.clamp(0.0, 1.0) * 100).round()); } catch (_) {} }
+  Future<void> setVolume(double v) async { try { await c.setVolume((v.clamp(0.0, 1.0) * 100).round()); } on Object catch (caught) { ignoredError('player_engine.setVolume', caught); } }
   @override
   Future<void> setEmbeddedSubtitles(bool on) async {
-    try { await c.setSpuTrack(on ? 0 : -1); } catch (_) {}
+    try { await c.setSpuTrack(on ? 0 : -1); } on Object catch (caught) { ignoredError('player_engine.setEmbeddedSubtitles', caught); }
   }
   @override
   bool get supportsAudioTracks => true;
@@ -289,7 +290,7 @@ class _Vlc extends PlayerEngine {
         for (final e in m.entries)
           if (e.key >= 0) AudioTrackInfo(id: '${e.key}', label: e.value.isEmpty ? 'Track ${e.key}' : e.value, selected: e.key == cur),
       ];
-    } catch (_) {
+    } on Object catch (_) {
       return const <AudioTrackInfo>[];
     }
   }
@@ -297,18 +298,18 @@ class _Vlc extends PlayerEngine {
   Future<void> selectAudioTrack(String id) async {
     final n = int.tryParse(id);
     if (n == null) return;
-    try { await c.setAudioTrack(n); } catch (_) {}
+    try { await c.setAudioTrack(n); } on Object catch (caught) { ignoredError('player_engine.selectAudioTrack', caught); }
   }
   @override
   Future<void> setAudioDelay(double seconds) async {
     // libVLC counts the delay in microseconds.
-    try { await c.setAudioDelay((seconds * 1000000).round()); } catch (_) {}
+    try { await c.setAudioDelay((seconds * 1000000).round()); } on Object catch (caught) { ignoredError('player_engine.setAudioDelay', caught); }
   }
   @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
-    if (c.value.isInitialized) { try { await c.stop(); } catch (_) {} }
+    if (c.value.isInitialized) { try { await c.stop(); } on Object catch (caught) { ignoredError('player_engine.dispose', caught); } }
     await c.dispose();
   }
 }
@@ -322,11 +323,11 @@ class _MediaKit extends PlayerEngine {
     _vc = mkv.VideoController(p,
         configuration: mkv.VideoControllerConfiguration(enableHardwareAcceleration: !(software || mode == DecodeMode.software)));
     _errorSubscription = p.stream.error.listen((_) { if (!ready && !_disposed) _error = true; });
-    _setup(fx, v.uri).then((_) async {
+    unawaited(_setup(fx, v.uri).then((_) async {
       if (_disposed) return;
       final headers = StreamRegistry.headersFor(v.uri);
       await p.open(headers.isEmpty ? mk.Media(v.uri) : mk.Media(v.uri, httpHeaders: headers));
-    }).catchError((Object _) { if (!_disposed) _error = true; });
+    }).catchError((Object _) { if (!_disposed) _error = true; }));
   }
   final bool software;
 
@@ -343,7 +344,7 @@ class _MediaKit extends PlayerEngine {
 
   Future<void> _set(String k, String v) async {
     if (_disposed) return;
-    try { await _native?.setProperty(k, v); } catch (_) {}
+    try { await _native?.setProperty(k, v); } on Object catch (caught) { ignoredError('player_engine._set', caught); }
   }
 
   /// One property at a time: a property this mpv build does not know must not stop the rest.
@@ -440,7 +441,7 @@ class _MediaKit extends PlayerEngine {
         out.add(AudioTrackInfo(id: t.id, label: label.isEmpty ? 'Track $n' : label, selected: t.id == cur));
       }
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return const <AudioTrackInfo>[];
     }
   }
@@ -450,7 +451,7 @@ class _MediaKit extends PlayerEngine {
       for (final t in p.state.tracks.audio) {
         if (t.id == id) { await p.setAudioTrack(t); return; }
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('player_engine.selectAudioTrack', caught); }
   }
   @override
   Future<void> setAudioDelay(double seconds) => _set('audio-delay', seconds.toStringAsFixed(3));
@@ -471,10 +472,10 @@ class _MediaKit extends PlayerEngine {
       if (!await f.exists()) return null;
       final Uint8List bytes = await f.readAsBytes();
       return bytes.isEmpty ? null : bytes;
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     } finally {
-      try { if (await f.exists()) await f.delete(); } catch (_) {}
+      try { if (await f.exists()) await f.delete(); } on Object catch (caught) { ignoredError('player_engine.screenshot', caught); }
     }
   }
   @override
@@ -492,7 +493,7 @@ class _MediaKit extends PlayerEngine {
         out.add(ChapterInfo(title: title.isEmpty ? 'Chapter ${i + 1}' : title, start: Duration(milliseconds: (secs * 1000).round())));
       }
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return const <ChapterInfo>[];
     }
   }
@@ -503,7 +504,7 @@ class _MediaKit extends PlayerEngine {
       try {
         await n.command(<String>[forward ? 'frame-step' : 'frame-back-step']);
         return true;
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('player_engine.stepFrame', caught); }
     }
     return super.stepFrame(forward: forward, fps: fps);
   }
@@ -558,7 +559,7 @@ class _MediaKit extends PlayerEngine {
     try {
       // Stable order: denoise, deband, enhance (colour), gamma/temperature, sharpen.
       for (final name in const ['@zeb-video-denoise', '@zeb-video-debanding', '@${VideoEnhanceSettings.filterName}', '@zeb-video-color', '@zeb-smart-sharpen']) {
-        try { await n.command(['vf', 'remove', name]); } catch (_) {}
+        try { await n.command(['vf', 'remove', name]); } on Object catch (caught) { ignoredError('player_engine._rebuildZebFilters', caught); }
       }
       _zebFiltersActive = false;
       if (!wantOn) return true;
@@ -586,7 +587,7 @@ class _MediaKit extends PlayerEngine {
         _zebFiltersActive = true;
       }
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -639,7 +640,7 @@ class _MediaKit extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) => p.setRate(s);
   @override
-  Future<void> setVolume(double v) async { try { await p.setVolume(v.clamp(0.0, 1.0) * 100); } catch (_) {} }
+  Future<void> setVolume(double v) async { try { await p.setVolume(v.clamp(0.0, 1.0) * 100); } on Object catch (caught) { ignoredError('player_engine.setVolume', caught); } }
   @override
   Future<void> applyAudio(AudioFx fx) async {
     if (_disposed) return;
@@ -650,12 +651,12 @@ class _MediaKit extends PlayerEngine {
       // The gain (up to 400 %) is inside the filter chain, before the limiter; mpv's own
       // volume stays at 100 so nothing is amplified AFTER the limiter.
       await n.setProperty('volume', '100');
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('player_engine.applyAudio', caught); }
   }
   @override
   Future<void> setEmbeddedSubtitles(bool on) async {
     if (_disposed) return;
-    try { await _native?.setProperty('sub-visibility', on ? 'yes' : 'no'); } catch (_) {}
+    try { await _native?.setProperty('sub-visibility', on ? 'yes' : 'no'); } on Object catch (caught) { ignoredError('player_engine.setEmbeddedSubtitles', caught); }
   }
   @override
   Future<void> applyPowerTuning() async {
@@ -675,7 +676,7 @@ class _MediaKit extends PlayerEngine {
 /// Engines implemented in Kotlin / native code (Android MediaPlayer, zebff,
 /// system). One native player at a time; video arrives as a Flutter texture.
 class _Native extends PlayerEngine {
-  _Native(this.name, Video v) { _open(v.uri); }
+  _Native(this.name, Video v) { unawaited(_open(v.uri)); }
   static const _ch = MethodChannel('zeb/native_engine');
   final String name;
   int? _id;
@@ -690,7 +691,7 @@ class _Native extends PlayerEngine {
         _s = await _ch.invokeMethod<Map<dynamic, dynamic>>('state') ?? {};
         await Future.delayed(const Duration(milliseconds: PlaybackTuningConstants.nativeStatePollMs));
       }
-    } catch (_) { _error = true; }
+    } on Object catch (_) { _error = true; }
   }
 
   @override
@@ -712,18 +713,18 @@ class _Native extends PlayerEngine {
   @override
   Future<void> setSpeed(double s) => _ch.invokeMethod('speed', {'speed': s});
   @override
-  Future<void> setVolume(double v) async { try { await _ch.invokeMethod('volume', {'volume': v}); } catch (_) {} }
+  Future<void> setVolume(double v) async { try { await _ch.invokeMethod('volume', {'volume': v}); } on Object catch (caught) { ignoredError('player_engine.setVolume', caught); } }
   @override
   bool get supportsNativeGain => name == 'zebff' || name == 'system';
   @override
   Future<void> setNativeGain(double db) async {
     if (_closed || _disposed) return;
-    try { await _ch.invokeMethod('loudness', {'db': db}); } catch (_) {}
+    try { await _ch.invokeMethod('loudness', {'db': db}); } on Object catch (caught) { ignoredError('player_engine.setNativeGain', caught); }
   }
   Future<void> _disposeNativeOnce() async {
     if (_nativeDisposed || _id == null) return;
     _nativeDisposed = true;
-    try { await _ch.invokeMethod('dispose'); } catch (_) {}
+    try { await _ch.invokeMethod('dispose'); } on Object catch (caught) { ignoredError('player_engine._disposeNativeOnce', caught); }
   }
 
   @override

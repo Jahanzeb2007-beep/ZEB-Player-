@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'cast_link.dart';
 import 'cast_media_server.dart';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// "Any TV with a web browser". No Chromecast, no DLNA, no app on the TV: the owner types a
 /// short address into the TV's browser; the phone serves a small player page there and
@@ -13,7 +14,7 @@ import 'cast_models.dart';
 /// old TV browsers can run it).
 class BrowserLinkHub {
   BrowserLinkHub(this.server) : token = _makeToken() {
-    _first.future.catchError((_) {}); // closing before the TV came must not raise an unhandled error
+    unawaited(_first.future.catchError((_) {})); // closing before the TV came must not raise an unhandled error
   }
 
   final CastMediaServer server;
@@ -46,7 +47,7 @@ class BrowserLinkHub {
   void close() {
     _closed = true;
     server.unregisterRoute('/tv/');
-    if (!_reports.isClosed) _reports.close();
+    if (!_reports.isClosed) unawaited(_reports.close());
     if (!_first.isCompleted) _first.completeError(CastException('lost', 'closed'));
   }
 
@@ -93,10 +94,10 @@ class BrowserLinkHub {
       }
       res.statusCode = HttpStatus.notFound;
       await res.close();
-    } catch (_) {
+    } on Object catch (_) {
       try {
         await res.close();
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('browser_link.handle', caught); }
     }
   }
 
@@ -117,7 +118,7 @@ class BrowserLinkHub {
   function num(x) { return (typeof x === 'number' && isFinite(x)) ? x : 0; }
   function setSubs(on) {
     wantSubs = on;
-    try { if (v.textTracks && v.textTracks.length) { v.textTracks[0].mode = on ? 'showing' : 'hidden'; } } catch (e) {}
+    try { if (v.textTracks && v.textTracks.length) { v.textTracks[0].mode = on ? 'showing' : 'hidden'; } } catch (e) { if (window.console) { console.log(String(e)); } }
   }
   function load(c) {
     while (v.firstChild) { v.removeChild(v.firstChild); }
@@ -134,13 +135,13 @@ class BrowserLinkHub {
     wantSubs = c.on !== false;
   }
   v.addEventListener('loadedmetadata', function () {
-    if (loadedStart > 1) { try { v.currentTime = loadedStart; } catch (e) {} }
+    if (loadedStart > 1) { try { v.currentTime = loadedStart; } catch (e) { if (window.console) { console.log(String(e)); } } }
     loadedStart = 0;
     setSubs(wantSubs);
     var p = v.play(); if (p && p['catch']) { p['catch'](function () { msg('Press OK on the remote to start'); }); }
   });
   v.addEventListener('playing', function () { msg(''); });
-  document.body.addEventListener('click', function () { try { v.play(); } catch (e) {} msg(''); });
+  document.body.addEventListener('click', function () { try { v.play(); } catch (e) { if (window.console) { console.log(String(e)); } } msg(''); });
   function run(c) {
     try {
       if (c.c === 'load') { load(c); }
@@ -152,7 +153,7 @@ class BrowserLinkHub {
       else if (c.c === 'subs') { setSubs(!!c.on); }
       else if (c.c === 'rate') { v.playbackRate = c.r || 1; }
       else if (c.c === 'stop') { v.pause(); v.removeAttribute('src'); v.load(); msg('ZEB Player<br>Stopped'); }
-    } catch (e) {}
+    } catch (e) { if (window.console) { console.log(String(e)); } }
   }
   function tick() {
     var q = 'a=' + after + '&t=' + num(v.currentTime) + '&d=' + num(v.duration) +
@@ -169,7 +170,7 @@ class BrowserLinkHub {
         try {
           var j = JSON.parse(x.responseText);
           for (var i = 0; i < j.cmds.length; i++) { after = j.cmds[i].n; run(j.cmds[i]); }
-        } catch (e) {}
+        } catch (e) { if (window.console) { console.log(String(e)); } }
       }
       setTimeout(tick, 700);
     };
@@ -298,7 +299,7 @@ class BrowserLinkSession implements CastLink {
     _closed = true;
     _ready = false;
     _watch?.cancel();
-    _sub?.cancel();
+    unawaited(_sub?.cancel());
     hub.close();
   }
 

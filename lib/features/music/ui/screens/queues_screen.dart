@@ -4,6 +4,7 @@
 // drag reorder, and "Stop after this song".
 // =============================================================================
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../controller/music_library_controller.dart';
 import '../../controller/music_player_controller.dart';
@@ -189,7 +190,7 @@ class _QueuesScreenState extends State<QueuesScreen> {
                               player.queueManager.updateQueue(
                                 inspected.copyWith(currentIndex: i),
                               );
-                              player.playSong(song, resetPosition: true);
+                              unawaited(player.playSong(song, resetPosition: true));
                             },
                           );
                         },
@@ -203,7 +204,7 @@ class _QueuesScreenState extends State<QueuesScreen> {
   }
 
   void _createQueueDialog(BuildContext context, MusicPlayerController player) {
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (_) => _NewQueueDialog(
         onCreate: (String name) {
@@ -216,7 +217,7 @@ class _QueuesScreenState extends State<QueuesScreen> {
           if (mounted) setState(() => _editingQueueId = created.id);
         },
       ),
-    );
+    ));
   }
 }
 

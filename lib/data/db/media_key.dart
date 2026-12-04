@@ -43,7 +43,7 @@ class MediaKey {
       } finally {
         await raf.close();
       }
-    } catch (_) {
+    } on Object catch (_) {
       return fallback(pathOrUri, knownSize ?? 0);
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,13 +28,13 @@ class _OwnerInfoFixedPageState extends State<OwnerInfoFixedPage> {
   @override
   void initState() {
     super.initState();
-    SecureScreen.acquire();
-    _loadLog();
+    unawaited(SecureScreen.acquire());
+    unawaited(_loadLog());
   }
 
   @override
   void dispose() {
-    SecureScreen.release();
+    unawaited(SecureScreen.release());
     super.dispose();
   }
 

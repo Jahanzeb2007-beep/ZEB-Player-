@@ -195,7 +195,7 @@ class LinkRepair {
       if (last.isNotEmpty) {
         try {
           return Uri.decodeComponent(last);
-        } catch (_) {
+        } on Object catch (_) {
           return last;
         }
       }

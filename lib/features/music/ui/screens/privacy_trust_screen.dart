@@ -251,7 +251,7 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                             ? 'Internet Radio'
                             : _streamNameCtrl.text.trim(),
                       );
-                    } catch (e) {
+                    } on Object catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('$e')),

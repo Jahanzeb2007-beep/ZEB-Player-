@@ -21,6 +21,7 @@ import 'video_thumb.dart';
 import 'video_library_hub.dart';
 import 'stats_screen.dart';
 import '../player/player_text.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Library: folders first (like a file-manager style player), then the videos of a folder
 /// with a wide picture, the name, the length and the size. Typing in the search box
@@ -50,7 +51,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _start();
+    unawaited(_start());
   }
 
   @override
@@ -62,7 +63,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   // A newly downloaded movie appears when the user comes back to the app.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) unawaited(_refresh());
   }
 
   Future<File> _cacheFile() async =>
@@ -73,7 +74,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     try {
       final saved = await decodeJsonOffThread(await (await _cacheFile()).readAsString()) as List;
       await _show([for (final r in saved) Map<String, Object?>.from(r as Map)]);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('library_screen._start', caught); }
     await _refresh();
   }
 
@@ -107,7 +108,7 @@ class _LibraryScreenState extends State<LibraryScreen>
         ));
       }
       await LibraryScanner(AppDatabases.instance.library).scan(files);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('library_screen._indexLibrary', caught); }
   }
 
   Future<void> _refresh() async {
@@ -124,10 +125,10 @@ class _LibraryScreenState extends State<LibraryScreen>
       _shown = text;
       await _show(rows);
       if (changed) {
-        try { await (await _cacheFile()).writeAsString(text); } catch (_) {}
+        try { await (await _cacheFile()).writeAsString(text); } on Object catch (caught) { ignoredError('library_screen._refresh', caught); }
         unawaited(_indexLibrary(rows));
       }
-    } catch (_) {
+    } on Object catch (_) {
       _shown = '';
       if (mounted) setState(() { videos = null; failed = true; });
     } finally {
@@ -325,7 +326,7 @@ class VideoList extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(t.hiddenOk)));
       onHidden?.call(v);
       await onChanged?.call();
-    } catch (_) {
+    } on Object catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(t.hideFailed)));
     }
   }

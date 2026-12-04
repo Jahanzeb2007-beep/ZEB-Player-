@@ -87,7 +87,7 @@ String _titleOf(WidgetTester t, Finder f, int i) {
     final Widget w = t.widget(f.at(i));
     if (w is SwitchListTile && w.title is Text) return (w.title as Text).data ?? 'switch ${i + 1}';
     if (w is CheckboxListTile && w.title is Text) return (w.title as Text).data ?? 'checkbox ${i + 1}';
-  } catch (_) {}
+  } on Object catch (_) {}
   return 'control ${i + 1}';
 }
 
@@ -113,7 +113,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
     final Map<String, Object?> snapBefore = _snapshot(p);
     try {
       await _tapSwitch(t, f.at(i));
-    } catch (e) {
+    } on Object catch (e) {
       _add(page, name, 'FAIL', 'could not be tapped: $e');
       continue;
     }
@@ -123,7 +123,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
       _add(page, name, 'WARN', 'asks the user something (permission / confirm). Answer it on the phone.');
       final Finder b = find.byType(TextButton);
       if (b.evaluate().isNotEmpty) {
-        try { await t.tap(b.first, warnIfMissed: false); await _settle(t); } catch (_) {}
+        try { await t.tap(b.first, warnIfMissed: false); await _settle(t); } on Object catch (_) {}
       }
       _drain(t);
       continue;
@@ -140,7 +140,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
         f2 = find.byType(SwitchListTile);
         after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
         saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
-      } catch (_) {}
+      } on Object catch (_) {}
     }
     if (after == before && !saved) {
       _add(page, name, 'FAIL', 'tapped, but nothing changed and nothing was saved (looks only written in code)');
@@ -157,7 +157,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
         await _settle(t);
         _drain(t);
       }
-    } catch (_) {}
+    } on Object catch (_) {}
   }
 
   // ---- sliders
@@ -173,7 +173,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
       await t.ensureVisible(f.at(i));
       await t.drag(f.at(i), const Offset(60, 0), warnIfMissed: false);
       await _settle(t);
-    } catch (e) {
+    } on Object catch (e) {
       _add(page, name, 'FAIL', 'could not be dragged: $e');
       continue;
     }
@@ -201,7 +201,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
       await t.ensureVisible(f.at(i));
       await t.tap(f.at(i), warnIfMissed: false);
       await _settle(t);
-    } catch (e) {
+    } on Object catch (e) {
       _add(page, name, 'FAIL', 'could not be tapped: $e');
       continue;
     }
@@ -226,7 +226,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       final Finder texts = find.descendant(
           of: find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first, matching: find.byType(Text));
       if (texts.evaluate().isNotEmpty) label = (t.widget<Text>(texts.first).data ?? label);
-    } catch (_) {}
+    } on Object catch (_) {}
     final String child = '$page > $label';
     if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
       // By design these rows ask for the Vault PIN and open the encrypted database first, which
@@ -240,7 +240,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       await t.ensureVisible(f.at(i));
       await t.tap(f.at(i), warnIfMissed: false);
       await _settle(t);
-    } catch (e) {
+    } on Object catch (e) {
       _add(page, 'open "$label"', 'FAIL', 'could not be opened: $e');
       continue;
     }
@@ -265,8 +265,8 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       try {
         await t.pageBack();
         await _settle(t);
-      } catch (_) {
-        try { Navigator.of(t.element(find.byType(Scaffold).last)).pop(); await _settle(t); } catch (_) {}
+      } on Object catch (_) {
+        try { Navigator.of(t.element(find.byType(Scaffold).last)).pop(); await _settle(t); } on Object catch (_) {}
       }
       _drain(t);
     }
@@ -320,7 +320,7 @@ void main() {
       _report('Settings', 'settings home opens', _drain(t));
       _add('Settings', 'settings home', 'PASS', 'opens');
       await _walk(t, 'Settings', 0);
-    } catch (e) {
+    } on Object catch (e) {
       _add('Settings', 'walker', 'FAIL', 'settings crawl stopped: $e');
     } finally {
       FlutterError.onError = restoreHandler;
@@ -349,7 +349,7 @@ void main() {
           _report('Home', 'tab ${i + 1}', errs);
         }
       }
-    } catch (e) {
+    } on Object catch (e) {
       _add('Home', 'walker', 'FAIL', 'home crawl stopped: $e');
     } finally {
       FlutterError.onError = restoreHandler;

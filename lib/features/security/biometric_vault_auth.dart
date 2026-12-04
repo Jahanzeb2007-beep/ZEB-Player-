@@ -13,7 +13,7 @@ class BiometricVaultAuth {
     try {
       final preferences = await SharedPreferences.getInstance();
       return preferences.getBool(_enabledKey) ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -34,7 +34,7 @@ class BiometricVaultAuth {
       if (!await isAvailable || !await authenticate()) return false;
       final preferences = await SharedPreferences.getInstance();
       return await preferences.setBool(_enabledKey, true);
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }

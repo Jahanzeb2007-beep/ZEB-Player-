@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ class _FolderCardState extends State<FolderCard> {
   void initState() {
     super.initState();
     _bytes = ThumbLoader.cached(widget.cover.uri);
-    if (_bytes == null) _fetch();
+    if (_bytes == null) unawaited(_fetch());
   }
 
   @override
@@ -54,7 +55,7 @@ class _FolderCardState extends State<FolderCard> {
     super.didUpdateWidget(old);
     if (old.cover.uri != widget.cover.uri) {
       _bytes = ThumbLoader.cached(widget.cover.uri);
-      if (_bytes == null) _fetch();
+      if (_bytes == null) unawaited(_fetch());
     }
   }
 

@@ -34,7 +34,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
+    unawaited(_load());
   }
 
   @override
@@ -49,7 +49,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       if (!_checking && _watchingId == null) _startWatching();
-      if (DateTime.now().difference(_lastListRefresh) >= RemoteChannelList.refreshEvery) _refreshList();
+      if (DateTime.now().difference(_lastListRefresh) >= RemoteChannelList.refreshEvery) unawaited(_refreshList());
     } else if (state == AppLifecycleState.paused) {
       _watcher?.stop(); // no network checks while the app is in the background
     }

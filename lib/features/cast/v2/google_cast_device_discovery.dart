@@ -53,7 +53,7 @@ class GoogleCastDeviceDiscovery {
     _running = true;
     try {
       await _transport.startDiscovery();
-    } catch (_) {
+    } on Object catch (_) {
       _running = false;
       rethrow;
     }

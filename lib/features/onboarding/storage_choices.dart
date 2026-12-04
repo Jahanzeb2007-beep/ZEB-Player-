@@ -34,7 +34,7 @@ class ExternalStorageChoices {
     try {
       final rows = await _sys.invokeListMethod<Map<dynamic, dynamic>>('externalVolumes') ?? <Map<dynamic, dynamic>>[];
       return [for (final r in rows) ExternalVolume.fromMap(r)];
-    } catch (_) {
+    } on Object catch (_) {
       return const [];
     }
   }

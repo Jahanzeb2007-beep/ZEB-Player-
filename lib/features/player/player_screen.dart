@@ -48,6 +48,7 @@ import '../smart/replay_tracker.dart';
 import '../smart/sleep_smart_controller.dart';
 import '../smart/sleep_smart_ui.dart';
 import '../smart/smart_settings.dart';
+import '../../core/stability/ignored_error.dart';
 
 enum AspectMode { fit, fill, r16x9, stretch, reel }
 
@@ -152,10 +153,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     StabilityRuntime.onMemoryPressure = _onMemoryPressure;
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     unawaited(ZebAutoRotate.lockPortrait()); // upright until the screen button is pressed
     unawaited(_comfort.start());
-    _init();
+    unawaited(_init());
   }
 
   /// Fast start: the slow parts (file analysis, phone settings, resume position) run at the
@@ -199,9 +200,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (e == null) return;
       switch (call.method) {
         case 'toggle':
-          EngineGuard.run(e.runtimeType.toString(), 'remote-toggle', () => e.setPlaying(!e.playing));
+          unawaited(EngineGuard.run(e.runtimeType.toString(), 'remote-toggle', () => e.setPlaying(!e.playing)));
         case 'stop':
-          if (mounted) Navigator.of(context).maybePop();
+          if (mounted) unawaited(Navigator.of(context).maybePop());
       }
     });
     prof = await profFuture;
@@ -227,14 +228,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
       await _sys.invokeMethod('keepOn', {'on': true});
       if (mounted) setState(() {});
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('player_screen._initSystem', caught); }
   }
 
   Future<void> _applyBackgroundSettings() async {
     try {
       await _sys.invokeMethod('autoPip', {'on': autoPip});
       if (bgPlay) await _sys.invokeMethod('bgStart', {'title': widget.video.name});
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('player_screen._applyBackgroundSettings', caught); }
   }
 
   Future<void> _next() async {
@@ -257,7 +258,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _onMemoryPressure() {
     final current = engine;
     if (current != null) {
-      EngineGuard.run(current.runtimeType.toString(), 'memory-pressure-tune', current.applyPowerTuning);
+      unawaited(EngineGuard.run(current.runtimeType.toString(), 'memory-pressure-tune', current.applyPowerTuning));
     }
   }
 
@@ -279,6 +280,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted) { if (opened != null) await EngineGuard.run(opened.runtimeType.toString(), 'late-dispose', opened.dispose); return; }
     if (opened == null) { switching = false; await _next(); return; }
     _loudBoost = 100; // the new engine starts clean; the next Auto Loud check sets it again
+    if (!mounted) return;
     setState(() { kind = k; engine = opened; });
     switching = false;
   }
@@ -290,12 +292,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _fallbackInProgress = true;
     final k = kind;
     if (k != null) {
-      ZebEngine.markBad(widget.video, k);
-      StreamPlanHook.recordFailed(widget.video.uri, k); // network streams only
-      rec.engineResult(k.name, false, codecSignature: _codecSig());
+      unawaited(ZebEngine.markBad(widget.video, k));
+      unawaited(StreamPlanHook.recordFailed(widget.video.uri, k)); // network streams only
+      unawaited(rec.engineResult(k.name, false, codecSignature: _codecSig()));
       unawaited(ZebLog.add('engine-fail', engine: k.name, detail: _codecSig()));
     }
-    _next().whenComplete(() { _fallbackInProgress = false; });
+    unawaited(_next().whenComplete(() { _fallbackInProgress = false; }));
   }
 
   /// Reopens the same engine at the last position (twice), then tries another one.
@@ -311,7 +313,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _recoveries++;
     unawaited(ZebLog.add('reopen-same-place', engine: k.name, detail: _codecSig()));
     _attemptedEngines.forget(k.name);
-    _use(k);
+    unawaited(_use(k));
   }
 
   /// True when the user has turned on at least one Advanced Video effect.
@@ -347,14 +349,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!_applied) {
         _applied = true;
         if (advAllowed && (sharpenSettings.enabled || enhanceSettings.enabled || denoiseSettings.enabled || debandingSettings.enabled || videoColorSettings.enabled || compareOriginal)) {
-          _applySavedVideoFilters(e);
+          unawaited(_applySavedVideoFilters(e));
         }
-        if (resume > Duration.zero) { EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume)); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
-        if (speed != 1) EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed));
-        EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true));
+        if (resume > Duration.zero) { unawaited(EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(resume))); _seekTarget = resume; _seekChecks = 0; resume = Duration.zero; }
+        if (speed != 1) unawaited(EngineGuard.run(e.runtimeType.toString(), 'set-speed', () => e.setSpeed(speed)));
+        unawaited(EngineGuard.run(e.runtimeType.toString(), 'embedded-subtitles', () => e.setEmbeddedSubtitles(true)));
         _noticeUnsupported(e);
-        _loadChapters(e);
-        _loadMyChapters();
+        unawaited(_loadChapters(e));
+        unawaited(_loadMyChapters());
       } else {
         final pos = e.position;
         if (e.failed) { _recover(); return; } // error in the middle of the movie
@@ -364,7 +366,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (pos >= target - const Duration(seconds: 10) || _seekChecks >= 12) {
             _seekTarget = null;
           } else if (++_seekChecks % 4 == 0) {
-            EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(target));
+            unawaited(EngineGuard.run(e.runtimeType.toString(), 'seek-resume', () => e.seek(target)));
           }
         } else if (pos > Duration.zero) {
           _goodPos = pos;
@@ -379,8 +381,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _autoAdvanced = true;
           if (_hasNext) { _moveInQueue(1); return; }
         }
-        if (++_tickN % 4 == 0 && _seekTarget == null && pos > Duration.zero) prefs?.setInt(key, pos.inMilliseconds);
-        if (_tickN % 20 == 0 && _seekTarget == null) rec.tick(pos, e.duration, playing: e.playing);
+        if (++_tickN % 4 == 0 && _seekTarget == null && pos > Duration.zero) unawaited(prefs?.setInt(key, pos.inMilliseconds));
+        if (_tickN % 20 == 0 && _seekTarget == null) unawaited(rec.tick(pos, e.duration, playing: e.playing));
         if (e.playing && seekPreview == null) {
           if (_lastPos != null && pos == _lastPos) {
             ++_stall;
@@ -388,7 +390,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // 2.5 s and 5 s frozen: gentle nudge. 8 s frozen: reopen at the same place.
             if (_stall == PlaybackTuningConstants.softStallTicks || _stall == PlaybackTuningConstants.repeatedStallTicks) {
               unawaited(ZebLog.add('freeze-nudge', engine: kind?.name ?? '', detail: '${_stall * 500 ~/ 1000}s'));
-              EngineGuard.run(e.runtimeType.toString(), 'stall-nudge', () async { await e.seek(pos); await e.setPlaying(true); });
+              unawaited(EngineGuard.run(e.runtimeType.toString(), 'stall-nudge', () async { await e.seek(pos); await e.setPlaying(true); }));
             }
             if (_stall >= PlaybackTuningConstants.hardStallTicks) { _recover(); return; }
           } else {
@@ -403,13 +405,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _remembered = true;
           unawaited(CrashBreaker.markPlaying()); // from here a sudden death counts as a strike, not an instant verdict
           if (kind != null) {
-            ZebEngine.remember(widget.video, kind!);
-            StreamPlanHook.recordStarted(widget.video.uri, kind!); // network streams only
-            rec.engineResult(kind!.name, true, codecSignature: _codecSig());
-            if (!_recBegun) { _recBegun = true; rec.begin(engine: kind!.name); }
+            unawaited(ZebEngine.remember(widget.video, kind!));
+            unawaited(StreamPlanHook.recordStarted(widget.video.uri, kind!)); // network streams only
+            unawaited(rec.engineResult(kind!.name, true, codecSignature: _codecSig()));
+            if (!_recBegun) { _recBegun = true; unawaited(rec.begin(engine: kind!.name)); }
           }
         }
-        if (a != null && b != null && pos >= b!) EngineGuard.run(e.runtimeType.toString(), 'loop-seek', () => e.seek(a!));
+        if (a != null && b != null && pos >= b!) unawaited(EngineGuard.run(e.runtimeType.toString(), 'loop-seek', () => e.seek(a!)));
       }
     } else if (e.failed || ++_waited > PlaybackTuningConstants.startupWaitTicks) {
       _fail();
@@ -417,7 +419,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (controls && !menuOpen && DateTime.now().difference(_touched).inSeconds >= 4 && e.playing) controls = false;
     setState(() {});
-    } catch (error) {
+    } on Object catch (error) {
       debugPrint('ZEB player engine tick failed: $error');
       _fail();
     }
@@ -437,19 +439,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _noise = null;
     smartNoise?.dispose(); // stops the microphone and puts the sound settings back
     Duration? pos;
-    try { if (engine?.ready == true) pos = engine!.position; } catch (_) { pos = null; }
-    if (pos != null) prefs?.setInt(key, pos.inMilliseconds);
-    if (pos != null) rec.end(pos);
+    try { if (engine?.ready == true) pos = engine!.position; } on Object catch (_) { pos = null; }
+    if (pos != null) unawaited(prefs?.setInt(key, pos.inMilliseconds));
+    if (pos != null) unawaited(rec.end(pos));
     final closingEngine = engine;
     engine = null;
-    if (closingEngine != null) EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose', closingEngine.dispose);
+    if (closingEngine != null) unawaited(EngineGuard.run(closingEngine.runtimeType.toString(), 'dispose', closingEngine.dispose));
     _comfort.dispose();
     unawaited(ZebAutoRotate.stop());
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    _sys.invokeMethod('keepOn', {'on': false}).catchError((_) {});
-    _sys.invokeMethod('autoPip', {'on': false}).catchError((_) {});
-    _sys.invokeMethod('bgStop').catchError((_) {});
+    unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    unawaited(_sys.invokeMethod('keepOn', {'on': false}).catchError((_) {}));
+    unawaited(_sys.invokeMethod('autoPip', {'on': false}).catchError((_) {}));
+    unawaited(_sys.invokeMethod('bgStop').catchError((_) {}));
     super.dispose();
   }
 
@@ -515,7 +517,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         }
         if (!sleep.isRunning && !_sleepStarting && e.playing && sleep.phase != SleepPhase.paused) {
           _sleepStarting = true;
-          sleep.start().whenComplete(() => _sleepStarting = false);
+          unawaited(sleep.start().whenComplete(() => _sleepStarting = false));
         }
         sleep.onTick();
       } else if (_sleep != null) {
@@ -555,7 +557,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           }
         } else if (!noise.isRunning && !_noiseStarting && e.playing) {
           _noiseStarting = true;
-          noise.start().whenComplete(() => _noiseStarting = false);
+          unawaited(noise.start().whenComplete(() => _noiseStarting = false));
         }
       } else if (_noise != null) {
         final old = _noise!;
@@ -571,12 +573,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
           try {
             final m = await _sys.invokeMethod<Map<dynamic, dynamic>>('batteryInfo');
             _powerSave = m?['powerSave'] == true;
-          } catch (_) {
+          } on Object catch (_) {
             _powerSave = false;
           }
         }());
       }
-    } catch (error) {
+    } on Object catch (error) {
       debugPrint('ZEB smart features tick failed: $error');
     }
   }
@@ -599,7 +601,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (yes) await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-seek', () => en.seek(saved));
       await EngineGuard.run(en.runtimeType.toString(), 'sleep-resume-play', () => en.setPlaying(true));
       await AwakePositionStore.clear(key);
-    } catch (_) {
+    } on Object catch (_) {
       // optional feature: never disturb playback
     } finally {
       _askingResume = false;
@@ -621,7 +623,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e == null || !e.ready) return;
     final t = e.position + Duration(seconds: sec);
     final clamped = Duration(milliseconds: t.inMilliseconds.clamp(0, math.max(0, e.duration.inMilliseconds)));
-    EngineGuard.run(e.runtimeType.toString(), 'gesture-seek', () => e.seek(clamped));
+    unawaited(EngineGuard.run(e.runtimeType.toString(), 'gesture-seek', () => e.seek(clamped)));
     _showHud('${sec > 0 ? '+' : ''}$sec s');
   }
 
@@ -639,9 +641,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final nextIndex = widget.queueIndex + step;
     if (widget.playQueue.isEmpty || nextIndex < 0 || nextIndex >= widget.playQueue.length) return;
     final nextVideo = widget.playQueue[nextIndex];
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
+    unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => PlayerScreen(video: nextVideo, playQueue: widget.playQueue, queueIndex: nextIndex),
-    ));
+    )));
   }
 
   Future<void> _addBookmark() async {
@@ -652,7 +654,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await AppDatabases.instance.user.addBookmark(key, e.position.inMilliseconds,
           label: 'Bookmark ${_formatClock(e.position)}');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bookmark saved')));
-    } catch (error) {
+    } on Object catch (error) {
       debugPrint('Bookmark save failed: $error');
     }
   }
@@ -671,7 +673,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           content: Text(added ? 'Added to Favorites' : 'Removed from Favorites'),
         ));
       }
-    } catch (error) {
+    } on Object catch (error) {
       debugPrint('Favorite update failed: $error');
     }
   }
@@ -750,7 +752,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         await EngineGuard.run(e.runtimeType.toString(), 'auto-loud', () => e.setNativeGain(AutoLoud.gainDbFor(v)));
       }
       if (boost > 100 && !wasLoud) _showHud('Volume ${(volume * 100).round()}% +${boost - 100}%');
-    } catch (_) {
+    } on Object catch (_) {
       // Auto Loud is a comfort feature: a failure must never disturb playback.
     } finally {
       _loudBusy = false;
@@ -802,17 +804,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
         setState(() => seekPreview = Duration(milliseconds: ms));
       case GestureAction.brightness:
         brightness = (brightness + step / (s.height * .8)).clamp(0.02, 1.0);
-        _sys.invokeMethod('setBrightness', {'v': brightness});
+        unawaited(_sys.invokeMethod('setBrightness', {'v': brightness}));
         _showHud('Brightness ${(brightness * 100).round()}%');
       case GestureAction.volume:
         volume = (volume + step / (s.height * .8)).clamp(0.0, 1.0);
         _muted = false;
-        _sys.invokeMethod('setVolume', {'v': volume});
+        unawaited(_sys.invokeMethod('setVolume', {'v': volume}));
         _showHud(_volumeText());
       case GestureAction.speed:
         final i = (_gSpeedBase + (moved / 40).round()).clamp(0, gestureSpeedSteps.length - 1);
         final target = gestureSpeedSteps[i];
-        if (target != speed) _setSpeed(target);
+        if (target != speed) unawaited(_setSpeed(target));
         _showHud('${target}x');
       default:
         break;
@@ -821,7 +823,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _onScaleEnd(ScaleEndDetails d) {
     final p = seekPreview;
-    if (p != null) { final current = engine; if (current != null) EngineGuard.run(current.runtimeType.toString(), 'preview-seek', () => current.seek(p)); seekPreview = null; }
+    if (p != null) { final current = engine; if (current != null) unawaited(EngineGuard.run(current.runtimeType.toString(), 'preview-seek', () => current.seek(p))); seekPreview = null; }
     _g = null;
     setState(() {});
   }
@@ -835,7 +837,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       volume = 0;
       _muted = true;
     }
-    _sys.invokeMethod('setVolume', {'v': volume});
+    unawaited(_sys.invokeMethod('setVolume', {'v': volume}));
     _showHud(_muted ? 'Muted' : _volumeText());
   }
 
@@ -844,7 +846,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (e == null) return;
     switch (a) {
       case GestureAction.playPause:
-        EngineGuard.run(e.runtimeType.toString(), 'toggle', () => e.setPlaying(!e.playing));
+        unawaited(EngineGuard.run(e.runtimeType.toString(), 'toggle', () => e.setPlaying(!e.playing)));
       case GestureAction.back10: _seekRel(-10);
       case GestureAction.fwd10: _seekRel(10);
       case GestureAction.back30: _seekRel(-30);
@@ -869,12 +871,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final wasReel = mode == AspectMode.reel;
     final enlarge = mode == AspectMode.fit;
     setState(() { mode = enlarge ? AspectMode.fill : AspectMode.fit; zoom = 1; });
-    if (wasReel) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    if (wasReel) unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
     _showHud(enlarge ? t.enlarged : t.original);
     // Works even when Android's own Auto-rotate is OFF: the app turns the screen itself.
     if (enlarge) {
       // Flutter must allow every direction, or it would block the turn.
-      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
       unawaited(ZebAutoRotate.enterLandscape().then((on) {
         if (mounted && on) setState(() => appAutoRotateOn = true);
       }));
@@ -915,7 +917,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         Text(UiStrings.of(context).speed),
         Wrap(spacing: 8, children: [
           for (final s in const [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0])
-            ChoiceChip(label: Text('${s}x'), selected: speed == s, onSelected: (_) { _setSpeed(s); set(() {}); }),
+            ChoiceChip(label: Text('${s}x'), selected: speed == s, onSelected: (_) { unawaited(_setSpeed(s)); set(() {}); }),
         ]),
       ]));
 
@@ -931,7 +933,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             selected: mode == AspectMode.reel,
             onSelected: (_) {
               setState(() { mode = AspectMode.reel; zoom = 1; });
-              SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+              unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
               set(() {});
             },
           ),
@@ -940,7 +942,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             label: const Text('TV (landscape)'),
             onPressed: () {
               setState(() { mode = AspectMode.fit; zoom = 1; });
-              SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+              unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
               Navigator.pop(context);
             },
           ),
@@ -965,15 +967,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
           debandingSettings = value;
           final current = engine;
           if (current != null) {
-            current.applyVideoDebanding(value).then((ok) {
+            unawaited(current.applyVideoDebanding(value).then((ok) {
               /* unsupported engines skip this effect silently */
-            });
+            }));
           }
           set(() {});
         },
         onSave: (value) {
           debandingSettings = value;
-          value.save();
+          unawaited(value.save());
         },
       ));
 
@@ -982,12 +984,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
         supported: engine?.supportsVideoEnhance == true,
         onApply: (value) {
           enhanceSettings = value;
-          engine?.applyVideoEnhance(value);
+          unawaited(engine?.applyVideoEnhance(value));
           set(() {});
         },
         onSave: (value) {
           enhanceSettings = value;
-          value.save();
+          unawaited(value.save());
         },
       ));
 
@@ -1016,9 +1018,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// The user turned an effect on but the engine refused it: say so plainly (the video, not the app).
   void _afterApply(Future<bool>? result, bool on, String id) {
     if (result == null || !on) return;
-    result.then((ok) {
+    unawaited(result.then((ok) {
       if (!ok) _tellUnsupported('${_advancedNames[id]} is not supported on this video.');
-    });
+    }));
   }
 
   void _toggleAdvanced(String id, bool on) {
@@ -1026,24 +1028,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
     switch (id) {
       case 'sharpen':
         sharpenSettings = sharpenSettings.copyWith(enabled: on);
-        sharpenSettings.save();
+        unawaited(sharpenSettings.save());
         _afterApply(e?.applyVideoSharpen(sharpenSettings), on, id);
       case 'enhance':
         enhanceSettings = enhanceSettings.copyWith(enabled: on);
-        enhanceSettings.save();
+        unawaited(enhanceSettings.save());
         _afterApply(e?.applyVideoEnhance(enhanceSettings), on, id);
       case 'denoise':
         denoiseSettings = denoiseSettings.copyWith(enabled: on);
-        denoiseSettings.save();
+        unawaited(denoiseSettings.save());
         _afterApply(e?.applyVideoDenoise(denoiseSettings), on, id);
       case 'debanding':
         debandingSettings = debandingSettings.copyWith(enabled: on);
-        debandingSettings.save();
+        unawaited(debandingSettings.save());
         _afterApply(e?.applyVideoDebanding(debandingSettings), on, id);
       case 'color':
         colorOn = on;
         videoColorSettings = videoColorSettings.copyWith(enabled: on);
-        AdvancedVideoPrefs.setColorOn(on);
+        unawaited(AdvancedVideoPrefs.setColorOn(on));
         _afterApply(e?.applyVideoColor(videoColorSettings), on, id);
     }
   }
@@ -1091,15 +1093,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
           denoiseSettings = value;
           final current = engine;
           if (current != null) {
-            current.applyVideoDenoise(value).then((ok) {
+            unawaited(current.applyVideoDenoise(value).then((ok) {
               /* unsupported engines skip this effect silently */
-            });
+            }));
           }
           set(() {});
         },
         onSave: (value) {
           denoiseSettings = value;
-          value.save();
+          unawaited(value.save());
         },
       ));
 
@@ -1110,15 +1112,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
           sharpenSettings = value;
           final current = engine;
           if (current != null) {
-            current.applyVideoSharpen(value).then((ok) {
+            unawaited(current.applyVideoSharpen(value).then((ok) {
               /* unsupported engines skip this effect silently */
-            });
+            }));
           }
           set(() {});
         },
         onSave: (value) {
           sharpenSettings = value;
-          value.save();
+          unawaited(value.save());
         },
       ));
 
@@ -1130,19 +1132,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
           videoColorSettings = value;
           if (colorOn != value.enabled) {
             colorOn = value.enabled;
-            AdvancedVideoPrefs.setColorOn(colorOn);
+            unawaited(AdvancedVideoPrefs.setColorOn(colorOn));
           }
           final current = engine;
           if (current != null) {
-            current.applyVideoColor(value).then((ok) {
+            unawaited(current.applyVideoColor(value).then((ok) {
               /* unsupported engines skip this effect silently */
-            });
+            }));
           }
           set(() {});
         },
         onSave: (value) {
           videoColorSettings = value;
-          VideoColorProfileStore.save(widget.video.uri, value);
+          unawaited(VideoColorProfileStore.save(widget.video.uri, value));
           if (mounted) _showHud('Color profile saved for this video');
           set(() {});
         },
@@ -1150,16 +1152,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
           compareOriginal = original;
           final current = engine;
           if (current != null) {
-            current.setVideoEnhancementCompare(original).then((ok) {
+            unawaited(current.setVideoEnhancementCompare(original).then((ok) {
               /* unsupported engines skip this effect silently */
-            });
+            }));
           }
           set(() {});
         },
         onReset: () {
           videoColorSettings = const VideoColorSettings();
-          VideoColorProfileStore.clear(widget.video.uri);
-          engine?.applyVideoColor(videoColorSettings);
+          unawaited(VideoColorProfileStore.clear(widget.video.uri));
+          unawaited(engine?.applyVideoColor(videoColorSettings));
           if (mounted) _showHud('This video color profile was reset');
         },
       ));
@@ -1173,7 +1175,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               if (m > 0) {
                 sleepTimer = Timer(Duration(minutes: m), () {
                   final current = engine;
-                  if (current != null) EngineGuard.run(current.runtimeType.toString(), 'pause', () => current.setPlaying(false));
+                  if (current != null) unawaited(EngineGuard.run(current.runtimeType.toString(), 'pause', () => current.setPlaying(false)));
                   if (mounted) _showHud(UiStrings.of(context).sleepPaused);
                 });
               }
@@ -1213,7 +1215,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _audioSheet() {
     final first = engine;
     _audioTracksFuture = first != null && first.supportsAudioTracks ? first.audioTracks() : Future.value(const <AudioTrackInfo>[]);
-    _sheet((set) {
+    unawaited(_sheet((set) {
       final e = engine;
       return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Audio', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
@@ -1250,7 +1252,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               icon: const Icon(Icons.remove),
               onPressed: () {
                 _audioDelay = ((_audioDelay - 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
-                e.setAudioDelay(_audioDelay);
+                unawaited(e.setAudioDelay(_audioDelay));
                 set(() {});
               },
             ),
@@ -1267,7 +1269,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               icon: const Icon(Icons.add),
               onPressed: () {
                 _audioDelay = ((_audioDelay + 0.05).clamp(-5.0, 5.0) * 100).round() / 100;
-                e.setAudioDelay(_audioDelay);
+                unawaited(e.setAudioDelay(_audioDelay));
                 set(() {});
               },
             ),
@@ -1277,13 +1279,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
             child: TextButton.icon(
               icon: const Icon(Icons.restart_alt),
               label: const Text('Reset delay'),
-              onPressed: () { _audioDelay = 0; e.setAudioDelay(0); set(() {}); },
+              onPressed: () { _audioDelay = 0; unawaited(e.setAudioDelay(0)); set(() {}); },
             ),
           ),
           const Text('Plus = sound comes later. Minus = sound comes earlier.', style: TextStyle(fontSize: 12)),
         ],
       ]);
-    });
+    }));
   }
 
   /// Reads the chapters once per engine (only engines that can, say so).
@@ -1312,7 +1314,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _setMyChapters(List<ChapterInfo> list) {
     setState(() => _myChapters = list);
-    ChapterStore.save(widget.video.uri, list);
+    unawaited(ChapterStore.save(widget.video.uri, list));
   }
 
   /// Next chapter, or back to the start of this one (previous chapter if you are in its first 3 s).
@@ -1326,10 +1328,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final int target = delta > 0 ? i + 1 : ((i >= 0 && pos - list[i].start > const Duration(seconds: 3)) ? i : i - 1);
     if (target >= list.length) return;
     if (target < 0) {
-      e.seek(Duration.zero);
+      unawaited(e.seek(Duration.zero));
       return;
     }
-    e.seek(list[target].start);
+    unawaited(e.seek(list[target].start));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 1),
       content: Text('${target + 1}. ${list[target].title}'),
@@ -1372,7 +1374,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// split a long movie into even parts, or long-press one of your chapters to delete it.
   void _chaptersSheet() {
     _touch();
-    _sheet((set) {
+    unawaited(_sheet((set) {
       final list = _chapters;
       final pos = engine?.position ?? Duration.zero;
       final dur = engine?.duration ?? Duration.zero;
@@ -1409,7 +1411,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             subtitle: Text(_isMine(list[i]) ? 'My chapter (long-press to delete)' : 'From the file'),
             trailing: Text(fmtDur(list[i].start)),
             onTap: () {
-              engine?.seek(list[i].start);
+              unawaited(engine?.seek(list[i].start));
               Navigator.pop(context);
               _touch();
             },
@@ -1422,7 +1424,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 : null,
           ),
       ]);
-    });
+    }));
   }
 
   /// Screenshot. On the mpv/FFmpeg engine it is the exact picture the engine shows (PNG), and
@@ -1431,7 +1433,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null) return;
     _touch();
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     const ch = MethodChannel('zeb/media');
     final ms = e.position.inMilliseconds;
     String? saved;
@@ -1442,7 +1444,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         saved = await ch.invokeMethod<String>('saveImage', {'bytes': png, 'timeMs': ms, 'name': widget.video.name});
       }
       saved ??= await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': ms, 'name': widget.video.name});
-    } catch (_) {
+    } on Object catch (_) {
       saved = null;
     }
     if (!mounted) return;
@@ -1458,7 +1460,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null) return;
     _touch();
-    HapticFeedback.mediumImpact();
+    unawaited(HapticFeedback.mediumImpact());
     const ch = MethodChannel('zeb/media');
     final start = e.position.inMilliseconds;
     var ok = 0;
@@ -1466,7 +1468,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       try {
         final r = await ch.invokeMethod<String>('saveFrame', {'uri': widget.video.uri, 'timeMs': start + i * 1000, 'name': widget.video.name});
         if (r != null && r.isNotEmpty) ok++;
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('player_screen._burstScreenshots', caught); }
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -1477,8 +1479,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Step one frame back / forward (the video is paused while stepping).
   void _frameSheet() {
     final e0 = engine;
-    if (e0 != null) { _touch(); e0.setPlaying(false); }
-    _sheet((set) {
+    if (e0 != null) { _touch(); unawaited(e0.setPlaying(false)); }
+    unawaited(_sheet((set) {
       final e = engine;
       final fps = prof.fps > 0 ? prof.fps : 24.0;
       return Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1507,7 +1509,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           style: const TextStyle(fontSize: 12),
         ),
       ]);
-    });
+    }));
   }
 
   /// Jump to a typed time: "75", "1:15" or "1:02:03".
@@ -1553,7 +1555,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   Future<void> _pip() async {
-    try { await _sys.invokeMethod('pip', {'w': prof.displayAspect >= 1 ? 16 : 9, 'h': prof.displayAspect >= 1 ? 9 : 16}); } catch (_) {}
+    try { await _sys.invokeMethod('pip', {'w': prof.displayAspect >= 1 ? 16 : 9, 'h': prof.displayAspect >= 1 ? 9 : 16}); } on Object catch (caught) { ignoredError('player_screen._pip', caught); }
   }
 
   // ---------- UI ----------
@@ -1714,8 +1716,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               // Keep the player bar on screen while the Cast sheet is open.
               onSheetOpened: () { menuOpen = true; _touch(); },
               onSheetClosed: () { menuOpen = false; _touch(); },
-              onCastStarted: () { engine?.setPlaying(false); },
-              onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { e.seek(at); } },
+              onCastStarted: () { unawaited(engine?.setPlaying(false)); },
+              onCastEnded: (at) { final e = engine; if (e != null && at > Duration.zero) { unawaited(e.seek(at)); } },
             ),
             GestureDetector(
               onLongPress: _aspectSheet,
@@ -1741,7 +1743,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     });
                   case 'lock': _lock();
                   case 'info': _infoSheet();
-                  case 'jump': _jumpToTimeDialog();
+                  case 'jump': unawaited(_jumpToTimeDialog());
                   case 'audio':
                     if (engine?.supportsAudioTracks == true || engine?.supportsAudioDelay == true) {
                       _audioSheet();
@@ -1752,14 +1754,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   case 'chapters': _chaptersSheet();
                   case 'nextChapter': _jumpChapter(1);
                   case 'prevChapter': _jumpChapter(-1);
-                  case 'screenshot': _screenshot();
-                  case 'screenshot_subs': _screenshot(withSubs: true);
-                  case 'burst': _burstScreenshots();
+                  case 'screenshot': unawaited(_screenshot());
+                  case 'screenshot_subs': unawaited(_screenshot(withSubs: true));
+                  case 'burst': unawaited(_burstScreenshots());
                   case 'remaining': setState(() => _showRemaining = !_showRemaining);
-                  case 'pip': _pip();
-                  case 'bookmark': _addBookmark();
-                  case 'favorite': _toggleVideoFavorite();
-                  case 'playlist': _addToPlaylist();
+                  case 'pip': unawaited(_pip());
+                  case 'bookmark': unawaited(_addBookmark());
+                  case 'favorite': unawaited(_toggleVideoFavorite());
+                  case 'playlist': unawaited(_addToPlaylist());
                   case 'next': _moveInQueue(1);
                   case 'previous': _moveInQueue(-1);
                 }
@@ -1810,7 +1812,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   max: max > 0 ? max : 1,
                   value: pos.inMilliseconds.toDouble().clamp(0, max > 0 ? max : 1),
                   chapters: _chapters,
-                  onChanged: max > 0 ? (v) { _touch(); e?.seek(Duration(milliseconds: v.round())); } : null,
+                  onChanged: max > 0 ? (v) { _touch(); unawaited(e?.seek(Duration(milliseconds: v.round()))); } : null,
                 ),
               ),
               Text(_showRemaining && dur > pos ? '-${fmtDur(dur - pos)}' : fmtDur(dur)),
@@ -1840,8 +1842,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 onPressed: e == null ? null : () {
                   _touch();
                   // While casting, the big button controls the TV, not the (paused) phone player.
-                  if (CastController.instance.connected) { CastController.instance.togglePlay(); return; }
-                  EngineGuard.run(e.runtimeType.toString(), 'button-toggle', () => e.setPlaying(!e.playing));
+                  if (CastController.instance.connected) { unawaited(CastController.instance.togglePlay()); return; }
+                  unawaited(EngineGuard.run(e.runtimeType.toString(), 'button-toggle', () => e.setPlaying(!e.playing)));
                 },
               ),
               IconButton(icon: const Icon(Icons.forward_10), onPressed: () => _seekRel(10)),

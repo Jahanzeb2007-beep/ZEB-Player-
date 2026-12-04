@@ -84,7 +84,7 @@ class BackupService {
         final box = SecretBox.fromConcatenation(sealed, nonceLength: 12, macLength: 16);
         return Uint8List.fromList(await AesGcm.with256bits().decrypt(box, secretKey: secret));
       });
-    } catch (_) {
+    } on Object catch (_) {
       throw BackupException('Wrong password, or the backup file is damaged.');
     }
 

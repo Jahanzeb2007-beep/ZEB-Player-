@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'cast_link.dart';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// One connection to a Roku (stick, box or Roku TV) through Roku's own control interface
 /// (ECP, plain HTTP on port 8060). Pure Dart, no plugin.
@@ -83,7 +84,7 @@ class RokuSession implements CastLink {
       if (_state == CastPlayerState.playing) {
         try {
           await seek(Duration(milliseconds: (startSec * 1000).round()));
-        } catch (_) {}
+        } on Object catch (caught) { ignoredError('roku_session.load', caught); }
       }
     }
   }
@@ -139,7 +140,7 @@ class RokuSession implements CastLink {
     if (stopApp) {
       try {
         await _key('Home').timeout(const Duration(seconds: 2));
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('roku_session.close', caught); }
     }
     _teardown();
   }
@@ -172,7 +173,7 @@ class RokuSession implements CastLink {
       }
       _state = state;
       _emit(state, _posMs, _durMs, reason);
-    } catch (_) {
+    } on Object catch (_) {
       if (++_fails >= 5) _fail('no answer');
     } finally {
       _busy = false;
@@ -197,7 +198,7 @@ class RokuSession implements CastLink {
     _poll?.cancel();
     try {
       _http.close(force: true);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('roku_session._teardown', caught); }
   }
 
   @override
@@ -224,7 +225,7 @@ class RokuSession implements CastLink {
       rethrow;
     } on TimeoutException {
       throw CastException('timeout', path);
-    } catch (e) {
+    } on Object catch (e) {
       throw CastException('lost', '$e');
     }
   }
@@ -242,7 +243,7 @@ class RokuSession implements CastLink {
       rethrow;
     } on TimeoutException {
       throw CastException('timeout', path);
-    } catch (e) {
+    } on Object catch (e) {
       throw CastException('lost', '$e');
     }
   }

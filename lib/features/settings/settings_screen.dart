@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../core/branding/pakistan_badge.dart';
 import '../../core/branding/zeb_logo.dart';
 import '../../core/l10n/ui_strings.dart';
@@ -122,9 +123,9 @@ class _SettingsHeroState extends State<_SettingsHero> {
   @override
   void initState() {
     super.initState();
-    ZebUpdateService.instance.loadInstalled().then((_) {
+    unawaited(ZebUpdateService.instance.loadInstalled().then((_) {
       if (mounted) setState(() {});
-    });
+    }));
   }
 
   @override
@@ -453,9 +454,9 @@ class _AboutPageState extends State<_AboutPage> {
   @override
   void initState() {
     super.initState();
-    ZebUpdateService.instance.loadInstalled().then((_) {
+    unawaited(ZebUpdateService.instance.loadInstalled().then((_) {
       if (mounted) setState(() {});
-    });
+    }));
   }
 
   @override
@@ -601,7 +602,7 @@ class _BiometricUnlockSettingsTileState
   @override
   void initState() {
     super.initState();
-    _read();
+    unawaited(_read());
   }
 
   Future<void> _read() async {
@@ -640,7 +641,7 @@ class _BiometricUnlockSettingsTileState
           content: Text('Biometric Vault unlock disabled.'),
         ));
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Could not update biometric unlock. Please try again.'),

@@ -68,7 +68,7 @@ class GoogleCastConnectionLifecycle {
     _setState(GoogleCastConnectionState.connecting);
     try {
       await _transport.connect(deviceId);
-    } catch (_) {
+    } on Object catch (_) {
       _setState(GoogleCastConnectionState.failed);
       rethrow;
     }
@@ -116,7 +116,7 @@ class GoogleCastConnectionLifecycle {
       if (_closed || deviceId == null) return;
       try {
         await _transport.connect(deviceId);
-      } catch (_) {
+      } on Object catch (_) {
         _scheduleReconnect();
       }
     });

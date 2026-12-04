@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../features/vault/vault_item_kind.dart';
 import '../db/vault_database.dart';
 import '../db/vault_media_key_store.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Coordinates the native MediaStore transaction and the encrypted vault index.
 /// The native side encrypts and verifies the private copy before reporting success
@@ -35,12 +36,12 @@ class VaultMediaService {
         size: size,
         hash: hash,
       );
-    } catch (_) {
+    } on Object catch (_) {
       // If the encrypted index cannot be committed, put the media back rather
       // than leaving the user with an unlisted private file.
       try {
         await _channel.invokeMethod<Map<dynamic, dynamic>>('unhideMedia', {'hiddenPath': path, 'name': name, 'size': size, 'sha256': hash, 'mediaKey': mediaKey});
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('vault_media_service.hide', caught); }
       rethrow;
     }
   }
@@ -117,7 +118,7 @@ class VaultMediaService {
   Future<void> clearPlayCache() async {
     try {
       await _channel.invokeMethod<bool>('clearPlayCache');
-    } catch (_) {/* cache is also cleared by Android when space is needed */}
+    } on Object catch (_) {/* cache is also cleared by Android when space is needed */}
   }
 
   /// Permanent delete: removes the encrypted private copy first, then the index row.

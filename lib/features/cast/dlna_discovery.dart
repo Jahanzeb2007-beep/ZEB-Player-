@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Finds DLNA / UPnP "MediaRenderer" TVs and Android TV boxes on the Wi-Fi (SSDP).
 /// Pure Dart (dart:io), no plugin. Many TV boxes that do NOT have "Chromecast built-in"
@@ -29,7 +30,7 @@ class DlnaDiscovery {
     RawDatagramSocket s;
     try {
       s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
-    } catch (_) {
+    } on Object catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
     _sock = s;
@@ -46,7 +47,7 @@ class DlnaDiscovery {
       for (final st in _searchTargets) {
         try {
           s.send(utf8.encode(searchMessage(st)), InternetAddress(_group), 1900);
-        } catch (_) {}
+        } on Object catch (caught) { ignoredError('dlna_discovery.start', caught); }
       }
     }
 
@@ -134,7 +135,7 @@ class DlnaDiscovery {
       if (dev == null) return;
       _found[dev.id] = dev;
       if (!_ctl.isClosed) _ctl.add(devices);
-    } catch (_) {
+    } on Object catch (_) {
       // a broken or slow device is simply left out
     } finally {
       client.close(force: true);

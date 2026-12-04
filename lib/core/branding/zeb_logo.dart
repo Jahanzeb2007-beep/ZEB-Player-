@@ -137,8 +137,8 @@ class _ZebBrandState extends State<ZebBrand> {
       behavior: HitTestBehavior.opaque,
       onTap: _onTap,
       onLongPress: widget.onLongPress,
-      // FittedBox: on a narrow bar (badge next to it, big text size) the brand shrinks a little
-      // instead of overflowing. When there is enough room it keeps its normal size.
+      // FittedBox: when the bar is narrow (big system font, long badge text, small phone) the brand
+      // shrinks a little instead of overflowing the app bar.
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,

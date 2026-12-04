@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import '../stability/ignored_error.dart';
 
 /// Where the app looks for a new version. The GitHub workflow publishes version.json and the APK
 /// to this public release every time a signed release is built (see .github/workflows/android-build.yml).
@@ -91,7 +92,7 @@ class ZebUpdateService extends ChangeNotifier {
       final PackageInfo p = await PackageInfo.fromPlatform();
       installedName = p.version;
       installedBuild = int.tryParse(p.buildNumber) ?? 0;
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('update_service.loadInstalled', caught); }
   }
 
   /// Looks for a newer version. Never throws.
@@ -128,7 +129,7 @@ class ZebUpdateService extends ChangeNotifier {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on TimeoutException {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
-    } catch (_) {
+    } on Object catch (_) {
       _set(ZebUpdateState.error, e: ZebUpdateError.failed);
     } finally {
       _busy = false;
@@ -144,7 +145,7 @@ class ZebUpdateService extends ChangeNotifier {
     try {
       final Digest d = await sha256.bind(f.openRead()).first;
       return d.toString().toLowerCase() == expected;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -195,7 +196,7 @@ class ZebUpdateService extends ChangeNotifier {
         progress = 1;
         _set(ZebUpdateState.verifying);
         if (!await _hashOk(part, i.sha256)) {
-          try { await part.delete(); } catch (_) {}
+          try { await part.delete(); } on Object catch (caught) { ignoredError('update_service.downloadAndInstall', caught); }
           _set(ZebUpdateState.error, e: ZebUpdateError.badFile);
           return;
         }
@@ -217,7 +218,7 @@ class ZebUpdateService extends ChangeNotifier {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on TimeoutException {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
-    } catch (_) {
+    } on Object catch (_) {
       _set(ZebUpdateState.error, e: ZebUpdateError.failed);
     } finally {
       _busy = false;

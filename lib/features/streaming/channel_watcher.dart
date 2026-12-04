@@ -83,7 +83,7 @@ class ChannelWatcher {
           bool ok;
           try {
             ok = await check(id);
-          } catch (_) {
+          } on Object catch (_) {
             ok = false;
           }
           if (_stopped) return;

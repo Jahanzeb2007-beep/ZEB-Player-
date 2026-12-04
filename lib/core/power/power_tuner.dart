@@ -191,7 +191,7 @@ class PowerTuner {
         _memoryPressure = false;
       }
       last = _withAdaptive(PlaybackTuning.from(lastState, memoryPressure: _memoryPressure));
-    } catch (_) {
+    } on Object catch (_) {
       // Old native build or a platform hiccup: keep the previous values.
     }
     _at = now;

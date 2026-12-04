@@ -163,7 +163,7 @@ class SmartSensors with WidgetsBindingObserver {
           );
           break;
       }
-    } catch (_) {
+    } on Object catch (_) {
       // Ignore malformed native events.
     }
   }
@@ -305,7 +305,7 @@ class SmartSensors with WidgetsBindingObserver {
       return 1000;
     } on PlatformException {
       return 1000;
-    } catch (_) {
+    } on Object catch (_) {
       return 1000;
     }
   }
@@ -314,7 +314,7 @@ class SmartSensors with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _stopForBackground();
+      unawaited(_stopForBackground());
     }
   }
 

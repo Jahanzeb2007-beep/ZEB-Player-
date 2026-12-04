@@ -106,6 +106,6 @@ class VaultRecoveryPhraseService {
           .deriveKeyFromPassword(password: phrase.replaceAll('-', '').toUpperCase(), nonce: salt);
       final box = SecretBox.fromConcatenation(base64Decode(json['box'] as String), nonceLength: 12, macLength: 16);
       return jsonDecode(utf8.decode(await AesGcm.with256bits().decrypt(box, secretKey: key))) as Map<String, dynamic>;
-    } catch (_) { throw StateError('Recovery phrase is incorrect or the recovery file is damaged.'); }
+    } on Object catch (_) { throw StateError('Recovery phrase is incorrect or the recovery file is damaged.'); }
   }
 }

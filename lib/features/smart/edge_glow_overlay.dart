@@ -78,7 +78,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       duration: _animationDuration,
     )..addListener(_onAnimationChanged);
 
-    _loadShader();
+    unawaited(_loadShader());
     _updateSampling();
   }
 
@@ -122,7 +122,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
         _shader = shader;
         _shaderFailed = false;
       });
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -165,7 +165,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       return;
     }
 
-    _sampleColors();
+    unawaited(_sampleColors());
 
     _sampleTimer = Timer.periodic(
       _sampleInterval,
@@ -207,7 +207,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       }
 
       _animateToColors(colors);
-    } catch (_) {
+    } on Object catch (_) {
       if (mounted) {
         _clearColors();
       }

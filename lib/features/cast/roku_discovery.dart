@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Finds Roku sticks, boxes and TVs on the Wi-Fi: SSDP question for `roku:ecp`, then a look at
 /// `/query/device-info` for the name. Pure Dart (dart:io), no plugin.
@@ -25,7 +26,7 @@ class RokuDiscovery {
     RawDatagramSocket s;
     try {
       s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
-    } catch (_) {
+    } on Object catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
     _sock = s;
@@ -42,7 +43,7 @@ class RokuDiscovery {
     void ask() {
       try {
         s.send(utf8.encode(searchMessage), InternetAddress(_group), 1900);
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('roku_discovery.start', caught); }
     }
 
     ask();
@@ -107,7 +108,7 @@ class RokuDiscovery {
       final dev = parseDeviceInfo(utf8.decode(bytes, allowMalformed: true), host);
       _found[dev.id] = dev;
       if (!_ctl.isClosed) _ctl.add(devices);
-    } catch (_) {
+    } on Object catch (_) {
       // a slow or odd device is left out
     } finally {
       client.close(force: true);

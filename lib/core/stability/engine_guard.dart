@@ -7,7 +7,7 @@ class EngineGuard {
   static Future<void> run(String engine, String operation, Future<void> Function() action) async {
     try {
       await action();
-    } catch (error, stack) {
+    } on Object catch (error, stack) {
       debugPrint('ZEB engine [$engine] $operation failed: $error');
       debugPrintStack(stackTrace: stack);
     }
@@ -16,7 +16,7 @@ class EngineGuard {
   static Future<T?> capture<T>(String engine, String operation, Future<T> Function() action) async {
     try {
       return await action();
-    } catch (error, stack) {
+    } on Object catch (error, stack) {
       debugPrint('ZEB engine [$engine] $operation failed: $error');
       debugPrintStack(stackTrace: stack);
       return null;
@@ -26,7 +26,7 @@ class EngineGuard {
   static void runSync(String engine, String operation, void Function() action) {
     try {
       action();
-    } catch (error, stack) {
+    } on Object catch (error, stack) {
       debugPrint('ZEB engine [$engine] $operation failed: $error');
       debugPrintStack(stackTrace: stack);
     }

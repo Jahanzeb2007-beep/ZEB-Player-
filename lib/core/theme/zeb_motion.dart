@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 /// Light, premium motion used across the app. Every piece here is a single short animation
@@ -31,9 +32,9 @@ class _ZebRevealState extends State<ZebReveal> with SingleTickerProviderStateMix
       _c.value = 1;
       return;
     }
-    Future<void>.delayed(Duration(milliseconds: 40 * widget.index), () {
+    unawaited(Future<void>.delayed(Duration(milliseconds: 40 * widget.index), () {
       if (mounted) _c.forward();
-    });
+    }));
   }
 
   @override

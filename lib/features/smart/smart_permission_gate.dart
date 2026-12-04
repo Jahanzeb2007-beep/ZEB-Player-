@@ -125,7 +125,7 @@ class _PermissionExplanationPageState
           title: Text(SmartText.en['permissionTitle']!),
           actions: [
             IconButton(
-              tooltip: SmartText.en['close']!,
+              tooltip: SmartText.en['close'],
               onPressed: _requesting ? null : _close,
               icon: const Icon(Icons.close),
             ),

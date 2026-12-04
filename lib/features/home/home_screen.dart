@@ -52,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openOwnerInfo() async {
     try {
       await openOwnerInfo(context);
-    } catch (_) {
+    } on Object catch (_) {
       // Nothing is shown: the hidden page must not reveal anything.
     }
   }

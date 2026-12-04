@@ -99,7 +99,7 @@ class AutoEngine {
       final metadata = Map.from(r ?? {});
       StabilityCaches.metadata.put(v.uri, metadata);
       return VideoProfile(metadata);
-    } catch (_) {
+    } on Object catch (_) {
       return VideoProfile.empty();
     }
   }

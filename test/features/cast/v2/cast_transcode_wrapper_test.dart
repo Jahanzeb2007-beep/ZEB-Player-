@@ -10,7 +10,7 @@ class FakeTranscodePlatform implements TranscodePlatform {
   }) : _eventStream = eventStream ?? const Stream<Object?>.empty();
 
   Map<Object?, Object?>? response;
-  Object? error;
+  Exception? error;
   final Stream<Object?> _eventStream;
   String? lastMethod;
   Map<String, Object?>? lastArgs;

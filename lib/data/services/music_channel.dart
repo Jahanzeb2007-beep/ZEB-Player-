@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../../features/music/domain/models/music_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 class AudioRouteInfo {
   final OutputRouteType routeType;
@@ -59,7 +60,7 @@ class MusicChannel {
           .whereType<Map<dynamic, dynamic>>()
           .map((Map<dynamic, dynamic> m) => Map<String, dynamic>.from(m))
           .toList();
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('queryMediaStoreAudio failed: $e');
       return const <Map<String, dynamic>>[];
     }
@@ -76,7 +77,7 @@ class MusicChannel {
         'path': path,
         'maxSize': maxSize,
       });
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -88,7 +89,7 @@ class MusicChannel {
         <String, dynamic>{'uris': uris},
       );
       return ok ?? false;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('requestWritePermission failed: $e');
       return false;
     }
@@ -101,7 +102,7 @@ class MusicChannel {
         <String, dynamic>{'uris': uris},
       );
       return ok ?? false;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('requestDeletePermission failed: $e');
       return false;
     }
@@ -122,7 +123,7 @@ class MusicChannel {
         },
       );
       return ok ?? false;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('replaceFileFromTemp failed: $e');
       return false;
     }
@@ -144,7 +145,7 @@ class MusicChannel {
         },
       );
       if (res != null) return Map<String, dynamic>.from(res);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('moveOrRenameFile failed: $e');
     }
     return <String, dynamic>{'ok': false, 'error': 'Native move failed'};
@@ -164,7 +165,7 @@ class MusicChannel {
         },
       );
       if (res != null) return Map<String, dynamic>.from(res);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('renameFolder failed: $e');
     }
     return <String, dynamic>{'ok': false, 'error': 'Folder rename failed'};
@@ -188,7 +189,7 @@ class MusicChannel {
           trackPeak: (res['trackPeak'] as num?)?.toDouble() ?? 1.0,
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('computeReplayGain failed: $e');
     }
     return (ok: false, trackGainDb: 0.0, trackPeak: 1.0);
@@ -197,7 +198,7 @@ class MusicChannel {
   static Future<void> cancelReplayGain() async {
     try {
       await _ch.invokeMethod<bool>('cancelReplayGain');
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.cancelReplayGain', caught); }
   }
 
   static Future<List<double>> extractWaveformPeaks({
@@ -213,7 +214,7 @@ class MusicChannel {
       if (raw != null && raw.isNotEmpty) {
         return raw.map((dynamic e) => (e as num).toDouble().clamp(0.05, 1.0)).toList();
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.extractWaveformPeaks', caught); }
     return const <double>[];
   }
 
@@ -240,7 +241,7 @@ class MusicChannel {
           moodLabel: (res['moodLabel'] ?? 'Balanced') as String,
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('analyzeAudioDna failed: $e');
     }
     return null;
@@ -266,7 +267,7 @@ class MusicChannel {
           possibleTranscode: (res['possibleTranscode'] as bool?) ?? false,
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('verifyAudioSpectrum failed: $e');
     }
     return null;
@@ -287,7 +288,7 @@ class MusicChannel {
           deviceLabel: (res['deviceLabel'] ?? 'Phone Speaker') as String,
         );
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.getAudioOutputRoute', caught); }
     return AudioRouteInfo.speaker();
   }
 
@@ -296,7 +297,7 @@ class MusicChannel {
       final bool? ok =
           await _ch.invokeMethod<bool>('checkPlatformAudioEffectSupport');
       return ok ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -320,7 +321,7 @@ class MusicChannel {
         },
       );
       return ok ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -351,7 +352,7 @@ class MusicChannel {
           'notifCompact': notifCompact,
         },
       );
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('updatePlaybackMetadata failed: $e');
     }
   }
@@ -373,7 +374,7 @@ class MusicChannel {
         },
       );
       return ok ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -397,7 +398,7 @@ class MusicChannel {
         'alpha': alpha,
         if (artworkPath != null) 'artworkPath': artworkPath,
       });
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.updateWidgetState', caught); }
   }
 
   static Future<bool> scheduleWakeAlarm({
@@ -412,7 +413,7 @@ class MusicChannel {
         'enabled': enabled,
       });
       return ok ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -423,7 +424,7 @@ class MusicChannel {
         'syncAutoLibrarySnapshot',
         <String, dynamic>{'json': jsonSnapshot},
       );
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.syncAutoLibrarySnapshot', caught); }
   }
 
   /// Opens the Android system equalizer (ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).
@@ -435,7 +436,7 @@ class MusicChannel {
         <String, dynamic>{'sessionId': sessionId},
       );
       return ok ?? false;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('openSystemEqualizer failed: $e');
       return false;
     }
@@ -458,7 +459,7 @@ class MusicChannel {
           text: (res['text'] ?? '') as String,
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('pickTextFile failed: $e');
     }
     return null;
@@ -484,7 +485,7 @@ class MusicChannel {
       if (res != null && res['ok'] == true) {
         return (res['name'] ?? fileName) as String;
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('saveTextFile failed: $e');
     }
     return null;
@@ -497,7 +498,7 @@ class MusicChannel {
         'updateWidgetArtwork',
         <String, dynamic>{'artworkPath': artworkPath},
       );
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.updateWidgetArtwork', caught); }
   }
 
   static Future<HardwareTierProfile> getHardwareTierProfile() async {
@@ -507,7 +508,7 @@ class MusicChannel {
       if (res != null) {
         return HardwareTierProfile.fromMap(Map<String, dynamic>.from(res));
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.getHardwareTierProfile', caught); }
     return HardwareTierProfile.balancedDefault();
   }
 
@@ -529,7 +530,7 @@ class MusicChannel {
         },
       );
       return ok ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -555,7 +556,7 @@ class MusicChannel {
           outputPeak: (res['outputPeak'] as num?)?.toDouble() ?? 0.0,
         );
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_channel.runHyperCoreBenchmark', caught); }
     return const HyperBenchmarkResult(
       nativeCxx: false,
       abi: 'unavailable',

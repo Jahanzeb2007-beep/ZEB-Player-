@@ -52,7 +52,7 @@ class MusicTagService {
       } finally {
         await raf.close();
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('readTagsFromFile error for ${song.path}: $e');
     }
     return TagSnapshot.fromSong(song);
@@ -274,7 +274,7 @@ class MusicTagService {
               historyEntry: null,
             );
           }
-        } catch (e) {
+        } on Object catch (e) {
           return (
             ok: false,
             message: 'Tag write error: $e',

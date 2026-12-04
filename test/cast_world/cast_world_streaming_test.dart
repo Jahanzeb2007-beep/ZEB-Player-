@@ -127,13 +127,13 @@ void main() {
             } on CastException catch (e) {
               final bool expected = p.has('strictMime') || !_tvPlays(p, s.kind);
               report.add(p.id, s.label, expected ? 'ok' : 'fail', 'CastException ${e.code} (clean refusal)');
-            } catch (e) {
+            } on Object catch (e) {
               report.add(p.id, s.label, 'fail', 'unexpected ${e.runtimeType}: $e');
             } finally {
               try {
                 await sess.close();
                 await sess.dispose();
-              } catch (_) {}
+              } on Object catch (_) {}
             }
           }
           for (final String pr in tv.problems.toSet()) {

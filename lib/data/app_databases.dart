@@ -56,7 +56,7 @@ class AppDatabases {
         final db = VaultDatabase(DbOpen.encrypted(DbOpen.vaultFile, hex));
         _vault = db;
         return db;
-      } catch (_) {
+      } on Object catch (_) {
         _vaultOpening = null; // a failed open must not be remembered for ever
         rethrow;
       }
@@ -69,7 +69,7 @@ class AppDatabases {
     try {
       await library.customSelect('SELECT 1').get();
       await user.customSelect('SELECT 1').get();
-    } catch (e, s) {
+    } on Object catch (e, s) {
       debugPrint('Database warm-up failed: $e\n$s');
     }
   }

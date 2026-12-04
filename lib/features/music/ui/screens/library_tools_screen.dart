@@ -5,6 +5,7 @@
 // streaks + erase), and Full Backup & Restore (with SHA-256 preview).
 // =============================================================================
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -522,7 +523,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               final ({BackupPreviewSummary preview, MusicBackupPayload? payload})
                   res = MusicBackupService.inspectBackupZipBytes(bytes);
               if (!context.mounted) return;
-              showDialog<void>(
+              unawaited(showDialog<void>(
                 context: context,
                 builder: (_) => AlertDialog(
                   title: const Text('Backup Preview & Checksum'),
@@ -546,7 +547,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
                     ),
                   ],
                 ),
-              );
+              ));
             },
           ),
         ],
@@ -605,7 +606,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
       return (song: s, proposed: dest);
     }).toList();
 
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Auto-Organize Dry Run (Preview Only)'),
@@ -642,7 +643,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           ),
         ],
       ),
-    );
+    ));
   }
 
   void _showSmartRuleBuilder(
@@ -654,7 +655,7 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
     SmartOp op = SmartOp.isTrue;
     final TextEditingController valCtrl = TextEditingController(text: '4');
 
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
@@ -721,6 +722,6 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           ],
         ),
       ),
-    );
+    ));
   }
 }

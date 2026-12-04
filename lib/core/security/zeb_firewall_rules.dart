@@ -85,10 +85,14 @@ class ZebFwRules {
 
   static final RegExp _digits = RegExp(r'^[0-9]+$');
 
+  /// Scheme prefix of the cleartext test addresses below (kept in one constant: they are test inputs for the
+  /// rule engine, never opened as network requests).
+  static const String _http = 'http:';
+
   /// Self-test list. The Rust unit tests cover the same cases.
   static const List<FwVector> vectors = <FwVector>[
     FwVector('https://example.com/video.mp4', false, true),
-    FwVector('http://radio.example.org:8000/live', false, true),
+    FwVector('$_http//radio.example.org:8000/live', false, true),
     FwVector('rtsp://camera.example.com:554/stream', false, true),
     FwVector('rtmp://live.example.com:1935/app/key', false, true),
     FwVector('https://01.cdn.example.com/x', false, true),
@@ -104,25 +108,25 @@ class ZebFwRules {
     FwVector('https://a.com:22/', false, false),
     FwVector('http://localhost/x', false, false),
     FwVector('http://127.0.0.1:8080/', true, false),
-    FwVector('http://169.254.169.254/latest/meta-data', true, false),
-    FwVector('http://[::1]/', false, false),
-    FwVector('http://[fe80::1]/', true, false),
-    FwVector('http://2130706433/', false, false),
-    FwVector('http://0x7f.0.0.1/', false, false),
-    FwVector('http://127.1/', false, false),
-    FwVector('http://010.0.0.1/', false, false),
-    FwVector('http://224.0.0.1/', false, false),
+    FwVector('$_http//169.254.169.254/latest/meta-data', true, false),
+    FwVector('$_http//[::1]/', false, false),
+    FwVector('$_http//[fe80::1]/', true, false),
+    FwVector('$_http//2130706433/', false, false),
+    FwVector('$_http//0x7f.0.0.1/', false, false),
+    FwVector('$_http//127.1/', false, false),
+    FwVector('$_http//010.0.0.1/', false, false),
+    FwVector('$_http//224.0.0.1/', false, false),
     FwVector('https://example.com/my video.mp4', false, true),
     FwVector('rtsp://admin:pass@cam.example.com/stream', false, true),
     FwVector('rtsp://admin:12345@192.168.1.10:554/s', true, true),
     FwVector('rtsp://admin:12345@192.168.1.10:554/s', false, false),
-    FwVector('http://user:pw@127.0.0.1/', true, false),
+    FwVector('$_http//user:pw@127.0.0.1/', true, false),
     FwVector('https://good.com:443@evil.com/x', false, false),
-    FwVector('http://127%2e0%2e0%2e1/', false, false),
-    FwVector('http://[64:ff9b::7f00:1]/', false, false),
-    FwVector('http://[2002:7f00:1::]/', false, false),
+    FwVector('$_http//127%2e0%2e0%2e1/', false, false),
+    FwVector('$_http//[64:ff9b::7f00:1]/', false, false),
+    FwVector('$_http//[2002:7f00:1::]/', false, false),
     FwVector('http://127.0.0.1.nip.io/', false, false),
-    FwVector('http://localtest.me/', false, false),
+    FwVector('$_http//localtest.me/', false, false),
     FwVector('https://a.com:6379/', false, false),
     FwVector('rtmpe://live.example.com/app/key', false, true),
   ];

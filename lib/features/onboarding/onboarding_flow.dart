@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +11,7 @@ import '../home/home_screen.dart';
 import 'language_onboarding_screen.dart';
 import 'onboarding_text.dart';
 import 'storage_choices.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// First-run pages, shown once, in this order:
 ///   1. Welcome   2. Language   3. Permission level (none / media / all files)
@@ -44,7 +46,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _readAccess();
+    unawaited(_readAccess());
   }
 
   @override
@@ -58,7 +60,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed && waitingForSettings) {
       waitingForSettings = false;
-      _readAccess();
+      unawaited(_readAccess());
     }
   }
 
@@ -70,7 +72,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
         sdkInt = (m['sdk'] as num?)?.toInt() ?? 21;
         allFilesGranted = m['allFiles'] == true;
       });
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('onboarding_flow._readAccess', caught); }
   }
 
   String get _lang {
@@ -103,7 +105,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     setState(() => busy = true);
     try {
       if (permLevel >= 1) await _sys.invokeMethod<bool>('requestMedia');
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('onboarding_flow._permissionNext', caught); }
     if (!mounted) return;
     setState(() => busy = false);
     await _afterPermission();
@@ -114,11 +116,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     if (sdkInt >= 30) {
       waitingForSettings = true; // phone settings open automatically
       bool opened = false;
-      try { opened = await _sys.invokeMethod<bool>('openAllFilesAccess') ?? false; } catch (_) {}
+      try { opened = await _sys.invokeMethod<bool>('openAllFilesAccess') ?? false; } on Object catch (caught) { ignoredError('onboarding_flow._allFilesOk', caught); }
       if (!opened) waitingForSettings = false;
     } else {
+      if (!mounted) return;
       setState(() => busy = true);
-      try { await _sys.invokeMethod<bool>('requestMedia'); } catch (_) {}
+      try { await _sys.invokeMethod<bool>('requestMedia'); } on Object catch (caught) { ignoredError('onboarding_flow._allFilesOk', caught); }
       if (!mounted) return;
       setState(() => busy = false);
       await _readAccess();
@@ -129,7 +132,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
     if (sdQueue.isEmpty) { _go(OnboardingStep.theme); return; }
     final v = sdQueue.first;
     await ExternalStorageChoices.record(v, include: include);
-    if (include) { try { await _sys.invokeMethod<bool>('requestMedia'); } catch (_) {} }
+    if (include) { try { await _sys.invokeMethod<bool>('requestMedia'); } on Object catch (caught) { ignoredError('onboarding_flow._sdAnswer', caught); } }
     if (!mounted) return;
     setState(() => sdQueue = sdQueue.sublist(1));
     if (sdQueue.isEmpty) _go(OnboardingStep.theme);
@@ -138,7 +141,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> with WidgetsBindingObse
   Future<void> _finish() async {
     await widget.settings.completeLanguageOnboarding();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => HomeScreen(settings: widget.settings)));
+    unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => HomeScreen(settings: widget.settings))));
   }
 
   // ------------------------------------------------------------------ UI

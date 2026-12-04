@@ -18,6 +18,7 @@ import 'kodi_session.dart';
 import 'roku_discovery.dart';
 import 'roku_session.dart';
 import 'v2/cast_v2_hub.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// One place that owns casting: finding TVs, the connection, the phone-side file server and
 /// the playback state. The Cast button and sheet only read it and call it.
@@ -148,14 +149,14 @@ class CastController extends ChangeNotifier {
     try {
       await _disc.start(bindIp: ip);
       started = true;
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
     try {
       await _dlnaDisc.start(bindIp: ip);
       started = true;
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
     try {
       await _rokuDisc.start(bindIp: ip);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
     // 3) Chromecast through Android's own service discovery (works where 1 is not answered)
     unawaited(_nsdScan(scan));
     unawaited(_kodiScan(scan));
@@ -191,7 +192,7 @@ class CastController extends ChangeNotifier {
       }
       _nsdList = list;
       _merge();
-    } catch (_) {
+    } on Object catch (_) {
       // not Android, or discovery refused: the other two ways still work
     }
   }
@@ -217,7 +218,7 @@ class CastController extends ChangeNotifier {
       }
       _kodiList = list;
       _merge();
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('cast_controller._kodiScan', caught); }
   }
 
   /// One list. A TV found twice (two ways) shows once; a TV that speaks Chromecast is listed
@@ -261,20 +262,20 @@ class CastController extends ChangeNotifier {
   /// Wi-Fi multicast lock + the Android "Nearby devices" permission (asked now, in the
   /// system's own dialog, only when the owner opens Cast). Returns false when refused.
   Future<bool> _prepare() async {
-    try { await _native.invokeMethod('multicastOn'); } catch (_) {}
+    try { await _native.invokeMethod('multicastOn'); } on Object catch (caught) { ignoredError('cast_controller._prepare', caught); }
     try {
       return (await _native.invokeMethod<bool>('permission')) ?? true;
-    } catch (_) {
+    } on Object catch (_) {
       return true; // not Android / older Android: nothing to ask
     }
   }
 
   Future<void> _lockOff() async {
-    try { await _native.invokeMethod('multicastOff'); } catch (_) {}
+    try { await _native.invokeMethod('multicastOff'); } on Object catch (caught) { ignoredError('cast_controller._lockOff', caught); }
   }
 
   Future<void> openAppSettings() async {
-    try { await const MethodChannel('zeb/system').invokeMethod('openAppSettings'); } catch (_) {}
+    try { await const MethodChannel('zeb/system').invokeMethod('openAppSettings'); } on Object catch (caught) { ignoredError('cast_controller.openAppSettings', caught); }
   }
 
   // ---------------------------------------------------------------- connecting
@@ -309,7 +310,7 @@ class CastController extends ChangeNotifier {
     } on CastException catch (e) {
       await s.dispose();
       return _failConnect(e.code == 'timeout' ? CastError.timeout : CastError.lost);
-    } catch (_) {
+    } on Object catch (_) {
       await s.dispose();
       return _failConnect(CastError.generic);
     }
@@ -374,7 +375,7 @@ class CastController extends ChangeNotifier {
       browserAddress = null;
       await s.dispose();
       return _failConnect(e.code == 'timeout' ? CastError.timeout : CastError.lost);
-    } catch (_) {
+    } on Object catch (_) {
       _pendingBrowser = null;
       browserAddress = null;
       await s.dispose();
@@ -447,7 +448,7 @@ class CastController extends ChangeNotifier {
           );
           final converted = prepared.file;
           if (converted != null) send = converted;
-        } catch (_) {
+        } on Object catch (_) {
           // the original file is sent when the check or conversion fails
         } finally {
           convertProgress = null;
@@ -478,7 +479,7 @@ class CastController extends ChangeNotifier {
       return true;
     } on CastException catch (e) {
       return _loadFail(e.code == 'unsupported' ? CastError.unsupported : (e.code == 'timeout' ? CastError.timeout : CastError.lost));
-    } catch (_) {
+    } on Object catch (_) {
       return _loadFail(CastError.generic);
     }
   }
@@ -507,7 +508,7 @@ class CastController extends ChangeNotifier {
       speed = rate;
     } on CastException {
       speedNote = 'unsupported';
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('cast speed: $e');
     }
     notifyListeners();
@@ -517,7 +518,7 @@ class CastController extends ChangeNotifier {
   Future<void> setAudioTrack(int id) async {
     final s = _session;
     if (s is! CastSession) return;
-    try { await s.setAudioTrack(id, subtitlesOn: subtitlesOn && subtitleAvailable); } catch (e) { debugPrint('cast audio: $e'); }
+    try { await s.setAudioTrack(id, subtitlesOn: subtitlesOn && subtitleAvailable); } on Object catch (e) { debugPrint('cast audio: $e'); }
   }
 
   // ---------------------------------------------------------------- controls
@@ -534,13 +535,13 @@ class CastController extends ChangeNotifier {
       } else {
         await s.play();
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('cast togglePlay: $e');
     }
   }
 
   Future<void> seekTo(Duration to) async {
-    try { await _session?.seek(to); } catch (e) { debugPrint('cast seek: $e'); }
+    try { await _session?.seek(to); } on Object catch (e) { debugPrint('cast seek: $e'); }
   }
 
   Future<void> seekRel(int seconds) {
@@ -551,13 +552,13 @@ class CastController extends ChangeNotifier {
   Future<void> setVolume(double v) async {
     volume = v.clamp(0.0, 1.0);
     notifyListeners();
-    try { await _session?.setVolume(volume); } catch (e) { debugPrint('cast volume: $e'); }
+    try { await _session?.setVolume(volume); } on Object catch (e) { debugPrint('cast volume: $e'); }
   }
 
   Future<void> toggleMute() async {
     muted = !muted;
     notifyListeners();
-    try { await _session?.setMuted(muted); } catch (e) { debugPrint('cast mute: $e'); }
+    try { await _session?.setMuted(muted); } on Object catch (e) { debugPrint('cast mute: $e'); }
   }
 
   /// Ends casting. [stopApp] also closes the receiver app on the TV (back to its home screen).
@@ -586,7 +587,7 @@ class CastController extends ChangeNotifier {
     final s = _session;
     _session = null;
     if (s == null) return;
-    try { await s.close(stopApp: stopApp); } catch (_) {}
+    try { await s.close(stopApp: stopApp); } on Object catch (caught) { ignoredError('cast_controller._closeSession', caught); }
     await s.dispose();
   }
 
@@ -669,7 +670,7 @@ class CastController extends ChangeNotifier {
         error = CastError.none;
         notifyListeners();
         return;
-      } catch (_) {
+      } on Object catch (_) {
         await s.dispose();
       }
     }

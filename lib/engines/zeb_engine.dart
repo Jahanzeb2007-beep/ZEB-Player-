@@ -86,7 +86,7 @@ class ZebEngine {
       final out = order.where((k) => k != EngineKind.zebff).toList();
       out.insert(out.indexOf(EngineKind.media3), EngineKind.zebff);
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return order;
     }
   }
@@ -114,7 +114,7 @@ class ZebEngine {
       final last = order.where((k) => !first.contains(k) && bad.contains(k.name)).toList();
       final middle = order.where((k) => !first.contains(k) && !last.contains(k)).toList();
       return [...first, ...middle, ...last];
-    } catch (_) {
+    } on Object catch (_) {
       return order;
     }
   }

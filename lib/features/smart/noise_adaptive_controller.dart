@@ -204,7 +204,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
       await SmartSensors.instance.acquire(_owner, mic: true);
       _micAcquired = true;
       _micFailures = 0;
-    } catch (_) {
+    } on Object catch (_) {
       // Manual override remains available if microphone access fails.
       _micFailures++;
     } finally {
@@ -233,7 +233,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
 
     try {
       await SmartSensors.instance.release(_owner);
-    } catch (_) {
+    } on Object catch (_) {
       // Continue without microphone input.
     }
   }

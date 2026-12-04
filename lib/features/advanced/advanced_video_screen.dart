@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../engines/player_engine.dart';
@@ -131,7 +132,7 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   void initState() {
     super.initState();
     _smart.addListener(_onSmartChanged);
-    _load();
+    unawaited(_load());
   }
 
   void _onSmartChanged() {
@@ -300,12 +301,12 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   }
 
   void _openReplayScenes() {
-    Navigator.of(context).push<void>(
+    unawaited(Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ReplayScenesScreen(
           onOpen: (ReplayMoment m) {
             if (m.videoUri.isEmpty) return;
-            Navigator.of(context).push<void>(
+            unawaited(Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (_) => PlayerScreen(
                   video: Video(<String, Object?>{
@@ -316,11 +317,11 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
                   startAtMs: m.startMs,
                 ),
               ),
-            );
+            ));
           },
         ),
       ),
-    );
+    ));
   }
 
   List<Widget> _smartSection(ThemeData theme) {

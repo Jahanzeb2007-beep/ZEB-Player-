@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'cast_link.dart';
 import 'cast_models.dart';
 import 'cast_proto.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// One connection to one Chromecast (Cast v2 protocol over TLS, port 8009).
 /// Written in pure Dart, so it works on Android 5+ with no Google Play services.
@@ -60,7 +61,7 @@ class CastSession implements CastLink {
   Future<void> connect() async {
     try {
       await _connect();
-    } catch (_) {
+    } on Object catch (_) {
       _teardown(); // never leave a half-open socket behind
       rethrow;
     }
@@ -77,10 +78,10 @@ class CastSession implements CastLink {
       );
     } on TimeoutException {
       throw CastException('timeout', 'connect');
-    } catch (e) {
+    } on Object catch (e) {
       throw CastException('lost', '$e');
     }
-    try { _sock!.setOption(SocketOption.tcpNoDelay, true); } catch (_) {}
+    try { _sock!.setOption(SocketOption.tcpNoDelay, true); } on Object catch (caught) { ignoredError('cast_session._connect', caught); }
     _lastRx = DateTime.now();
     _sock!.listen(_onData, onError: (_) => _fail('socket error'), onDone: () => _fail('socket closed'), cancelOnError: true);
     _send(_nsConn, {'type': 'CONNECT'}, dest: 'receiver-0');
@@ -238,7 +239,7 @@ class CastSession implements CastLink {
     if (s == null || _closed) return;
     try {
       s.add(CastProto.encodeFrame(CastMessage(source: _me, destination: dest ?? 'receiver-0', namespace: ns, payload: jsonEncode(payload))));
-    } catch (_) {
+    } on Object catch (_) {
       _fail('write failed');
     }
   }
@@ -261,7 +262,7 @@ class CastSession implements CastLink {
       final d = jsonDecode(m.payload);
       if (d is! Map) return;
       j = d.cast<String, dynamic>();
-    } catch (_) {
+    } on Object catch (_) {
       return;
     }
     final type = j['type'] as String? ?? '';
@@ -361,7 +362,7 @@ class CastSession implements CastLink {
       if (!c.isCompleted) c.completeError(CastException('lost', 'closed'));
     }
     _pending.clear();
-    try { _sock?.destroy(); } catch (_) {}
+    try { _sock?.destroy(); } on Object catch (caught) { ignoredError('cast_session._teardown', caught); }
     _sock = null;
   }
 

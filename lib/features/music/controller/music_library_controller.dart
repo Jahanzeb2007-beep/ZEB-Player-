@@ -16,6 +16,7 @@ import '../domain/models/music_models.dart';
 import '../domain/services/cue_parser.dart';
 import '../domain/services/multi_value_splitter.dart';
 import '../domain/services/smart_playlist_evaluator.dart';
+import '../../../core/stability/ignored_error.dart';
 
 class MusicLibraryController extends ChangeNotifier {
   final MusicLibraryScanner _scanner = MusicLibraryScanner();
@@ -557,7 +558,7 @@ class MusicLibraryController extends ChangeNotifier {
         if (await f.exists()) {
           try {
             await f.delete();
-          } catch (_) {}
+          } on Object catch (caught) { ignoredError('music_library_controller.deleteSongsWithSystemPrompt', caught); }
         }
       }
       _songs.removeWhere((SongItem item) => item.mediaKey == s.mediaKey);

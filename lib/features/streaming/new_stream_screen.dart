@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,7 +26,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
   @override
   void initState() {
     super.initState();
-    _loadRecent();
+    unawaited(_loadRecent());
   }
 
   @override
@@ -68,7 +69,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
           if (mounted) setState(() => _status = v);
         },
       );
-    } catch (_) {
+    } on Object catch (_) {
       error = s.t('errOffline');
     }
     if (!mounted) return;
@@ -77,7 +78,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
       _status = null;
       _error = error;
     });
-    _loadRecent();
+    unawaited(_loadRecent());
   }
 
   @override
@@ -154,7 +155,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
               TextButton(
                 onPressed: () async {
                   await StreamHistory.clear();
-                  _loadRecent();
+                  unawaited(_loadRecent());
                 },
                 child: Text(s.t('clear')),
               ),
@@ -165,7 +166,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
               key: ValueKey(url),
               onDismissed: (_) async {
                 await StreamHistory.remove(url);
-                _loadRecent();
+                unawaited(_loadRecent());
               },
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -175,7 +176,7 @@ class _NewStreamScreenState extends State<NewStreamScreen> {
                     ? null
                     : () {
                         _controller.text = url;
-                        _play(url);
+                        unawaited(_play(url));
                       },
               ),
             ),

@@ -46,7 +46,7 @@ Future<void> check(String group, String name, FutureOr<String> Function() body) 
     _rows.add(_Row(group, name, true, detail));
   } on _Fail catch (e) {
     _rows.add(_Row(group, name, false, e.message));
-  } catch (e) {
+  } on Object catch (e) {
     _rows.add(_Row(group, name, false, 'crashed: $e'));
   }
 }
@@ -105,7 +105,7 @@ Future<void> handle(HttpRequest req) async {
       await Future<void>.delayed(const Duration(seconds: 6));
       try {
         await res.close();
-      } catch (_) {}
+      } on Object catch (_) {}
     case '/need-header':
       if (req.headers.value('referer') == 'https://ref.example') {
         res.statusCode = 200;
@@ -144,7 +144,7 @@ Future<String> decide(String raw) async {
 Future<void> main() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((r) {
-    handle(r).catchError((Object _) {});
+    unawaited(handle(r).catchError((Object _) {}));
   });
   final base = 'http://127.0.0.1:${server.port}';
 

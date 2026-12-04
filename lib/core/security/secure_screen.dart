@@ -23,7 +23,7 @@ class SecureScreen {
   static Future<void> _set(bool on) async {
     try {
       await _channel.invokeMethod<void>('secure', <String, Object>{'on': on});
-    } catch (_) {
+    } on Object catch (_) {
       // No native side (tests, other platforms): nothing to do.
     }
   }

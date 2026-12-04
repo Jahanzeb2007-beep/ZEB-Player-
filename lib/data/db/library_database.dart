@@ -114,7 +114,7 @@ class LibraryDatabase extends _$LibraryDatabase {
         LibraryMetaCompanion.insert(key: 'fts5', value: '1'),
       );
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       await into(libraryMeta).insertOnConflictUpdate(
         LibraryMetaCompanion.insert(key: 'fts5', value: '0'),
       );
@@ -318,7 +318,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           readsFrom: {mediaItems},
         ).get();
         return rows.map((r) => mediaItems.map(r.data)).toList();
-      } catch (_) {
+      } on Object catch (_) {
         // fall through to LIKE
       }
     }

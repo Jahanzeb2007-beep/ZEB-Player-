@@ -36,7 +36,9 @@ linter:
     - use_key_in_widget_constructors
     - sort_child_properties_last
     - avoid_unused_constructor_parameters
-    - avoid_slow_async_io
+    # avoid_slow_async_io is left OFF on purpose: it asks for existsSync()/lengthSync(), which the bug finder's own
+    # sync_io_in_ui rule then reports as screen-freezing. The two rules contradict each other; async is the safer
+    # choice for a phone app.
     - discarded_futures
     - avoid_catches_without_on_clauses
     - no_adjacent_strings_in_list

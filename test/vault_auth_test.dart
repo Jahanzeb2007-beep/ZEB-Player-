@@ -37,7 +37,7 @@ void main() {
   });
 
   test('wrong-PIN lock is kept in the database (survives a new limiter)', () async {
-    var now = DateTime(2026, 11, 29, 12);
+    final now = DateTime(2026, 11, 29, 12);
     final clock = TestPinClock();
     final first = PinAttemptLimiter(DbPinAttemptStore(vault), now: () => now, clock: clock);
     for (var i = 0; i < 5; i++) {

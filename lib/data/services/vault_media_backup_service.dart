@@ -86,7 +86,7 @@ class VaultMediaBackupService {
         [..._magic, ...salt, ...iterationBytes.buffer.asUint8List(), ...sealed], flush: true); 
       await staging.rename(destination.path);
       return entries.length;
-    } catch (_) {
+    } on Object catch (_) {
       if (await staging.exists()) await staging.delete(recursive: true);
       rethrow;
     }
@@ -155,7 +155,7 @@ class VaultMediaBackupService {
               await _verify(matching.hiddenPath, mediaKey, size, hash);
               continue;
             }
-          } catch (_) {
+          } on Object catch (_) {
             // A database restored from another device may still point at an old path.
           }
         }
@@ -182,7 +182,7 @@ class VaultMediaBackupService {
         }
       });
       return changes.length;
-    } catch (_) {
+    } on Object catch (_) {
       for (final file in createdFiles) {
         if (await file.exists()) await file.delete();
       }
@@ -215,7 +215,7 @@ class VaultMediaBackupService {
         final box = SecretBox.fromConcatenation(sealed, nonceLength: 12, macLength: 16);
         return await AesGcm.with256bits().decrypt(box, secretKey: key);
       });
-    } catch (_) {
+    } on Object catch (_) {
       throw VaultMediaBackupException('Wrong backup password, or the manifest is damaged.');
     }
   }

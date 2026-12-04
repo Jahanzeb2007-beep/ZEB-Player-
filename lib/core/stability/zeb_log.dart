@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ignored_error.dart';
 
 /// A tiny offline "health log": the last [maxEntries] things the silent self-healing did
 /// (an engine failed, a freeze was nudged, the app died while a video was open ...).
@@ -47,7 +48,7 @@ class ZebLog {
         out.add('${_stamp(DateTime.fromMillisecondsSinceEpoch(ms))}  ${f[1]}  ${f[2]}  ${f[3]}'.trimRight());
       }
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return const <String>[];
     }
   }
@@ -56,7 +57,7 @@ class ZebLog {
     try {
       final p = await SharedPreferences.getInstance();
       await p.remove(_key);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_log.clear', caught); }
   }
 
   static String _stamp(DateTime t) {

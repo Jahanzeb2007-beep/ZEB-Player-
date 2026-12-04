@@ -4,6 +4,7 @@
 // ReplayGain & On-Device Acoustic DNA / Spectral Lossless Check Screen
 // =============================================================================
 
+import 'dart:async';
 import 'package:zeb_player/engines/audio_fx.dart';
 import 'package:flutter/material.dart';
 import '../../controller/music_library_controller.dart';
@@ -220,12 +221,12 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                     label: Text(name),
                     selected: profile.presetName == name,
                     onSelected: (_) {
-                      player.updateEqProfile(_copyProfile(
+                      unawaited(player.updateEqProfile(_copyProfile(
                         profile,
                         presetName: name,
                         bands: List<double>.from(_presets5[name]!),
                         bands10: List<double>.from(_presets10[name]!),
-                      ));
+                      )));
                     },
                   );
                 }).toList(),
@@ -252,20 +253,20 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                             final List<double> updated =
                                 List<double>.from(profile.bands10);
                             updated[idx] = next;
-                            player.updateEqProfile(_copyProfile(
+                            unawaited(player.updateEqProfile(_copyProfile(
                               profile,
                               presetName: 'Custom',
                               bands10: updated,
-                            ));
+                            )));
                           } else {
                             final List<double> updated =
                                 List<double>.from(profile.bands);
                             updated[idx] = next;
-                            player.updateEqProfile(_copyProfile(
+                            unawaited(player.updateEqProfile(_copyProfile(
                               profile,
                               presetName: 'Custom',
                               bands: updated,
-                            ));
+                            )));
                           }
                         },
                       ),
@@ -289,22 +290,22 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               const SizedBox(height: 8),
 
               _intSlider('Bass Boost', profile.bass, 0, 100, (int v) {
-                player.updateEqProfile(_copyProfile(profile, bass: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, bass: v)));
               }),
               _intSlider('Virtualizer', profile.virtualizer, 0, 100, (int v) {
-                player.updateEqProfile(_copyProfile(profile, virtualizer: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, virtualizer: v)));
               }),
               _intSlider('Binaural Crossfeed', profile.crossfeed, 0, 100, (int v) {
-                player.updateEqProfile(_copyProfile(profile, crossfeed: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, crossfeed: v)));
               }),
               _intSlider('Analog Tape Warmth', profile.warmth, 0, 100, (int v) {
-                player.updateEqProfile(_copyProfile(profile, warmth: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, warmth: v)));
               }),
               _intSlider('Studio Room Reverb', profile.reverb, 0, 100, (int v) {
-                player.updateEqProfile(_copyProfile(profile, reverb: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, reverb: v)));
               }),
               _intSlider('Preamp / Boost (%)', profile.boost, 100, 300, (int v) {
-                player.updateEqProfile(_copyProfile(profile, boost: v));
+                unawaited(player.updateEqProfile(_copyProfile(profile, boost: v)));
               }),
 
               // Pitch Shifter (-12..+12 semitones)

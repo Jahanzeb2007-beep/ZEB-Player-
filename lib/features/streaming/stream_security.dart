@@ -93,7 +93,7 @@ class StreamSecurity {
     final Uri uri;
     try {
       uri = Uri.parse(raw);
-    } catch (_) {
+    } on Object catch (_) {
       return const SecurityVerdict.blocked('malformed link');
     }
     return vetUri(uri, strict: strict);
@@ -225,7 +225,7 @@ class StreamSecurity {
         final Uri full;
         try {
           full = base.resolve(link);
-        } catch (_) {
+        } on Object catch (_) {
           return const SecurityVerdict.blocked('playlist link: malformed');
         }
         final v = vetUri(full, strict: strict);

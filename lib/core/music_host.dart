@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/services/vault_media_service.dart';
 import '../features/security/vault_access.dart';
 import 'power/power_tuner.dart';
+import 'stability/ignored_error.dart';
 
 /// Song identity. Synchronous (the library scanner calls it thousands of times), stable
 /// across rescans, and independent of main's content-hash key (which reads file bytes).
@@ -55,7 +56,7 @@ class MusicPower {
   static Future<PowerSnapshot> refresh() async {
     try {
       await PowerTuner.refresh();
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_host.refresh', caught); }
     final s = PowerTuner.lastState;
     return PowerSnapshot(
       totalRamMb: s.totalRamMb ?? 4096,
@@ -80,7 +81,7 @@ class MusicHost {
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
       childLockNotifier.value = p.getBool('zeb_music_child_lock') ?? false;
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_host.loadChildLock', caught); }
   }
 
   static Future<void> setChildLock(bool on) async {
@@ -88,7 +89,7 @@ class MusicHost {
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
       await p.setBool('zeb_music_child_lock', on);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('music_host.setChildLock', caught); }
   }
 
   /// Set by the music tab so the PIN screen can open on top of it.
@@ -105,7 +106,7 @@ class MusicHost {
       if (db == null) return false;
       await VaultMediaService().hide(db, uri: uri, name: name, type: 'audio');
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }

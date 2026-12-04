@@ -69,7 +69,7 @@ class SmartSharpenSettings {
             .toDouble(),
         quality: quality,
       );
-    } catch (_) {
+    } on Object catch (_) {
       return const SmartSharpenSettings();
     }
   }

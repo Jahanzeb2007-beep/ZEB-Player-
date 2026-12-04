@@ -148,8 +148,8 @@ class _PinGatePageState extends State<_PinGatePage> {
 
     _limiter = PinAttemptLimiter(widget.attemptStore, clock: NativePinSecurityClock());
 
-    SecureScreen.acquire();
-    _initialize();
+    unawaited(SecureScreen.acquire());
+    unawaited(_initialize());
   }
 
   @override
@@ -161,7 +161,7 @@ class _PinGatePageState extends State<_PinGatePage> {
 
     _pendingPin = null;
     _recoveryKey = null;
-    SecureScreen.release();
+    unawaited(SecureScreen.release());
 
     super.dispose();
   }
@@ -195,7 +195,7 @@ class _PinGatePageState extends State<_PinGatePage> {
       if (remaining != null) {
         _startCountdown();
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -263,7 +263,7 @@ class _PinGatePageState extends State<_PinGatePage> {
         _countdownTimer?.cancel();
         _countdownTimer = null;
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -434,7 +434,7 @@ class _PinGatePageState extends State<_PinGatePage> {
         });
 
         await _createRecoveryKey();
-      } catch (_) {
+      } on Object catch (_) {
         _pendingPin = null;
 
         if (!mounted) return;
@@ -480,7 +480,7 @@ class _PinGatePageState extends State<_PinGatePage> {
         if (lock != null) {
           _startCountdown();
         }
-      } catch (_) {
+      } on Object catch (_) {
         if (!mounted) return;
 
         setState(() {
@@ -510,7 +510,7 @@ class _PinGatePageState extends State<_PinGatePage> {
         _busy = false;
         _stage = _PinGateStage.recovery;
       });
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -545,7 +545,7 @@ class _PinGatePageState extends State<_PinGatePage> {
       setState(() {
         _busy = false;
       });
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -748,7 +748,7 @@ class _PinGatePageState extends State<_PinGatePage> {
           if (_errorMessage == null) const CircularProgressIndicator() else ...[
             Text(_errorMessage!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton.icon(onPressed: _busy ? null : () { setState(() { _errorMessage = null; }); _initialize(); }, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+            FilledButton.icon(onPressed: _busy ? null : () { setState(() { _errorMessage = null; }); unawaited(_initialize()); }, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],
         ]));
 

@@ -51,7 +51,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   @override
   void initState() {
     super.initState();
-    _loadMoments();
+    unawaited(_loadMoments());
   }
 
   Future<void> _loadMoments() async {
@@ -127,7 +127,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
     try {
       await ReplayStore.rename(moment.id, result.trim());
       await _loadMoments();
-    } catch (_) {
+    } on Object catch (_) {
       _showMessage(ReplayScenesText.updateFailed);
     }
   }
@@ -158,7 +158,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
     try {
       await ReplayStore.delete(moment.id);
       await _loadMoments();
-    } catch (_) {
+    } on Object catch (_) {
       _showMessage(ReplayScenesText.deleteFailed);
     }
   }
@@ -191,7 +191,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
     try {
       await ReplayStore.clearAll();
       await _loadMoments();
-    } catch (_) {
+    } on Object catch (_) {
       _showMessage(ReplayScenesText.clearFailed);
     }
   }
@@ -228,7 +228,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   }
 
   void _showMomentMenu(ReplayMoment moment) {
-    showModalBottomSheet<void>(
+    unawaited(showModalBottomSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) {
         return SafeArea(
@@ -241,7 +241,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
                 minVerticalPadding: 14,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  _renameMoment(moment);
+                  unawaited(_renameMoment(moment));
                 },
               ),
               ListTile(
@@ -250,14 +250,14 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
                 minVerticalPadding: 14,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  _deleteMoment(moment);
+                  unawaited(_deleteMoment(moment));
                 },
               ),
             ],
           ),
         );
       },
-    );
+    ));
   }
 
   @override
@@ -475,13 +475,13 @@ class _ReplayThumbnailState extends State<_ReplayThumbnail> {
         _ThumbnailLoader.request(widget.uri, widget.timeMs);
     _request = request;
 
-    request.future.then((Uint8List? bytes) {
+    unawaited(request.future.then((Uint8List? bytes) {
       if (!mounted || request.isCancelled || _request != request) return;
 
       setState(() {
         _bytes = bytes;
       });
-    });
+    }));
   }
 
   @override
@@ -597,7 +597,7 @@ class _ThumbnailLoader {
 
       request.isRunning = true;
       _activeCount++;
-      _loadOne(request);
+      unawaited(_loadOne(request));
     }
   }
 
@@ -623,7 +623,7 @@ class _ThumbnailLoader {
       bytes = null;
     } on MissingPluginException {
       bytes = null;
-    } catch (_) {
+    } on Object catch (_) {
       bytes = null;
     } finally {
       request.isRunning = false;

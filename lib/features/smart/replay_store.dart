@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,10 +178,10 @@ class ReplayStore {
       }
 
       return moments;
-    } catch (_) {
+    } on Object catch (_) {
       // Keep damaged data for possible recovery.
-      prefs.setString(_backupKey, raw);
-      prefs.remove(_storageKey);
+      unawaited(prefs.setString(_backupKey, raw));
+      unawaited(prefs.remove(_storageKey));
       return <ReplayMoment>[];
     }
   }

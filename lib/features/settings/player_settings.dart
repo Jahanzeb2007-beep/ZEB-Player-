@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../core/l10n/ui_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../player/gesture_actions.dart';
 import '../../engines/auto_loud.dart';
 import '../../engines/audio_fx.dart';
 import '../audio/audio_studio_panel.dart';
+import '../../core/stability/ignored_error.dart';
 
 String _gl(String code) => BatteryGuideText.langs.contains(code) ? code : 'en';
 
@@ -34,14 +36,14 @@ class _PlayerSettingsState extends State<PlayerSettings> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((v) async {
+    unawaited(SharedPreferences.getInstance().then((v) async {
       final f = await AutoLoud.isOn();
       final dm = await DecodePref.load();
       final afx = await AudioFx.load();
       int s = 21;
-      try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } catch (_) {}
+      try { s = await const MethodChannel('zeb/system').invokeMethod<int>('sdk') ?? 21; } on Object catch (caught) { ignoredError('player_settings.initState', caught); }
       if (mounted) setState(() { p = v; autoLoud = f; decode = dm; sdk = s; fx = afx; });
-    });
+    }));
   }
 
   Widget sw(String title, String key, bool def, {String? sub, Future<void> Function(bool)? after}) => SwitchListTile(
@@ -116,7 +118,7 @@ class _PlayerSettingsState extends State<PlayerSettings> {
           sw(t.bgPlay, 'bg_play', false,
               sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
               after: (v) async {
-                if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } catch (_) {} }
+                if (v) { try { await const MethodChannel('zeb/system').invokeMethod('requestNotifications'); } on Object catch (caught) { ignoredError('player_settings.build', caught); } }
               }),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -180,7 +182,7 @@ class _PlayerSettingsState extends State<PlayerSettings> {
             fx: fx,
             lang: lang,
             onChange: (n) => setState(() => fx = n),
-            onCommit: () { fx.save(); },
+            onCommit: () { unawaited(fx.save()); },
           ),
         ],
     };

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/player_engine.dart';
 import 'stream_models.dart';
 import 'stream_prober.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// What happened when an engine played a stream (reported by the player screen).
 class EngineOutcome {
@@ -96,14 +97,14 @@ class EngineLab {
       }
       all[k.name] = s;
       await prefs.setString(key, jsonEncode(all));
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('engine_lab.record', caught); }
   }
 
   static Future<Map<String, Map<String, num>>> _load(Uri u) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       return _decode(prefs.getString(keyFor(u)));
-    } catch (_) {
+    } on Object catch (_) {
       return {};
     }
   }
@@ -113,7 +114,7 @@ class EngineLab {
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       return m.map((k, v) => MapEntry(k, (v as Map).map((a, b) => MapEntry(a as String, b as num))));
-    } catch (_) {
+    } on Object catch (_) {
       return {};
     }
   }

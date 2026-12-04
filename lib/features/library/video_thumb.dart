@@ -34,7 +34,7 @@ class ThumbLoader {
       // returned future, and _inFlight.remove(uri) hands back this very future, so the
       // load would wait for itself forever and never finish.
       return job.completer.future.whenComplete(() {
-        _inFlight.remove(uri);
+        unawaited(_inFlight.remove(uri));
       });
     });
   }
@@ -43,7 +43,7 @@ class ThumbLoader {
     while (_running < _maxRunning && _queue.isNotEmpty) {
       final job = _queue.removeFirst();
       _running++;
-      _run(job);
+      unawaited(_run(job));
     }
   }
 
@@ -55,7 +55,7 @@ class ThumbLoader {
         bytes = r;
         StabilityCaches.thumbnails.put(job.uri, r);
       }
-    } catch (_) {
+    } on Object catch (_) {
       bytes = null;
     }
     _running--;
@@ -88,7 +88,7 @@ class _VideoThumbState extends State<VideoThumb> {
   void initState() {
     super.initState();
     _bytes = ThumbLoader.cached(widget.video.uri);
-    if (_bytes == null) _fetch();
+    if (_bytes == null) unawaited(_fetch());
   }
 
   @override
@@ -96,7 +96,7 @@ class _VideoThumbState extends State<VideoThumb> {
     super.didUpdateWidget(old);
     if (old.video.uri != widget.video.uri) {
       _bytes = ThumbLoader.cached(widget.video.uri);
-      if (_bytes == null) _fetch();
+      if (_bytes == null) unawaited(_fetch());
     }
   }
 

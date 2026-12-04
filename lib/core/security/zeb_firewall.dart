@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../stability/zeb_log.dart';
 import 'zeb_firewall_native.dart';
 import 'zeb_firewall_rules.dart';
+import '../stability/ignored_error.dart';
 
 /// The answer of [ZebFirewall.checkUrl].
 class FwResult {
@@ -80,7 +81,7 @@ class ZebFirewall {
         if (!_nativeDisabled) native = ZebFwNative.instance?.checkUrl(url, allowLan);
         code = native ?? ZebFwRules.checkUrl(url, allowLan: allowLan);
       }
-    } catch (_) {
+    } on Object catch (_) {
       code = ZebFwRules.checkUrl(url, allowLan: allowLan);
     }
     if (code != FwCode.allowed) blockedChecks++;
@@ -94,7 +95,7 @@ class ZebFirewall {
         final n = ZebFwNative.instance?.scanBytes(head);
         if (n != null) return n;
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall.scanHeader', caught); }
     return ZebFwRules.scanBytes(head);
   }
 
@@ -106,7 +107,7 @@ class ZebFirewall {
       final current = HttpOverrides.current;
       if (current is ZebHttpOverrides) return;
       HttpOverrides.global = ZebHttpOverrides(current);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB firewall guard: $e');
     }
   }
@@ -124,7 +125,7 @@ class ZebFirewall {
       unawaited(ZebLog.add('firewall-start',
           engine: '${usingRust ? 'rust' : 'dart'}+${usingC ? 'c' : 'dart'}',
           detail: 'tier ${profile?.tier ?? 1}'));
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB firewall start: $e');
     }
   }
@@ -142,7 +143,7 @@ class ZebFirewall {
     try {
       final p = ZebFwNative.instance?.probe();
       if (p != null) profile = p;
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall._refreshProfile', caught); }
   }
 
   // ------------------------------------------------------------------ 1. light watch
@@ -155,7 +156,7 @@ class ZebFirewall {
         _nativeDisabled = true;
         unawaited(ZebLog.add('firewall-selftest', engine: 'native', detail: 'mismatch, using Dart rules'));
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall._lightTick', caught); }
   }
 
   // ------------------------------------------------------------------ 2. deep scan (24 h)
@@ -170,7 +171,7 @@ class ZebFirewall {
       if (wait < const Duration(seconds: 45)) wait = const Duration(seconds: 45);
       _deepTimer?.cancel();
       _deepTimer = Timer(wait, () => unawaited(_deepThenReschedule()));
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall._scheduleDeep', caught); }
   }
 
   static Future<void> _deepThenReschedule() async {
@@ -202,7 +203,7 @@ class ZebFirewall {
         final dirs = <Directory>[];
         try {
           dirs.add(await getTemporaryDirectory());
-        } catch (_) {}
+        } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
         for (final dir in dirs) {
           if (scanned >= limit) break;
           if (!await dir.exists()) continue;
@@ -226,9 +227,9 @@ class ZebFirewall {
                 if (worrying && findings.length < 20) {
                   findings.add('${ZebFwRules.scanKind(kind)}: $name');
                 }
-              } catch (_) {}
+              } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
             }
-          } catch (_) {}
+          } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
         }
       }
       final report = <String, Object?>{
@@ -251,7 +252,7 @@ class ZebFirewall {
       unawaited(ZebLog.add('firewall-deep',
           engine: '${usingRust ? 'rust' : 'dart'}+${usingC ? 'c' : 'dart'}',
           detail: 'files $scanned, found ${findings.length}, ${sw.elapsedMilliseconds} ms'));
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB firewall deep scan: $e');
     } finally {
       _deepRunning = false;
@@ -263,7 +264,7 @@ class ZebFirewall {
     try {
       final p = await SharedPreferences.getInstance();
       return p.getString(_prefReport) ?? '';
-    } catch (_) {
+    } on Object catch (_) {
       return '';
     }
   }
@@ -288,7 +289,7 @@ class ZebFirewall {
         // Two seconds later, so the connection that triggered it is never delayed.
         unawaited(Future<void>.delayed(const Duration(seconds: 2), _advancedCheck));
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall.noteNetworkUse', caught); }
   }
 
   static void noteBadCertificate() {
@@ -306,7 +307,7 @@ class ZebFirewall {
       unawaited(ZebLog.add('firewall-net',
           engine: usingRust ? 'rust' : 'dart',
           detail: 'clients $clientsOpened, bad certs $badCertificates, blocked $blockedChecks'));
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall._advancedCheck', caught); }
   }
 
   // ------------------------------------------------------------------ self-test
@@ -314,7 +315,7 @@ class ZebFirewall {
   /// Compares the active engine with the Dart reference. false = they disagree.
   static bool _selfTest({required bool full}) {
     try {
-      final list = ZebFwRules.vectors;
+      const list = ZebFwRules.vectors;
       final count = full ? list.length : 4;
       final step = full ? 1 : (list.length ~/ 4);
       for (var k = 0; k < count; k++) {
@@ -335,7 +336,7 @@ class ZebFirewall {
         if (b != null && b != 0) return false;
       }
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }

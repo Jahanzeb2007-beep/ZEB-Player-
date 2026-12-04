@@ -77,11 +77,10 @@ class VideoEnhanceSettings {
     final saturationValue = (saturation / 50).clamp(0.0, 2.0);
     final sharpnessValue = (sharpness / 100 * 1.2).clamp(0.0, 1.2);
 
-    final filters = <String>[
-      'eq=contrast=${contrastValue.toStringAsFixed(2)}'
-          ':brightness=${brightnessValue.toStringAsFixed(2)}'
-          ':saturation=${saturationValue.toStringAsFixed(2)}',
-    ];
+    final eqFilter = 'eq=contrast=${contrastValue.toStringAsFixed(2)}'
+        ':brightness=${brightnessValue.toStringAsFixed(2)}'
+        ':saturation=${saturationValue.toStringAsFixed(2)}';
+    final filters = <String>[eqFilter];
 
     if (sharpnessValue > 0.01) {
       final size = kernelSize;
@@ -175,7 +174,7 @@ class VideoEnhanceSettings {
           orElse: () => VideoEnhanceQuality.balanced,
         ),
       );
-    } catch (_) {
+    } on Object catch (_) {
       return const VideoEnhanceSettings();
     }
   }

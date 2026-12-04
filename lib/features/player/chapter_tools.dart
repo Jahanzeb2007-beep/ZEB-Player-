@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../engines/player_engine.dart' show ChapterInfo;
+import '../../core/stability/ignored_error.dart';
 
 /// Chapters from the file and the viewer's own chapters, shown as one sorted list.
 /// Two chapters closer than one second are treated as the same place (the first one stays).
@@ -59,7 +60,7 @@ class ChapterStore {
       }
       out.sort((ChapterInfo a, ChapterInfo b) => a.start.compareTo(b.start));
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return const <ChapterInfo>[];
     }
   }
@@ -72,6 +73,6 @@ class ChapterStore {
       } else {
         await p.setStringList(_key(uri), <String>[for (final ChapterInfo c in list) '${c.start.inMilliseconds}|${c.title}']);
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('chapter_tools.save', caught); }
   }
 }

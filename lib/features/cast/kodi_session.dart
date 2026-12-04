@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'cast_link.dart';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// One connection to Kodi / LibreELEC / OSMC (open-source media centres, no Chromecast).
 /// Uses Kodi's own JSON-RPC over HTTP (Settings > Services > Control > "Allow remote control
@@ -72,14 +73,14 @@ class KodiSession implements CastLink {
       try {
         await _rpc('Player.AddSubtitle', {'playerid': pid, 'subtitle': subtitleUrl});
         await _rpc('Player.SetSubtitle', {'playerid': pid, 'subtitle': subtitleOn ? 'on' : 'off'});
-      } catch (_) {
+      } on Object catch (_) {
         // an older Kodi has no AddSubtitle: the video still plays
       }
     }
     if (startSec > 2) {
       try {
         await seek(Duration(milliseconds: (startSec * 1000).round()));
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('kodi_session.load', caught); }
     }
   }
 
@@ -126,7 +127,7 @@ class KodiSession implements CastLink {
       if (r is Map && r['volume'] is num && !_events.isClosed) {
         _events.add(CastEvent.volume((r['volume'] as num) / 100.0, r['muted'] as bool?));
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('kodi_session._readVolume', caught); }
   }
 
   @override
@@ -136,7 +137,7 @@ class KodiSession implements CastLink {
       try {
         final pid = await _activePlayer();
         if (pid != null) await _rpc('Player.Stop', {'playerid': pid}).timeout(const Duration(seconds: 2));
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('kodi_session.close', caught); }
     }
     _teardown();
   }
@@ -185,7 +186,7 @@ class KodiSession implements CastLink {
         _hadMedia = true;
         _emit(speed == 0 ? CastPlayerState.paused : CastPlayerState.playing, _posMs, _durMs);
       }
-    } catch (_) {
+    } on Object catch (_) {
       if (++_fails >= 5) _fail('no answer');
     } finally {
       _busy = false;
@@ -209,7 +210,7 @@ class KodiSession implements CastLink {
     _poll?.cancel();
     try {
       _http.close(force: true);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('kodi_session._teardown', caught); }
   }
 
   @override
@@ -239,7 +240,7 @@ class KodiSession implements CastLink {
       rethrow;
     } on TimeoutException {
       throw CastException('timeout', method);
-    } catch (e) {
+    } on Object catch (e) {
       throw CastException('lost', '$e');
     }
   }

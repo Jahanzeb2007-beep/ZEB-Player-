@@ -38,7 +38,7 @@ class LinkSafety {
   static String _decode(String s) {
     try {
       return Uri.decodeFull(s).toLowerCase();
-    } catch (_) {
+    } on Object catch (_) {
       return s.toLowerCase();
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../core/l10n/ui_strings.dart';
 import 'package:flutter/material.dart';
 
@@ -30,13 +31,13 @@ class _NewRecoveryKeyScreenState extends State<NewRecoveryKeyScreen> {
   @override
   void initState() {
     super.initState();
-    _prepareAndCreate();
+    unawaited(_prepareAndCreate());
   }
 
   @override
   void dispose() {
     _key = null;
-    SecureScreen.release();
+    unawaited(SecureScreen.release());
     super.dispose();
   }
 
@@ -53,7 +54,7 @@ class _NewRecoveryKeyScreenState extends State<NewRecoveryKeyScreen> {
       final value = await widget.auth.createRecoveryKey();
       if (!mounted) return;
       setState(() { _key = value; _busy = false; });
-    } catch (_) {
+    } on Object catch (_) {
       if (!mounted) return;
       setState(() { _busy = false; _error = 'Could not create a new Recovery Key. Please try again.'; });
     }

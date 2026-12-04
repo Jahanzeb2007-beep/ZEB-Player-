@@ -24,6 +24,7 @@ import '../domain/services/queue_manager.dart';
 import '../domain/services/replay_gain_math.dart';
 import '../domain/services/sleep_timer_controller.dart';
 import 'music_library_controller.dart';
+import '../../../core/stability/ignored_error.dart';
 
 class MusicPlayerController extends ChangeNotifier {
   final MusicLibraryController library;
@@ -387,7 +388,7 @@ class MusicPlayerController extends ChangeNotifier {
       final List<EngineKind> out = order.where((EngineKind k) => k != EngineKind.zebff).toList();
       out.insert(out.indexOf(EngineKind.media3), EngineKind.zebff);
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return order;
     }
   }
@@ -425,7 +426,7 @@ class MusicPlayerController extends ChangeNotifier {
       } else {
         await e.setNativeGain(AutoLoud.gainDbFor(v));
       }
-    } catch (_) {
+    } on Object catch (_) {
       // Loudness is a comfort feature: a failure must never disturb the music.
     } finally {
       _loudBusy = false;
@@ -478,7 +479,7 @@ class MusicPlayerController extends ChangeNotifier {
         }
         await ZebEngine.markBad(v, kind);
         await candidate.dispose();
-      } catch (e) {
+      } on Object catch (e) {
         debugPrint('Engine $kind failed for ${song.fileName}: $e');
         await ZebEngine.markBad(v, kind);
         await candidate?.dispose();
@@ -497,7 +498,7 @@ class MusicPlayerController extends ChangeNotifier {
         try {
           await e.setVolume(1.0);
           await e.setPlaying(true);
-        } catch (_) {}
+        } on Object catch (caught) { ignoredError('music_player_controller._ensureSoundStarted', caught); }
       }
     }
   }
@@ -673,7 +674,7 @@ class MusicPlayerController extends ChangeNotifier {
     _queueManager.updateQueue(
       q.copyWith(stopAfterCurrent: !q.stopAfterCurrent),
     );
-    _persistQueuesNow();
+    unawaited(_persistQueuesNow());
     notifyListeners();
   }
 
@@ -689,7 +690,7 @@ class MusicPlayerController extends ChangeNotifier {
     final int idx = order.indexOf(q.repeatMode);
     final RepeatModeAdvanced nextMode = order[(idx + 1) % order.length];
     _queueManager.updateQueue(q.copyWith(repeatMode: nextMode));
-    _persistQueuesNow();
+    unawaited(_persistQueuesNow());
     notifyListeners();
   }
 
@@ -700,7 +701,7 @@ class MusicPlayerController extends ChangeNotifier {
     } else {
       _queueManager.shuffleQueue(queueId: q.id, songIndex: library.songMap);
     }
-    _persistQueuesNow();
+    unawaited(_persistQueuesNow());
     notifyListeners();
   }
 
@@ -718,14 +719,14 @@ class MusicPlayerController extends ChangeNotifier {
 
   void setSpeedMode(SpeedModeAdvanced mode) {
     _speedMode = mode;
-    _engine?.setSpeed(currentSpeed);
+    unawaited(_engine?.setSpeed(currentSpeed));
     notifyListeners();
   }
 
   void setAdvancedModeSwitches({bool? repeat, bool? speed}) {
     if (repeat != null) _advancedRepeatUi = repeat;
     if (speed != null) _advancedSpeedUi = speed;
-    _saveSettings();
+    unawaited(_saveSettings());
     notifyListeners();
   }
 
@@ -1042,7 +1043,7 @@ class MusicPlayerController extends ChangeNotifier {
         _statusNotice = 'No sound could be started for ${s.fileName}. The file may be empty or damaged.';
         notifyListeners();
       }
-    } catch (_) {
+    } on Object catch (_) {
       // The watchdog must never disturb the music.
     }
   }
@@ -1187,15 +1188,15 @@ class MusicPlayerController extends ChangeNotifier {
     final String kind = (ev['event'] ?? '') as String;
     if (kind == 'serviceAction') {
       final String act = (ev['action'] ?? '') as String;
-      if (act == 'toggle') togglePlayPause();
-      if (act == 'next') next();
-      if (act == 'previous') previous();
-      if (act == 'stop') stop();
+      if (act == 'toggle') unawaited(togglePlayPause());
+      if (act == 'next') unawaited(next());
+      if (act == 'previous') unawaited(previous());
+      if (act == 'stop') unawaited(stop());
       if (act == 'favorite' && _currentSong != null) {
-        library.toggleFavorite(_currentSong!.mediaKey);
+        unawaited(library.toggleFavorite(_currentSong!.mediaKey));
       }
       if (act == 'seek' && ev['positionMs'] is num) {
-        seek(Duration(milliseconds: (ev['positionMs'] as num).toInt()));
+        unawaited(seek(Duration(milliseconds: (ev['positionMs'] as num).toInt())));
       }
     } else if (kind == 'mediaButton') {
       final String tap = (ev['action'] ?? 'single') as String;
@@ -1204,9 +1205,9 @@ class MusicPlayerController extends ChangeNotifier {
           : tap == 'triple'
               ? tripleTapAction
               : singleTapAction;
-      if (mapped == 'toggle') togglePlayPause();
-      if (mapped == 'next') next();
-      if (mapped == 'previous') previous();
+      if (mapped == 'toggle') unawaited(togglePlayPause());
+      if (mapped == 'next') unawaited(next());
+      if (mapped == 'previous') unawaited(previous());
     } else if (kind == 'volumeChanged') {
       // Guide only: the volume is never changed or limited by the app.
       final int idx = (ev['index'] as num?)?.toInt() ?? 0;
@@ -1316,7 +1317,7 @@ class MusicPlayerController extends ChangeNotifier {
           notifyListeners();
         }
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('Background analysis skipped: $e');
     } finally {
       if (_bgAnalysisTried.length > 2000) _bgAnalysisTried.clear();
@@ -1396,14 +1397,14 @@ class MusicPlayerController extends ChangeNotifier {
     if (engine != null) {
       try {
         await engine.dispose();
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('music_player_controller._disposeEngine', caught); }
     }
   }
 
   @override
   void dispose() {
     _tickTimer?.cancel();
-    _nativeEventSub?.cancel();
+    unawaited(_nativeEventSub?.cancel());
     unawaited(_disposeEngine(_engine));
     unawaited(_disposeEngine(_fadeOutEngine));
     unawaited(_disposeEngine(_deckBEngine));

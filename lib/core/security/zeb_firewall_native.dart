@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import '../stability/ignored_error.dart';
 
 /// What the C probe learned about this phone (read once, cheap).
 class FwProbe {
@@ -76,7 +77,7 @@ class ZebFwNative {
       _tried = true;
       try {
         _instance = _load();
-      } catch (_) {
+      } on Object catch (_) {
         _instance = null;
       }
     }
@@ -98,14 +99,14 @@ class ZebFwNative {
         probe = lib.lookupFunction<_ProbeC, _ProbeD>('zebfw_probe');
         scan = lib.lookupFunction<_ScanC, _ScanD>('zebfw_scan_bytes');
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall_native._load', caught); }
     try {
       final lib = ffi.DynamicLibrary.open('libzebfw_rust.so');
       final ver = lib.lookupFunction<_VerC, _VerD>('zebfw_rs_abi_version');
       if (ver() == rustAbiVersion) {
         check = lib.lookupFunction<_CheckC, _CheckD>('zebfw_rs_check_url');
       }
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('zeb_firewall_native._load', caught); }
     if (probe == null && scan == null && check == null) return null;
     return ZebFwNative._(probe, scan, check);
   }

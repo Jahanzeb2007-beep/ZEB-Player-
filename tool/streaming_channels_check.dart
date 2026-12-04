@@ -21,7 +21,7 @@ Future<String> proofStatus(String url) async {
     await res.drain<void>();
     final code = res.statusCode;
     return (code >= 200 && code < 400) ? 'ok ($code)' : 'HTTP $code';
-  } catch (e) {
+  } on Object catch (e) {
     return 'no answer';
   } finally {
     client.close(force: true);

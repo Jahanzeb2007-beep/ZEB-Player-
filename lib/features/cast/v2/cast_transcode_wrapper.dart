@@ -93,7 +93,7 @@ class CastTranscodeWrapper {
         hardware: result['hardware'] == true,
         maxEncodeHeight: (result['maxEncodeHeight'] as num?)?.toInt() ?? 0,
       );
-    } catch (_) {
+    } on Object catch (_) {
       return const TranscodeCapabilities.none();
     }
   }

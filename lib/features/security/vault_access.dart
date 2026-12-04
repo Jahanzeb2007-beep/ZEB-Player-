@@ -105,7 +105,7 @@ class VaultAccess {
         await recovery.recover(phrase, allowReplaceExistingKeys: false);
       }
       return true;
-    } catch (e) {
+    } on Object catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Vault recovery failed: $e')));
       }

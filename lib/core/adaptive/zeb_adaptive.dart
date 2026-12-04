@@ -110,7 +110,7 @@ class ZebAdaptive {
         _live = true;
         _apply(_notifier.value);
       }
-    } catch (_) {
+    } on Object catch (_) {
       // no native side (tests, desktop): keep the safe default
     }
     _startFrameReporting();
@@ -123,7 +123,7 @@ class ZebAdaptive {
       final int bytes = d.imageCacheMb.clamp(4, 256) * 1024 * 1024;
       cache.maximumSizeBytes = bytes;
       cache.maximumSize = d.tier <= 1 ? 60 : 1000;
-    } catch (_) {
+    } on Object catch (_) {
       // binding not ready (tests): ignore
     }
   }
@@ -133,7 +133,7 @@ class ZebAdaptive {
     try {
       final Map<dynamic, dynamic>? m = await _ch.invokeMethod<Map<dynamic, dynamic>>('getPlaybackTuning');
       return m == null ? null : Map<String, dynamic>.from(m);
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -173,6 +173,6 @@ class ZebAdaptive {
     final int p95Ms10 = (spans[idx] / 100.0).round();
     final int drops = spans.where((int s) => s > budgetUs * 1.5).length;
     final int dropPct = (drops * 100 / spans.length).round();
-    _ch.invokeMethod<bool>('reportFrames', <String, int>{'p95Ms10': p95Ms10, 'dropPct': dropPct}).catchError((_) => null);
+    unawaited(_ch.invokeMethod<bool>('reportFrames', <String, int>{'p95Ms10': p95Ms10, 'dropPct': dropPct}).catchError((_) => null));
   }
 }

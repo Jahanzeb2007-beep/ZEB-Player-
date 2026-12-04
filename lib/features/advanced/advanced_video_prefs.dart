@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../smart/edge_color_sampler.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Global switches for the "Advanced" video picture tools.
 ///
@@ -24,7 +25,7 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       return p.getBool(_allowedKey) ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -33,7 +34,7 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_allowedKey, value);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('advanced_video_prefs.setAllowed', caught); }
   }
 
   /// Gamma & Color Temperature keeps its numbers per video; this is its
@@ -42,7 +43,7 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       return p.getBool(_colorOnKey) ?? false;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -51,6 +52,6 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_colorOnKey, value);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('advanced_video_prefs.setColorOn', caught); }
   }
 }

@@ -29,7 +29,7 @@ class PlaybackRecorder {
       final r = await AppDatabases.instance.user.resumeFor(await _mediaKey());
       if (r == null || r.isFinished || r.positionMs < 3000) return null;
       return r.positionMs;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.resumeMs: $e');
       return null;
     }
@@ -38,7 +38,7 @@ class PlaybackRecorder {
   Future<void> begin({String? engine}) async {
     try {
       _historyId = await AppDatabases.instance.user.recordPlayStart(await _mediaKey(), engine: engine);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.begin: $e');
     }
   }
@@ -62,7 +62,7 @@ class PlaybackRecorder {
       _lastPos = position;
       // A jump (seek) ends the current watched range.
       await AppDatabases.instance.user.saveResume(await _mediaKey(), position.inMilliseconds, _lastDuration);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.tick: $e');
     }
   }
@@ -81,7 +81,7 @@ class PlaybackRecorder {
       await _closeRange(_lastPos ?? position);
       _lastPos = position;
       await _flushWatchTime();
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.pausedOrSeeked: $e');
     }
   }
@@ -105,7 +105,7 @@ class PlaybackRecorder {
         final done = _lastDuration > 0 && position.inMilliseconds >= _lastDuration * 0.95;
         await AppDatabases.instance.user.recordPlayEnd(id, position.inMilliseconds, completed: done);
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.end: $e');
     }
   }
@@ -118,7 +118,7 @@ class PlaybackRecorder {
       if (codecSignature != null && codecSignature.isNotEmpty) {
         await db.recordEngineResult('codec', codecSignature, engine, ok, errorCode: errorCode);
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('PlaybackRecorder.engineResult: $e');
     }
   }

@@ -5,6 +5,7 @@
 // =============================================================================
 
 import '../models/music_models.dart';
+import '../../../../core/stability/ignored_error.dart';
 
 class PlaylistImportResult {
   final String name;
@@ -44,7 +45,7 @@ class PlaylistImporter {
       p = p.substring(7);
       try {
         p = Uri.decodeFull(p);
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('playlist_import._cleanPath', caught); }
     }
     return p.replaceAll('\\', '/');
   }

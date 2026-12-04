@@ -49,7 +49,7 @@ class CrashBreaker {
       if (m == null) return;
       m['phase'] = 'playing';
       await p.setString(_key, jsonEncode(m));
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB crash breaker playing: $e');
     }
   }
@@ -61,7 +61,7 @@ class CrashBreaker {
       final m = _decode(p.getString(_key));
       await p.remove(_key);
       if (m != null && m['phase'] == 'playing') await _setStrikes(p, '${m['uri']}|${m['engine']}', 0);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB crash breaker clear: $e');
     }
   }
@@ -97,7 +97,7 @@ class CrashBreaker {
       }
       unawaited(ZebLog.add('app-died-$phase', engine: engine, detail: bad ? 'engine moved back for that file' : 'strike'));
       return CrashReport(uri: uri, engine: engine, phase: phase, markedBad: bad);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB crash breaker recover: $e');
       return null;
     }
@@ -108,7 +108,7 @@ class CrashBreaker {
     try {
       final m = jsonDecode(raw);
       return m is Map ? Map<String, dynamic>.from(m) : null;
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -117,7 +117,7 @@ class CrashBreaker {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setString(_key, jsonEncode(m));
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('ZEB crash breaker write: $e');
     }
   }

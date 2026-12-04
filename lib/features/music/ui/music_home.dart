@@ -58,7 +58,7 @@ class _MusicHomeState extends State<MusicHome> {
     _library = MusicLibraryController();
     _player = MusicPlayerController(library: _library);
     MusicScope.register(_library, _player);
-    _boot();
+    unawaited(_boot());
   }
 
   Future<void> _boot() async {
@@ -144,10 +144,10 @@ class _MusicHomeState extends State<MusicHome> {
                                 .whereType<SongItem>()
                                 .toList();
                             if (picked.isEmpty) return;
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, LyricsTagEditorScreen(songs: picked)),
-                            );
+                            ));
                           },
                         ),
                       IconButton(
@@ -183,34 +183,34 @@ class _MusicHomeState extends State<MusicHome> {
                       PopupMenuButton<String>(
                         onSelected: (String act) {
                           if (act == 'eq') {
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, const EqualizerScreen()),
-                            );
+                            ));
                           } else if (act == 'dj') {
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, const DjDeckScreen()),
-                            );
+                            ));
                           } else if (act == 'hyper') {
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, const HyperCoreScreen()),
-                            );
+                            ));
                           } else if (act == 'tools') {
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, const LibraryToolsScreen()),
-                            );
+                            ));
                           } else if (act == 'privacy') {
-                            Navigator.push(
+                            unawaited(Navigator.push(
                               context,
                               MusicScope.route<void>(context, const PrivacyTrustScreen()),
-                            );
+                            ));
                           } else if (act == 'amoled') {
                             setState(() => _amoledOverride = !_amoledOverride);
                           } else if (act == 'childlock') {
-                            MusicHost.setChildLock(!MusicHost.childLock);
+                            unawaited(MusicHost.setChildLock(!MusicHost.childLock));
                           } else if (act == 'onehand') {
                             setState(() => _oneHandedMode = !_oneHandedMode);
                           }
@@ -480,12 +480,12 @@ class _MusicHomeState extends State<MusicHome> {
               });
               return;
             }
-            _player.playQueueFromSongs(
+            unawaited(_player.playQueueFromSongs(
               queueId: 'q_${queueName.hashCode}',
               queueName: queueName,
               songs: songs,
               startIndex: i,
-            );
+            ));
           },
           onLongPress: () => setState(() {
             _selectionMode = true;
@@ -719,7 +719,7 @@ class _MusicHomeState extends State<MusicHome> {
           title: const Text('Create new playlist'),
           onTap: () {
             final TextEditingController ctrl = TextEditingController();
-            showDialog<void>(
+            unawaited(showDialog<void>(
               context: context,
               builder: (_) => AlertDialog(
                 title: const Text('New Playlist'),
@@ -740,7 +740,7 @@ class _MusicHomeState extends State<MusicHome> {
                   ),
                 ],
               ),
-            );
+            ));
           },
         ),
         ..._library.playlists.map((MusicPlaylist p) => ListTile(
@@ -756,13 +756,13 @@ class _MusicHomeState extends State<MusicHome> {
                     .map((String k) => _library.songMap[k])
                     .whereType<SongItem>()
                     .toList();
-                _player.playQueueFromSongs(
+                unawaited(_player.playQueueFromSongs(
                   queueId: 'pl_${p.id}',
                   queueName: p.name,
                   songs: items,
                   sourceKind: 'playlist',
                   sourceRef: p.id,
-                );
+                ));
               },
             )),
       ],

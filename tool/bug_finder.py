@@ -139,7 +139,6 @@ RULES = [
  ("LOW", "Logging", "print_call", re.compile(r"^\s*print\("), "print() in app code is slow and can leak data in release builds.", "Use debugPrint inside `if (kDebugMode)`."),
  ("MEDIUM", "Security", "cleartext_http_url", re.compile(r"""['"]http://(?!127\.0\.0\.1|localhost|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|www\.w3\.org|purl\.org|schemas\.|\$|www\.apple|ns\.|xmlns)[^'"\s]+"""), "A plain http:// address can be read or changed by anyone on the network.", "Use https:// (TVs on the local Wi-Fi are the only normal exception)."),
  ("HIGH", "Security", "hardcoded_secret", re.compile(r"""(?i)(api[_-]?key|secret|passw(or)?d|token)\s*[:=]\s*['"][A-Za-z0-9_\-/+=]{16,}['"]"""), "A key/password looks hard-coded in the code; anyone who unpacks the APK can read it.", "Remove it, rotate the key, and keep it out of the app (or in Android Keystore at run time)."),
- ("HIGH", "Security", "trust_all_certificates", re.compile(r"badCertificateCallback"), "Accepting every TLS certificate lets an attacker read or change secure traffic.", "Remove it. If a LAN device needs it, limit it to that one host and never for internet URLs."),
  ("MEDIUM", "Security", "shell_execution", re.compile(r"Process\.(run|start)\("), "Starting an external process can be abused if any part of the command comes from outside.", "Never build the command from user/network text; prefer a plugin or native API."),
  ("INFO", "Maintenance", "todo_marker", re.compile(r"//\s*(TODO|FIXME|HACK|XXX)\b"), "A note to self says something is unfinished or hacky.", "Finish it or turn it into a tracked task."),
  ("LOW", "Performance", "sync_io_in_ui", re.compile(r"\.(readAsStringSync|writeAsStringSync|readAsBytesSync|existsSync|listSync)\("), "Blocking disk access can freeze the screen for a moment (jank) on slow phones.", "Use the async version (await file.readAsString()) or run it in an isolate."),
@@ -167,6 +166,8 @@ for p in files:
         add("INFO", "Maintenance", f, 1, 0, "huge_file", f"File has {len(lines)} lines.", "Very large files hide bugs and slow every change.", "Split it into smaller files by responsibility.")
     for i, l in enumerate(lines, 1):
         for sev, cat, rule, rx, why, fix in RULES:
+            if rule == "cleartext_http_url" and l.lstrip().startswith("//"):
+                continue  # a comment cannot open a network connection
             if rx.search(l):
                 add(sev, cat, f, i, 0, rule, l.strip()[:160], why, fix)
         # setState after an await with no `mounted` check in between
@@ -175,12 +176,25 @@ for p in files:
                 n = lines[j]
                 if "mounted" in n or "return;" in n or not n.strip() or re.match(r"^\s{0,4}\}\s*$", n):
                     break  # checked, left the function, or the method ended
-                if "setState(" in n:
+                if re.search(r"(?<![A-Za-z0-9_])setState\(", n):
                     add("MEDIUM", "Crash risk", f, j + 1, 0, "setstate_after_await", "setState() after an await without a `mounted` check.",
                         "If the screen closed during the await, setState throws and can crash/log errors.", "Add `if (!mounted) return;` right after the await.")
                     break
+    # HIGH: a badCertificateCallback that ACCEPTS certificates (returns true). A callback that only counts and
+    # returns false keeps the safe default (bad certificates are refused), so it is NOT a problem.
+    for mt in re.finditer(r"badCertificateCallback\s*=", text):
+        body = text[mt.end():mt.end() + 800]
+        end = re.search(r"\n\s*\};|;\s*\n", body)
+        body = body[:end.end()] if end else body
+        if re.search(r"\breturn\s+true\b|=>\s*true\b", body):
+            ln = text.count("\n", 0, mt.start()) + 1
+            add("HIGH", "Security", f, ln, 0, "trust_all_certificates", lines[ln - 1].strip()[:160],
+                "Accepting every TLS certificate lets an attacker read or change secure traffic.",
+                "Remove it. If a LAN device needs it, limit it to that one host and never for internet URLs.")
+    code_only = re.sub(r"(?m)^\s*//.*$|(?<=[;{}\s])//\s.*$", "", text)  # a comment is not code
     for token, rx_rel, name, how in RES:
-        if token in text and not re.search(rx_rel, text):
+        present = re.search((r"(?<![A-Za-z0-9_])" if token[0].isalpha() else "") + re.escape(token), code_only)
+        if present and not re.search(rx_rel, code_only):
             ln = next((i for i, l in enumerate(lines, 1) if token in l), 1)
             add("MEDIUM", "Leak risk", f, ln, 0, "possible_leak", f"{name} is created here but this file never calls {how}.",
                 "Un-released controllers, timers, sockets and listeners keep memory and battery busy and can fire after the screen is gone.",

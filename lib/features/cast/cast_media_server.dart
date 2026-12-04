@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import '../../core/stability/ignored_error.dart';
 
 /// Result of reading an HTTP Range header. start == -1 means "not satisfiable" (416).
 class ByteRange {
@@ -16,6 +18,7 @@ class ByteRange {
 /// - Supports Range requests (seeking on the TV) and CORS (the Cast receiver needs it).
 class CastMediaServer {
   HttpServer? _srv;
+  StreamSubscription<HttpRequest>? _sub;
   String? _ip;
   String? _allowed;
   final _files = <String, ({File file, String type})>{};
@@ -38,7 +41,7 @@ class CastMediaServer {
     await stop();
     _ip = lanIp;
     _srv = await HttpServer.bind(InternetAddress.anyIPv4, 0);
-    _srv!.listen(_handle, onError: (_) {});
+    _sub = _srv!.listen(_handle, onError: (Object _) {});
   }
 
   Future<void> stop() async {
@@ -48,7 +51,10 @@ class CastMediaServer {
     _texts.clear();
     _routes.clear();
     _allowed = null;
-    try { await s?.close(force: true); } catch (_) {}
+    final sub = _sub;
+    _sub = null;
+    try { await sub?.cancel(); } on Object catch (caught) { ignoredError('cast_media_server.stop', caught); }
+    try { await s?.close(force: true); } on Object catch (caught) { ignoredError('cast_media_server.stop', caught); }
   }
 
   /// Only this client address may download (the TV).
@@ -113,10 +119,10 @@ class CastMediaServer {
         await serveFile(r, item.file, item.type);
         return;
       }
-      _notFound(res);
-    } catch (_) {
+      unawaited(_notFound(res));
+    } on Object catch (_) {
       // The TV closed the connection (normal when seeking). Nothing to do.
-      try { await res.close(); } catch (_) {}
+      try { await res.close(); } on Object catch (caught) { ignoredError('cast_media_server._handle', caught); }
     }
   }
 
@@ -151,8 +157,8 @@ class CastMediaServer {
         if (r.method != 'HEAD') await res.addStream(file.openRead(range.start, range.end + 1));
       }
       await res.close();
-    } catch (_) {
-      try { await res.close(); } catch (_) {}
+    } on Object catch (_) {
+      try { await res.close(); } on Object catch (caught) { ignoredError('cast_media_server.serveFile', caught); }
     }
   }
 

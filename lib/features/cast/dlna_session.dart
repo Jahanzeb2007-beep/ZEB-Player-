@@ -4,6 +4,7 @@ import 'dart:io';
 import 'cast_link.dart';
 import 'cast_models.dart';
 import 'v2/dlna_didl.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// One connection to a DLNA / UPnP TV (UPnP AVTransport + RenderingControl over SOAP).
 /// Pure Dart. Used for TVs and boxes that have no Chromecast receiver. Subtitles, subtitle
@@ -63,7 +64,7 @@ class DlnaSession implements CastLink {
     _emit(CastPlayerState.loading, 0, 0);
     try {
       await _av('Stop', {});
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
     await _av('SetAVTransportURI', {
       'CurrentURI': url,
       'CurrentURIMetaData': didl(url, contentType, title ?? ''),
@@ -77,11 +78,11 @@ class DlnaSession implements CastLink {
         try {
           final st = _tag(await _av('GetTransportInfo', {}), 'CurrentTransportState');
           if (st == 'PLAYING') break;
-        } catch (_) {}
+        } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
       }
       try {
         await seek(Duration(milliseconds: (startSec * 1000).round()));
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
     }
   }
 
@@ -105,7 +106,7 @@ class DlnaSession implements CastLink {
     try {
       final v = int.tryParse(_tag(await _rc('GetVolume', {'Channel': 'Master'}), 'CurrentVolume'));
       if (v != null && !_events.isClosed) _events.add(CastEvent.volume(v / 100.0, null));
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('dlna_session._readVolume', caught); }
   }
 
   @override
@@ -114,7 +115,7 @@ class DlnaSession implements CastLink {
     if (stopApp) {
       try {
         await _av('Stop', {}).timeout(const Duration(seconds: 2));
-      } catch (_) {}
+      } on Object catch (caught) { ignoredError('dlna_session.close', caught); }
     }
     _teardown();
   }
@@ -147,7 +148,7 @@ class DlnaSession implements CastLink {
         }
       }
       _emit(state, _posMs, _durMs, reason);
-    } catch (_) {
+    } on Object catch (_) {
       if (++_fails >= 5) _fail('no answer');
     } finally {
       _busy = false;
@@ -177,7 +178,7 @@ class DlnaSession implements CastLink {
     _poll?.cancel();
     try {
       _http.close(force: true);
-    } catch (_) {}
+    } on Object catch (caught) { ignoredError('dlna_session._teardown', caught); }
   }
 
   @override
@@ -218,7 +219,7 @@ class DlnaSession implements CastLink {
       rethrow;
     } on TimeoutException {
       throw CastException('timeout', action);
-    } catch (e) {
+    } on Object catch (e) {
       throw CastException('lost', '$e');
     }
   }

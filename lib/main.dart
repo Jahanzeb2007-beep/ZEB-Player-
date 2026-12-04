@@ -11,6 +11,7 @@ import 'core/stability/stability_runtime.dart';
 import 'core/security/zeb_firewall.dart';
 import 'core/security/zeb_shield.dart';
 import 'core/adaptive/zeb_adaptive.dart';
+import 'core/stability/ignored_error.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,11 +78,11 @@ Future<void> main() async {
       Future<void>.delayed(const Duration(seconds: 25), ZebFirewall.start);
       // ZEB Adaptive: fits the app to this phone (starts 1.2 s after the first screen, never blocks, never throws).
       Future<void>.delayed(const Duration(milliseconds: 1200), () {
-        try { unawaited(ZebAdaptive.start()); } catch (_) {}
+        try { unawaited(ZebAdaptive.start()); } on Object catch (caught) { ignoredError('main.registerNativeNotices', caught); }
       });
       // libmpv loads quietly in the background, so a video that needs it opens at once too.
       Future<void>.delayed(const Duration(milliseconds: 2500), () {
-        try { MediaKit.ensureInitialized(); } catch (_) {}
+        try { MediaKit.ensureInitialized(); } on Object catch (caught) { ignoredError('main.registerNativeNotices', caught); }
       });
     });
   }, (error, stack) {

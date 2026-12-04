@@ -7,6 +7,7 @@
 // * Tap a line to seek. Manual scrolling pauses auto-follow for a few seconds.
 // =============================================================================
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../controller/music_player_controller.dart';
@@ -79,12 +80,12 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
         }
         return;
       }
-      Scrollable.ensureVisible(
+      unawaited(Scrollable.ensureVisible(
         ctx,
         alignment: 0.38,
         duration: const Duration(milliseconds: 380),
         curve: Curves.easeOutCubic,
-      );
+      ));
     });
   }
 

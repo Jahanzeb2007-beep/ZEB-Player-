@@ -2,6 +2,7 @@
 // ZEB Music Module — Scope & Artwork Thumbnail Widget (Plain Flutter)
 // =============================================================================
 
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:zeb_player/data/services/music_channel.dart';
@@ -92,14 +93,14 @@ class _SongArtworkThumbState extends State<SongArtworkThumb> {
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   @override
   void didUpdateWidget(SongArtworkThumb oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.song.mediaKey != widget.song.mediaKey) {
-      _load();
+      unawaited(_load());
     }
   }
 

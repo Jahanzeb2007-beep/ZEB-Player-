@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
@@ -28,7 +29,7 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
 
   @override
   void dispose() {
-    _controller.close();
+    unawaited(_controller.close());
     super.dispose();
   }
 

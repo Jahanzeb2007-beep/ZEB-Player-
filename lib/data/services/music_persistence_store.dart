@@ -34,7 +34,7 @@ class MusicPersistenceStore {
       try {
         await AppDatabases.instance.user.putMusicKv(fileName, content);
         return;
-      } catch (e) {
+      } on Object catch (e) {
         debugPrint('MusicPersistenceStore db write($fileName) failed, using file: $e');
       }
     }
@@ -47,7 +47,7 @@ class MusicPersistenceStore {
         await target.delete();
       }
       await tmp.rename(target.path);
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('MusicPersistenceStore writeAtomic($fileName) error: $e');
     }
   }
@@ -57,7 +57,7 @@ class MusicPersistenceStore {
       try {
         final String? fromDb = await AppDatabases.instance.user.getMusicKv(fileName);
         if (fromDb != null) return fromDb;
-      } catch (e) {
+      } on Object catch (e) {
         debugPrint('MusicPersistenceStore db read($fileName) failed, trying file: $e');
       }
     }
@@ -72,7 +72,7 @@ class MusicPersistenceStore {
       if (await tmp.exists()) {
         return await tmp.readAsString();
       }
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('MusicPersistenceStore readSafe($fileName) error: $e');
     }
     return null;
@@ -86,7 +86,7 @@ class MusicPersistenceStore {
     if (raw == null || raw.isEmpty) return MultiQueueManager();
     try {
       return MultiQueueManager.decodeAll(raw);
-    } catch (_) {
+    } on Object catch (_) {
       return MultiQueueManager();
     }
   }
@@ -105,7 +105,7 @@ class MusicPersistenceStore {
       return list
           .map((dynamic e) => SongItem.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } on Object catch (_) {
       return <SongItem>[];
     }
   }
@@ -124,7 +124,7 @@ class MusicPersistenceStore {
       return list
           .map((dynamic e) => MusicPlaylist.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } on Object catch (_) {
       return <MusicPlaylist>[];
     }
   }
@@ -154,7 +154,7 @@ class MusicPersistenceStore {
           m['ruleJson'] as String,
         );
       }).toList();
-    } catch (_) {
+    } on Object catch (_) {
       return _defaultSmartRules();
     }
   }
@@ -212,7 +212,7 @@ class MusicPersistenceStore {
       return list
           .map((dynamic e) => SongBookmark.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } on Object catch (_) {
       return <SongBookmark>[];
     }
   }
@@ -233,7 +233,7 @@ class MusicPersistenceStore {
       return m.map((String k, dynamic v) =>
           MapEntry<String, DeviceEqProfile>(
               k, DeviceEqProfile.fromJson(v as Map<String, dynamic>)));
-    } catch (_) {
+    } on Object catch (_) {
       return <String, DeviceEqProfile>{};
     }
   }
@@ -251,7 +251,7 @@ class MusicPersistenceStore {
       return list
           .map((dynamic e) => PlayLogEntry.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } on Object catch (_) {
       return <PlayLogEntry>[];
     }
   }
@@ -276,7 +276,7 @@ class MusicPersistenceStore {
       return list
           .map((dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } on Object catch (_) {
       return <TagHistoryEntry>[];
     }
   }
@@ -289,7 +289,7 @@ class MusicPersistenceStore {
     if (raw == null || raw.isEmpty) return <String, dynamic>{};
     try {
       return Map<String, dynamic>.from(jsonDecode(raw) as Map);
-    } catch (_) {
+    } on Object catch (_) {
       return <String, dynamic>{};
     }
   }

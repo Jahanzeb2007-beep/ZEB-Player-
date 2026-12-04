@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'cast_models.dart';
+import '../../core/stability/ignored_error.dart';
 
 /// Finds Chromecast / Google TV / Android TV (Chromecast built-in) devices on the Wi-Fi
 /// with mDNS (`_googlecast._tcp`). Pure Dart (dart:io), no plugin and no Google Play services.
@@ -29,7 +30,7 @@ class CastDiscovery {
     RawDatagramSocket s;
     try {
       s = await RawDatagramSocket.bind(bindIp != null ? InternetAddress(bindIp) : InternetAddress.anyIPv4, 0);
-    } catch (_) {
+    } on Object catch (_) {
       s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     }
     _sock = s;
@@ -50,7 +51,7 @@ class CastDiscovery {
       }
     }, onError: (_) {});
     void ask() {
-      try { s.send(buildQuery(), _group, 5353); } catch (_) {}
+      try { s.send(buildQuery(), _group, 5353); } on Object catch (caught) { ignoredError('cast_discovery.start', caught); }
     }
     ask();
     _resend = Timer.periodic(const Duration(seconds: 2), (_) => ask());
@@ -151,7 +152,7 @@ class CastDiscovery {
         ));
       }
       return out;
-    } catch (_) {
+    } on Object catch (_) {
       return const [];
     }
   }
@@ -218,7 +219,7 @@ class CastNet {
         }
       }
       return fallback;
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
