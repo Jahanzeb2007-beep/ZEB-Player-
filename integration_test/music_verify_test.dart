@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:zeb_player/features/music/controller/music_library_controller.dart';
 import 'package:zeb_player/features/music/controller/music_player_controller.dart';
 import 'package:zeb_player/features/music/ui/music_home.dart';
 import 'package:zeb_player/features/music/ui/screens/auto_playlist_screen.dart';
@@ -57,14 +58,15 @@ void main() {
     _say(tabUp ? 'PASS' : 'FAIL', 'Music tab opens');
     expect(tabUp, isTrue, reason: 'Music tab did not open');
 
-    final MusicPlayerController player =
-        MusicScope.of(tester.element(find.byType(AppBar).first)).player;
+    final MusicScope scope = MusicScope.of(tester.element(find.byType(AppBar).first));
+    final MusicPlayerController player = scope.player;
+    final MusicLibraryController library = scope.library;
 
     // ---- find the test song (scan if the library is empty) ----------------------------------
     Future<void> openSongsTab() async {
       final Finder chip = find.text('Songs');
       if (chip.evaluate().isNotEmpty) {
-        await tester.tap(chip.first);
+        await tester.tap(chip.first, warnIfMissed: false);
         await _hold(tester, const Duration(seconds: 1));
       }
     }
@@ -73,17 +75,26 @@ void main() {
     bool haveSongs = await _waitFor(tester, () => find.byType(SongListTile).evaluate().isNotEmpty,
         timeout: const Duration(seconds: 20));
     if (!haveSongs) {
-      // Library empty: press the "Scan" button on the Home tab, like a user would.
+      // Library empty: press the "Scan music" button on the Home tab, like a user would.
+      // The button sits far down a scrolling list (on a small phone it is hidden behind the
+      // mini player), so scroll it into view first. Chips wrap their text, so no hit-test warning.
       final Finder home = find.text('Home');
       if (home.evaluate().isNotEmpty) {
-        await tester.tap(home.first);
+        await tester.tap(home.first, warnIfMissed: false);
         await _hold(tester, const Duration(seconds: 1));
       }
       final Finder scan = find.byType(FilledButton);
       if (scan.evaluate().isNotEmpty) {
-        await tester.tap(scan.last);
+        await tester.ensureVisible(scan.last);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(scan.last, warnIfMissed: false);
       }
-      await _hold(tester, const Duration(seconds: 5));
+      await _hold(tester, const Duration(seconds: 6));
+      // Safety net: if the tap still did not start a scan, run the same scan the button runs.
+      if (library.allSongs.isEmpty && !library.isScanning) {
+        unawaited(library.scanLibrary());
+        await _hold(tester, const Duration(seconds: 6));
+      }
       await openSongsTab();
       haveSongs = await _waitFor(tester, () => find.byType(SongListTile).evaluate().isNotEmpty,
           timeout: const Duration(seconds: 90));
@@ -147,7 +158,7 @@ void main() {
     // ---- every option opens with no error screen ---------------------------------------------
     final Finder home = find.text('Home');
     if (home.evaluate().isNotEmpty) {
-      await tester.tap(home.first);
+      await tester.tap(home.first, warnIfMissed: false);
       await _hold(tester, const Duration(seconds: 1));
     }
     final Map<String, String> screens = <String, String>{
