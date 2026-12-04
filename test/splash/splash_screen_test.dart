@@ -22,6 +22,8 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'language_onboarded': true,
       'zeb_adv_video_allowed_v1': true,
+      // No update check after 4 s: its waiting timer would still be pending when the test ends.
+      'auto_update_check': false,
     });
     for (final String c in _channels) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -55,6 +57,8 @@ void main() {
 
     // Close the screen and let anything it started finish, so no timer is left running.
     await t.pumpWidget(const SizedBox.shrink());
-    await t.pump(const Duration(seconds: 1));
+    // The home screen starts quiet one-shot waits (the music loudness check waits 20 s). Moving the
+    // test clock past them lets them finish (they see the screen is gone and stop) before the test ends.
+    await t.pump(const Duration(seconds: 25));
   });
 }

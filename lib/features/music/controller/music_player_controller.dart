@@ -1025,6 +1025,9 @@ class MusicPlayerController extends ChangeNotifier {
     _silenceMs += dt.inMilliseconds;
     if (_silenceMs < 4000) return;
     _silenceMs = 0;
+    // Facts for the logs: which engine, what it reports. Without this a "position stays 0" report cannot be traced.
+    debugPrint('ZEB silence-watch step=$_silenceFixes engine=$_activeEngineKind playing=${e.playing} ready=${e.ready} '
+        'failed=${e.failed} pos=${engPos.inMilliseconds}ms dur=${e.duration.inMilliseconds}ms file=${s.fileName}');
     try {
       if (_silenceFixes == 0) {
         _silenceFixes = 1;
@@ -1040,7 +1043,8 @@ class MusicPlayerController extends ChangeNotifier {
       } else if (_silenceFixes == 2) {
         _silenceFixes = 3;
         _playing = false;
-        _statusNotice = 'No sound could be started for ${s.fileName}. The file may be empty or damaged.';
+        _statusNotice = 'No sound could be started for ${s.fileName}. The file may be empty or damaged. '
+            '(engine=$_activeEngineKind playing=${e.playing} pos=${engPos.inMilliseconds}ms dur=${e.duration.inMilliseconds}ms)';
         notifyListeners();
       }
     } on Object catch (_) {

@@ -54,6 +54,18 @@ class CastSession implements CastLink {
     return _request(namespace, message, dest: toReceiver ? 'receiver-0' : _transportId, timeout: timeout);
   }
 
+  /// True only for loopback, link-local and private (LAN) addresses.
+  static bool _isLocalNetworkHost(String host) {
+    final ip = InternetAddress.tryParse(host);
+    if (ip == null) return false; // a host name is not trusted: no way to know where it points
+    if (ip.isLoopback || ip.isLinkLocal) return true;
+    final b = ip.rawAddress;
+    if (ip.type == InternetAddressType.IPv4) {
+      return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
+    }
+    return b.isNotEmpty && (b[0] & 0xFE) == 0xFC; // IPv6 unique-local fc00::/7
+  }
+
   // ------------------------------------------------------------- connect
 
   /// Opens the socket, joins (or starts) the receiver app. Throws [CastException].
@@ -72,8 +84,9 @@ class CastSession implements CastLink {
       _sock = await SecureSocket.connect(
         device.host,
         device.port,
-        // Cast devices use their own certificate; there is no public CA to check.
-        onBadCertificate: (_) => true,
+        // Cast devices use their own certificate; there is no public CA to check. So a bad certificate is
+        // accepted ONLY when the device is on the local network. Any other address is refused.
+        onBadCertificate: (_) => _isLocalNetworkHost(device.host),
         timeout: const Duration(seconds: 6),
       );
     } on TimeoutException {

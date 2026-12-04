@@ -71,6 +71,31 @@ K = {
 SEVMAP = {"ERROR": "HIGH", "WARNING": "MEDIUM", "INFO": "LOW"}
 CRIT = {"use_build_context_synchronously", "undefined_identifier", "undefined_method", "uri_does_not_exist", "missing_return"}
 
+def _cert_callback_accepts(rest):
+    """rest = the text right after 'badCertificateCallback ='. True only if that callback ACCEPTS certificates.
+    Reads the whole callback (matching braces, or up to the ';' of an arrow function), so a callback such as
+    'noteBad(); return true;' is found too, and one that only counts and returns false is not."""
+    arrow = re.search(r"=>", rest)
+    brace = rest.find("{")
+    if arrow and (brace < 0 or arrow.start() < brace):
+        semi = rest.find(";", arrow.end())
+        body = rest[arrow.end():semi] if semi >= 0 else rest[arrow.end():]
+        return bool(re.match(r"\s*true\b", body))
+    if brace < 0:
+        return False
+    depth = 0
+    body = rest[brace:brace + 4000]
+    for k in range(brace, min(len(rest), brace + 4000)):
+        if rest[k] == "{":
+            depth += 1
+        elif rest[k] == "}":
+            depth -= 1
+            if depth == 0:
+                body = rest[brace:k + 1]
+                break
+    return bool(re.search(r"\breturn\s+true\b", body))
+
+
 def rel(p):
     p = os.path.normpath(p).replace("\\", "/")
     r = os.path.abspath(a.root).replace("\\", "/") + "/"
@@ -183,10 +208,7 @@ for p in files:
     # HIGH: a badCertificateCallback that ACCEPTS certificates (returns true). A callback that only counts and
     # returns false keeps the safe default (bad certificates are refused), so it is NOT a problem.
     for mt in re.finditer(r"badCertificateCallback\s*=", text):
-        body = text[mt.end():mt.end() + 800]
-        end = re.search(r"\n\s*\};|;\s*\n", body)
-        body = body[:end.end()] if end else body
-        if re.search(r"\breturn\s+true\b|=>\s*true\b", body):
+        if _cert_callback_accepts(text[mt.end():]):
             ln = text.count("\n", 0, mt.start()) + 1
             add("HIGH", "Security", f, ln, 0, "trust_all_certificates", lines[ln - 1].strip()[:160],
                 "Accepting every TLS certificate lets an attacker read or change secure traffic.",

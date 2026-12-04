@@ -51,9 +51,8 @@ class CastMediaServer {
     _texts.clear();
     _routes.clear();
     _allowed = null;
-    final sub = _sub;
+    try { await _sub?.cancel(); } on Object catch (caught) { ignoredError('cast_media_server.stop', caught); }
     _sub = null;
-    try { await sub?.cancel(); } on Object catch (caught) { ignoredError('cast_media_server.stop', caught); }
     try { await s?.close(force: true); } on Object catch (caught) { ignoredError('cast_media_server.stop', caught); }
   }
 

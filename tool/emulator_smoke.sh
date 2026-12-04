@@ -17,6 +17,7 @@ MEM="$(adb shell cat /proc/meminfo | head -1 | tr -d '\r')"
 echo "Phone: $MODEL | Android $REL (API $SDK) | $MEM" | tee "$OUT/phone.txt"
 
 fail=0
+ANR_WARN=""
 problems=()
 note() { problems+=("$1"); fail=1; echo "PROBLEM: $1"; }
 
@@ -52,7 +53,7 @@ fi
 # 2) random taps / swipes for a while. Monkey stops by itself when the app crashes or freezes.
 adb shell monkey -p "$PKG" --throttle 300 -s 20261203 \
   --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --monitor-native-crashes \
-  -v "$EVENTS" > "$OUT/monkey.log" 2>&1
+  --ignore-timeouts -v "$EVENTS" > "$OUT/monkey.log" 2>&1
 MONKEY_EXIT=$?
 adb exec-out screencap -p > "$OUT/2_after_monkey.png" 2>/dev/null || true
 
@@ -60,7 +61,17 @@ sleep 5
 kill "$LOGPID" 2>/dev/null || true
 
 grep -q "// CRASH" "$OUT/monkey.log" && note "monkey को ऐप क्रैश मिला (monkey.log देखें)"
-grep -q "// NOT RESPONDING" "$OUT/monkey.log" && note "ऐप अटक गई (ANR / not responding)"
+# ANR: monkey पूरे फ़ोन के ANR गिनता है (SystemUI, launcher, Google ऐप भी)। इसलिए प्रोसेस का नाम देखते हैं:
+# ZEB का ANR = फ़ेल, किसी और का = सिर्फ़ चेतावनी (ऐप की गलती नहीं)।
+grep "// NOT RESPONDING" "$OUT/monkey.log" > "$OUT/anr_processes.txt" 2>/dev/null || true
+if [ -s "$OUT/anr_processes.txt" ]; then
+  if grep -q "NOT RESPONDING: $PKG" "$OUT/anr_processes.txt"; then
+    note "ZEB ऐप अटक गई (ANR): $(grep -m1 "NOT RESPONDING: $PKG" "$OUT/anr_processes.txt")"
+  else
+    echo "WARNING: ANR किसी और प्रोसेस में आया (ZEB में नहीं): $(sort -u "$OUT/anr_processes.txt" | head -3 | tr '\n' ' ')"
+    ANR_WARN="$(sort -u "$OUT/anr_processes.txt" | head -3 | tr '\n' ' ')"
+  fi
+fi
 [ "$MONKEY_EXIT" -ne 0 ] && ! grep -q "// CRASH\|// NOT RESPONDING" "$OUT/monkey.log" && note "monkey बीच में रुका (exit $MONKEY_EXIT): $(tail -2 "$OUT/monkey.log" | tr '\n' ' ')"
 grep -E "FATAL EXCEPTION|ANR in $PKG|Fatal signal|signal 11 \(SIGSEGV\)" "$OUT/logcat.txt" | grep -v "^--" > "$OUT/crash_lines.txt" || true
 if [ -s "$OUT/crash_lines.txt" ] && grep -q "$PKG" "$OUT/logcat.txt"; then
@@ -75,6 +86,7 @@ fi
   echo
   echo "फोन: ${MODEL} | ${MEM} | ${EVENTS} random tap/swipe"
   echo
+  [ -n "${ANR_WARN:-}" ] && echo "⚠️ चेतावनी: ANR दूसरे प्रोसेस में आया (ZEB का नहीं): ${ANR_WARN}" && echo
   if [ "$fail" = "0" ]; then
     echo "**RESULT: ✅ PASSED** — ऐप खुली, ${EVENTS} टैप/स्वाइप के बाद भी न क्रैश हुई न अटकी."
   else
