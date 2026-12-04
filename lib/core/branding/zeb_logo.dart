@@ -137,24 +137,30 @@ class _ZebBrandState extends State<ZebBrand> {
       behavior: HitTestBehavior.opaque,
       onTap: _onTap,
       onLongPress: widget.onLongPress,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ZebLogo(size: widget.size),
-          const SizedBox(width: 10),
-          Text(
-            'ZEB',
-            style: text.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+      // FittedBox: on a narrow bar (badge next to it, big text size) the brand shrinks a little
+      // instead of overflowing. When there is enough room it keeps its normal size.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ZebLogo(size: widget.size),
+            const SizedBox(width: 10),
+            Text(
+              'ZEB',
+              style: text.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
             ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            'Player',
-            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w300),
-          ),
-        ],
+            const SizedBox(width: 6),
+            Text(
+              'Player',
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w300),
+            ),
+          ],
+        ),
       ),
     );
   }
