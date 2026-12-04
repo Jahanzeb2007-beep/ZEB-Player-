@@ -149,7 +149,7 @@ jobs:
           # Jetifier is only needed for the real build. In lint it chokes on byte-buddy (Java 24 classes:
           # "Unsupported class file major version 68"), so it is switched off for this command only.
           # The plugins' own unit-test lint models also pull in byte-buddy, so they are skipped (they are not our code).
-          ./gradlew --no-daemon --continue -Pandroid.enableJetifier=false \
+          ./gradlew --no-daemon --continue --stacktrace -Pandroid.enableJetifier=false \
             -x generateDebugUnitTestLintModel -x lintAnalyzeDebugUnitTest \
             -x generateDebugAndroidTestLintModel -x lintAnalyzeDebugAndroidTest \
             :app:lintDebug :app:testDebugUnitTest

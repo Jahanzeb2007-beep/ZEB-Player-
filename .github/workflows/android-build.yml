@@ -272,8 +272,9 @@ jobs:
           TAG="app-v${VERSION_NAME}-b${BUILD_NO}"
           mkdir -p "$RUNNER_TEMP/upd"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/upd/zeb-player.apk"
-          export APK_SHA=$(sha256sum "$RUNNER_TEMP/upd/zeb-player.apk" | cut -d' ' -f1)
-          export APK_SIZE=$(stat -c%s "$RUNNER_TEMP/upd/zeb-player.apk")
+          APK_SHA=$(sha256sum "$RUNNER_TEMP/upd/zeb-player.apk" | cut -d' ' -f1)
+          APK_SIZE=$(stat -c%s "$RUNNER_TEMP/upd/zeb-player.apk")
+          export APK_SHA APK_SIZE
           export APK_URL="https://github.com/${OWNER}/${REPO}/releases/download/${TAG}/zeb-player.apk"
           export VERSION_NAME BUILD_NO
           python3 - <<'PY'
