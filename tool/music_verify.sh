@@ -37,7 +37,17 @@ kill $WATCH 2>/dev/null || true
 adb logcat -d > "$OUT/logcat.txt" 2>&1 || true
 adb exec-out screencap -p > "$OUT/last_screen.png" 2>/dev/null || true
 
-STARTED=$(grep -c -i "state:started\|state=started\|STARTED" "$OUT/audio_dump.txt" 2>/dev/null || echo 0)
+APP_UID=$(adb shell pm list packages -U "$PKG" 2>/dev/null | tr -d '\r' | grep -m1 -o 'uid:[0-9]*' | cut -d: -f2)
+echo "app uid: ${APP_UID:-unknown}"
+# Only OUR app counts. (A system sound player in state started is NOT the music.)
+if [ -n "${APP_UID:-}" ]; then
+  STARTED=$(grep "AudioPlaybackConfiguration" "$OUT/audio_dump.txt" 2>/dev/null | grep "u/pid:${APP_UID}/" | grep -c "state:started" || true)
+else
+  STARTED=0
+fi
+adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger.txt" 2>&1 || true
+adb shell dumpsys media_session > "$OUT/media_session.txt" 2>&1 || true
+grep -E "AudioTrack|AudioFlinger|AudioPolicy|libOpenSLES|AAudio|mpv|media_kit|ExoPlayer|Exo" "$OUT/logcat.txt" > "$OUT/audio_related_logcat.txt" 2>/dev/null || true
 {
   echo "# ZEB Music VERIFY - report"
   echo
@@ -45,9 +55,9 @@ STARTED=$(grep -c -i "state:started\|state=started\|STARTED" "$OUT/audio_dump.tx
   echo "|---|---|"
   grep -h "ZEBCHECK|" "$OUT/test.log" | sed 's/.*ZEBCHECK|//' | awk -F'|' '{ ic=($1=="PASS")?"OK":"FAIL"; print "| " $2 " | " ic " |" }' | sort -u
   if [ "$STARTED" -gt 0 ]; then
-    echo "| Android audio system had a player in state STARTED | OK |"
+    echo "| Android audio system: ZEB app has a player in state STARTED | OK |"
   else
-    echo "| Android audio system had a player in state STARTED | NOT SEEN (emulator may hide it - see audio_dump.txt) |"
+    echo "| Android audio system: ZEB app has a player in state STARTED | NOT SEEN (the app never opened an audio player - see audio_related_logcat.txt) |"
   fi
   echo
   echo "Integration test exit code: $CODE (0 = every check above passed)"
