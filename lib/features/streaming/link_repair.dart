@@ -45,6 +45,7 @@ class LinkRepair {
     var t = raw.replaceAll(_zeroWidth, '').trim();
     t = t.replaceAll(_wrapper, '');
     if (t.isEmpty) return const RepairResult.fail(RepairError.empty);
+    t = _joinBrokenLink(t);
 
     // 1) scheme typos: "http//x", "https:/x", "htps://x"
     final head = _schemeHead.firstMatch(t);
@@ -120,6 +121,26 @@ class LinkRepair {
       ),
       notes,
     );
+  }
+
+  static final _startsWithScheme =
+      RegExp(r'^(?:https?|rtsps?|rtmps?|rtmpt|rtp|udp|srt|mms)://', caseSensitive: false);
+
+  /// A long link copied from a wrapped line can arrive with a line break inside it
+  /// ("https://host-\ncdn.example.com/a.m3u8"). That used to end as "No video link was found".
+  /// Joins the pieces back into one link, only when it is clearly one link cut in two.
+  static String _joinBrokenLink(String t) {
+    final parts = t.split(RegExp(r'\s*[\r\n]+\s*')).where((p) => p.isNotEmpty).toList();
+    if (parts.length < 2 || parts.length > 6) return t;
+    if (parts.any((p) => RegExp(r'\s').hasMatch(p))) return t; // real text with spaces: leave it alone
+    if (!_startsWithScheme.hasMatch(parts.first)) return t;
+    if (parts.skip(1).any(_startsWithScheme.hasMatch)) return t; // several links: not one broken link
+    final joined = parts.join();
+    final u = Uri.tryParse(joined);
+    if (u == null || !u.hasAuthority || !u.host.contains('.')) return t;
+    final first = Uri.tryParse(parts.first);
+    final firstIsComplete = first != null && first.host.contains('.') && !RegExp(r'[-./_~%=&?:]$').hasMatch(parts.first);
+    return firstIsComplete ? t : joined;
   }
 
   static StreamKind kindOf(Uri u) {
