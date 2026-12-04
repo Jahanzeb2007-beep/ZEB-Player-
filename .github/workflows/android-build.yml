@@ -9,6 +9,10 @@ on:
         description: "Also build the signed release AAB/APK"
         type: boolean
         default: true
+      whats_new:
+        description: "What's new (shown to users in the in-app update card)"
+        type: string
+        default: "Improvements and bug fixes."
 
 concurrency:
   group: zeb-android-${{ github.ref }}
@@ -216,7 +220,7 @@ jobs:
           ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
           ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: |
-          flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }}
+          flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }} --dart-define=ZEB_PLAY_BUILD=true
 
       - name: Build release APK (direct install, all engines)
         env:
@@ -247,6 +251,53 @@ jobs:
           name: ZEB-Player-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 90
+
+      # In-app update: publish the signed APK + version.json to the public repo's latest release.
+      # Every phone with ZEB Player 2.5 or newer then shows the "Update now" card by itself.
+      # Needs the PUBLIC_REPO_TOKEN secret (the same one "Publish public discovery files" uses).
+      - name: Publish update for the app (public release)
+        env:
+          PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+          BUILD_NO: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PUBLIC_REPO_TOKEN:-}" ]; then
+            echo "::warning::PUBLIC_REPO_TOKEN is missing, so the update was NOT published to users."
+            exit 0
+          fi
+          OWNER="Jahanzeb2007-beep"
+          REPO="zeb-player-info"
+          VERSION_NAME=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/^version:[[:space:]]*([0-9A-Za-z.\-]+).*/\1/')
+          TAG="app-v${VERSION_NAME}-b${BUILD_NO}"
+          mkdir -p "$RUNNER_TEMP/upd"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/upd/zeb-player.apk"
+          export APK_SHA=$(sha256sum "$RUNNER_TEMP/upd/zeb-player.apk" | cut -d' ' -f1)
+          export APK_SIZE=$(stat -c%s "$RUNNER_TEMP/upd/zeb-player.apk")
+          export APK_URL="https://github.com/${OWNER}/${REPO}/releases/download/${TAG}/zeb-player.apk"
+          export VERSION_NAME BUILD_NO
+          python3 - <<'PY'
+          import json, os
+          notes = os.environ.get("WHATS_NEW", "").strip() or "Improvements and bug fixes."
+          data = {
+              "versionName": os.environ["VERSION_NAME"],
+              "buildNumber": int(os.environ["BUILD_NO"]),
+              "apkUrl": os.environ["APK_URL"],
+              "sha256": os.environ["APK_SHA"],
+              "sizeBytes": int(os.environ["APK_SIZE"]),
+              "notes": notes,
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "upd", "version.json"), "w") as f:
+              json.dump(data, f, indent=2)
+          PY
+          cat "$RUNNER_TEMP/upd/version.json"
+          export GH_TOKEN="$PUBLIC_REPO_TOKEN"
+          gh release create "$TAG" "$RUNNER_TEMP/upd/zeb-player.apk" "$RUNNER_TEMP/upd/version.json" \
+            --repo "${OWNER}/${REPO}" \
+            --title "ZEB Player ${VERSION_NAME} (build ${BUILD_NO})" \
+            --notes "${WHATS_NEW:-Improvements and bug fixes.}" \
+            --latest
+          echo "- In-app update published: **${VERSION_NAME}** (build ${BUILD_NO})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove keystore from runner
         if: always()
