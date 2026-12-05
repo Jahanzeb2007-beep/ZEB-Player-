@@ -35,11 +35,12 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   Future<void> _open(M3uEntry e) async {
     if (_busyUrl != null) return;
     setState(() => _busyUrl = e.url);
+    final offline = StreamingStrings.of(context).t('errOffline');
     String? msg;
     try {
       msg = await StreamOpener.openRaw(context, e.url, extraHeaders: e.headers);
     } on Object catch (_) {
-      msg = StreamingStrings.of(context).t('errOffline');
+      msg = offline;
     }
     if (!mounted) return;
     setState(() => _busyUrl = null);

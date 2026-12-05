@@ -253,7 +253,7 @@ Future<LiveCheckResult> runLiveCheck({
         if (s is Map) {
           final stale = s['stale'] == true;
           add(stale ? CheckState.warn : CheckState.ok, 'Robot status',
-              'scanned ${s['scanned'] ?? '?'}, published ${s['published'] ?? '?'}, took ${s['seconds'] ?? '?'} s${stale ? ' - STALE: it kept the previous file' : ''}');
+              'master ${s['master_total'] ?? s['scanned'] ?? '?'}, live found ${s['live_found'] ?? '?'}, published ${s['published'] ?? '?'}, took ${s['seconds'] ?? '?'} s${stale ? ' - STALE: it kept the previous file' : ''}');
           final notes = s['notes'];
           if (notes is List && notes.isNotEmpty) extra.writeln('\n**Robot notes:** ${_list(notes.map((e) => '$e'), max: 8)}');
           final rej = s['rejected'];

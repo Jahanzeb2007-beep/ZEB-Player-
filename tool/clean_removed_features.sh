@@ -37,7 +37,8 @@ rm -f lib/features/streaming/channels_screen.dart lib/features/streaming/channel
       tool/streaming_channels_check.dart tool/streaming_security.py tool/streaming_fix.py \
       tool/streaming_world.py tool/streaming_compliance.py tool/streaming_check_report.py \
       tool/test_streaming_world.py tool/test_streaming_security.py tool/test_streaming_fix.py \
-      tool/test_streaming_check_report.py tool/compliance_samples.json tool/security_samples.json
+      tool/test_streaming_check_report.py tool/compliance_samples.json
+# NOT deleted: tool/security_samples.json (test/features/streaming/stream_security_test.dart reads it).
 
 # Their tests too (these were the 2 failing tests: they import files that no longer exist)
 rm -f test/auto_subtitle_srt_test.dart test/auto_subtitle_audio_enhancer_test.dart \

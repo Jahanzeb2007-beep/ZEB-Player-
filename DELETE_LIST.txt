@@ -18,4 +18,4 @@ Removed automatically by tool/clean_removed_features.sh at the next build:
   test/features/streaming/channel_compliance_test.dart
   tool/streaming_channels_check.dart, streaming_security.py, streaming_fix.py, streaming_world.py,
   tool/streaming_compliance.py, streaming_check_report.py, test_streaming_*.py (4),
-  tool/compliance_samples.json, tool/security_samples.json
+  tool/compliance_samples.json   (tool/security_samples.json STAYS: stream_security_test.dart reads it)
