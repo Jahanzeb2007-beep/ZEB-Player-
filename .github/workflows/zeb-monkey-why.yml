@@ -1,0 +1,443 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
+name: "ZEB Player - MONKEY WHY (Android 6 / 8.1 / tablet crash ki wajah ek page par)"
+
+# Kya karta hai (B-01 aur B-02 ka jawab):
+#  1) test APK banata hai (x86_64, sirf emulator ke liye)
+#  2) UNHI phones par monkey chalata hai jahan pehle crash aaya tha:
+#       Android 6 (API 23), Android 8.1 (API 27), tablet (API 30)
+#  3) har phone par KAI seed chalata hai (pehle Android 6 par ek baar crash, ek baar pass hua tha,
+#     yani crash seed/timing par depend karta hai)
+#  4) har seed ke liye ye sab jama karta hai:
+#       - poora logcat (sab buffers), monkey ka -v -v log (crash se pehle ke tap)
+#       - har 10 second par: app zinda hai ya nahi + RAM (app ki aur phone ki)
+#       - dropbox / tombstones / anr files
+#  5) SUMMARY page par seedha wajah likhta hai, in me se ek:
+#       JAVA_EXCEPTION | NATIVE_CRASH | ANR | KILLED_BY_SYSTEM (RAM khatam) |
+#       MONKEY_CRASH_NO_TRACE | SYSTEM_SERVER_CRASH / EMULATOR_DIED (app ka error nahi) |
+#       MONKEY_STOPPED | APP_GONE_NO_TRACE | NO_PROBLEM
+#     saath me crash ki lines, aakhri tap, aur RAM ka graph jaisa data
+#
+# Chalana: Actions > "ZEB Player - MONKEY WHY" > Run workflow
+# Koi Google / Firebase / secret nahi chahiye.
+
+# Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
+on:
+  workflow_dispatch:
+    inputs:
+      events:
+        description: "Har seed par kitne random tap/swipe"
+        type: string
+        default: "2000"
+      seeds:
+        description: "Seed list, comma se alag (alag seed = alag tap ka silsila)"
+        type: string
+        default: "20261203,7,42"
+      throttle:
+        description: "Do tap ke beech milisecond (pehle wale test me 300 tha)"
+        type: string
+        default: "300"
+
+concurrency:
+  group: zeb-monkey-why-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old subtitle / speech-model leftovers
+        run: bash tool/clean_removed_features.sh
+
+      - name: Prepare Android project (x86_64, emulator only)
+        env:
+          ZEB_ABIS: x86_64
+        run: python3 tool/prepare_android.py --ffext off
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build test APK (x86_64)
+        run: flutter build apk --debug --target-platform android-x64
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: zeb-monkey-why-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 3
+
+  monkey:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: a6-api23
+            api: "23"
+            target: default
+            profile: Nexus 5X
+            ram: 2048M
+            heap: 256M
+            cores: 4
+          - label: a8-api27
+            api: "27"
+            target: default
+            profile: Nexus 5X
+            ram: 2048M
+            heap: 256M
+            cores: 4
+          - label: tablet-api30
+            api: "30"
+            target: default
+            profile: pixel_c
+            ram: 4096M
+            heap: 512M
+            cores: 4
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Download test APK
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: zeb-monkey-why-apk
+          path: apk
+
+      - name: Make test media (video, music, subtitle)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir media
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 \
+            -f lavfi -i sine=frequency=440:sample_rate=48000 \
+            -t 30 -c:v libx264 -pix_fmt yuv420p -c:a aac media/zeb_test.mp4
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=523:sample_rate=44100 \
+            -t 40 -c:a libmp3lame media/zeb_test.mp3
+          printf '1\n00:00:01,000 --> 00:00:05,000\nZEB subtitle test one\n\n2\n00:00:06,000 --> 00:00:10,000\nZEB subtitle test two\n' > media/zeb_test.srt
+          ls -la media
+
+      - name: Free disk space (the emulator image needs room)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules /usr/local/.ghcup || true
+          sudo apt-get clean || true
+          df -h / | tail -1
+
+      - name: Enable KVM (makes the emulator fast)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write the diagnosis script
+        run: |
+          cat > monkey_why.sh <<'ZEB_WHY_EOF'
+          #!/usr/bin/env bash
+          # ZEB monkey WHY: har seed par crash ki wajah dhoondta hai. Emulator ke ANDAR chalta hai.
+          # Usage: bash monkey_why.sh <label> <events> <seeds,comma> <throttle_ms>
+          set -u
+          LABEL="${1:-phone}"
+          EVENTS="$(printf '%s' "${2:-2000}" | tr -cd '0-9')"
+          SEEDS="$(printf '%s' "${3:-20261203}" | tr -cd '0-9,')"
+          THROTTLE="$(printf '%s' "${4:-300}" | tr -cd '0-9')"
+          [ -n "$EVENTS" ] || EVENTS=2000
+          [ -n "$SEEDS" ] || SEEDS=20261203
+          [ -n "$THROTTLE" ] || THROTTLE=300
+          PKG="com.zeb.player"
+          OUT="emu_report/${LABEL}"
+          mkdir -p "$OUT"
+
+          adb root > /dev/null 2>&1 || true
+          sleep 3
+          adb wait-for-device
+
+          REL="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+          SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          MODEL="$(adb shell getprop ro.product.model | tr -d '\r')"
+          {
+            echo "Phone: $MODEL | Android $REL (API $SDK)"
+            echo "CPU: $(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+            adb shell cat /proc/meminfo | head -3 | tr -d '\r'
+            echo "Monkey: events=$EVENTS seeds=$SEEDS throttle=${THROTTLE}ms"
+          } | tee "$OUT/phone.txt"
+
+          PS_CMD="ps"
+          [ "${SDK:-0}" -ge 26 ] && PS_CMD="ps -A"
+          app_pid() { adb shell "$PS_CMD" 2>/dev/null | tr -d '\r' | awk -v p="$PKG" '$NF==p {print $2; exit}'; }
+          grant_all() {
+            for p in READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES POST_NOTIFICATIONS; do
+              adb shell pm grant "$PKG" "android.permission.$p" > /dev/null 2>&1 || true
+            done
+          }
+
+          if ! adb install -r -t apk/app-debug.apk > "$OUT/install.log" 2>&1 || ! grep -q "Success" "$OUT/install.log"; then
+            cat "$OUT/install.log"
+            echo "| - | INSTALL_FAILED | - | - |" > "$OUT/rows.txt"
+            echo "App install hi nahi hui: $(tail -1 "$OUT/install.log")" > "$OUT/SUMMARY.md"
+            exit 1
+          fi
+
+          adb shell mkdir -p /sdcard/Movies /sdcard/Music /sdcard/Download || true
+          for f in media/zeb_test.mp4:/sdcard/Movies media/zeb_test.mp3:/sdcard/Music media/zeb_test.srt:/sdcard/Download; do
+            adb push "${f%%:*}" "${f##*:}/" > /dev/null 2>&1 || true
+          done
+
+          BAD=0
+          : > "$OUT/rows.txt"
+
+          run_seed() {
+            S="$1"
+            P="$OUT/seed_${S}"
+            mkdir -p "$P"
+
+            adb shell am force-stop "$PKG" > /dev/null 2>&1 || true
+            adb shell pm clear "$PKG" > /dev/null 2>&1 || true
+            grant_all
+            adb logcat -c || true
+            adb logcat -b all -v threadtime > "$P/logcat.txt" 2>&1 &
+            LOGPID=$!
+
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > "$P/launch.log" 2>&1 || true
+            sleep 40
+            adb exec-out screencap -p > "$P/1_after_launch.png" 2> /dev/null || true
+
+            # har 10 second: app ka pid, app ki RAM, phone ki free RAM
+            (
+              while true; do
+                T="$(date +%H:%M:%S)"
+                PIDN="$(app_pid)"
+                PSS="$(adb shell dumpsys meminfo "$PKG" 2> /dev/null | tr -d '\r' | awk '/TOTAL/ {print $2; exit}')"
+                FREE="$(adb shell grep -E 'MemFree|MemAvailable' /proc/meminfo 2> /dev/null | tr -d '\r' | awk '{printf "%s%s ", $1, $2}')"
+                echo "$T pid=${PIDN:-DEAD} app_pss_kb=${PSS:-?} ${FREE}" >> "$P/sampler.txt"
+                sleep 10
+              done
+            ) &
+            SAMPID=$!
+
+            adb shell monkey -p "$PKG" --throttle "$THROTTLE" -s "$S" \
+              --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 --monitor-native-crashes \
+              --ignore-timeouts -v -v "$EVENTS" > "$P/monkey.log" 2>&1
+            MEXIT=$?
+
+            STATE="$(adb get-state 2>&1 | tr -d '\r')"
+            sleep 5
+            PIDEND="$(app_pid)"
+            adb exec-out screencap -p > "$P/2_after_monkey.png" 2> /dev/null || true
+            for tag in data_app_crash data_app_native_crash data_app_anr SYSTEM_TOMBSTONE system_server_crash; do
+              adb shell dumpsys dropbox --print "$tag" > "$P/dropbox_${tag}.txt" 2>&1 || true
+            done
+            adb shell ls -l /data/tombstones /data/anr > "$P/tombstone_list.txt" 2>&1 || true
+            adb pull /data/tombstones "$P/tombstones" > /dev/null 2>&1 || true
+            adb pull /data/anr "$P/anr" > /dev/null 2>&1 || true
+            adb shell dumpsys activity exit-info "$PKG" > "$P/exit_info.txt" 2>&1 || true
+            sleep 3
+            kill "$SAMPID" "$LOGPID" 2> /dev/null || true
+
+            # ---------- wajah tay karo (upar se neeche, pehli match jeet-ti hai) ----------
+            CAUSE="NO_PROBLEM"
+            if [ "$STATE" != "device" ]; then
+              CAUSE="EMULATOR_DIED"
+            elif grep -qE "System appears to have crashed|system_server.*FATAL|FATAL EXCEPTION IN SYSTEM PROCESS" "$P/monkey.log" "$P/logcat.txt"; then
+              CAUSE="SYSTEM_SERVER_CRASH"
+            elif grep -A2 "FATAL EXCEPTION" "$P/logcat.txt" | grep -q "Process: $PKG"; then
+              CAUSE="JAVA_EXCEPTION"
+            elif grep -qE ">>> ${PKG} <<<|Fatal signal.*${PKG}" "$P/logcat.txt"; then
+              CAUSE="NATIVE_CRASH"
+            elif grep -qE "ANR in ${PKG}|NOT RESPONDING: ${PKG}" "$P/logcat.txt" "$P/monkey.log"; then
+              CAUSE="ANR"
+            elif grep -E "lowmemorykiller|am_kill|am_proc_died|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | grep -qiv "force stop"; then
+              CAUSE="KILLED_BY_SYSTEM"
+            elif grep -q "// CRASH" "$P/monkey.log"; then
+              CAUSE="MONKEY_CRASH_NO_TRACE"
+            elif [ "$MEXIT" -ne 0 ]; then
+              CAUSE="MONKEY_STOPPED"
+            elif [ -z "$PIDEND" ]; then
+              CAUSE="APP_GONE_NO_TRACE"
+            fi
+            [ "$CAUSE" != "NO_PROBLEM" ] && BAD=1
+
+            {
+              echo "### Seed $S: **$CAUSE**  (monkey exit=$MEXIT, adb=$STATE, app aakhir me: ${PIDEND:-BAND})"
+              echo
+              case "$CAUSE" in
+                JAVA_EXCEPTION)
+                  echo "App me Java/Dart-side exception se crash. Neeche wali 'Caused by' aur 'at ...' lines me file + line hai: wahi theek karni hai."
+                  echo '```'; grep -m1 -B2 -A40 "FATAL EXCEPTION" "$P/logcat.txt" | head -70; echo '```' ;;
+                NATIVE_CRASH)
+                  echo "Native (C/C++/NDK) crash. Backtrace me jo .so ka naam hai (libflutter, libvlc, libavcodec, zeb_*) wahi doshi hai."
+                  echo '```'; grep -m1 -B3 -A45 -E "Fatal signal|>>> ${PKG} <<<" "$P/logcat.txt" | head -80; echo '```' ;;
+                ANR)
+                  echo "App atak gayi (UI thread band). Neeche 'ANR in' ke saath CPU/threads ki halat hai."
+                  echo '```'; grep -m1 -B2 -A30 -E "ANR in ${PKG}|NOT RESPONDING: ${PKG}" "$P/logcat.txt" | head -50; echo '```' ;;
+                KILLED_BY_SYSTEM)
+                  echo "App ko Android ne RAM kam hone se maara. Ye 2 GB phone par expected ho sakta hai: sampler me app_pss_kb badhta dikhe to memory leak, flat dikhe to phone chhota hai."
+                  echo '```'; grep -E "lowmemorykiller|am_kill|am_proc_died|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | head -8; echo '```' ;;
+                MONKEY_CRASH_NO_TRACE)
+                  echo "Monkey ne '// CRASH' likha par logcat me stack nahi mila (yahi B-01 ki asli pehchan). Dropbox / tombstone files artifact me dekhiye."
+                  echo '```'; grep -m1 -B3 -A12 "// CRASH" "$P/monkey.log" | head -30; echo '```'
+                  echo "Dropbox (app crash):"; echo '```'; head -40 "$P/dropbox_data_app_crash.txt"; echo '```' ;;
+                SYSTEM_SERVER_CRASH|EMULATOR_DIED)
+                  echo "Ye emulator / Android system ki dikkat hai, ZEB app ki nahi. Dobara chalaiye; baar baar aaye to emulator RAM badhaiye."
+                  echo '```'; grep -m1 -B3 -A10 -E "System appears to have crashed|FATAL EXCEPTION IN SYSTEM PROCESS" "$P/monkey.log" "$P/logcat.txt" | head -25; echo '```' ;;
+                MONKEY_STOPPED)
+                  echo "Monkey khud beech me ruka (exit $MEXIT) par app crash nahi mila. Monkey ke aakhri lines:"
+                  echo '```'; tail -12 "$P/monkey.log"; echo '```' ;;
+                APP_GONE_NO_TRACE)
+                  echo "Monkey poori chali par app ab process list me nahi. Na crash, na kill mila: sampler.txt me dekhiye kis waqt pid=DEAD hua."
+                  echo '```'; tail -8 "$P/sampler.txt"; echo '```' ;;
+                *)
+                  echo "Is seed par koi crash / hang nahi mila." ;;
+              esac
+              if [ "$CAUSE" != "NO_PROBLEM" ]; then
+                echo
+                echo "**Crash se pehle ke aakhri tap (monkey -v -v):**"
+                echo '```'; grep -E "Sending (Touch|Trackball|Key|Flip)|// CRASH|Injection Failed" "$P/monkey.log" | tail -12; echo '```'
+                echo "**RAM / app zinda (sampler, aakhri 8 line):**"
+                echo '```'; tail -8 "$P/sampler.txt" 2> /dev/null; echo '```'
+              fi
+            } > "$P/verdict.md"
+            echo "| $S | $CAUSE | $MEXIT | ${PIDEND:-BAND} |" >> "$OUT/rows.txt"
+            echo "seed $S -> $CAUSE"
+          }
+
+          for S in $(printf '%s' "$SEEDS" | tr ',' ' '); do
+            run_seed "$S"
+          done
+
+          {
+            echo "## $LABEL: Android $REL (API $SDK)"
+            echo
+            echo "| Seed | Wajah | Monkey exit | App aakhir me |"
+            echo "|---|---|---|---|"
+            cat "$OUT/rows.txt"
+            echo
+            for v in "$OUT"/seed_*/verdict.md; do cat "$v"; echo; done
+          } > "$OUT/SUMMARY.md"
+
+          [ "$BAD" -eq 0 ]
+          ZEB_WHY_EOF
+
+      - name: Prepare report folder
+        env:
+          WHY_LABEL: ${{ matrix.label }}
+        run: |
+          # Agar emulator boot hi nahi hua to script kuch nahi likhta. Is file se "boot nahi hua" aur "app crash hui" alag pehchane jate hain.
+          mkdir -p "emu_report/$WHY_LABEL"
+          echo "started" > "emu_report/$WHY_LABEL/BOOT_NOT_CONFIRMED.txt"
+
+      - name: Start Android API ${{ matrix.api }} emulator and find the crash reason
+        id: emu
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        env:
+          WHY_LABEL: ${{ matrix.label }}
+          WHY_EVENTS: ${{ inputs.events }}
+          WHY_SEEDS: ${{ inputs.seeds }}
+          WHY_THROTTLE: ${{ inputs.throttle }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram }}
+          heap-size: ${{ matrix.heap }}
+          cores: ${{ matrix.cores }}
+          disk-size: 4096M
+          force-avd-creation: true
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash monkey_why.sh "$WHY_LABEL" "$WHY_EVENTS" "$WHY_SEEDS" "$WHY_THROTTLE"
+
+      - name: Show the reason on the summary page (always runs)
+        if: always()
+        env:
+          WHY_LABEL: ${{ matrix.label }}
+        run: |
+          D="emu_report/$WHY_LABEL"
+          {
+            echo "# MONKEY WHY - $WHY_LABEL"
+            echo
+            if [ ! -f "$D/phone.txt" ]; then
+              echo "## EMULATOR BOOT HI NAHI HUA - app ka error nahi"
+              echo
+              echo "Emulator start nahi ho paya, isliye monkey chala hi nahi. Yeh GitHub runner ki dikkat hai."
+              echo "Dobara Run workflow dabaiye."
+            elif [ -f "$D/SUMMARY.md" ]; then
+              cat "$D/SUMMARY.md"
+            else
+              echo "Script beech me hi ruk gaya (SUMMARY nahi bana). Artifact me seed_* folder ke logcat.txt dekhiye."
+              cat "$D/phone.txt"
+            fi
+            echo
+            echo "_Note: 'Injection Failed ... /dev/input/event0 EACCES' emulator ki permission ka shor hai, app ka error nahi._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logs + screenshots + RAM samples
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: monkey-why-${{ matrix.label }}
+          path: emu_report/
+          if-no-files-found: warn
+          retention-days: 14
+
+  verdict:
+    if: always()
+    needs: [build-apk, monkey]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download every phone's report
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: monkey-why-*
+          path: all
+        continue-on-error: true
+
+      - name: One table for all phones
+        env:
+          BUILD_RESULT: ${{ needs.build-apk.result }}
+          MONKEY_RESULT: ${{ needs.monkey.result }}
+        run: |
+          {
+            echo "# ZEB Player - MONKEY WHY: sab phones ek jagah"
+            echo
+            echo "APK bani: $BUILD_RESULT | Monkey jobs: $MONKEY_RESULT"
+            echo
+            echo "| Phone | Seed | Wajah | Monkey exit | App aakhir me |"
+            echo "|---|---|---|---|---|"
+            for r in all/*/*/rows.txt; do
+              [ -f "$r" ] || continue
+              L="$(basename "$(dirname "$r")")"
+              while IFS= read -r line; do echo "| $L $line"; done < "$r"
+            done
+            echo
+            echo "## Wajah ka matlab aur agla kadam"
+            echo
+            echo "- **JAVA_EXCEPTION / NATIVE_CRASH**: asli bug. Us phone ka SUMMARY khol kar stack ki file + line theek karein."
+            echo "- **KILLED_BY_SYSTEM**: RAM. Agar app_pss_kb lagatar badhta hai to memory leak, warna kam RAM wala phone."
+            echo "- **ANR**: UI thread atka. Stack me jo kaam main thread par hai use background me karein."
+            echo "- **MONKEY_CRASH_NO_TRACE**: crash hua par stack nahi mila. Artifact ke dropbox_*.txt aur tombstones/ dekhein."
+            echo "- **SYSTEM_SERVER_CRASH / EMULATOR_DIED**: emulator ki dikkat, app ka error nahi (tablet exit 255 aksar yahi hota hai)."
+            echo "- **NO_PROBLEM sab seed par**: crash seed/timing par depend karta hai. Seeds badha kar (jaise 10 seed) dobara chalayein."
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$MONKEY_RESULT" = "success" ]
