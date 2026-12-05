@@ -14,15 +14,24 @@ void main() {
     expect(const AudioFx().filter, '');
   });
 
-  test('400 % boost: gain is in the chain and the limiter is the LAST filter', () {
-    final f = const AudioFx().copyWith(boost: 400).filter;
-    expect(f, contains('volume=4.00'));
-    expect(f.indexOf('volume='), lessThan(f.indexOf('alimiter')));
-    expect(f.endsWith('level=0]'), true);
-  });
+  test(
+    '400 % boost: gain is in the chain and the limiter is the LAST filter',
+    () {
+      final f = const AudioFx().copyWith(boost: 400).filter;
+      expect(f, contains('volume=4.00'));
+      expect(f.indexOf('volume='), lessThan(f.indexOf('alimiter')));
+      expect(f.endsWith('level=0]'), true);
+    },
+  );
 
   test('limiter can be switched off', () {
-    expect(const AudioFx().copyWith(boost: 200, limiter: false).filter.contains('alimiter'), false);
+    expect(
+      const AudioFx()
+          .copyWith(boost: 200, limiter: false)
+          .filter
+          .contains('alimiter'),
+      false,
+    );
   });
 
   test('bass slider and virtualizer are separate from the bass profile', () {
@@ -35,14 +44,27 @@ void main() {
   });
 
   test('smart level, hiss reduction and noisy-room profile build filters', () {
-    expect(const AudioFx().copyWith(autoLevel: true).filter, contains('dynaudnorm'));
+    expect(
+      const AudioFx().copyWith(autoLevel: true).filter,
+      contains('dynaudnorm'),
+    );
     expect(const AudioFx().copyWith(denoise: true).filter, contains('afftdn'));
-    expect(const AudioFx().copyWith(profile: 'noisy').filter, contains('acompressor'));
+    expect(
+      const AudioFx().copyWith(profile: 'noisy').filter,
+      contains('acompressor'),
+    );
   });
 
   test('every filter string is one lavfi graph with balanced brackets', () {
     final all = const AudioFx().copyWith(
-        profile: 'noisy', boost: 400, bass: 100, virtualizer: 100, autoLevel: true, denoise: true, bands: [3, -3, 2, -2, 1]);
+      profile: 'noisy',
+      boost: 400,
+      bass: 100,
+      virtualizer: 100,
+      autoLevel: true,
+      denoise: true,
+      bands: [3, -3, 2, -2, 1],
+    );
     final f = all.filter;
     expect(f.startsWith('lavfi=['), true);
     expect(f.endsWith(']'), true);
@@ -51,7 +73,14 @@ void main() {
   });
 
   test('settings are saved and loaded, boost is clamped to 100..400', () async {
-    final fx = const AudioFx().copyWith(boost: 350, bass: 40, virtualizer: 20, autoLevel: true, denoise: true, limiter: false);
+    final fx = const AudioFx().copyWith(
+      boost: 350,
+      bass: 40,
+      virtualizer: 20,
+      autoLevel: true,
+      denoise: true,
+      limiter: false,
+    );
     await fx.save();
     final back = await AudioFx.load();
     expect(back.boost, 350);
@@ -65,7 +94,11 @@ void main() {
   });
 
   test('old saved settings (before this update) still load', () async {
-    SharedPreferences.setMockInitialValues({'fx_profile': 'movie', 'fx_boost': 150, 'fx_bands': '1,0,0,0,0'});
+    SharedPreferences.setMockInitialValues({
+      'fx_profile': 'movie',
+      'fx_boost': 150,
+      'fx_bands': '1,0,0,0,0',
+    });
     final fx = await AudioFx.load();
     expect(fx.profile, 'movie');
     expect(fx.boost, 150);
@@ -83,7 +116,21 @@ void main() {
 
   test('Audio Studio texts exist in every language', () {
     for (final l in ['en', 'ur', 'hi', 'fr']) {
-      for (final k in ['title', 'boost', 'loud', 'limiter', 'limiterSub', 'level', 'levelSub', 'denoise', 'denoiseSub', 'bass', 'virt', 'eq', 'note']) {
+      for (final k in [
+        'title',
+        'boost',
+        'loud',
+        'limiter',
+        'limiterSub',
+        'level',
+        'levelSub',
+        'denoise',
+        'denoiseSub',
+        'bass',
+        'virt',
+        'eq',
+        'note',
+      ]) {
         expect(AudioStudioText.of(k, l), isNotEmpty);
       }
       for (final p in AudioFx.profiles) {

@@ -13,17 +13,27 @@ class AppStrings {
   final Locale locale;
 
   /// All 96 languages offered to the user (see languages.dart).
-  static final List<Locale> supportedLocales = [for (final l in kLanguages) Locale(l.code)];
+  static final List<Locale> supportedLocales = [
+    for (final l in kLanguages) Locale(l.code),
+  ];
 
   /// Right-to-left languages. The whole app layout is mirrored for these.
-  static final Set<String> rtlLanguageCodes = {for (final l in kLanguages) if (l.rtl) l.code};
+  static final Set<String> rtlLanguageCodes = {
+    for (final l in kLanguages)
+      if (l.rtl) l.code,
+  };
 
   /// Display name shown on the language picker, written in each language's own script.
-  static final Map<String, String> nativeNames = {for (final l in kLanguages) l.code: l.nativeName};
+  static final Map<String, String> nativeNames = {
+    for (final l in kLanguages) l.code: l.nativeName,
+  };
 
   /// Languages that have translated interface text (the rest show English text but
   /// already get the right layout direction).
-  static Set<String> get translatedCodes => {..._values.keys, ...kExtraTranslations.keys};
+  static Set<String> get translatedCodes => {
+    ..._values.keys,
+    ...kExtraTranslations.keys,
+  };
 
   static const LocalizationsDelegate<AppStrings> delegate =
       _AppStringsDelegate();
@@ -208,8 +218,9 @@ class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
   const _AppStringsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      AppStrings.supportedLocales.any((l) => l.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) => AppStrings.supportedLocales.any(
+    (l) => l.languageCode == locale.languageCode,
+  );
 
   @override
   Future<AppStrings> load(Locale locale) =>

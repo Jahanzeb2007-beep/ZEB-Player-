@@ -14,8 +14,14 @@ void main() {
     });
   });
 
-  test('downloading stays off until a link is set, and a refused link downloads nothing', () async {
-    expect(await RemoteChannelList.refresh(from: ''), isFalse);
-    expect(await RemoteChannelList.refresh(from: 'http://example.com/x.json'), isFalse); // not https
-  });
+  test(
+    'downloading stays off until a link is set, and a refused link downloads nothing',
+    () async {
+      expect(await RemoteChannelList.refresh(from: ''), isFalse);
+      expect(
+        await RemoteChannelList.refresh(from: 'http://example.com/x.json'),
+        isFalse,
+      ); // not https
+    },
+  );
 }

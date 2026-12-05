@@ -45,7 +45,8 @@ class LiveChannel {
 
   /// The picture shown on the card: YouTube's own live thumbnail of this stream.
   String get thumbnail => 'https://i.ytimg.com/vi/$videoId/hqdefault_live.jpg';
-  String get thumbnailFallback => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
+  String get thumbnailFallback =>
+      'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
 
   /// A channel is shown unless the phone's country is excluded (README rules of the live hub).
   bool visibleIn(String? countryCode) {
@@ -62,7 +63,10 @@ class LiveChannel {
 
   static Set<String> _codes(Object? v) {
     if (v is! List) return const {};
-    return v.map((e) => '$e'.trim().toUpperCase()).where((e) => e.isNotEmpty).toSet();
+    return v
+        .map((e) => '$e'.trim().toUpperCase())
+        .where((e) => e.isNotEmpty)
+        .toSet();
   }
 
   static int _int(Object? v) {
@@ -77,7 +81,10 @@ class LiveChannel {
   }
 
   /// null when the entry cannot be played (no video id and no YouTube id inside its links).
-  static LiveChannel? fromJson(Map<String, dynamic> m, {String groupCountry = ''}) {
+  static LiveChannel? fromJson(
+    Map<String, dynamic> m, {
+    String groupCountry = '',
+  }) {
     final name = '${m['name'] ?? ''}'.trim();
     final url = '${m['url'] ?? ''}'.trim();
 
@@ -87,9 +94,13 @@ class LiveChannel {
     if (!_ytId.hasMatch(vid)) vid = _idFrom(url);
     if (!_ytId.hasMatch(vid)) return null;
 
-    final rawCountry = '${m['country'] ?? ''}'.trim().isNotEmpty ? '${m['country']}' : groupCountry;
+    final rawCountry = '${m['country'] ?? ''}'.trim().isNotEmpty
+        ? '${m['country']}'
+        : groupCountry;
     final info = LiveGeo.country(rawCountry);
-    final tidyName = info?.name ?? (rawCountry.trim().isEmpty ? 'Other' : LiveGeo.titleCase(rawCountry));
+    final tidyName =
+        info?.name ??
+        (rawCountry.trim().isEmpty ? 'Other' : LiveGeo.titleCase(rawCountry));
     final key = info != null ? LiveGeo.norm(info.name) : LiveGeo.norm(tidyName);
 
     final logoRaw = '${m['logo'] ?? ''}'.trim();
@@ -122,8 +133,11 @@ class LiveChannel {
     final q = u.queryParameters['v'];
     if (q != null && _ytId.hasMatch(q)) return q;
     final segs = u.pathSegments;
-    if (u.host.toLowerCase() == 'youtu.be' && segs.isNotEmpty) return segs.first;
-    final i = segs.indexWhere((e) => e == 'embed' || e == 'live' || e == 'shorts');
+    if (u.host.toLowerCase() == 'youtu.be' && segs.isNotEmpty)
+      return segs.first;
+    final i = segs.indexWhere(
+      (e) => e == 'embed' || e == 'live' || e == 'shorts',
+    );
     if (i >= 0 && i + 1 < segs.length) return segs[i + 1];
     return '';
   }
@@ -133,7 +147,10 @@ class LiveChannel {
 class LiveSnapshot {
   const LiveSnapshot({required this.channels, required this.generatedAt});
 
-  static const LiveSnapshot empty = LiveSnapshot(channels: [], generatedAt: null);
+  static const LiveSnapshot empty = LiveSnapshot(
+    channels: [],
+    generatedAt: null,
+  );
 
   final List<LiveChannel> channels;
   final DateTime? generatedAt;
@@ -145,7 +162,10 @@ class LiveSnapshot {
     final seen = <String>{};
     void add(Object? raw, String group) {
       if (raw is! Map) return;
-      final c = LiveChannel.fromJson(Map<String, dynamic>.from(raw), groupCountry: group);
+      final c = LiveChannel.fromJson(
+        Map<String, dynamic>.from(raw),
+        groupCountry: group,
+      );
       if (c != null && seen.add(c.id)) out.add(c);
     }
 

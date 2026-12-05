@@ -15,6 +15,7 @@ class VideoDebandingSettings {
   static const String _storageKey = 'zeb_video_debanding_v1';
 
   final bool enabled;
+
   /// Strength is mapped to mpv's deband range and threshold values.
   final double strength;
   final VideoDebandingQuality quality;
@@ -24,10 +25,10 @@ class VideoDebandingSettings {
     double? strength,
     VideoDebandingQuality? quality,
   }) => VideoDebandingSettings(
-        enabled: enabled ?? this.enabled,
-        strength: strength ?? this.strength,
-        quality: quality ?? this.quality,
-      );
+    enabled: enabled ?? this.enabled,
+    strength: strength ?? this.strength,
+    quality: quality ?? this.quality,
+  );
 
   /// mpv's native deband video filter. A larger range/threshold removes
   /// stronger gradient bands but can soften fine texture.
@@ -44,10 +45,10 @@ class VideoDebandingSettings {
   }
 
   Map<String, Object> toJson() => {
-        'enabled': enabled,
-        'strength': strength,
-        'quality': quality.name,
-      };
+    'enabled': enabled,
+    'strength': strength,
+    'quality': quality.name,
+  };
 
   static Future<VideoDebandingSettings> load() async {
     try {

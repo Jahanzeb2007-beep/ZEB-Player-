@@ -23,12 +23,16 @@ class _Fallback<T> extends LocalizationsDelegate<T> {
   bool shouldReload(covariant _Fallback<T> old) => false;
 }
 
-final List<LocalizationsDelegate<dynamic>> kFlutterFallbackDelegates = <LocalizationsDelegate<dynamic>>[
+final List<LocalizationsDelegate<dynamic>>
+kFlutterFallbackDelegates = <LocalizationsDelegate<dynamic>>[
   const _Fallback<MaterialLocalizations>(GlobalMaterialLocalizations.delegate),
   const _Fallback<WidgetsLocalizations>(GlobalWidgetsLocalizations.delegate),
-  const _Fallback<CupertinoLocalizations>(GlobalCupertinoLocalizations.delegate),
+  const _Fallback<CupertinoLocalizations>(
+    GlobalCupertinoLocalizations.delegate,
+  ),
 ];
 
 /// Used by tests and the app builder.
 @visibleForTesting
-bool flutterKnowsLocale(Locale l) => GlobalMaterialLocalizations.delegate.isSupported(l);
+bool flutterKnowsLocale(Locale l) =>
+    GlobalMaterialLocalizations.delegate.isSupported(l);

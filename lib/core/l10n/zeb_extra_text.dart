@@ -10,9 +10,11 @@ class ZebText {
   static ZebText of(BuildContext context) =>
       ZebText._(Localizations.localeOf(context).languageCode);
 
-  String t(String key) => (_all[_code] ?? const <String, String>{})[key] ?? _all['en']![key] ?? key;
+  String t(String key) =>
+      (_all[_code] ?? const <String, String>{})[key] ?? _all['en']![key] ?? key;
 
-  static const Map<String, Map<String, String>> _all = <String, Map<String, String>>{
+  static const Map<String, Map<String, String>>
+  _all = <String, Map<String, String>>{
     'en': <String, String>{
       'softwareUpdate': 'Software update',
       'checkForUpdates': 'Check for updates',
@@ -26,13 +28,16 @@ class ZebText {
       'installing': 'Opening the installer…',
       'allowInstall':
           'In the screen that opened, allow ZEB Player to install apps. Then come back and tap “Update now” again.',
-      'noInternet': 'Could not reach the update server. Check your internet and try again.',
-      'badFile': 'The downloaded file did not pass the safety check, so it was deleted. Please try again.',
+      'noInternet':
+          'Could not reach the update server. Check your internet and try again.',
+      'badFile':
+          'The downloaded file did not pass the safety check, so it was deleted. Please try again.',
       'failed': 'The update did not finish. Please try again.',
       'tryAgain': 'Try again',
       'later': 'Later',
       'autoCheck': 'Check when the app opens',
-      'autoCheckSub': 'Looks for a new version a few seconds after the app opens. Nothing else is sent.',
+      'autoCheckSub':
+          'Looks for a new version a few seconds after the app opens. Nothing else is sent.',
       'installedVersion': 'Installed version',
       'newVersion': 'New version',
       'size': 'Size',
@@ -54,14 +59,20 @@ class ZebText {
       'groupPersonal': 'Personalise',
       'groupPrivacy': 'Privacy and security',
       'groupApp': 'App and updates',
-      'f1': 'Plays almost every video and audio file. It uses several playback engines and picks the best one for each file by itself.',
-      'f2': 'Music player with queue, equalizer, synced lyrics, sleep timer and home-screen widgets.',
+      'f1':
+          'Plays almost every video and audio file. It uses several playback engines and picks the best one for each file by itself.',
+      'f2':
+          'Music player with queue, equalizer, synced lyrics, sleep timer and home-screen widgets.',
       'f3': 'Cast videos to a TV (Chromecast and other devices).',
       'f4': 'Plays online links and YouTube pages inside the app.',
-      'f5': 'Private Vault for hidden videos, protected by PIN, fingerprint and a Recovery Key.',
-      'f6': 'Video enhancement and smart features: Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning and Mood-Sync Edge Glow.',
-      'f7': 'Subtitles from files on your phone, gesture controls and background playback.',
-      'f8': '96 languages, with right-to-left layout for Urdu, Arabic and more.',
+      'f5':
+          'Private Vault for hidden videos, protected by PIN, fingerprint and a Recovery Key.',
+      'f6':
+          'Video enhancement and smart features: Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning and Mood-Sync Edge Glow.',
+      'f7':
+          'Subtitles from files on your phone, gesture controls and background playback.',
+      'f8':
+          '96 languages, with right-to-left layout for Urdu, Arabic and more.',
       'f9': 'No ads, no account, no analytics and no tracking.',
     },
     'ur': <String, String>{
@@ -77,13 +88,16 @@ class ZebText {
       'installing': 'انسٹالر کھل رہا ہے…',
       'allowInstall':
           'جو اسکرین کھلی ہے اس میں ZEB Player کو ایپس انسٹال کرنے کی اجازت دیں۔ پھر واپس آ کر دوبارہ “ابھی اپڈیٹ کریں” دبائیں۔',
-      'noInternet': 'اپڈیٹ سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
-      'badFile': 'ڈاؤنلوڈ کی ہوئی فائل حفاظتی جانچ میں پوری نہیں اتری، اس لیے مٹا دی گئی۔ براہِ کرم دوبارہ کوشش کریں۔',
+      'noInternet':
+          'اپڈیٹ سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+      'badFile':
+          'ڈاؤنلوڈ کی ہوئی فائل حفاظتی جانچ میں پوری نہیں اتری، اس لیے مٹا دی گئی۔ براہِ کرم دوبارہ کوشش کریں۔',
       'failed': 'اپڈیٹ مکمل نہیں ہوئی۔ براہِ کرم دوبارہ کوشش کریں۔',
       'tryAgain': 'دوبارہ کوشش کریں',
       'later': 'بعد میں',
       'autoCheck': 'ایپ کھلتے ہی چیک کریں',
-      'autoCheckSub': 'ایپ کھلنے کے چند سیکنڈ بعد نیا ورژن دیکھتی ہے۔ اس کے علاوہ کچھ نہیں بھیجا جاتا۔',
+      'autoCheckSub':
+          'ایپ کھلنے کے چند سیکنڈ بعد نیا ورژن دیکھتی ہے۔ اس کے علاوہ کچھ نہیں بھیجا جاتا۔',
       'installedVersion': 'انسٹال شدہ ورژن',
       'newVersion': 'نیا ورژن',
       'size': 'سائز',
@@ -105,12 +119,16 @@ class ZebText {
       'groupPersonal': 'اپنی پسند',
       'groupPrivacy': 'رازداری اور حفاظت',
       'groupApp': 'ایپ اور اپڈیٹ',
-      'f1': 'تقریباً ہر ویڈیو اور آڈیو فائل چلاتا ہے۔ کئی پلے بیک انجن استعمال کرتا ہے اور ہر فائل کے لیے بہترین انجن خود چنتا ہے۔',
-      'f2': 'میوزک پلیئر: قطار، ایکولائزر، ہم وقت بول، سلیپ ٹائمر اور ہوم اسکرین ویجٹ۔',
+      'f1':
+          'تقریباً ہر ویڈیو اور آڈیو فائل چلاتا ہے۔ کئی پلے بیک انجن استعمال کرتا ہے اور ہر فائل کے لیے بہترین انجن خود چنتا ہے۔',
+      'f2':
+          'میوزک پلیئر: قطار، ایکولائزر، ہم وقت بول، سلیپ ٹائمر اور ہوم اسکرین ویجٹ۔',
       'f3': 'ویڈیو ٹی وی پر کاسٹ کریں (Chromecast اور دوسرے آلات)۔',
       'f4': 'آن لائن لنک اور YouTube صفحات ایپ کے اندر چلاتا ہے۔',
-      'f5': 'چھپی ہوئی ویڈیوز کے لیے پرائیویٹ والٹ، جو PIN، فنگر پرنٹ اور ریکوری کی سے محفوظ ہے۔',
-      'f6': 'ویڈیو بہتر بنانے اور سمارٹ فیچرز: Sleep-Smart Playback، Noise-Adaptive Audio، Replay-Loop Learning اور Mood-Sync Edge Glow۔',
+      'f5':
+          'چھپی ہوئی ویڈیوز کے لیے پرائیویٹ والٹ، جو PIN، فنگر پرنٹ اور ریکوری کی سے محفوظ ہے۔',
+      'f6':
+          'ویڈیو بہتر بنانے اور سمارٹ فیچرز: Sleep-Smart Playback، Noise-Adaptive Audio، Replay-Loop Learning اور Mood-Sync Edge Glow۔',
       'f7': 'فون کی فائلوں سے سب ٹائٹل، اشاروں سے کنٹرول اور بیک گراؤنڈ پلے۔',
       'f8': '96 زبانیں، اردو، عربی وغیرہ کے لیے دائیں سے بائیں لے آؤٹ کے ساتھ۔',
       'f9': 'کوئی اشتہار، اکاؤنٹ، اینالیٹکس یا ٹریکنگ نہیں۔',
@@ -128,13 +146,16 @@ class ZebText {
       'installing': 'इंस्टॉलर खुल रहा है…',
       'allowInstall':
           'जो स्क्रीन खुली है उसमें ZEB Player को ऐप इंस्टॉल करने की अनुमति दें। फिर वापस आकर दोबारा “अभी अपडेट करें” दबाएँ।',
-      'noInternet': 'अपडेट सर्वर से संपर्क नहीं हो सका। इंटरनेट जाँचकर दोबारा कोशिश करें।',
-      'badFile': 'डाउनलोड की गई फ़ाइल सुरक्षा जाँच में पूरी नहीं उतरी, इसलिए हटा दी गई। कृपया दोबारा कोशिश करें।',
+      'noInternet':
+          'अपडेट सर्वर से संपर्क नहीं हो सका। इंटरनेट जाँचकर दोबारा कोशिश करें।',
+      'badFile':
+          'डाउनलोड की गई फ़ाइल सुरक्षा जाँच में पूरी नहीं उतरी, इसलिए हटा दी गई। कृपया दोबारा कोशिश करें।',
       'failed': 'अपडेट पूरा नहीं हुआ। कृपया दोबारा कोशिश करें।',
       'tryAgain': 'दोबारा कोशिश करें',
       'later': 'बाद में',
       'autoCheck': 'ऐप खुलते ही जाँचें',
-      'autoCheckSub': 'ऐप खुलने के कुछ सेकंड बाद नया वर्ज़न देखता है। इसके अलावा कुछ नहीं भेजा जाता।',
+      'autoCheckSub':
+          'ऐप खुलने के कुछ सेकंड बाद नया वर्ज़न देखता है। इसके अलावा कुछ नहीं भेजा जाता।',
       'installedVersion': 'इंस्टॉल किया हुआ वर्ज़न',
       'newVersion': 'नया वर्ज़न',
       'size': 'साइज़',
@@ -156,12 +177,16 @@ class ZebText {
       'groupPersonal': 'अपनी पसंद',
       'groupPrivacy': 'गोपनीयता और सुरक्षा',
       'groupApp': 'ऐप और अपडेट',
-      'f1': 'लगभग हर वीडियो और ऑडियो फ़ाइल चलाता है। कई प्लेबैक इंजन इस्तेमाल करता है और हर फ़ाइल के लिए सबसे अच्छा इंजन ख़ुद चुनता है।',
-      'f2': 'म्यूज़िक प्लेयर: क़तार, इक्वलाइज़र, सिंक्ड बोल, स्लीप टाइमर और होम-स्क्रीन विजेट।',
+      'f1':
+          'लगभग हर वीडियो और ऑडियो फ़ाइल चलाता है। कई प्लेबैक इंजन इस्तेमाल करता है और हर फ़ाइल के लिए सबसे अच्छा इंजन ख़ुद चुनता है।',
+      'f2':
+          'म्यूज़िक प्लेयर: क़तार, इक्वलाइज़र, सिंक्ड बोल, स्लीप टाइमर और होम-स्क्रीन विजेट।',
       'f3': 'वीडियो टीवी पर कास्ट करें (Chromecast और दूसरे डिवाइस)।',
       'f4': 'ऑनलाइन लिंक और YouTube पेज ऐप के अंदर चलाता है।',
-      'f5': 'छिपे वीडियो के लिए प्राइवेट वॉल्ट, जो PIN, फ़िंगरप्रिंट और रिकवरी की से सुरक्षित है।',
-      'f6': 'वीडियो बेहतर बनाने और स्मार्ट फ़ीचर: Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning और Mood-Sync Edge Glow।',
+      'f5':
+          'छिपे वीडियो के लिए प्राइवेट वॉल्ट, जो PIN, फ़िंगरप्रिंट और रिकवरी की से सुरक्षित है।',
+      'f6':
+          'वीडियो बेहतर बनाने और स्मार्ट फ़ीचर: Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning और Mood-Sync Edge Glow।',
       'f7': 'फ़ोन की फ़ाइलों से सबटाइटल, इशारों से कंट्रोल और बैकग्राउंड प्ले।',
       'f8': '96 भाषाएँ, उर्दू, अरबी आदि के लिए दाएँ-से-बाएँ लेआउट के साथ।',
       'f9': 'कोई विज्ञापन, अकाउंट, एनालिटिक्स या ट्रैकिंग नहीं।',

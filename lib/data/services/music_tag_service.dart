@@ -41,7 +41,8 @@ class MusicTagService {
             header[1] == 0x44 &&
             header[2] == 0x33) {
           // ID3v2
-          final int size = ((header[6] & 0x7F) << 21) |
+          final int size =
+              ((header[6] & 0x7F) << 21) |
               ((header[7] & 0x7F) << 14) |
               ((header[8] & 0x7F) << 7) |
               (header[9] & 0x7F);
@@ -77,18 +78,20 @@ class MusicTagService {
 
     int offset = 0;
     while (offset + 10 <= data.length) {
-      final String frameId = String.fromCharCodes(data.sublist(offset, offset + 4));
+      final String frameId = String.fromCharCodes(
+        data.sublist(offset, offset + 4),
+      );
       if (frameId.codeUnits.every((int c) => c == 0)) break;
 
       final int frameSize = majorVersion == 4
           ? (((data[offset + 4] & 0x7F) << 21) |
-              ((data[offset + 5] & 0x7F) << 14) |
-              ((data[offset + 6] & 0x7F) << 7) |
-              (data[offset + 7] & 0x7F))
+                ((data[offset + 5] & 0x7F) << 14) |
+                ((data[offset + 6] & 0x7F) << 7) |
+                (data[offset + 7] & 0x7F))
           : ((data[offset + 4] << 24) |
-              (data[offset + 5] << 16) |
-              (data[offset + 6] << 8) |
-              data[offset + 7]);
+                (data[offset + 5] << 16) |
+                (data[offset + 6] << 8) |
+                data[offset + 7]);
       offset += 10;
       if (frameSize <= 0 || offset + frameSize > data.length) break;
 
@@ -134,7 +137,8 @@ class MusicTagService {
         final int enc = body[0];
         int idx = 4; // skip encoding (1) + language (3)
         if (enc == 1 || enc == 2) {
-          while (idx + 1 < body.length && !(body[idx] == 0 && body[idx + 1] == 0)) {
+          while (idx + 1 < body.length &&
+              !(body[idx] == 0 && body[idx + 1] == 0)) {
             idx += 2;
           }
           idx += 2;
@@ -221,15 +225,16 @@ class MusicTagService {
   /// 4) Atomically replaces original via MusicChannel.replaceFileFromTemp
   /// 5) Returns TagHistoryEntry for 30-day Undo
   static Future<({bool ok, String message, TagHistoryEntry? historyEntry})>
-      writeTagsSafely({
+  writeTagsSafely({
     required SongItem song,
     required TagSnapshot nextTags,
   }) async {
     final TagSnapshot before = TagSnapshot.fromSong(song);
 
     if (song.uri.isNotEmpty) {
-      final bool granted =
-          await MusicChannel.requestWritePermission(<String>[song.uri]);
+      final bool granted = await MusicChannel.requestWritePermission(<String>[
+        song.uri,
+      ]);
       if (!granted) {
         return (
           ok: false,
@@ -313,7 +318,8 @@ class MusicTagService {
         all[0] == 0x49 &&
         all[1] == 0x44 &&
         all[2] == 0x33) {
-      final int existingSize = ((all[6] & 0x7F) << 21) |
+      final int existingSize =
+          ((all[6] & 0x7F) << 21) |
           ((all[7] & 0x7F) << 14) |
           ((all[8] & 0x7F) << 7) |
           (all[9] & 0x7F);
@@ -366,9 +372,9 @@ class MusicTagService {
   }
 
   static List<int> _syncsafe(int value) => <int>[
-        (value >> 21) & 0x7F,
-        (value >> 14) & 0x7F,
-        (value >> 7) & 0x7F,
-        value & 0x7F,
-      ];
+    (value >> 21) & 0x7F,
+    (value >> 14) & 0x7F,
+    (value >> 7) & 0x7F,
+    value & 0x7F,
+  ];
 }

@@ -143,16 +143,16 @@ class SongItem {
   }
 
   Video toVideo() => Video(<String, dynamic>{
-        'name': title.isNotEmpty ? title : fileName,
-        'uri': uri,
-        'path': path,
-        'duration': durationMs,
-        'size': sizeBytes,
-        'modifiedAt': modifiedAtMs,
-        'bucket': folderName,
-        'width': 0,
-        'height': 0,
-      });
+    'name': title.isNotEmpty ? title : fileName,
+    'uri': uri,
+    'path': path,
+    'duration': durationMs,
+    'size': sizeBytes,
+    'modifiedAt': modifiedAtMs,
+    'bucket': folderName,
+    'width': 0,
+    'height': 0,
+  });
 
   SongItem copyWith({
     String? mediaKey,
@@ -251,100 +251,100 @@ class SongItem {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'mediaKey': mediaKey,
-        'uri': uri,
-        'path': path,
-        'fileName': fileName,
-        'folderPath': folderPath,
-        'folderName': folderName,
-        'title': title,
-        'artist': artist,
-        'album': album,
-        'albumArtist': albumArtist,
-        'genre': genre,
-        'composer': composer,
-        'comment': comment,
-        'trackNo': trackNo,
-        'discNo': discNo,
-        'year': year,
-        'durationMs': durationMs,
-        'sizeBytes': sizeBytes,
-        'bitrateKbps': bitrateKbps,
-        'sampleRateHz': sampleRateHz,
-        'bitDepth': bitDepth,
-        'channels': channels,
-        'container': container,
-        'codec': codec,
-        'isLossless': isLossless,
-        'isPlayable': isPlayable,
-        'playabilityReason': playabilityReason,
-        'artworkPath': artworkPath,
-        'lyricsPath': lyricsPath,
-        'embeddedLyrics': embeddedLyrics,
-        'addedAtMs': addedAtMs,
-        'modifiedAtMs': modifiedAtMs,
-        'playCount': playCount,
-        'skipCount': skipCount,
-        'lastPlayedAtMs': lastPlayedAtMs,
-        'rating': rating,
-        'isFavorite': isFavorite,
-        'isHidden': isHidden,
-        'isInVault': isInVault,
-        'replayGainTrackDb': replayGainTrackDb,
-        'replayGainAlbumDb': replayGainAlbumDb,
-        'replayGainPeak': replayGainPeak,
-        'fingerprintLite': fingerprintLite,
-        'mojibakeHint': mojibakeHint,
-        'lastPositionMs': lastPositionMs,
-      };
+    'mediaKey': mediaKey,
+    'uri': uri,
+    'path': path,
+    'fileName': fileName,
+    'folderPath': folderPath,
+    'folderName': folderName,
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'albumArtist': albumArtist,
+    'genre': genre,
+    'composer': composer,
+    'comment': comment,
+    'trackNo': trackNo,
+    'discNo': discNo,
+    'year': year,
+    'durationMs': durationMs,
+    'sizeBytes': sizeBytes,
+    'bitrateKbps': bitrateKbps,
+    'sampleRateHz': sampleRateHz,
+    'bitDepth': bitDepth,
+    'channels': channels,
+    'container': container,
+    'codec': codec,
+    'isLossless': isLossless,
+    'isPlayable': isPlayable,
+    'playabilityReason': playabilityReason,
+    'artworkPath': artworkPath,
+    'lyricsPath': lyricsPath,
+    'embeddedLyrics': embeddedLyrics,
+    'addedAtMs': addedAtMs,
+    'modifiedAtMs': modifiedAtMs,
+    'playCount': playCount,
+    'skipCount': skipCount,
+    'lastPlayedAtMs': lastPlayedAtMs,
+    'rating': rating,
+    'isFavorite': isFavorite,
+    'isHidden': isHidden,
+    'isInVault': isInVault,
+    'replayGainTrackDb': replayGainTrackDb,
+    'replayGainAlbumDb': replayGainAlbumDb,
+    'replayGainPeak': replayGainPeak,
+    'fingerprintLite': fingerprintLite,
+    'mojibakeHint': mojibakeHint,
+    'lastPositionMs': lastPositionMs,
+  };
 
   factory SongItem.fromJson(Map<String, dynamic> m) => SongItem(
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        uri: (m['uri'] ?? '') as String,
-        path: (m['path'] ?? '') as String,
-        fileName: (m['fileName'] ?? '') as String,
-        folderPath: (m['folderPath'] ?? '') as String,
-        folderName: (m['folderName'] ?? '') as String,
-        title: (m['title'] ?? '') as String,
-        artist: (m['artist'] ?? 'Unknown Artist') as String,
-        album: (m['album'] ?? 'Unknown Album') as String,
-        albumArtist: (m['albumArtist'] ?? '') as String,
-        genre: (m['genre'] ?? 'Unknown Genre') as String,
-        composer: (m['composer'] ?? '') as String,
-        comment: (m['comment'] ?? '') as String,
-        trackNo: (m['trackNo'] as num?)?.toInt() ?? 0,
-        discNo: (m['discNo'] as num?)?.toInt() ?? 1,
-        year: (m['year'] as num?)?.toInt() ?? 0,
-        durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
-        sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
-        bitrateKbps: (m['bitrateKbps'] as num?)?.toInt() ?? 0,
-        sampleRateHz: (m['sampleRateHz'] as num?)?.toInt() ?? 44100,
-        bitDepth: (m['bitDepth'] as num?)?.toInt() ?? 16,
-        channels: (m['channels'] as num?)?.toInt() ?? 2,
-        container: (m['container'] ?? 'mp3') as String,
-        codec: (m['codec'] ?? 'mp3') as String,
-        isLossless: (m['isLossless'] as bool?) ?? false,
-        isPlayable: (m['isPlayable'] as bool?) ?? true,
-        playabilityReason: (m['playabilityReason'] ?? '') as String,
-        artworkPath: (m['artworkPath'] ?? '') as String,
-        lyricsPath: (m['lyricsPath'] ?? '') as String,
-        embeddedLyrics: (m['embeddedLyrics'] ?? '') as String,
-        addedAtMs: (m['addedAtMs'] as num?)?.toInt() ?? 0,
-        modifiedAtMs: (m['modifiedAtMs'] as num?)?.toInt() ?? 0,
-        playCount: (m['playCount'] as num?)?.toInt() ?? 0,
-        skipCount: (m['skipCount'] as num?)?.toInt() ?? 0,
-        lastPlayedAtMs: (m['lastPlayedAtMs'] as num?)?.toInt() ?? 0,
-        rating: (m['rating'] as num?)?.toDouble() ?? 0.0,
-        isFavorite: (m['isFavorite'] as bool?) ?? false,
-        isHidden: (m['isHidden'] as bool?) ?? false,
-        isInVault: (m['isInVault'] as bool?) ?? false,
-        replayGainTrackDb: (m['replayGainTrackDb'] as num?)?.toDouble(),
-        replayGainAlbumDb: (m['replayGainAlbumDb'] as num?)?.toDouble(),
-        replayGainPeak: (m['replayGainPeak'] as num?)?.toDouble(),
-        fingerprintLite: (m['fingerprintLite'] ?? '') as String,
-        mojibakeHint: (m['mojibakeHint'] ?? '') as String,
-        lastPositionMs: (m['lastPositionMs'] as num?)?.toInt() ?? 0,
-      );
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    uri: (m['uri'] ?? '') as String,
+    path: (m['path'] ?? '') as String,
+    fileName: (m['fileName'] ?? '') as String,
+    folderPath: (m['folderPath'] ?? '') as String,
+    folderName: (m['folderName'] ?? '') as String,
+    title: (m['title'] ?? '') as String,
+    artist: (m['artist'] ?? 'Unknown Artist') as String,
+    album: (m['album'] ?? 'Unknown Album') as String,
+    albumArtist: (m['albumArtist'] ?? '') as String,
+    genre: (m['genre'] ?? 'Unknown Genre') as String,
+    composer: (m['composer'] ?? '') as String,
+    comment: (m['comment'] ?? '') as String,
+    trackNo: (m['trackNo'] as num?)?.toInt() ?? 0,
+    discNo: (m['discNo'] as num?)?.toInt() ?? 1,
+    year: (m['year'] as num?)?.toInt() ?? 0,
+    durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
+    sizeBytes: (m['sizeBytes'] as num?)?.toInt() ?? 0,
+    bitrateKbps: (m['bitrateKbps'] as num?)?.toInt() ?? 0,
+    sampleRateHz: (m['sampleRateHz'] as num?)?.toInt() ?? 44100,
+    bitDepth: (m['bitDepth'] as num?)?.toInt() ?? 16,
+    channels: (m['channels'] as num?)?.toInt() ?? 2,
+    container: (m['container'] ?? 'mp3') as String,
+    codec: (m['codec'] ?? 'mp3') as String,
+    isLossless: (m['isLossless'] as bool?) ?? false,
+    isPlayable: (m['isPlayable'] as bool?) ?? true,
+    playabilityReason: (m['playabilityReason'] ?? '') as String,
+    artworkPath: (m['artworkPath'] ?? '') as String,
+    lyricsPath: (m['lyricsPath'] ?? '') as String,
+    embeddedLyrics: (m['embeddedLyrics'] ?? '') as String,
+    addedAtMs: (m['addedAtMs'] as num?)?.toInt() ?? 0,
+    modifiedAtMs: (m['modifiedAtMs'] as num?)?.toInt() ?? 0,
+    playCount: (m['playCount'] as num?)?.toInt() ?? 0,
+    skipCount: (m['skipCount'] as num?)?.toInt() ?? 0,
+    lastPlayedAtMs: (m['lastPlayedAtMs'] as num?)?.toInt() ?? 0,
+    rating: (m['rating'] as num?)?.toDouble() ?? 0.0,
+    isFavorite: (m['isFavorite'] as bool?) ?? false,
+    isHidden: (m['isHidden'] as bool?) ?? false,
+    isInVault: (m['isInVault'] as bool?) ?? false,
+    replayGainTrackDb: (m['replayGainTrackDb'] as num?)?.toDouble(),
+    replayGainAlbumDb: (m['replayGainAlbumDb'] as num?)?.toDouble(),
+    replayGainPeak: (m['replayGainPeak'] as num?)?.toDouble(),
+    fingerprintLite: (m['fingerprintLite'] ?? '') as String,
+    mojibakeHint: (m['mojibakeHint'] ?? '') as String,
+    lastPositionMs: (m['lastPositionMs'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class AlbumGroup {
@@ -416,20 +416,20 @@ class MusicPlaylist {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'mediaKeys': mediaKeys,
-        'createdAtMs': createdAtMs,
-      };
+    'id': id,
+    'name': name,
+    'mediaKeys': mediaKeys,
+    'createdAtMs': createdAtMs,
+  };
 
   factory MusicPlaylist.fromJson(Map<String, dynamic> m) => MusicPlaylist(
-        id: (m['id'] ?? '') as String,
-        name: (m['name'] ?? '') as String,
-        mediaKeys: ((m['mediaKeys'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => e.toString())
-            .toList(),
-        createdAtMs: (m['createdAtMs'] as num?)?.toInt() ?? 0,
-      );
+    id: (m['id'] ?? '') as String,
+    name: (m['name'] ?? '') as String,
+    mediaKeys: ((m['mediaKeys'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => e.toString())
+        .toList(),
+    createdAtMs: (m['createdAtMs'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class SongBookmark {
@@ -448,20 +448,20 @@ class SongBookmark {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'mediaKey': mediaKey,
-        'positionMs': positionMs,
-        'label': label,
-        'createdAtMs': createdAtMs,
-      };
+    'id': id,
+    'mediaKey': mediaKey,
+    'positionMs': positionMs,
+    'label': label,
+    'createdAtMs': createdAtMs,
+  };
 
   factory SongBookmark.fromJson(Map<String, dynamic> m) => SongBookmark(
-        id: (m['id'] ?? '') as String,
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
-        label: (m['label'] ?? '') as String,
-        createdAtMs: (m['createdAtMs'] as num?)?.toInt() ?? 0,
-      );
+    id: (m['id'] ?? '') as String,
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
+    label: (m['label'] ?? '') as String,
+    createdAtMs: (m['createdAtMs'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class CrossfadeConfig {
@@ -480,23 +480,26 @@ class CrossfadeConfig {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'enabled': enabled,
-        'durationSeconds': durationSeconds,
-        'curve': curve.name,
-        'skipSameAlbumConsecutive': skipSameAlbumConsecutive,
-        'skipGaplessAlbums': skipGaplessAlbums,
-      };
+    'enabled': enabled,
+    'durationSeconds': durationSeconds,
+    'curve': curve.name,
+    'skipSameAlbumConsecutive': skipSameAlbumConsecutive,
+    'skipGaplessAlbums': skipGaplessAlbums,
+  };
 
   factory CrossfadeConfig.fromJson(Map<String, dynamic> m) => CrossfadeConfig(
-        enabled: (m['enabled'] as bool?) ?? true,
-        durationSeconds: ((m['durationSeconds'] as num?)?.toInt() ?? 4).clamp(0, 12),
-        curve: CrossfadeCurve.values.firstWhere(
-          (CrossfadeCurve c) => c.name == m['curve'],
-          orElse: () => CrossfadeCurve.equalPower,
-        ),
-        skipSameAlbumConsecutive: (m['skipSameAlbumConsecutive'] as bool?) ?? true,
-        skipGaplessAlbums: (m['skipGaplessAlbums'] as bool?) ?? true,
-      );
+    enabled: (m['enabled'] as bool?) ?? true,
+    durationSeconds: ((m['durationSeconds'] as num?)?.toInt() ?? 4).clamp(
+      0,
+      12,
+    ),
+    curve: CrossfadeCurve.values.firstWhere(
+      (CrossfadeCurve c) => c.name == m['curve'],
+      orElse: () => CrossfadeCurve.equalPower,
+    ),
+    skipSameAlbumConsecutive: (m['skipSameAlbumConsecutive'] as bool?) ?? true,
+    skipGaplessAlbums: (m['skipGaplessAlbums'] as bool?) ?? true,
+  );
 }
 
 class DeviceEqProfile {
@@ -607,67 +610,68 @@ class DeviceEqProfile {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'deviceKey': deviceKey,
-        'deviceLabel': deviceLabel,
-        'routeType': routeType.name,
-        'presetName': presetName,
-        'bands': bands,
-        'bands10': bands10,
-        'use10Band': use10Band,
-        'bass': bass,
-        'virtualizer': virtualizer,
-        'crossfeed': crossfeed,
-        'warmth': warmth,
-        'reverb': reverb,
-        'pitchSemitones': pitchSemitones,
-        'preservePitchOnSpeed': preservePitchOnSpeed,
-        'vocalMode': vocalMode.name,
-        'boost': boost,
-        'limiter': limiter,
-        'autoLevel': autoLevel,
-        'denoise': denoise,
-        'mono': mono,
-        'balance': balance,
-        'swapChannels': swapChannels,
-        'trimSilence': trimSilence,
-      };
+    'deviceKey': deviceKey,
+    'deviceLabel': deviceLabel,
+    'routeType': routeType.name,
+    'presetName': presetName,
+    'bands': bands,
+    'bands10': bands10,
+    'use10Band': use10Band,
+    'bass': bass,
+    'virtualizer': virtualizer,
+    'crossfeed': crossfeed,
+    'warmth': warmth,
+    'reverb': reverb,
+    'pitchSemitones': pitchSemitones,
+    'preservePitchOnSpeed': preservePitchOnSpeed,
+    'vocalMode': vocalMode.name,
+    'boost': boost,
+    'limiter': limiter,
+    'autoLevel': autoLevel,
+    'denoise': denoise,
+    'mono': mono,
+    'balance': balance,
+    'swapChannels': swapChannels,
+    'trimSilence': trimSilence,
+  };
 
   factory DeviceEqProfile.fromJson(Map<String, dynamic> m) => DeviceEqProfile(
-        deviceKey: (m['deviceKey'] ?? 'speaker') as String,
-        deviceLabel: (m['deviceLabel'] ?? 'Phone Speaker') as String,
-        routeType: OutputRouteType.values.firstWhere(
-          (OutputRouteType r) => r.name == m['routeType'],
-          orElse: () => OutputRouteType.speaker,
-        ),
-        presetName: (m['presetName'] ?? 'Flat') as String,
-        bands: ((m['bands'] as List<dynamic>?) ?? <dynamic>[0, 0, 0, 0, 0])
-            .map((dynamic e) => (e as num).toDouble())
-            .toList(),
-        bands10: ((m['bands10'] as List<dynamic>?) ??
+    deviceKey: (m['deviceKey'] ?? 'speaker') as String,
+    deviceLabel: (m['deviceLabel'] ?? 'Phone Speaker') as String,
+    routeType: OutputRouteType.values.firstWhere(
+      (OutputRouteType r) => r.name == m['routeType'],
+      orElse: () => OutputRouteType.speaker,
+    ),
+    presetName: (m['presetName'] ?? 'Flat') as String,
+    bands: ((m['bands'] as List<dynamic>?) ?? <dynamic>[0, 0, 0, 0, 0])
+        .map((dynamic e) => (e as num).toDouble())
+        .toList(),
+    bands10:
+        ((m['bands10'] as List<dynamic>?) ??
                 <dynamic>[0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
             .map((dynamic e) => (e as num).toDouble())
             .toList(),
-        use10Band: (m['use10Band'] as bool?) ?? false,
-        bass: (m['bass'] as num?)?.toInt() ?? 0,
-        virtualizer: (m['virtualizer'] as num?)?.toInt() ?? 0,
-        crossfeed: (m['crossfeed'] as num?)?.toInt() ?? 0,
-        warmth: (m['warmth'] as num?)?.toInt() ?? 0,
-        reverb: (m['reverb'] as num?)?.toInt() ?? 0,
-        pitchSemitones: (m['pitchSemitones'] as num?)?.toDouble() ?? 0.0,
-        preservePitchOnSpeed: (m['preservePitchOnSpeed'] as bool?) ?? true,
-        vocalMode: VocalDspMode.values.firstWhere(
-          (VocalDspMode v) => v.name == m['vocalMode'],
-          orElse: () => VocalDspMode.off,
-        ),
-        boost: (m['boost'] as num?)?.toInt() ?? 100,
-        limiter: (m['limiter'] as bool?) ?? true,
-        autoLevel: (m['autoLevel'] as bool?) ?? false,
-        denoise: (m['denoise'] as bool?) ?? false,
-        mono: (m['mono'] as bool?) ?? false,
-        balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
-        swapChannels: (m['swapChannels'] as bool?) ?? false,
-        trimSilence: (m['trimSilence'] as bool?) ?? false,
-      );
+    use10Band: (m['use10Band'] as bool?) ?? false,
+    bass: (m['bass'] as num?)?.toInt() ?? 0,
+    virtualizer: (m['virtualizer'] as num?)?.toInt() ?? 0,
+    crossfeed: (m['crossfeed'] as num?)?.toInt() ?? 0,
+    warmth: (m['warmth'] as num?)?.toInt() ?? 0,
+    reverb: (m['reverb'] as num?)?.toInt() ?? 0,
+    pitchSemitones: (m['pitchSemitones'] as num?)?.toDouble() ?? 0.0,
+    preservePitchOnSpeed: (m['preservePitchOnSpeed'] as bool?) ?? true,
+    vocalMode: VocalDspMode.values.firstWhere(
+      (VocalDspMode v) => v.name == m['vocalMode'],
+      orElse: () => VocalDspMode.off,
+    ),
+    boost: (m['boost'] as num?)?.toInt() ?? 100,
+    limiter: (m['limiter'] as bool?) ?? true,
+    autoLevel: (m['autoLevel'] as bool?) ?? false,
+    denoise: (m['denoise'] as bool?) ?? false,
+    mono: (m['mono'] as bool?) ?? false,
+    balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
+    swapChannels: (m['swapChannels'] as bool?) ?? false,
+    trimSilence: (m['trimSilence'] as bool?) ?? false,
+  );
 }
 
 /// On-device Acoustic DNA computed locally from decoded PCM (zero network).
@@ -691,24 +695,24 @@ class AudioDnaProfile {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'mediaKey': mediaKey,
-        'estimatedBpm': estimatedBpm,
-        'dynamicRangeDb': dynamicRangeDb,
-        'energyPercent': energyPercent,
-        'bassWeightPercent': bassWeightPercent,
-        'brightnessPercent': brightnessPercent,
-        'moodLabel': moodLabel,
-      };
+    'mediaKey': mediaKey,
+    'estimatedBpm': estimatedBpm,
+    'dynamicRangeDb': dynamicRangeDb,
+    'energyPercent': energyPercent,
+    'bassWeightPercent': bassWeightPercent,
+    'brightnessPercent': brightnessPercent,
+    'moodLabel': moodLabel,
+  };
 
   factory AudioDnaProfile.fromJson(Map<String, dynamic> m) => AudioDnaProfile(
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        estimatedBpm: (m['estimatedBpm'] as num?)?.toInt() ?? 0,
-        dynamicRangeDb: (m['dynamicRangeDb'] as num?)?.toDouble() ?? 0.0,
-        energyPercent: (m['energyPercent'] as num?)?.toInt() ?? 50,
-        bassWeightPercent: (m['bassWeightPercent'] as num?)?.toInt() ?? 50,
-        brightnessPercent: (m['brightnessPercent'] as num?)?.toInt() ?? 50,
-        moodLabel: (m['moodLabel'] ?? 'Balanced') as String,
-      );
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    estimatedBpm: (m['estimatedBpm'] as num?)?.toInt() ?? 0,
+    dynamicRangeDb: (m['dynamicRangeDb'] as num?)?.toDouble() ?? 0.0,
+    energyPercent: (m['energyPercent'] as num?)?.toInt() ?? 50,
+    bassWeightPercent: (m['bassWeightPercent'] as num?)?.toInt() ?? 50,
+    brightnessPercent: (m['brightnessPercent'] as num?)?.toInt() ?? 50,
+    moodLabel: (m['moodLabel'] ?? 'Balanced') as String,
+  );
 }
 
 /// Spectral Cutoff Heuristic result to help spot fake upsampled lossless files.
@@ -764,49 +768,49 @@ class TagSnapshot {
   });
 
   factory TagSnapshot.fromSong(SongItem s) => TagSnapshot(
-        mediaKey: s.mediaKey,
-        title: s.title,
-        artist: s.artist,
-        album: s.album,
-        albumArtist: s.albumArtist,
-        genre: s.genre,
-        composer: s.composer,
-        comment: s.comment,
-        trackNo: s.trackNo,
-        discNo: s.discNo,
-        year: s.year,
-        lyrics: s.embeddedLyrics,
-      );
+    mediaKey: s.mediaKey,
+    title: s.title,
+    artist: s.artist,
+    album: s.album,
+    albumArtist: s.albumArtist,
+    genre: s.genre,
+    composer: s.composer,
+    comment: s.comment,
+    trackNo: s.trackNo,
+    discNo: s.discNo,
+    year: s.year,
+    lyrics: s.embeddedLyrics,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'mediaKey': mediaKey,
-        'title': title,
-        'artist': artist,
-        'album': album,
-        'albumArtist': albumArtist,
-        'genre': genre,
-        'composer': composer,
-        'comment': comment,
-        'trackNo': trackNo,
-        'discNo': discNo,
-        'year': year,
-        'lyrics': lyrics,
-      };
+    'mediaKey': mediaKey,
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'albumArtist': albumArtist,
+    'genre': genre,
+    'composer': composer,
+    'comment': comment,
+    'trackNo': trackNo,
+    'discNo': discNo,
+    'year': year,
+    'lyrics': lyrics,
+  };
 
   factory TagSnapshot.fromJson(Map<String, dynamic> m) => TagSnapshot(
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        title: (m['title'] ?? '') as String,
-        artist: (m['artist'] ?? '') as String,
-        album: (m['album'] ?? '') as String,
-        albumArtist: (m['albumArtist'] ?? '') as String,
-        genre: (m['genre'] ?? '') as String,
-        composer: (m['composer'] ?? '') as String,
-        comment: (m['comment'] ?? '') as String,
-        trackNo: (m['trackNo'] as num?)?.toInt() ?? 0,
-        discNo: (m['discNo'] as num?)?.toInt() ?? 1,
-        year: (m['year'] as num?)?.toInt() ?? 0,
-        lyrics: (m['lyrics'] ?? '') as String,
-      );
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    title: (m['title'] ?? '') as String,
+    artist: (m['artist'] ?? '') as String,
+    album: (m['album'] ?? '') as String,
+    albumArtist: (m['albumArtist'] ?? '') as String,
+    genre: (m['genre'] ?? '') as String,
+    composer: (m['composer'] ?? '') as String,
+    comment: (m['comment'] ?? '') as String,
+    trackNo: (m['trackNo'] as num?)?.toInt() ?? 0,
+    discNo: (m['discNo'] as num?)?.toInt() ?? 1,
+    year: (m['year'] as num?)?.toInt() ?? 0,
+    lyrics: (m['lyrics'] ?? '') as String,
+  );
 
   String encode() => jsonEncode(toJson());
 }
@@ -831,24 +835,24 @@ class TagHistoryEntry {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'mediaKey': mediaKey,
-        'filePath': filePath,
-        'before': before.toJson(),
-        'after': after.toJson(),
-        'editedAtMs': editedAtMs,
-        'reverted': reverted,
-      };
+    'id': id,
+    'mediaKey': mediaKey,
+    'filePath': filePath,
+    'before': before.toJson(),
+    'after': after.toJson(),
+    'editedAtMs': editedAtMs,
+    'reverted': reverted,
+  };
 
   factory TagHistoryEntry.fromJson(Map<String, dynamic> m) => TagHistoryEntry(
-        id: (m['id'] ?? '') as String,
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        filePath: (m['filePath'] ?? '') as String,
-        before: TagSnapshot.fromJson((m['before'] as Map<String, dynamic>)),
-        after: TagSnapshot.fromJson((m['after'] as Map<String, dynamic>)),
-        editedAtMs: (m['editedAtMs'] as num?)?.toInt() ?? 0,
-        reverted: (m['reverted'] as bool?) ?? false,
-      );
+    id: (m['id'] ?? '') as String,
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    filePath: (m['filePath'] ?? '') as String,
+    before: TagSnapshot.fromJson((m['before'] as Map<String, dynamic>)),
+    after: TagSnapshot.fromJson((m['after'] as Map<String, dynamic>)),
+    editedAtMs: (m['editedAtMs'] as num?)?.toInt() ?? 0,
+    reverted: (m['reverted'] as bool?) ?? false,
+  );
 }
 
 class PlayLogEntry {
@@ -867,20 +871,20 @@ class PlayLogEntry {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'mediaKey': mediaKey,
-        'playedAtMs': playedAtMs,
-        'listenedMs': listenedMs,
-        'completed': completed,
-        'skipped': skipped,
-      };
+    'mediaKey': mediaKey,
+    'playedAtMs': playedAtMs,
+    'listenedMs': listenedMs,
+    'completed': completed,
+    'skipped': skipped,
+  };
 
   factory PlayLogEntry.fromJson(Map<String, dynamic> m) => PlayLogEntry(
-        mediaKey: (m['mediaKey'] ?? '') as String,
-        playedAtMs: (m['playedAtMs'] as num?)?.toInt() ?? 0,
-        listenedMs: (m['listenedMs'] as num?)?.toInt() ?? 0,
-        completed: (m['completed'] as bool?) ?? false,
-        skipped: (m['skipped'] as bool?) ?? false,
-      );
+    mediaKey: (m['mediaKey'] ?? '') as String,
+    playedAtMs: (m['playedAtMs'] as num?)?.toInt() ?? 0,
+    listenedMs: (m['listenedMs'] as num?)?.toInt() ?? 0,
+    completed: (m['completed'] as bool?) ?? false,
+    skipped: (m['skipped'] as bool?) ?? false,
+  );
 }
 
 class DuplicateGroup {
@@ -972,23 +976,24 @@ class HardwareTierProfile {
   });
 
   factory HardwareTierProfile.balancedDefault() => const HardwareTierProfile(
-        tierId: 'balancedTurbo',
-        tierLabel: 'Balanced Turbo (60/120Hz Adaptive)',
-        totalRamMb: 4096,
-        isLowRamDevice: false,
-        cpuCores: 8,
-        sdkInt: 33,
-        abi: 'arm64-v8a',
-        nativeLibraryLoaded: false,
-        nativeSampleRateHz: 48000,
-        nativeBurstFrames: 256,
-        artCacheMb: 12,
-        artMaxEntries: 180,
-        waveformBars: 96,
-        enableBackdropBlur: true,
-      );
+    tierId: 'balancedTurbo',
+    tierLabel: 'Balanced Turbo (60/120Hz Adaptive)',
+    totalRamMb: 4096,
+    isLowRamDevice: false,
+    cpuCores: 8,
+    sdkInt: 33,
+    abi: 'arm64-v8a',
+    nativeLibraryLoaded: false,
+    nativeSampleRateHz: 48000,
+    nativeBurstFrames: 256,
+    artCacheMb: 12,
+    artMaxEntries: 180,
+    waveformBars: 96,
+    enableBackdropBlur: true,
+  );
 
-  factory HardwareTierProfile.fromMap(Map<String, dynamic> m) => HardwareTierProfile(
+  factory HardwareTierProfile.fromMap(Map<String, dynamic> m) =>
+      HardwareTierProfile(
         tierId: (m['tierId'] ?? 'balancedTurbo') as String,
         tierLabel: (m['tierLabel'] ?? 'Balanced Turbo') as String,
         totalRamMb: (m['totalRamMb'] as num?)?.toInt() ?? 4096,
@@ -1032,31 +1037,35 @@ class HyperCoreConfig {
       fletcherMunsonContour:
           (fletcherMunsonContour ?? this.fletcherMunsonContour).clamp(0, 100),
       subHarmonicBass: (subHarmonicBass ?? this.subHarmonicBass).clamp(0, 100),
-      vocalPocketClarity:
-          (vocalPocketClarity ?? this.vocalPocketClarity).clamp(0, 100),
+      vocalPocketClarity: (vocalPocketClarity ?? this.vocalPocketClarity).clamp(
+        0,
+        100,
+      ),
       softKneeLimiter: softKneeLimiter ?? this.softKneeLimiter,
       adaptiveZeroJankUi: adaptiveZeroJankUi ?? this.adaptiveZeroJankUi,
     );
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'fletcherMunsonContour': fletcherMunsonContour,
-        'subHarmonicBass': subHarmonicBass,
-        'vocalPocketClarity': vocalPocketClarity,
-        'softKneeLimiter': softKneeLimiter,
-        'adaptiveZeroJankUi': adaptiveZeroJankUi,
-      };
+    'fletcherMunsonContour': fletcherMunsonContour,
+    'subHarmonicBass': subHarmonicBass,
+    'vocalPocketClarity': vocalPocketClarity,
+    'softKneeLimiter': softKneeLimiter,
+    'adaptiveZeroJankUi': adaptiveZeroJankUi,
+  };
 
   factory HyperCoreConfig.fromJson(Map<String, dynamic> m) => HyperCoreConfig(
-        fletcherMunsonContour:
-            ((m['fletcherMunsonContour'] as num?)?.toInt() ?? 45).clamp(0, 100),
-        subHarmonicBass:
-            ((m['subHarmonicBass'] as num?)?.toInt() ?? 35).clamp(0, 100),
-        vocalPocketClarity:
-            ((m['vocalPocketClarity'] as num?)?.toInt() ?? 25).clamp(0, 100),
-        softKneeLimiter: (m['softKneeLimiter'] as bool?) ?? true,
-        adaptiveZeroJankUi: (m['adaptiveZeroJankUi'] as bool?) ?? true,
-      );
+    fletcherMunsonContour: ((m['fletcherMunsonContour'] as num?)?.toInt() ?? 45)
+        .clamp(0, 100),
+    subHarmonicBass: ((m['subHarmonicBass'] as num?)?.toInt() ?? 35).clamp(
+      0,
+      100,
+    ),
+    vocalPocketClarity: ((m['vocalPocketClarity'] as num?)?.toInt() ?? 25)
+        .clamp(0, 100),
+    softKneeLimiter: (m['softKneeLimiter'] as bool?) ?? true,
+    adaptiveZeroJankUi: (m['adaptiveZeroJankUi'] as bool?) ?? true,
+  );
 }
 
 class HyperBenchmarkResult {
@@ -1074,4 +1083,3 @@ class HyperBenchmarkResult {
     required this.outputPeak,
   });
 }
-

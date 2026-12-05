@@ -58,8 +58,16 @@ class AutoPlaylistScreen extends StatelessWidget {
                         cache: player.artworkCache,
                         size: 44,
                       ),
-                      title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(song.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      title: Text(
+                        song.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        song.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       onTap: () => player.playQueueFromSongs(
                         queueId: queueId,
                         queueName: title,

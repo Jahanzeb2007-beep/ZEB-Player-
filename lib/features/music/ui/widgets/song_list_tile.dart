@@ -60,10 +60,7 @@ class SongListTile extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         leading: selectionMode
-            ? Checkbox(
-                value: isSelected,
-                onChanged: (_) => onTap(),
-              )
+            ? Checkbox(value: isSelected, onChanged: (_) => onTap())
             : SongArtworkThumb(song: song, cache: cache, size: 46, radius: 8),
         title: Row(
           children: <Widget>[
@@ -77,8 +74,8 @@ class SongListTile extends StatelessWidget {
                   color: !song.isPlayable
                       ? cs.error
                       : isCurrent
-                          ? cs.primary
-                          : cs.onSurface,
+                      ? cs.primary
+                      : cs.onSurface,
                 ),
               ),
             ),
@@ -88,9 +85,9 @@ class SongListTile extends StatelessWidget {
                 child: Text(
                   song.extension.toUpperCase(),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: cs.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    color: cs.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
@@ -102,8 +99,8 @@ class SongListTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: !song.isPlayable ? cs.error : cs.onSurfaceVariant,
-              ),
+            color: !song.isPlayable ? cs.error : cs.onSurfaceVariant,
+          ),
         ),
         trailing: PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded),
@@ -136,14 +133,28 @@ class SongListTile extends StatelessWidget {
             }
           },
           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-            PopupMenuItem<String>(value: 'next', child: Text(str.t('playNext'))),
-            PopupMenuItem<String>(value: 'queue', child: Text(str.t('addToQueue'))),
             PopupMenuItem<String>(
-                value: 'playlists', child: Text(str.t('addToPlaylists'))),
-            PopupMenuItem<String>(value: 'info', child: Text(str.t('songInfo'))),
+              value: 'next',
+              child: Text(str.t('playNext')),
+            ),
+            PopupMenuItem<String>(
+              value: 'queue',
+              child: Text(str.t('addToQueue')),
+            ),
+            PopupMenuItem<String>(
+              value: 'playlists',
+              child: Text(str.t('addToPlaylists')),
+            ),
+            PopupMenuItem<String>(
+              value: 'info',
+              child: Text(str.t('songInfo')),
+            ),
             if (!childLock) ...<PopupMenuEntry<String>>[
               const PopupMenuDivider(),
-              PopupMenuItem<String>(value: 'tags', child: Text(str.t('tagEditor'))),
+              PopupMenuItem<String>(
+                value: 'tags',
+                child: Text(str.t('tagEditor')),
+              ),
               PopupMenuItem<String>(
                 value: 'hide',
                 child: Text(song.isHidden ? 'Unhide song' : 'Hide song'),

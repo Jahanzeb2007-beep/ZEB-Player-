@@ -30,9 +30,9 @@ class GoogleCastAudioTrackController {
     required GoogleCastMessageTransport transport,
     required int mediaSessionId,
     Duration timeout = const Duration(seconds: 8),
-  })  : _transport = transport,
-        _mediaSessionId = mediaSessionId,
-        _timeout = timeout;
+  }) : _transport = transport,
+       _mediaSessionId = mediaSessionId,
+       _timeout = timeout;
 
   final GoogleCastMessageTransport _transport;
   final int _mediaSessionId;
@@ -83,9 +83,9 @@ class GoogleCastPlaybackRateController {
     required GoogleCastMessageTransport transport,
     required int mediaSessionId,
     Duration timeout = const Duration(seconds: 8),
-  })  : _transport = transport,
-        _mediaSessionId = mediaSessionId,
-        _timeout = timeout;
+  }) : _transport = transport,
+       _mediaSessionId = mediaSessionId,
+       _timeout = timeout;
 
   final GoogleCastMessageTransport _transport;
   final int _mediaSessionId;
@@ -96,7 +96,11 @@ class GoogleCastPlaybackRateController {
   Future<void> setRate(double rate) async {
     _ensureOpen();
     if (!rate.isFinite || rate <= 0 || rate > 4) {
-      throw ArgumentError.value(rate, 'rate', 'Expected a finite rate > 0 and <= 4');
+      throw ArgumentError.value(
+        rate,
+        'rate',
+        'Expected a finite rate > 0 and <= 4',
+      );
     }
     await _transport.request(
       namespace: GoogleCastAdvancedSession.mediaNamespace,
@@ -115,6 +119,7 @@ class GoogleCastPlaybackRateController {
   }
 
   void _ensureOpen() {
-    if (_closed) throw StateError('Google Cast playback-rate controller is closed');
+    if (_closed)
+      throw StateError('Google Cast playback-rate controller is closed');
   }
 }

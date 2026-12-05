@@ -12,9 +12,9 @@ class NoiseAdaptiveController extends ChangeNotifier {
     required AudioFx Function() currentFx,
     required Future<void> Function(AudioFx) applyFx,
     required bool Function() engineSupportsFx,
-  })  : _currentFx = currentFx,
-        _applyFx = applyFx,
-        _engineSupportsFx = engineSupportsFx;
+  }) : _currentFx = currentFx,
+       _applyFx = applyFx,
+       _engineSupportsFx = engineSupportsFx;
 
   static const String _owner = 'noise';
   static const Duration _windowDuration = Duration(seconds: 20);
@@ -81,11 +81,12 @@ class NoiseAdaptiveController extends ChangeNotifier {
 
   /// Uses the 10th percentile so short loud peaks do not define the floor.
   static double estimateAmbientFloor(List<double> values) {
-    final sorted = values
-        .where((value) => value.isFinite)
-        .map((value) => value.clamp(0.0, 90.0).toDouble())
-        .toList()
-      ..sort();
+    final sorted =
+        values
+            .where((value) => value.isFinite)
+            .map((value) => value.clamp(0.0, 90.0).toDouble())
+            .toList()
+          ..sort();
 
     if (sorted.isEmpty) return 0;
 
@@ -116,13 +117,11 @@ class NoiseAdaptiveController extends ChangeNotifier {
     if (manual) {
       level = manualLevel.clamp(0, 100).toDouble();
     } else {
-      level = ((ambientDb - 35.0) / 30.0 * 100.0)
-          .clamp(0.0, 100.0);
+      level = ((ambientDb - 35.0) / 30.0 * 100.0).clamp(0.0, 100.0);
     }
 
-    final scaled = level *
-        (_maximumAdaptiveBoost / 100.0) *
-        (safeStrength / 100.0);
+    final scaled =
+        level * (_maximumAdaptiveBoost / 100.0) * (safeStrength / 100.0);
 
     return scaled.round().clamp(0, _maximumAdaptiveBoost).toInt();
   }
@@ -308,10 +307,9 @@ class NoiseAdaptiveController extends ChangeNotifier {
 
     final now = DateTime.now();
 
-    _samples.add(_NoiseSample(
-      time: now,
-      db: event.db.clamp(0.0, 90.0).toDouble(),
-    ));
+    _samples.add(
+      _NoiseSample(time: now, db: event.db.clamp(0.0, 90.0).toDouble()),
+    );
 
     final cutoff = now.subtract(_windowDuration);
     _samples.removeWhere((sample) => sample.time.isBefore(cutoff));
@@ -326,10 +324,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
       _smoothedAmbientDb = floor;
       _lastHysteresisAmbientDb = floor;
     } else {
-      _smoothedAmbientDb = smoothAmbient(
-        _smoothedAmbientDb!,
-        floor,
-      );
+      _smoothedAmbientDb = smoothAmbient(_smoothedAmbientDb!, floor);
     }
 
     _maybeUpdate(now);
@@ -396,8 +391,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
       var hysteresisTarget = target;
 
       if (!_settings.noiseManual && _smoothedAmbientDb != null) {
-        final ambientChange =
-            _smoothedAmbientDb! - _lastHysteresisAmbientDb;
+        final ambientChange = _smoothedAmbientDb! - _lastHysteresisAmbientDb;
 
         hysteresisTarget = applyHysteresis(
           current: _boostPercent,
@@ -419,9 +413,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
 
       final effect = base.copyWith(
         profile: nextBoost > 0 ? 'noisy' : base.profile,
-        boost: (base.boost + nextBoost)
-            .clamp(100, AudioFx.maxBoost)
-            .toInt(),
+        boost: (base.boost + nextBoost).clamp(100, AudioFx.maxBoost).toInt(),
         limiter: true,
       );
 
@@ -474,10 +466,7 @@ class NoiseAdaptiveController extends ChangeNotifier {
 }
 
 class _NoiseSample {
-  const _NoiseSample({
-    required this.time,
-    required this.db,
-  });
+  const _NoiseSample({required this.time, required this.db});
 
   final DateTime time;
   final double db;

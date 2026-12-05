@@ -7,29 +7,51 @@ void main() {
 
   group('VideoDebandingSettings filter', () {
     test('default (45, balanced)', () {
-      expect(const VideoDebandingSettings().mpvFilter,
-          'deband=range=19:threshold=0.028:iterations=2:blur=no');
+      expect(
+        const VideoDebandingSettings().mpvFilter,
+        'deband=range=19:threshold=0.028:iterations=2:blur=no',
+      );
     });
 
     test('strongest setting with detail quality', () {
-      const s = VideoDebandingSettings(strength: 100, quality: VideoDebandingQuality.detail);
-      expect(s.mpvFilter, 'deband=range=32:threshold=0.050:iterations=4:blur=no');
+      const s = VideoDebandingSettings(
+        strength: 100,
+        quality: VideoDebandingQuality.detail,
+      );
+      expect(
+        s.mpvFilter,
+        'deband=range=32:threshold=0.050:iterations=4:blur=no',
+      );
     });
 
     test('weakest setting with performance quality', () {
-      const s = VideoDebandingSettings(strength: 0, quality: VideoDebandingQuality.performance);
-      expect(s.mpvFilter, 'deband=range=8:threshold=0.010:iterations=1:blur=no');
+      const s = VideoDebandingSettings(
+        strength: 0,
+        quality: VideoDebandingQuality.performance,
+      );
+      expect(
+        s.mpvFilter,
+        'deband=range=8:threshold=0.010:iterations=1:blur=no',
+      );
     });
 
     test('strength outside 0 - 100 is clamped', () {
-      expect(const VideoDebandingSettings(strength: 500).mpvFilter,
-          const VideoDebandingSettings(strength: 100).mpvFilter);
-      expect(const VideoDebandingSettings(strength: -5).mpvFilter,
-          const VideoDebandingSettings(strength: 0).mpvFilter);
+      expect(
+        const VideoDebandingSettings(strength: 500).mpvFilter,
+        const VideoDebandingSettings(strength: 100).mpvFilter,
+      );
+      expect(
+        const VideoDebandingSettings(strength: -5).mpvFilter,
+        const VideoDebandingSettings(strength: 0).mpvFilter,
+      );
     });
 
     test('copyWith changes only what is given', () {
-      const s = VideoDebandingSettings(enabled: true, strength: 70, quality: VideoDebandingQuality.detail);
+      const s = VideoDebandingSettings(
+        enabled: true,
+        strength: 70,
+        quality: VideoDebandingQuality.detail,
+      );
       final c = s.copyWith(strength: 20);
       expect(c.enabled, isTrue);
       expect(c.strength, 20.0);
@@ -46,7 +68,11 @@ void main() {
     });
 
     test('save then load returns the same settings', () async {
-      await const VideoDebandingSettings(enabled: true, strength: 80, quality: VideoDebandingQuality.detail).save();
+      await const VideoDebandingSettings(
+        enabled: true,
+        strength: 80,
+        quality: VideoDebandingQuality.detail,
+      ).save();
       final s = await VideoDebandingSettings.load();
       expect(s.enabled, isTrue);
       expect(s.strength, 80.0);
@@ -55,7 +81,8 @@ void main() {
 
     test('unknown quality and huge strength are repaired', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
-        'zeb_video_debanding_v1': '{"enabled":true,"strength":999,"quality":"ultra"}',
+        'zeb_video_debanding_v1':
+            '{"enabled":true,"strength":999,"quality":"ultra"}',
       });
       final s = await VideoDebandingSettings.load();
       expect(s.enabled, isTrue);
@@ -64,9 +91,13 @@ void main() {
     });
 
     test('damaged stored data falls back to the defaults', () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{'zeb_video_debanding_v1': 'not json'});
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'zeb_video_debanding_v1': 'not json',
+      });
       expect((await VideoDebandingSettings.load()).enabled, isFalse);
-      SharedPreferences.setMockInitialValues(<String, Object>{'zeb_video_debanding_v1': '[1,2]'});
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'zeb_video_debanding_v1': '[1,2]',
+      });
       expect((await VideoDebandingSettings.load()).strength, 45.0);
     });
   });

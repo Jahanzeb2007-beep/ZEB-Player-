@@ -5,14 +5,24 @@ enum CastPhase { idle, connecting, connected, error }
 enum CastPlayerState { idle, loading, buffering, playing, paused }
 
 /// What went wrong, as a short code. The UI turns the code into text (en / ur / hi).
-enum CastError { none, permission, noWifi, timeout, lost, unsupported, notFile, generic }
+enum CastError {
+  none,
+  permission,
+  noWifi,
+  timeout,
+  lost,
+  unsupported,
+  notFile,
+  generic,
+}
 
 class CastException implements Exception {
   CastException(this.code, [this.detail = '']);
   final String code;
   final String detail;
   @override
-  String toString() => 'CastException($code${detail.isEmpty ? '' : ': $detail'})';
+  String toString() =>
+      'CastException($code${detail.isEmpty ? '' : ': $detail'})';
 }
 
 class CastDevice {
@@ -70,7 +80,15 @@ class CastDevice {
   bool get isAudioOnly => !videoOut;
 
   @override
-  bool operator ==(Object other) => other is CastDevice && other.id == id && other.host == host && other.port == port && other.dlna == dlna && other.kodi == kodi && other.browser == browser && other.roku == roku;
+  bool operator ==(Object other) =>
+      other is CastDevice &&
+      other.id == id &&
+      other.host == host &&
+      other.port == port &&
+      other.dlna == dlna &&
+      other.kodi == kodi &&
+      other.browser == browser &&
+      other.roku == roku;
   @override
   int get hashCode => Object.hash(id, host, port, dlna, kodi, browser, roku);
   @override
@@ -79,7 +97,12 @@ class CastDevice {
 
 /// An audio or text track the TV reports for the playing media.
 class CastTrack {
-  const CastTrack({required this.id, required this.type, this.name = '', this.language = ''});
+  const CastTrack({
+    required this.id,
+    required this.type,
+    this.name = '',
+    this.language = '',
+  });
   final int id;
 
   /// "AUDIO", "TEXT" or "VIDEO".
@@ -89,7 +112,10 @@ class CastTrack {
   String get label {
     final n = name.trim();
     final l = language.trim();
-    if (n.isNotEmpty && l.isNotEmpty && !n.toLowerCase().contains(l.toLowerCase())) return '$n ($l)';
+    if (n.isNotEmpty &&
+        l.isNotEmpty &&
+        !n.toLowerCase().contains(l.toLowerCase()))
+      return '$n ($l)';
     if (n.isNotEmpty) return n;
     return l.isNotEmpty ? l : 'Track $id';
   }
@@ -97,7 +123,12 @@ class CastTrack {
 
 /// How subtitles look on the TV (Chromecast only). Colours are 0xRRGGBB.
 class CastSubStyle {
-  const CastSubStyle({this.scale = 1.0, this.textColor = 0xFFFFFF, this.bgColor = 0x000000, this.bgOpacity = 0.55});
+  const CastSubStyle({
+    this.scale = 1.0,
+    this.textColor = 0xFFFFFF,
+    this.bgColor = 0x000000,
+    this.bgOpacity = 0.55,
+  });
   final double scale;
   final int textColor;
   final int bgColor;
@@ -105,25 +136,30 @@ class CastSubStyle {
   /// 0 = no background box, 1 = solid.
   final double bgOpacity;
 
-  CastSubStyle copyWith({double? scale, int? textColor, int? bgColor, double? bgOpacity}) => CastSubStyle(
-        scale: scale ?? this.scale,
-        textColor: textColor ?? this.textColor,
-        bgColor: bgColor ?? this.bgColor,
-        bgOpacity: bgOpacity ?? this.bgOpacity,
-      );
+  CastSubStyle copyWith({
+    double? scale,
+    int? textColor,
+    int? bgColor,
+    double? bgOpacity,
+  }) => CastSubStyle(
+    scale: scale ?? this.scale,
+    textColor: textColor ?? this.textColor,
+    bgColor: bgColor ?? this.bgColor,
+    bgOpacity: bgOpacity ?? this.bgOpacity,
+  );
 
   static String _hex(int rgb, int alpha) =>
       '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}${alpha.toRadixString(16).padLeft(2, '0').toUpperCase()}';
 
   /// The `textTrackStyle` object of the Cast protocol.
   Map<String, dynamic> toJson() => {
-        'foregroundColor': _hex(textColor, 255),
-        'backgroundColor': _hex(bgColor, (bgOpacity.clamp(0.0, 1.0) * 255).round()),
-        'edgeType': bgOpacity < 0.2 ? 'OUTLINE' : 'NONE',
-        'edgeColor': '#000000FF',
-        'fontScale': scale.clamp(0.5, 2.5),
-        'windowType': 'NONE',
-      };
+    'foregroundColor': _hex(textColor, 255),
+    'backgroundColor': _hex(bgColor, (bgOpacity.clamp(0.0, 1.0) * 255).round()),
+    'edgeType': bgOpacity < 0.2 ? 'OUTLINE' : 'NONE',
+    'edgeColor': '#000000FF',
+    'fontScale': scale.clamp(0.5, 2.5),
+    'windowType': 'NONE',
+  };
 }
 
 class CastMediaStatus {
@@ -160,24 +196,24 @@ enum CastEventType { media, volume, closed, loadFailed }
 
 class CastEvent {
   const CastEvent.media(this.media)
-      : type = CastEventType.media,
-        volume = null,
-        muted = null,
-        message = '';
+    : type = CastEventType.media,
+      volume = null,
+      muted = null,
+      message = '';
   const CastEvent.volume(this.volume, this.muted)
-      : type = CastEventType.volume,
-        media = null,
-        message = '';
+    : type = CastEventType.volume,
+      media = null,
+      message = '';
   const CastEvent.closed(this.message)
-      : type = CastEventType.closed,
-        media = null,
-        volume = null,
-        muted = null;
+    : type = CastEventType.closed,
+      media = null,
+      volume = null,
+      muted = null;
   const CastEvent.loadFailed(this.message)
-      : type = CastEventType.loadFailed,
-        media = null,
-        volume = null,
-        muted = null;
+    : type = CastEventType.loadFailed,
+      media = null,
+      volume = null,
+      muted = null;
 
   final CastEventType type;
   final CastMediaStatus? media;

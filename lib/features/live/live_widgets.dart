@@ -27,14 +27,35 @@ class LivePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final double size = big ? 13 : 10.5;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 5 : 3),
-      decoration: BoxDecoration(color: const Color(0xFFE53935), borderRadius: BorderRadius.circular(8)),
+      padding: EdgeInsets.symmetric(
+        horizontal: big ? 10 : 7,
+        vertical: big ? 5 : 3,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE53935),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: big ? 7 : 6, height: big ? 7 : 6, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+          Container(
+            width: big ? 7 : 6,
+            height: big ? 7 : 6,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+          ),
           SizedBox(width: big ? 6 : 5),
-          Text(label, style: TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: size,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
+          ),
         ],
       ),
     );
@@ -67,13 +88,22 @@ class ChannelAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cat = channel.category;
-    final letter = channel.name.trim().isEmpty ? '?' : String.fromCharCode(channel.name.trim().runes.first).toUpperCase();
+    final letter = channel.name.trim().isEmpty
+        ? '?'
+        : String.fromCharCode(channel.name.trim().runes.first).toUpperCase();
     final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: cat.color, shape: BoxShape.circle),
-      child: Text(letter, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.46)),
+      child: Text(
+        letter,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: size * 0.46,
+        ),
+      ),
     );
     if (channel.logo.isEmpty) return fallback;
     return ClipOval(
@@ -85,7 +115,8 @@ class ChannelAvatar extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: (size * 3).round(),
           errorBuilder: (context, error, stack) => fallback,
-          loadingBuilder: (context, child, progress) => progress == null ? child : fallback,
+          loadingBuilder: (context, child, progress) =>
+              progress == null ? child : fallback,
         ),
       ),
     );
@@ -115,10 +146,19 @@ class _ChannelThumbState extends State<ChannelThumb> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [cat.color.withValues(alpha: 0.9), cat.color.withValues(alpha: 0.35)],
+          colors: [
+            cat.color.withValues(alpha: 0.9),
+            cat.color.withValues(alpha: 0.35),
+          ],
         ),
       ),
-      child: Center(child: Icon(cat.icon, size: 38, color: Colors.white.withValues(alpha: 0.75))),
+      child: Center(
+        child: Icon(
+          cat.icon,
+          size: 38,
+          color: Colors.white.withValues(alpha: 0.75),
+        ),
+      ),
     );
     if (_stage > 1) return background;
     final url = _stage == 0 ? c.thumbnail : c.thumbnailFallback;
@@ -136,11 +176,17 @@ class _ChannelThumbState extends State<ChannelThumb> {
           filterQuality: FilterQuality.low,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
             if (wasSynchronouslyLoaded) return child;
-            return AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOut, child: child);
+            return AnimatedOpacity(
+              opacity: frame == null ? 0 : 1,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+              child: child,
+            );
           },
           errorBuilder: (context, error, stack) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _stage == stage) setState(() => _stage = stage + 1);
+              if (mounted && _stage == stage)
+                setState(() => _stage = stage + 1);
             });
             return const SizedBox.shrink();
           },
@@ -174,7 +220,9 @@ class LiveChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final c = channel;
-    final details = c.subscribers > 0 ? '${c.countryName} · ${compactCount(c.subscribers)}' : c.countryName;
+    final details = c.subscribers > 0
+        ? '${c.countryName} · ${compactCount(c.subscribers)}'
+        : c.countryName;
     return Semantics(
       button: true,
       label: '${c.name}, ${c.countryName}, ${c.category.name}',
@@ -206,7 +254,11 @@ class LiveChannelCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Positioned(left: 8, top: 8, child: LivePill(label: strings.t('liveBadge'))),
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: LivePill(label: strings.t('liveBadge')),
+                      ),
                       Positioned(
                         right: 4,
                         top: 4,
@@ -216,15 +268,24 @@ class LiveChannelCard extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Tooltip(
-                              message: strings.t(isFavorite ? 'removeFav' : 'addFav'),
+                              message: strings.t(
+                                isFavorite ? 'removeFav' : 'addFav',
+                              ),
                               child: Container(
                                 width: 30,
                                 height: 30,
-                                decoration: const BoxDecoration(color: Color(0x66000000), shape: BoxShape.circle),
+                                decoration: const BoxDecoration(
+                                  color: Color(0x66000000),
+                                  shape: BoxShape.circle,
+                                ),
                                 child: Icon(
-                                  isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  isFavorite
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
                                   size: 18,
-                                  color: isFavorite ? const Color(0xFFFF5A7A) : Colors.white,
+                                  color: isFavorite
+                                      ? const Color(0xFFFF5A7A)
+                                      : Colors.white,
                                 ),
                               ),
                             ),
@@ -238,9 +299,18 @@ class LiveChannelCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(8)),
-                              child: Text(c.flag, style: const TextStyle(fontSize: 14)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0x66000000),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                c.flag,
+                                style: const TextStyle(fontSize: 14),
+                              ),
                             ),
                             const SizedBox(width: 6),
                             CategoryBadge(category: c.category, size: 24),
@@ -267,16 +337,36 @@ class LiveChannelCard extends StatelessWidget {
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                                  child: Text(
+                                    c.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
                                 ),
                                 if (c.verified) ...[
                                   const SizedBox(width: 4),
-                                  Icon(Icons.verified, size: 14, color: cs.primary),
+                                  Icon(
+                                    Icons.verified,
+                                    size: 14,
+                                    color: cs.primary,
+                                  ),
                                 ],
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(details, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                            Text(
+                              details,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -294,7 +384,14 @@ class LiveChannelCard extends StatelessWidget {
 
 /// A rounded filter button (country or category).
 class FilterPill extends StatelessWidget {
-  const FilterPill({super.key, required this.selected, required this.onTap, required this.label, this.leading, this.count});
+  const FilterPill({
+    super.key,
+    required this.selected,
+    required this.onTap,
+    required this.label,
+    this.leading,
+    this.count,
+  });
   final bool selected;
   final VoidCallback onTap;
   final String label;
@@ -317,10 +414,24 @@ class FilterPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 7)],
-              Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
               if (count != null) ...[
                 const SizedBox(width: 6),
-                Text('$count', style: TextStyle(color: fg.withValues(alpha: 0.7), fontWeight: FontWeight.w600, fontSize: 12)),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    color: fg.withValues(alpha: 0.7),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ],
           ),
@@ -338,8 +449,12 @@ class SkeletonCard extends StatefulWidget {
   State<SkeletonCard> createState() => _SkeletonCardState();
 }
 
-class _SkeletonCardState extends State<SkeletonCard> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat(reverse: true);
+class _SkeletonCardState extends State<SkeletonCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -352,23 +467,52 @@ class _SkeletonCardState extends State<SkeletonCard> with SingleTickerProviderSt
     final cs = Theme.of(context).colorScheme;
     final box = cs.onSurface.withValues(alpha: 0.09);
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.45, end: 1).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+      opacity: Tween<double>(
+        begin: 0.45,
+        end: 1,
+      ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(aspectRatio: 16 / 9, child: DecoratedBox(decoration: BoxDecoration(color: box, borderRadius: BorderRadius.circular(16)))),
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: box,
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(width: 32, height: 32, decoration: BoxDecoration(color: box, shape: BoxShape.circle)),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(color: box, shape: BoxShape.circle),
+              ),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(height: 11, width: 110, decoration: BoxDecoration(color: box, borderRadius: BorderRadius.circular(6))),
+                    Container(
+                      height: 11,
+                      width: 110,
+                      decoration: BoxDecoration(
+                        color: box,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
                     const SizedBox(height: 7),
-                    Container(height: 9, width: 70, decoration: BoxDecoration(color: box, borderRadius: BorderRadius.circular(6))),
+                    Container(
+                      height: 9,
+                      width: 70,
+                      decoration: BoxDecoration(
+                        color: box,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -382,7 +526,14 @@ class _SkeletonCardState extends State<SkeletonCard> with SingleTickerProviderSt
 
 /// Title row above a horizontal row of cards.
 class RailHeader extends StatelessWidget {
-  const RailHeader({super.key, required this.title, this.leading, this.count, this.onMore, this.moreLabel = ''});
+  const RailHeader({
+    super.key,
+    required this.title,
+    this.leading,
+    this.count,
+    this.onMore,
+    this.moreLabel = '',
+  });
   final String title;
   final Widget? leading;
   final int? count;
@@ -397,17 +548,35 @@ class RailHeader extends StatelessWidget {
       child: Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 10)],
-          Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
           if (count != null) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: cs.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-              child: Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cs.primary)),
+              decoration: BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: cs.primary,
+                ),
+              ),
             ),
           ],
           const Spacer(),
-          if (onMore != null) TextButton(onPressed: onMore, child: Text(moreLabel)),
+          if (onMore != null)
+            TextButton(onPressed: onMore, child: Text(moreLabel)),
         ],
       ),
     );

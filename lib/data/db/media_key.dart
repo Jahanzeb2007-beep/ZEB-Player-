@@ -16,7 +16,9 @@ class MediaKey {
 
   /// Pure helper used by tests: builds the key from already-read bytes.
   static String fromParts(int size, List<int> head, List<int> tail) {
-    final digest = sha1.convert([...head, ...tail]);  // zeb-ignore: file-identity key, not security; changing it would orphan saved positions
+    final digest = sha1.convert(
+      [...head, ...tail],
+    ); // zeb-ignore: file-identity key, not security; changing it would orphan saved positions
     return '$size:${digest.toString()}';
   }
 

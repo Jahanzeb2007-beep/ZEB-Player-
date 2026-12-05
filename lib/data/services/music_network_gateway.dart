@@ -28,7 +28,8 @@ class MusicNetworkGateway extends ChangeNotifier {
 
   bool get internetRadioOptIn => _internetRadioOptIn;
   int get networkRequestCount => _networkRequestCount;
-  List<NetworkAuditRecord> get records => List<NetworkAuditRecord>.unmodifiable(_records);
+  List<NetworkAuditRecord> get records =>
+      List<NetworkAuditRecord>.unmodifiable(_records);
 
   void setInternetRadioOptIn(bool enabled) {
     _internetRadioOptIn = enabled;

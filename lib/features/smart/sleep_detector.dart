@@ -76,9 +76,7 @@ class SleepDetector {
 
     _ensureStarted(now);
 
-    final evidence = event.face
-        ? event.closed.clamp(0.0, 1.0).toDouble()
-        : 0.6;
+    final evidence = event.face ? event.closed.clamp(0.0, 1.0).toDouble() : 0.6;
 
     _cameraSamples.add(_TimedValue(now, evidence));
     _removeOldCameraSamples(now);
@@ -113,8 +111,9 @@ class SleepDetector {
     final currentScore = _scoreFromSignals(signals);
     final threshold = _threshold;
 
-    final agreeingSignals =
-        signals.where((signal) => signal.value >= 0.6).length;
+    final agreeingSignals = signals
+        .where((signal) => signal.value >= 0.6)
+        .length;
 
     if (currentScore < threshold || agreeingSignals < 2) {
       _aboveThresholdSince = null;
@@ -192,10 +191,7 @@ class SleepDetector {
       final lastTouch = _lastTouchAt ?? _videoStartedAt ?? now;
       final waitSeconds = Duration(minutes: _safeWaitMinutes).inSeconds;
 
-      final idleSeconds = math.max(
-        0,
-        now.difference(lastTouch).inSeconds,
-      );
+      final idleSeconds = math.max(0, now.difference(lastTouch).inSeconds);
 
       final touchEvidence = waitSeconds <= 0
           ? 1.0
@@ -208,11 +204,12 @@ class SleepDetector {
       double motionEvidence = 0.0;
 
       if (_motionStill && _motionStillSince != null) {
-        final stillSeconds =
-            math.max(0, now.difference(_motionStillSince!).inSeconds);
+        final stillSeconds = math.max(
+          0,
+          now.difference(_motionStillSince!).inSeconds,
+        );
 
-        motionEvidence = (stillSeconds /
-                _motionFullEvidenceTime.inSeconds)
+        motionEvidence = (stillSeconds / _motionFullEvidenceTime.inSeconds)
             .clamp(0.0, 1.0)
             .toDouble();
       }
@@ -350,8 +347,9 @@ class SleepDetector {
 
     if (intervals.length < 2) return 0.0;
 
-    final validIntervals =
-        intervals.where((seconds) => seconds >= 1.0 && seconds <= 10.0);
+    final validIntervals = intervals.where(
+      (seconds) => seconds >= 1.0 && seconds <= 10.0,
+    );
 
     final validList = validIntervals.toList();
     if (validList.length < 2) return 0.0;
@@ -361,20 +359,22 @@ class SleepDetector {
 
     if (averageInterval <= 0) return 0.0;
 
-    final variance = validList
+    final variance =
+        validList
             .map((value) => math.pow(value - averageInterval, 2))
             .reduce((a, b) => a + b) /
         validList.length;
 
     final deviation = math.sqrt(variance);
-    final regularity =
-        (1.0 - deviation / averageInterval).clamp(0.0, 1.0).toDouble();
+    final regularity = (1.0 - deviation / averageInterval)
+        .clamp(0.0, 1.0)
+        .toDouble();
 
-    final quietness =
-        (1.0 - (quietFloor / 90.0)).clamp(0.0, 1.0).toDouble();
+    final quietness = (1.0 - (quietFloor / 90.0)).clamp(0.0, 1.0).toDouble();
 
-    final patternStrength =
-        (turningPoints.length / 6.0).clamp(0.0, 1.0).toDouble();
+    final patternStrength = (turningPoints.length / 6.0)
+        .clamp(0.0, 1.0)
+        .toDouble();
 
     // The microphone signal is intentionally weak because it hears the speaker.
     return (regularity * quietness * patternStrength * 0.7)

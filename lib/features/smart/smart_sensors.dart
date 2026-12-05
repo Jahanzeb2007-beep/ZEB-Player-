@@ -10,10 +10,7 @@ abstract class SmartEvent {
 
 /// Accelerometer event.
 class MotionEvent extends SmartEvent {
-  const MotionEvent({
-    required this.still,
-    required this.level,
-  });
+  const MotionEvent({required this.still, required this.level});
 
   final bool still;
   final double level;
@@ -22,19 +19,14 @@ class MotionEvent extends SmartEvent {
 /// Microphone loudness event.
 /// This contains a relative loudness value, never audio samples.
 class MicEvent extends SmartEvent {
-  const MicEvent({
-    required this.db,
-  });
+  const MicEvent({required this.db});
 
   final double db;
 }
 
 /// Front camera eye detection event.
 class EyesEvent extends SmartEvent {
-  const EyesEvent({
-    required this.face,
-    required this.closed,
-  });
+  const EyesEvent({required this.face, required this.closed});
 
   final bool face;
   final double closed;
@@ -66,11 +58,9 @@ class SmartSensors with WidgetsBindingObserver {
 
   static const MethodChannel _methodChannel = MethodChannel('zeb/smart');
 
-  static const EventChannel _eventChannel =
-      EventChannel('zeb/smart_events');
+  static const EventChannel _eventChannel = EventChannel('zeb/smart_events');
 
-  static const MethodChannel _systemChannel =
-      MethodChannel('zeb/system');
+  static const MethodChannel _systemChannel = MethodChannel('zeb/system');
 
   final StreamController<SmartEvent> _eventsController =
       StreamController<SmartEvent>.broadcast();
@@ -103,9 +93,7 @@ class SmartSensors with WidgetsBindingObserver {
 
   void _listenToNativeEvents() {
     try {
-      _nativeSubscription = _eventChannel
-          .receiveBroadcastStream()
-          .listen(
+      _nativeSubscription = _eventChannel.receiveBroadcastStream().listen(
         _handleNativeEvent,
         onError: (Object error) {
           if (error is MissingPluginException) {
@@ -145,9 +133,7 @@ class SmartSensors with WidgetsBindingObserver {
           final double db = _readDouble(event['db']);
 
           _eventsController.add(
-            MicEvent(
-              db: db.isFinite ? db.clamp(0.0, 90.0) : 0.0,
-            ),
+            MicEvent(db: db.isFinite ? db.clamp(0.0, 90.0) : 0.0),
           );
           break;
 
@@ -184,11 +170,7 @@ class SmartSensors with WidgetsBindingObserver {
   }) async {
     if (_disposed || owner.trim().isEmpty) return;
 
-    _owners[owner] = _SensorRequest(
-      motion: motion,
-      mic: mic,
-      camera: camera,
-    );
+    _owners[owner] = _SensorRequest(motion: motion, mic: mic, camera: camera);
 
     await _queueNativeSync();
   }
@@ -268,15 +250,12 @@ class SmartSensors with WidgetsBindingObserver {
     }
 
     try {
-      await _methodChannel.invokeMethod<void>(
-        'startSensors',
-        <String, Object>{
-          'motion': motion,
-          'mic': mic,
-          'camera': camera,
-          'sampleMs': requestedSampleMs,
-        },
-      );
+      await _methodChannel.invokeMethod<void>('startSensors', <String, Object>{
+        'motion': motion,
+        'mic': mic,
+        'camera': camera,
+        'sampleMs': requestedSampleMs,
+      });
 
       _nativeStarted = true;
       _lastMotion = motion;
@@ -293,10 +272,8 @@ class SmartSensors with WidgetsBindingObserver {
   /// Battery Saver uses a slower sampling interval to reduce power use.
   Future<int> _getSampleInterval() async {
     try {
-      final Map<dynamic, dynamic>? battery =
-          await _systemChannel.invokeMapMethod<dynamic, dynamic>(
-        'batteryInfo',
-      );
+      final Map<dynamic, dynamic>? battery = await _systemChannel
+          .invokeMapMethod<dynamic, dynamic>('batteryInfo');
 
       final bool powerSave = battery?['powerSave'] == true;
 

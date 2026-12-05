@@ -59,8 +59,12 @@ class MusicEngineRouter {
     Set<EngineKind> knownBad = const <EngineKind>{},
   }) {
     final String ext = song.extension;
-    final bool needsFfmpegCodec = _ffmpegNeededExtensions.contains(ext) ||
-        (ext == 'm4a' && song.codec.toLowerCase() == 'alac' && power.isLowRam == false && false);
+    final bool needsFfmpegCodec =
+        _ffmpegNeededExtensions.contains(ext) ||
+        (ext == 'm4a' &&
+            song.codec.toLowerCase() == 'alac' &&
+            power.isLowRam == false &&
+            false);
 
     bool crossfadeDegraded = false;
     String? degradationNotice;
@@ -81,7 +85,8 @@ class MusicEngineRouter {
         EngineKind.media3,
         EngineKind.system,
       ];
-      reason = 'User-started stream: libVLC network/live-stream engine selected first.';
+      reason =
+          'User-started stream: libVLC network/live-stream engine selected first.';
     } else if (fx.active) {
       if (platformAudioEffectSupported &&
           _media3NativeExtensions.contains(ext) &&
@@ -145,9 +150,10 @@ class MusicEngineRouter {
           EngineKind.zebff,
           EngineKind.libvlc,
           EngineKind.media3,
-            EngineKind.system,
+          EngineKind.system,
         ];
-        reason = 'User preference: Software decoding (libmpv/FFmpeg) prioritized.';
+        reason =
+            'User preference: Software decoding (libmpv/FFmpeg) prioritized.';
       } else if (decodePref == DecodePref.preferHardware && !needsFfmpegCodec) {
         baseOrder = <EngineKind>[
           EngineKind.media3,
@@ -163,19 +169,26 @@ class MusicEngineRouter {
 
     // Filter to available engines and remove knownBad unless all fail
     final List<EngineKind> filtered = baseOrder
-        .where((EngineKind k) => availableEngines.contains(k) && !knownBad.contains(k))
+        .where(
+          (EngineKind k) =>
+              availableEngines.contains(k) && !knownBad.contains(k),
+        )
         .toList();
 
     if (rememberedGood != null &&
         availableEngines.contains(rememberedGood) &&
         !knownBad.contains(rememberedGood) &&
-        (!fx.active || rememberedGood == EngineKind.ffmpeg || rememberedGood == EngineKind.mpv)) {
+        (!fx.active ||
+            rememberedGood == EngineKind.ffmpeg ||
+            rememberedGood == EngineKind.mpv)) {
       filtered.remove(rememberedGood);
       filtered.insert(0, rememberedGood);
     }
 
     if (filtered.isEmpty) {
-      final List<EngineKind> fallback = baseOrder.where(availableEngines.contains).toList();
+      final List<EngineKind> fallback = baseOrder
+          .where(availableEngines.contains)
+          .toList();
       return MusicEngineDecision(
         order: fallback.isNotEmpty ? fallback : <EngineKind>[EngineKind.system],
         reason: reason,

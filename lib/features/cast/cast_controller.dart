@@ -61,7 +61,9 @@ class CastController extends ChangeNotifier {
   StreamSubscription<List<CastDevice>>? _devSub;
   StreamSubscription<List<CastDevice>>? _dlnaSub;
   // Every way of finding TVs adds to these; the list shown is the merge of all three.
-  List<CastDevice> _mdnsList = const [], _nsdList = const [], _dlnaList = const [];
+  List<CastDevice> _mdnsList = const [],
+      _nsdList = const [],
+      _dlnaList = const [];
   int _scanId = 0;
 
   CastSubStyle subStyle = const CastSubStyle();
@@ -70,11 +72,13 @@ class CastController extends ChangeNotifier {
   bool get isChromecast => _session is CastSession;
 
   /// What the connected TV can do beyond play / pause / seek / volume.
-  bool get canSendSubtitles => _session != null && _session is! DlnaSession && _session is! RokuSession;
+  bool get canSendSubtitles =>
+      _session != null && _session is! DlnaSession && _session is! RokuSession;
 
   /// The TV connected is a Roku (play / pause / stop / volume keys; no exact seek, no subtitles).
   bool get isRoku => _session is RokuSession;
-  bool get canSetSpeed => _session is CastSession || _session is BrowserLinkSession;
+  bool get canSetSpeed =>
+      _session is CastSession || _session is BrowserLinkSession;
 
   /// "Any TV with a web browser": address the owner types into the TV's browser while waiting.
   String? browserAddress;
@@ -91,8 +95,11 @@ class CastController extends ChangeNotifier {
   /// "_dependents.isEmpty" error when the Cast sheet opened and started the search).
   @override
   void notifyListeners() {
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      SchedulerBinding.instance.addPostFrameCallback((_) => super.notifyListeners());
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => super.notifyListeners(),
+      );
     } else {
       super.notifyListeners();
     }
@@ -102,7 +109,8 @@ class CastController extends ChangeNotifier {
   Duration get position {
     final s = status;
     var ms = s.positionMs;
-    if (s.state == CastPlayerState.playing) ms += DateTime.now().difference(s.at).inMilliseconds;
+    if (s.state == CastPlayerState.playing)
+      ms += DateTime.now().difference(s.at).inMilliseconds;
     if (s.durationMs > 0) ms = math.min(ms, s.durationMs);
     return Duration(milliseconds: math.max(0, ms));
   }
@@ -149,14 +157,20 @@ class CastController extends ChangeNotifier {
     try {
       await _disc.start(bindIp: ip);
       started = true;
-    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
+    } on Object catch (caught) {
+      ignoredError('cast_controller.startScan', caught);
+    }
     try {
       await _dlnaDisc.start(bindIp: ip);
       started = true;
-    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
+    } on Object catch (caught) {
+      ignoredError('cast_controller.startScan', caught);
+    }
     try {
       await _rokuDisc.start(bindIp: ip);
-    } on Object catch (caught) { ignoredError('cast_controller.startScan', caught); }
+    } on Object catch (caught) {
+      ignoredError('cast_controller.startScan', caught);
+    }
     // 3) Chromecast through Android's own service discovery (works where 1 is not answered)
     unawaited(_nsdScan(scan));
     unawaited(_kodiScan(scan));
@@ -172,7 +186,10 @@ class CastController extends ChangeNotifier {
 
   Future<void> _nsdScan(int scan) async {
     try {
-      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>('nsdScan', {'ms': 8000});
+      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>(
+        'nsdScan',
+        {'ms': 8000},
+      );
       if (scan != _scanId) return;
       final list = <CastDevice>[];
       for (final m in raw ?? const <Map<dynamic, dynamic>>[]) {
@@ -181,14 +198,16 @@ class CastController extends ChangeNotifier {
         final ca = int.tryParse('${m['ca'] ?? ''}') ?? 1;
         final name = '${m['name'] ?? host}';
         final id = '${m['id'] ?? ''}';
-        list.add(CastDevice(
-          id: id.isNotEmpty ? id : name,
-          name: name,
-          host: host,
-          port: (m['port'] as num?)?.toInt() ?? 8009,
-          model: '${m['model'] ?? ''}',
-          videoOut: (ca & 1) != 0 || (ca & 4) == 0,
-        ));
+        list.add(
+          CastDevice(
+            id: id.isNotEmpty ? id : name,
+            name: name,
+            host: host,
+            port: (m['port'] as num?)?.toInt() ?? 8009,
+            model: '${m['model'] ?? ''}',
+            videoOut: (ca & 1) != 0 || (ca & 4) == 0,
+          ),
+        );
       }
       _nsdList = list;
       _merge();
@@ -201,24 +220,31 @@ class CastController extends ChangeNotifier {
   /// via HTTP" on in Kodi. Found ones appear in the list; others can be typed by address.
   Future<void> _kodiScan(int scan) async {
     try {
-      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>('nsdScan', {'ms': 8000, 'type': '_xbmc-jsonrpc-h._tcp'});
+      final raw = await _native.invokeListMethod<Map<dynamic, dynamic>>(
+        'nsdScan',
+        {'ms': 8000, 'type': '_xbmc-jsonrpc-h._tcp'},
+      );
       if (scan != _scanId) return;
       final list = <CastDevice>[];
       for (final m in raw ?? const <Map<dynamic, dynamic>>[]) {
         final host = '${m['host'] ?? ''}';
         if (host.isEmpty) continue;
-        list.add(CastDevice(
-          id: 'kodi:$host',
-          name: '${m['name'] ?? host}',
-          host: host,
-          port: (m['port'] as num?)?.toInt() ?? 8080,
-          model: 'Kodi',
-          kodi: true,
-        ));
+        list.add(
+          CastDevice(
+            id: 'kodi:$host',
+            name: '${m['name'] ?? host}',
+            host: host,
+            port: (m['port'] as num?)?.toInt() ?? 8080,
+            model: 'Kodi',
+            kodi: true,
+          ),
+        );
       }
       _kodiList = list;
       _merge();
-    } on Object catch (caught) { ignoredError('cast_controller._kodiScan', caught); }
+    } on Object catch (caught) {
+      ignoredError('cast_controller._kodiScan', caught);
+    }
   }
 
   /// One list. A TV found twice (two ways) shows once; a TV that speaks Chromecast is listed
@@ -228,19 +254,23 @@ class CastController extends ChangeNotifier {
     for (final d in [..._mdnsList, ..._nsdList]) {
       final old = byHost[d.host];
       // keep the one with the friendlier data
-      byHost[d.host] = (old == null || (old.model.isEmpty && d.model.isNotEmpty)) ? d : old;
+      byHost[d.host] =
+          (old == null || (old.model.isEmpty && d.model.isNotEmpty)) ? d : old;
     }
     final out = <CastDevice>[...byHost.values];
     // A Roku is listed once, as Roku (its own interface gives play / pause / position).
     final rokuHosts = _rokuList.map((d) => d.host).toSet();
     for (final d in _dlnaList) {
-      if (!byHost.containsKey(d.host) && !rokuHosts.contains(d.host)) out.add(d);
+      if (!byHost.containsKey(d.host) && !rokuHosts.contains(d.host))
+        out.add(d);
     }
     for (final d in _rokuList) {
       if (!byHost.containsKey(d.host)) out.add(d);
     }
     for (final d in _kodiList) {
-      out.add(d); // a Kodi box may also speak Chromecast or DLNA; it is listed separately
+      out.add(
+        d,
+      ); // a Kodi box may also speak Chromecast or DLNA; it is listed separately
     }
     out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     devices = out;
@@ -262,7 +292,11 @@ class CastController extends ChangeNotifier {
   /// Wi-Fi multicast lock + the Android "Nearby devices" permission (asked now, in the
   /// system's own dialog, only when the owner opens Cast). Returns false when refused.
   Future<bool> _prepare() async {
-    try { await _native.invokeMethod('multicastOn'); } on Object catch (caught) { ignoredError('cast_controller._prepare', caught); }
+    try {
+      await _native.invokeMethod('multicastOn');
+    } on Object catch (caught) {
+      ignoredError('cast_controller._prepare', caught);
+    }
     try {
       return (await _native.invokeMethod<bool>('permission')) ?? true;
     } on Object catch (_) {
@@ -271,30 +305,60 @@ class CastController extends ChangeNotifier {
   }
 
   Future<void> _lockOff() async {
-    try { await _native.invokeMethod('multicastOff'); } on Object catch (caught) { ignoredError('cast_controller._lockOff', caught); }
+    try {
+      await _native.invokeMethod('multicastOff');
+    } on Object catch (caught) {
+      ignoredError('cast_controller._lockOff', caught);
+    }
   }
 
   Future<void> openAppSettings() async {
-    try { await const MethodChannel('zeb/system').invokeMethod('openAppSettings'); } on Object catch (caught) { ignoredError('cast_controller.openAppSettings', caught); }
+    try {
+      await const MethodChannel('zeb/system').invokeMethod('openAppSettings');
+    } on Object catch (caught) {
+      ignoredError('cast_controller.openAppSettings', caught);
+    }
   }
 
   // ---------------------------------------------------------------- connecting
 
-  Future<bool> connectManual(String text, {Video? video, Duration start = Duration.zero, bool subsOn = true}) {
+  Future<bool> connectManual(
+    String text, {
+    Video? video,
+    Duration start = Duration.zero,
+    bool subsOn = true,
+  }) {
     final ip = InternetAddress.tryParse(text.trim());
     if (ip == null || ip.type != InternetAddressType.IPv4) {
       error = CastError.generic;
       notifyListeners();
       return Future.value(false);
     }
-    return connectTo(CastDevice(id: ip.address, name: ip.address, host: ip.address, manual: true), video: video, start: start, subsOn: subsOn);
+    return connectTo(
+      CastDevice(
+        id: ip.address,
+        name: ip.address,
+        host: ip.address,
+        manual: true,
+      ),
+      video: video,
+      start: start,
+      subsOn: subsOn,
+    );
   }
 
   /// Connects to [d]. With [video] it also sends it to the TV, starting at [start].
-  Future<bool> connectTo(CastDevice d, {Video? video, Duration start = Duration.zero, bool subsOn = true}) async {
+  Future<bool> connectTo(
+    CastDevice d, {
+    Video? video,
+    Duration start = Duration.zero,
+    bool subsOn = true,
+  }) async {
     if (connecting) return false;
     if (connected && device == d && _session?.isOpen == true) {
-      return video == null ? true : loadVideo(video, start: start, subsOn: subsOn);
+      return video == null
+          ? true
+          : loadVideo(video, start: start, subsOn: subsOn);
     }
     await stopScan();
     await _closeSession(stopApp: false);
@@ -309,7 +373,9 @@ class CastController extends ChangeNotifier {
       await s.connect();
     } on CastException catch (e) {
       await s.dispose();
-      return _failConnect(e.code == 'timeout' ? CastError.timeout : CastError.lost);
+      return _failConnect(
+        e.code == 'timeout' ? CastError.timeout : CastError.lost,
+      );
     } on Object catch (_) {
       await s.dispose();
       return _failConnect(CastError.generic);
@@ -318,24 +384,44 @@ class CastController extends ChangeNotifier {
     _evSub = s.events.listen(_onEvent);
     phase = CastPhase.connected;
     notifyListeners();
-    return video == null ? true : loadVideo(video, start: start, subsOn: subsOn);
+    return video == null
+        ? true
+        : loadVideo(video, start: start, subsOn: subsOn);
   }
 
-  CastLink _newLink(CastDevice d) =>
-      d.kodi ? KodiSession(d) : (d.roku ? RokuSession(d) : (d.dlna ? DlnaSession(d) : CastSession(d)));
+  CastLink _newLink(CastDevice d) => d.kodi
+      ? KodiSession(d)
+      : (d.roku ? RokuSession(d) : (d.dlna ? DlnaSession(d) : CastSession(d)));
 
   /// Kodi by address: "192.168.1.30" or "192.168.1.30:8080" (8080 is Kodi's usual web port).
-  Future<bool> connectKodi(String text, {Video? video, Duration start = Duration.zero, bool subsOn = true}) {
+  Future<bool> connectKodi(
+    String text, {
+    Video? video,
+    Duration start = Duration.zero,
+    bool subsOn = true,
+  }) {
     final parts = text.trim().split(':');
     final ip = InternetAddress.tryParse(parts.first.trim());
     final port = parts.length > 1 ? int.tryParse(parts[1].trim()) : 8080;
-    if (ip == null || ip.type != InternetAddressType.IPv4 || port == null || port <= 0 || port > 65535) {
+    if (ip == null ||
+        ip.type != InternetAddressType.IPv4 ||
+        port == null ||
+        port <= 0 ||
+        port > 65535) {
       error = CastError.generic;
       notifyListeners();
       return Future.value(false);
     }
     return connectTo(
-      CastDevice(id: 'kodi:${ip.address}', name: 'Kodi ${ip.address}', host: ip.address, port: port, model: 'Kodi', kodi: true, manual: true),
+      CastDevice(
+        id: 'kodi:${ip.address}',
+        name: 'Kodi ${ip.address}',
+        host: ip.address,
+        port: port,
+        model: 'Kodi',
+        kodi: true,
+        manual: true,
+      ),
       video: video,
       start: start,
       subsOn: subsOn,
@@ -344,7 +430,11 @@ class CastController extends ChangeNotifier {
 
   /// "Any TV with a web browser": no protocol at all. The owner types a short address into the
   /// TV's browser; the phone shows it in the sheet ([browserAddress]) and waits.
-  Future<bool> connectBrowser({Video? video, Duration start = Duration.zero, bool subsOn = true}) async {
+  Future<bool> connectBrowser({
+    Video? video,
+    Duration start = Duration.zero,
+    bool subsOn = true,
+  }) async {
     if (connecting) return false;
     await stopScan();
     await _closeSession(stopApp: false);
@@ -363,7 +453,12 @@ class CastController extends ChangeNotifier {
     final s = BrowserLinkSession(hub);
     _pendingBrowser = s;
     phase = CastPhase.connecting;
-    device = const CastDevice(id: 'browser', name: 'TV browser', host: '', browser: true);
+    device = const CastDevice(
+      id: 'browser',
+      name: 'TV browser',
+      host: '',
+      browser: true,
+    );
     error = CastError.none;
     status = CastMediaStatus.empty();
     browserAddress = hub.address;
@@ -374,7 +469,9 @@ class CastController extends ChangeNotifier {
       _pendingBrowser = null;
       browserAddress = null;
       await s.dispose();
-      return _failConnect(e.code == 'timeout' ? CastError.timeout : CastError.lost);
+      return _failConnect(
+        e.code == 'timeout' ? CastError.timeout : CastError.lost,
+      );
     } on Object catch (_) {
       _pendingBrowser = null;
       browserAddress = null;
@@ -384,12 +481,19 @@ class CastController extends ChangeNotifier {
     _pendingBrowser = null;
     browserAddress = null;
     final tv = hub.tvIp ?? '';
-    device = CastDevice(id: 'browser', name: tv.isEmpty ? 'TV browser' : 'TV browser ($tv)', host: tv, browser: true);
+    device = CastDevice(
+      id: 'browser',
+      name: tv.isEmpty ? 'TV browser' : 'TV browser ($tv)',
+      host: tv,
+      browser: true,
+    );
     _session = s;
     _evSub = s.events.listen(_onEvent);
     phase = CastPhase.connected;
     notifyListeners();
-    return video == null ? true : loadVideo(video, start: start, subsOn: subsOn);
+    return video == null
+        ? true
+        : loadVideo(video, start: start, subsOn: subsOn);
   }
 
   /// Stops waiting for the TV's browser (the owner changed their mind).
@@ -412,7 +516,11 @@ class CastController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- sending a video
 
-  Future<bool> loadVideo(Video v, {Duration start = Duration.zero, bool subsOn = true}) async {
+  Future<bool> loadVideo(
+    Video v, {
+    Duration start = Duration.zero,
+    bool subsOn = true,
+  }) async {
     final s = _session, d = device;
     if (s == null || d == null || !s.isOpen) {
       error = CastError.lost;
@@ -421,7 +529,10 @@ class CastController extends ChangeNotifier {
     }
     _video = v;
     error = CastError.none;
-    status = CastMediaStatus(state: CastPlayerState.loading, at: DateTime.now());
+    status = CastMediaStatus(
+      state: CastPlayerState.loading,
+      at: DateTime.now(),
+    );
     speed = 1.0;
     speedNote = '';
     notifyListeners();
@@ -455,8 +566,10 @@ class CastController extends ChangeNotifier {
         }
         type = CastMime.forName(send.path);
         url = _server.addFile(send, type);
-      } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {  // zeb-ignore: only checks the prefix, opens nothing
-        url = v.uri; // a web stream: the TV fetches it directly, the phone is not in the middle
+      } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {
+        // zeb-ignore: only checks the prefix, opens nothing
+        url = v
+            .uri; // a web stream: the TV fetches it directly, the phone is not in the middle
         type = CastMime.forName(Uri.tryParse(url)?.path ?? '');
       } else {
         return _loadFail(CastError.notFile);
@@ -465,7 +578,9 @@ class CastController extends ChangeNotifier {
         url: url,
         contentType: type,
         title: v.title,
-        streamType: (type == 'application/x-mpegURL' && v.durationMs == 0) ? 'LIVE' : 'BUFFERED',
+        streamType: (type == 'application/x-mpegURL' && v.durationMs == 0)
+            ? 'LIVE'
+            : 'BUFFERED',
         startSec: start.inMilliseconds / 1000.0,
         subtitleUrl: null,
         subtitleLang: _cuesLang,
@@ -478,7 +593,11 @@ class CastController extends ChangeNotifier {
       notifyListeners();
       return true;
     } on CastException catch (e) {
-      return _loadFail(e.code == 'unsupported' ? CastError.unsupported : (e.code == 'timeout' ? CastError.timeout : CastError.lost));
+      return _loadFail(
+        e.code == 'unsupported'
+            ? CastError.unsupported
+            : (e.code == 'timeout' ? CastError.timeout : CastError.lost),
+      );
     } on Object catch (_) {
       return _loadFail(CastError.generic);
     }
@@ -518,7 +637,11 @@ class CastController extends ChangeNotifier {
   Future<void> setAudioTrack(int id) async {
     final s = _session;
     if (s is! CastSession) return;
-    try { await s.setAudioTrack(id, subtitlesOn: subtitlesOn && subtitleAvailable); } on Object catch (e) { debugPrint('cast audio: $e'); }
+    try {
+      await s.setAudioTrack(id, subtitlesOn: subtitlesOn && subtitleAvailable);
+    } on Object catch (e) {
+      debugPrint('cast audio: $e');
+    }
   }
 
   // ---------------------------------------------------------------- controls
@@ -528,9 +651,12 @@ class CastController extends ChangeNotifier {
     if (s == null) return;
     try {
       if (status.state == CastPlayerState.idle && _video != null) {
-        final again = status.idleReason == 'FINISHED' ? Duration.zero : lastPosition;
+        final again = status.idleReason == 'FINISHED'
+            ? Duration.zero
+            : lastPosition;
         await loadVideo(_video!, start: again, subsOn: subtitlesOn);
-      } else if (status.state == CastPlayerState.playing || status.state == CastPlayerState.buffering) {
+      } else if (status.state == CastPlayerState.playing ||
+          status.state == CastPlayerState.buffering) {
         await s.pause();
       } else {
         await s.play();
@@ -541,24 +667,42 @@ class CastController extends ChangeNotifier {
   }
 
   Future<void> seekTo(Duration to) async {
-    try { await _session?.seek(to); } on Object catch (e) { debugPrint('cast seek: $e'); }
+    try {
+      await _session?.seek(to);
+    } on Object catch (e) {
+      debugPrint('cast seek: $e');
+    }
   }
 
   Future<void> seekRel(int seconds) {
     final max = status.durationMs > 0 ? status.durationMs : 1 << 40;
-    return seekTo(Duration(milliseconds: (position.inMilliseconds + seconds * 1000).clamp(0, max).toInt()));
+    return seekTo(
+      Duration(
+        milliseconds: (position.inMilliseconds + seconds * 1000)
+            .clamp(0, max)
+            .toInt(),
+      ),
+    );
   }
 
   Future<void> setVolume(double v) async {
     volume = v.clamp(0.0, 1.0);
     notifyListeners();
-    try { await _session?.setVolume(volume); } on Object catch (e) { debugPrint('cast volume: $e'); }
+    try {
+      await _session?.setVolume(volume);
+    } on Object catch (e) {
+      debugPrint('cast volume: $e');
+    }
   }
 
   Future<void> toggleMute() async {
     muted = !muted;
     notifyListeners();
-    try { await _session?.setMuted(muted); } on Object catch (e) { debugPrint('cast mute: $e'); }
+    try {
+      await _session?.setMuted(muted);
+    } on Object catch (e) {
+      debugPrint('cast mute: $e');
+    }
   }
 
   /// Ends casting. [stopApp] also closes the receiver app on the TV (back to its home screen).
@@ -587,7 +731,11 @@ class CastController extends ChangeNotifier {
     final s = _session;
     _session = null;
     if (s == null) return;
-    try { await s.close(stopApp: stopApp); } on Object catch (caught) { ignoredError('cast_controller._closeSession', caught); }
+    try {
+      await s.close(stopApp: stopApp);
+    } on Object catch (caught) {
+      ignoredError('cast_controller._closeSession', caught);
+    }
     await s.dispose();
   }
 
@@ -598,7 +746,9 @@ class CastController extends ChangeNotifier {
       case CastEventType.media:
         var m = e.media!;
         // The TV lists the tracks only in some status messages: keep the last list.
-        if (m.audioTracks.isEmpty && status.audioTracks.isNotEmpty && m.mediaSessionId == status.mediaSessionId) {
+        if (m.audioTracks.isEmpty &&
+            status.audioTracks.isNotEmpty &&
+            m.mediaSessionId == status.mediaSessionId) {
           m = CastMediaStatus(
             state: m.state,
             positionMs: m.positionMs,
@@ -611,7 +761,8 @@ class CastController extends ChangeNotifier {
           );
         }
         status = m;
-        if (m.positionMs > 0) lastPosition = Duration(milliseconds: m.positionMs);
+        if (m.positionMs > 0)
+          lastPosition = Duration(milliseconds: m.positionMs);
         if (m.idleReason == 'ERROR') error = CastError.unsupported;
         notifyListeners();
       case CastEventType.volume:

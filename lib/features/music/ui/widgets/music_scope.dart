@@ -27,7 +27,10 @@ class MusicScope extends InheritedWidget {
   static MusicLibraryController? _fallbackLibrary;
   static MusicPlayerController? _fallbackPlayer;
 
-  static void register(MusicLibraryController library, MusicPlayerController player) {
+  static void register(
+    MusicLibraryController library,
+    MusicPlayerController player,
+  ) {
     _fallbackLibrary = library;
     _fallbackPlayer = player;
   }
@@ -40,13 +43,17 @@ class MusicScope extends InheritedWidget {
   }
 
   static MusicScope of(BuildContext context) {
-    final MusicScope? scope =
-        context.dependOnInheritedWidgetOfExactType<MusicScope>();
+    final MusicScope? scope = context
+        .dependOnInheritedWidgetOfExactType<MusicScope>();
     if (scope != null) return scope;
     final MusicLibraryController? library = _fallbackLibrary;
     final MusicPlayerController? player = _fallbackPlayer;
     if (library != null && player != null) {
-      return MusicScope(library: library, player: player, child: const SizedBox.shrink());
+      return MusicScope(
+        library: library,
+        player: player,
+        child: const SizedBox.shrink(),
+      );
     }
     throw FlutterError('MusicScope not found in widget tree');
   }
@@ -59,7 +66,8 @@ class MusicScope extends InheritedWidget {
     final MusicLibraryController library = scope.library;
     final MusicPlayerController player = scope.player;
     return MaterialPageRoute<T>(
-      builder: (BuildContext _) => MusicScope(library: library, player: player, child: page),
+      builder: (BuildContext _) =>
+          MusicScope(library: library, player: player, child: page),
     );
   }
 

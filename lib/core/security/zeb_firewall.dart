@@ -65,8 +65,10 @@ class ZebFirewall {
   static int blockedChecks = 0;
   static FwProbe? profile;
 
-  static bool get usingRust => !_nativeDisabled && (ZebFwNative.instance?.hasRust ?? false);
-  static bool get usingC => !_nativeDisabled && (ZebFwNative.instance?.hasC ?? false);
+  static bool get usingRust =>
+      !_nativeDisabled && (ZebFwNative.instance?.hasRust ?? false);
+  static bool get usingC =>
+      !_nativeDisabled && (ZebFwNative.instance?.hasC ?? false);
 
   // ------------------------------------------------------------------ the gate
 
@@ -78,7 +80,8 @@ class ZebFirewall {
         code = FwCode.badChars;
       } else {
         int? native;
-        if (!_nativeDisabled) native = ZebFwNative.instance?.checkUrl(url, allowLan);
+        if (!_nativeDisabled)
+          native = ZebFwNative.instance?.checkUrl(url, allowLan);
         code = native ?? ZebFwRules.checkUrl(url, allowLan: allowLan);
       }
     } on Object catch (_) {
@@ -95,7 +98,9 @@ class ZebFirewall {
         final n = ZebFwNative.instance?.scanBytes(head);
         if (n != null) return n;
       }
-    } on Object catch (caught) { ignoredError('zeb_firewall.scanHeader', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall.scanHeader', caught);
+    }
     return ZebFwRules.scanBytes(head);
   }
 
@@ -120,11 +125,18 @@ class ZebFirewall {
       installGuard();
       await _refreshProfile();
       _lightTimer?.cancel();
-      _lightTimer = Timer.periodic(Duration(minutes: _lightMinutes()), (_) => unawaited(_lightTick()));
+      _lightTimer = Timer.periodic(
+        Duration(minutes: _lightMinutes()),
+        (_) => unawaited(_lightTick()),
+      );
       unawaited(_scheduleDeep());
-      unawaited(ZebLog.add('firewall-start',
+      unawaited(
+        ZebLog.add(
+          'firewall-start',
           engine: '${usingRust ? 'rust' : 'dart'}+${usingC ? 'c' : 'dart'}',
-          detail: 'tier ${profile?.tier ?? 1}'));
+          detail: 'tier ${profile?.tier ?? 1}',
+        ),
+      );
     } on Object catch (e) {
       debugPrint('ZEB firewall start: $e');
     }
@@ -143,7 +155,9 @@ class ZebFirewall {
     try {
       final p = ZebFwNative.instance?.probe();
       if (p != null) profile = p;
-    } on Object catch (caught) { ignoredError('zeb_firewall._refreshProfile', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall._refreshProfile', caught);
+    }
   }
 
   // ------------------------------------------------------------------ 1. light watch
@@ -154,9 +168,17 @@ class ZebFirewall {
       await _refreshProfile();
       if (!_selfTest(full: false)) {
         _nativeDisabled = true;
-        unawaited(ZebLog.add('firewall-selftest', engine: 'native', detail: 'mismatch, using Dart rules'));
+        unawaited(
+          ZebLog.add(
+            'firewall-selftest',
+            engine: 'native',
+            detail: 'mismatch, using Dart rules',
+          ),
+        );
       }
-    } on Object catch (caught) { ignoredError('zeb_firewall._lightTick', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall._lightTick', caught);
+    }
   }
 
   // ------------------------------------------------------------------ 2. deep scan (24 h)
@@ -168,16 +190,22 @@ class ZebFirewall {
       final age = DateTime.now().millisecondsSinceEpoch - last;
       const day = 24 * 60 * 60 * 1000;
       var wait = Duration(milliseconds: age >= day ? 0 : day - age);
-      if (wait < const Duration(seconds: 45)) wait = const Duration(seconds: 45);
+      if (wait < const Duration(seconds: 45))
+        wait = const Duration(seconds: 45);
       _deepTimer?.cancel();
       _deepTimer = Timer(wait, () => unawaited(_deepThenReschedule()));
-    } on Object catch (caught) { ignoredError('zeb_firewall._scheduleDeep', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall._scheduleDeep', caught);
+    }
   }
 
   static Future<void> _deepThenReschedule() async {
     await runDeepScan();
     _deepTimer?.cancel();
-    _deepTimer = Timer(const Duration(hours: 24), () => unawaited(_deepThenReschedule()));
+    _deepTimer = Timer(
+      const Duration(hours: 24),
+      () => unawaited(_deepThenReschedule()),
+    );
   }
 
   /// The strong check. Public so an owner screen or a test can start it by hand.
@@ -194,7 +222,13 @@ class ZebFirewall {
       final selfOk = _selfTest(full: true);
       if (!selfOk) {
         _nativeDisabled = true;
-        unawaited(ZebLog.add('firewall-selftest', engine: 'native', detail: 'mismatch in deep scan'));
+        unawaited(
+          ZebLog.add(
+            'firewall-selftest',
+            engine: 'native',
+            detail: 'mismatch in deep scan',
+          ),
+        );
       }
       if (_batteryVeryLow) {
         skipped = 'battery low, file look skipped';
@@ -203,33 +237,53 @@ class ZebFirewall {
         final dirs = <Directory>[];
         try {
           dirs.add(await getTemporaryDirectory());
-        } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
+        } on Object catch (caught) {
+          ignoredError('zeb_firewall.runDeepScan', caught);
+        }
         for (final dir in dirs) {
           if (scanned >= limit) break;
           if (!await dir.exists()) continue;
           try {
-            await for (final e in dir.list(recursive: true, followLinks: false)) {
+            await for (final e in dir.list(
+              recursive: true,
+              followLinks: false,
+            )) {
               if (scanned >= limit) break;
               if (e is! File) continue;
-              final name = e.uri.pathSegments.isEmpty ? '' : e.uri.pathSegments.last;
-              if (name.startsWith('.')) continue; // hidden files are never touched
+              final name = e.uri.pathSegments.isEmpty
+                  ? ''
+                  : e.uri.pathSegments.last;
+              if (name.startsWith('.'))
+                continue; // hidden files are never touched
               scanned++;
-              if (scanned % 25 == 0) await Future<void>.delayed(Duration.zero); // stay light
+              if (scanned % 25 == 0)
+                await Future<void>.delayed(Duration.zero); // stay light
               try {
                 final raf = await e.open();
-                final Uint8List head = await raf.read(16).whenComplete(raf.close);
+                final Uint8List head = await raf
+                    .read(16)
+                    .whenComplete(raf.close);
                 final kind = scanHeader(head);
                 // V6: only real program code in the cache is worth a finding. A zip or an html page
                 // there is normal (subtitles, guides, cached pages); a zip is reported only if it is an .apk.
                 final lower = name.toLowerCase();
-                final worrying = kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6 ||
+                final worrying =
+                    kind == 1 ||
+                    kind == 2 ||
+                    kind == 4 ||
+                    kind == 5 ||
+                    kind == 6 ||
                     (kind == 3 && lower.endsWith('.apk'));
                 if (worrying && findings.length < 20) {
                   findings.add('${ZebFwRules.scanKind(kind)}: $name');
                 }
-              } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
+              } on Object catch (caught) {
+                ignoredError('zeb_firewall.runDeepScan', caught);
+              }
             }
-          } on Object catch (caught) { ignoredError('zeb_firewall.runDeepScan', caught); }
+          } on Object catch (caught) {
+            ignoredError('zeb_firewall.runDeepScan', caught);
+          }
         }
       }
       final report = <String, Object?>{
@@ -249,9 +303,14 @@ class ZebFirewall {
       final p = await SharedPreferences.getInstance();
       await p.setString(_prefReport, jsonEncode(report));
       await p.setInt(_prefLastDeep, DateTime.now().millisecondsSinceEpoch);
-      unawaited(ZebLog.add('firewall-deep',
+      unawaited(
+        ZebLog.add(
+          'firewall-deep',
           engine: '${usingRust ? 'rust' : 'dart'}+${usingC ? 'c' : 'dart'}',
-          detail: 'files $scanned, found ${findings.length}, ${sw.elapsedMilliseconds} ms'));
+          detail:
+              'files $scanned, found ${findings.length}, ${sw.elapsedMilliseconds} ms',
+        ),
+      );
     } on Object catch (e) {
       debugPrint('ZEB firewall deep scan: $e');
     } finally {
@@ -282,14 +341,21 @@ class ZebFirewall {
       }
       _windowClients++;
       if (_windowClients == 200) {
-        unawaited(ZebLog.add('firewall-burst', detail: '200 web clients in one minute'));
+        unawaited(
+          ZebLog.add('firewall-burst', detail: '200 web clients in one minute'),
+        );
       }
-      if (now.difference(_lastAdvanced) >= Duration(minutes: _advancedMinutes())) {
+      if (now.difference(_lastAdvanced) >=
+          Duration(minutes: _advancedMinutes())) {
         _lastAdvanced = now;
         // Two seconds later, so the connection that triggered it is never delayed.
-        unawaited(Future<void>.delayed(const Duration(seconds: 2), _advancedCheck));
+        unawaited(
+          Future<void>.delayed(const Duration(seconds: 2), _advancedCheck),
+        );
       }
-    } on Object catch (caught) { ignoredError('zeb_firewall.noteNetworkUse', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall.noteNetworkUse', caught);
+    }
   }
 
   static void noteBadCertificate() {
@@ -302,12 +368,25 @@ class ZebFirewall {
       final ok = _selfTest(full: true);
       if (!ok) {
         _nativeDisabled = true;
-        unawaited(ZebLog.add('firewall-selftest', engine: 'native', detail: 'mismatch on net check'));
+        unawaited(
+          ZebLog.add(
+            'firewall-selftest',
+            engine: 'native',
+            detail: 'mismatch on net check',
+          ),
+        );
       }
-      unawaited(ZebLog.add('firewall-net',
+      unawaited(
+        ZebLog.add(
+          'firewall-net',
           engine: usingRust ? 'rust' : 'dart',
-          detail: 'clients $clientsOpened, bad certs $badCertificates, blocked $blockedChecks'));
-    } on Object catch (caught) { ignoredError('zeb_firewall._advancedCheck', caught); }
+          detail:
+              'clients $clientsOpened, bad certs $badCertificates, blocked $blockedChecks',
+        ),
+      );
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall._advancedCheck', caught);
+    }
   }
 
   // ------------------------------------------------------------------ self-test
@@ -320,8 +399,10 @@ class ZebFirewall {
       final step = full ? 1 : (list.length ~/ 4);
       for (var k = 0; k < count; k++) {
         final v = list[(k * step) % list.length];
-        final reference = ZebFwRules.checkUrl(v.url, allowLan: v.allowLan) == FwCode.allowed;
-        if (reference != v.mustAllow) return false; // the reference list itself must be right
+        final reference =
+            ZebFwRules.checkUrl(v.url, allowLan: v.allowLan) == FwCode.allowed;
+        if (reference != v.mustAllow)
+          return false; // the reference list itself must be right
         if (!_nativeDisabled) {
           final n = ZebFwNative.instance?.checkUrl(v.url, v.allowLan);
           if (n != null && ((n == FwCode.allowed) != v.mustAllow)) return false;
@@ -329,7 +410,16 @@ class ZebFirewall {
       }
       if (!_nativeDisabled) {
         final elf = Uint8List.fromList(<int>[0x7f, 0x45, 0x4c, 0x46, 2, 1, 1]);
-        final mp4 = Uint8List.fromList(<int>[0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]);
+        final mp4 = Uint8List.fromList(<int>[
+          0,
+          0,
+          0,
+          0x18,
+          0x66,
+          0x74,
+          0x79,
+          0x70,
+        ]);
         final a = ZebFwNative.instance?.scanBytes(elf);
         final b = ZebFwNative.instance?.scanBytes(mp4);
         if (a != null && a != 1) return false;
@@ -354,18 +444,22 @@ class ZebHttpOverrides extends HttpOverrides {
   static bool _busy = false;
 
   @override
-  HttpClient createHttpClient(SecurityContext? context) {  // zeb-ignore: factory: the caller owns and closes this client
+  HttpClient createHttpClient(SecurityContext? context) {
+    // zeb-ignore: factory: the caller owns and closes this client
     // If the previous settings object itself calls HttpClient(), do not loop back into ourselves.
     if (_busy) return super.createHttpClient(context);
     _busy = true;
     try {
       final prev = _previous;
-      final HttpClient client = prev != null ? prev.createHttpClient(context) : super.createHttpClient(context);
+      final HttpClient client = prev != null
+          ? prev.createHttpClient(context)
+          : super.createHttpClient(context);
       if (prev == null) {
-        client.badCertificateCallback = (X509Certificate cert, String host, int port) {
-          ZebFirewall.noteBadCertificate();
-          return false;
-        };
+        client.badCertificateCallback =
+            (X509Certificate cert, String host, int port) {
+              ZebFirewall.noteBadCertificate();
+              return false;
+            };
       }
       ZebFirewall.noteNetworkUse();
       return client;

@@ -51,12 +51,17 @@ class AutoLoud {
   /// The user's Audio Studio settings plus the automatic boost (never lower than the user's own).
   static AudioFx apply(AudioFx base, int autoBoost) {
     if (autoBoost <= 100 && base.boost <= 100) return base;
-    return base.copyWith(boost: autoBoost > base.boost ? autoBoost : base.boost, limiter: true);
+    return base.copyWith(
+      boost: autoBoost > base.boost ? autoBoost : base.boost,
+      limiter: true,
+    );
   }
 
-  static Future<bool> isOn() async => (await SharedPreferences.getInstance()).getBool(prefKey) ?? true;
+  static Future<bool> isOn() async =>
+      (await SharedPreferences.getInstance()).getBool(prefKey) ?? true;
 
-  static Future<void> setOn(bool on) async => (await SharedPreferences.getInstance()).setBool(prefKey, on);
+  static Future<void> setOn(bool on) async =>
+      (await SharedPreferences.getInstance()).setBool(prefKey, on);
 }
 
 /// Texts for the one Auto Loud switch in Settings (English, Urdu, Hindi; other languages show English).
@@ -64,9 +69,12 @@ class AutoLoudText {
   static const _t = <String, Map<String, String>>{
     'title': {'en': 'Auto Loud', 'ur': 'آٹو لاؤڈ', 'hi': 'ऑटो लाउड'},
     'sub': {
-      'en': 'Makes every film and song louder than the phone speaker alone, clean and without cracking. Works at any phone volume. No settings needed.',
-      'ur': 'ہر فلم اور گانے کی آواز فون کے اسپیکر سے زیادہ تیز اور صاف کرتا ہے، بغیر پھٹے۔ ہر والیوم پر کام کرتا ہے۔ کوئی سیٹنگ نہیں چاہیے۔',
-      'hi': 'हर फ़िल्म और गाने की आवाज़ फ़ोन के स्पीकर से ज़्यादा तेज़ और साफ़ करता है, बिना फटे। हर वॉल्यूम पर काम करता है। कोई सेटिंग नहीं चाहिए।',
+      'en':
+          'Makes every film and song louder than the phone speaker alone, clean and without cracking. Works at any phone volume. No settings needed.',
+      'ur':
+          'ہر فلم اور گانے کی آواز فون کے اسپیکر سے زیادہ تیز اور صاف کرتا ہے، بغیر پھٹے۔ ہر والیوم پر کام کرتا ہے۔ کوئی سیٹنگ نہیں چاہیے۔',
+      'hi':
+          'हर फ़िल्म और गाने की आवाज़ फ़ोन के स्पीकर से ज़्यादा तेज़ और साफ़ करता है, बिना फटे। हर वॉल्यूम पर काम करता है। कोई सेटिंग नहीं चाहिए।',
     },
   };
   static String of(String key, String lang) {

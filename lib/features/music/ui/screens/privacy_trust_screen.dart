@@ -21,8 +21,9 @@ class PrivacyTrustScreen extends StatefulWidget {
 
 class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
   final TextEditingController _streamUrlCtrl = TextEditingController();
-  final TextEditingController _streamNameCtrl =
-      TextEditingController(text: 'Custom Radio');
+  final TextEditingController _streamNameCtrl = TextEditingController(
+    text: 'Custom Radio',
+  );
 
   @override
   void dispose() {
@@ -64,7 +65,9 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                       ),
                       if (gateway.records.isNotEmpty) ...<Widget>[
                         const Divider(height: 16),
-                        ...gateway.records.take(5).map(
+                        ...gateway.records
+                            .take(5)
+                            .map(
                               (NetworkAuditRecord r) => Text(
                                 '${r.purpose} → ${r.destinationHost}',
                                 style: Theme.of(context).textTheme.bodySmall,
@@ -78,20 +81,25 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               const SizedBox(height: 16),
 
               // Crossfade & Gapless
-              Text(str.t('crossfade'),
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                str.t('crossfade'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               SwitchListTile(
                 title: const Text('Enable Crossfade'),
                 subtitle: const Text(
-                    'Automatically degrades to gapless on <=2GB RAM or battery saver'),
+                  'Automatically degrades to gapless on <=2GB RAM or battery saver',
+                ),
                 value: player.crossfade.enabled,
-                onChanged: (bool v) => player.setCrossfade(CrossfadeConfig(
-                  enabled: v,
-                  durationSeconds: player.crossfade.durationSeconds,
-                  curve: player.crossfade.curve,
-                  skipSameAlbumConsecutive:
-                      player.crossfade.skipSameAlbumConsecutive,
-                )),
+                onChanged: (bool v) => player.setCrossfade(
+                  CrossfadeConfig(
+                    enabled: v,
+                    durationSeconds: player.crossfade.durationSeconds,
+                    curve: player.crossfade.curve,
+                    skipSameAlbumConsecutive:
+                        player.crossfade.skipSameAlbumConsecutive,
+                  ),
+                ),
               ),
               if (player.crossfade.enabled)
                 Slider(
@@ -100,31 +108,39 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                   max: 12,
                   divisions: 11,
                   label: '${player.crossfade.durationSeconds}s',
-                  onChanged: (double v) => player.setCrossfade(CrossfadeConfig(
-                    enabled: true,
-                    durationSeconds: v.round(),
-                    curve: player.crossfade.curve,
-                    skipSameAlbumConsecutive:
-                        player.crossfade.skipSameAlbumConsecutive,
-                  )),
+                  onChanged: (double v) => player.setCrossfade(
+                    CrossfadeConfig(
+                      enabled: true,
+                      durationSeconds: v.round(),
+                      curve: player.crossfade.curve,
+                      skipSameAlbumConsecutive:
+                          player.crossfade.skipSameAlbumConsecutive,
+                    ),
+                  ),
                 ),
 
               const Divider(height: 24),
 
               // Album Merge & Decode Pref
-              Text('Album Merge Strategy',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Album Merge Strategy',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               SegmentedButton<AlbumMergeStrategy>(
                 segments: const <ButtonSegment<AlbumMergeStrategy>>[
                   ButtonSegment<AlbumMergeStrategy>(
-                      value: AlbumMergeStrategy.albumAndArtist,
-                      label: Text('Album+Artist')),
+                    value: AlbumMergeStrategy.albumAndArtist,
+                    label: Text('Album+Artist'),
+                  ),
                   ButtonSegment<AlbumMergeStrategy>(
-                      value: AlbumMergeStrategy.albumTitleOnly,
-                      label: Text('Title')),
+                    value: AlbumMergeStrategy.albumTitleOnly,
+                    label: Text('Title'),
+                  ),
                   ButtonSegment<AlbumMergeStrategy>(
-                      value: AlbumMergeStrategy.folder, label: Text('Folder')),
+                    value: AlbumMergeStrategy.folder,
+                    label: Text('Folder'),
+                  ),
                 ],
                 selected: <AlbumMergeStrategy>{library.albumMergeStrategy},
                 onSelectionChanged: (Set<AlbumMergeStrategy> s) =>
@@ -132,17 +148,25 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               ),
 
               const SizedBox(height: 16),
-              Text('Engine Decoding Preference',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Engine Decoding Preference',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               SegmentedButton<DecodePref>(
                 segments: const <ButtonSegment<DecodePref>>[
                   ButtonSegment<DecodePref>(
-                      value: DecodePref.auto, label: Text('Auto')),
+                    value: DecodePref.auto,
+                    label: Text('Auto'),
+                  ),
                   ButtonSegment<DecodePref>(
-                      value: DecodePref.preferHardware, label: Text('Hardware')),
+                    value: DecodePref.preferHardware,
+                    label: Text('Hardware'),
+                  ),
                   ButtonSegment<DecodePref>(
-                      value: DecodePref.preferSoftware, label: Text('Software')),
+                    value: DecodePref.preferSoftware,
+                    label: Text('Software'),
+                  ),
                 ],
                 selected: <DecodePref>{player.decodePref},
                 onSelectionChanged: (Set<DecodePref> s) =>
@@ -154,25 +178,32 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               // Simple / Advanced Mode Switches
               SwitchListTile(
                 title: const Text('Advanced Repeat Modes'),
-                subtitle: const Text('Adds Queue-Once, Stop-After-Track, A-B Loop'),
+                subtitle: const Text(
+                  'Adds Queue-Once, Stop-After-Track, A-B Loop',
+                ),
                 value: player.advancedRepeatUi,
-                onChanged: (bool v) => player.setAdvancedModeSwitches(repeat: v),
+                onChanged: (bool v) =>
+                    player.setAdvancedModeSwitches(repeat: v),
               ),
               SwitchListTile(
                 title: const Text('Pause on Headset Disconnect'),
                 subtitle: const Text(
-                    'Auto-pauses when wired or Bluetooth headphones are removed'),
+                  'Auto-pauses when wired or Bluetooth headphones are removed',
+                ),
                 value: player.pauseOnHeadsetDisconnect,
-                onChanged: (bool v) =>
-                    setState(() => player.setHeadsetPrefs(pauseOnDisconnect: v)),
+                onChanged: (bool v) => setState(
+                  () => player.setHeadsetPrefs(pauseOnDisconnect: v),
+                ),
               ),
               SwitchListTile(
                 title: const Text('Auto-resume on Headset Connect'),
                 subtitle: const Text(
-                    'Resumes only if the app paused because headphones were removed'),
+                  'Resumes only if the app paused because headphones were removed',
+                ),
                 value: player.autoResumeOnHeadsetConnect,
-                onChanged: (bool v) =>
-                    setState(() => player.setHeadsetPrefs(autoResumeOnConnect: v)),
+                onChanged: (bool v) => setState(
+                  () => player.setHeadsetPrefs(autoResumeOnConnect: v),
+                ),
               ),
               SwitchListTile(
                 title: const Text('Compact Notification Style'),
@@ -184,39 +215,47 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               const Divider(height: 24),
 
               // 30-Day Tag Change History & Undo
-              Text('Tag Change History (30-Day Undo)',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Tag Change History (30-Day Undo)',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               if (library.tagHistory.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('No tag edits recorded in the last 30 days.'),
                 )
               else
-                ...library.tagHistory.take(15).map((TagHistoryEntry e) => ListTile(
-                      dense: true,
-                      title: Text('${e.before.title} → ${e.after.title}'),
-                      subtitle: Text(e.filePath),
-                      trailing: e.reverted
-                          ? const Text('Reverted')
-                          : TextButton(
-                              onPressed: () async {
-                                final ({bool ok, String message}) res =
-                                    await library.undoTagEdit(e);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(res.message)),
-                                  );
-                                }
-                              },
-                              child: Text(str.t('undo')),
-                            ),
-                    )),
+                ...library.tagHistory
+                    .take(15)
+                    .map(
+                      (TagHistoryEntry e) => ListTile(
+                        dense: true,
+                        title: Text('${e.before.title} → ${e.after.title}'),
+                        subtitle: Text(e.filePath),
+                        trailing: e.reverted
+                            ? const Text('Reverted')
+                            : TextButton(
+                                onPressed: () async {
+                                  final ({bool ok, String message}) res =
+                                      await library.undoTagEdit(e);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(res.message)),
+                                    );
+                                  }
+                                },
+                                child: Text(str.t('undo')),
+                              ),
+                      ),
+                    ),
 
               const Divider(height: 24),
 
               // Opt-in Internet Radio / Stream URL (OFF by default)
-              Text(str.t('internetRadio'),
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                str.t('internetRadio'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               SwitchListTile(
                 title: const Text('Allow user-started stream URLs'),
                 subtitle: Text(str.t('usesInternet')),
@@ -253,9 +292,9 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                       );
                     } on Object catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('$e')),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('$e')));
                       }
                     }
                   },
@@ -266,7 +305,9 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
               ListTile(
                 leading: const Icon(Icons.alarm_rounded),
                 title: const Text('Schedule Wake-to-Music Alarm (Test +1 min)'),
-                subtitle: const Text('Uses exact alarm only when enabled by user'),
+                subtitle: const Text(
+                  'Uses exact alarm only when enabled by user',
+                ),
                 onTap: () async {
                   final int target = DateTime.now()
                       .add(const Duration(minutes: 1))
@@ -279,9 +320,11 @@ class _PrivacyTrustScreenState extends State<PrivacyTrustScreen> {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(ok
-                            ? 'Wake-to-music alarm scheduled.'
-                            : 'Alarm permission not granted on this Android version.'),
+                        content: Text(
+                          ok
+                              ? 'Wake-to-music alarm scheduled.'
+                              : 'Alarm permission not granted on this Android version.',
+                        ),
                       ),
                     );
                   }

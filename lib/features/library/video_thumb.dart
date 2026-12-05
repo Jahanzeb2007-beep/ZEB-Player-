@@ -16,7 +16,8 @@ class ThumbLoader {
   static const _maxRunning = 3;
   static int _running = 0;
   static final Queue<_Job> _queue = Queue<_Job>();
-  static final Map<String, Future<Uint8List?>> _inFlight = <String, Future<Uint8List?>>{};
+  static final Map<String, Future<Uint8List?>> _inFlight =
+      <String, Future<Uint8List?>>{};
 
   static Uint8List? cached(String uri) {
     final v = StabilityCaches.thumbnails.get(uri);
@@ -50,7 +51,11 @@ class ThumbLoader {
   static Future<void> _run(_Job job) async {
     Uint8List? bytes;
     try {
-      final r = await _channel.invokeMethod<Uint8List>('thumb', {'uri': job.uri, 'w': 360, 'h': 202});
+      final r = await _channel.invokeMethod<Uint8List>('thumb', {
+        'uri': job.uri,
+        'w': 360,
+        'h': 202,
+      });
       if (r != null && r.isNotEmpty) {
         bytes = r;
         StabilityCaches.thumbnails.put(job.uri, r);
@@ -133,36 +138,83 @@ class _VideoThumbState extends State<VideoThumb> {
         aspectRatio: 16 / 9,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Stack(fit: StackFit.expand, children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [scheme.surfaceContainerHighest, scheme.surfaceContainerHigh],
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      scheme.surfaceContainerHighest,
+                      scheme.surfaceContainerHigh,
+                    ],
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.play_circle_outline_rounded,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    size: 30,
+                  ),
                 ),
               ),
-              child: Center(child: Icon(Icons.play_circle_outline_rounded, color: scheme.onSurfaceVariant.withValues(alpha: 0.7), size: 30)),
-            ),
-            if (_bytes != null) Image.memory(_bytes!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 360),
-            if (widget.video.quality.isNotEmpty && _bytes != null)
-              Positioned(
-                left: 4, top: 4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(4)),
-                  child: Text(widget.video.quality, style: TextStyle(color: scheme.onPrimary, fontSize: 10, fontWeight: FontWeight.w700)),
+              if (_bytes != null)
+                Image.memory(
+                  _bytes!,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  cacheWidth: 360,
                 ),
-              ),
-            if (len.isNotEmpty)
-              Positioned(
-                right: 4, bottom: 4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(4)),
-                  child: Text(len, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+              if (widget.video.quality.isNotEmpty && _bytes != null)
+                Positioned(
+                  left: 4,
+                  top: 4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      widget.video.quality,
+                      style: TextStyle(
+                        color: scheme.onPrimary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-          ]),
+              if (len.isNotEmpty)
+                Positioned(
+                  right: 4,
+                  bottom: 4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black87,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      len,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

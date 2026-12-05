@@ -41,21 +41,25 @@ class MusicReplayGainService {
 
     for (int i = 0; i < songs.length; i++) {
       if (_cancelled) {
-        onProgress?.call(ReplayGainScanProgress(
-          done: i,
-          total: songs.length,
-          currentTitle: '',
-          cancelled: true,
-        ));
+        onProgress?.call(
+          ReplayGainScanProgress(
+            done: i,
+            total: songs.length,
+            currentTitle: '',
+            cancelled: true,
+          ),
+        );
         break;
       }
 
       final SongItem s = songs[i];
-      onProgress?.call(ReplayGainScanProgress(
-        done: i,
-        total: songs.length,
-        currentTitle: s.title,
-      ));
+      onProgress?.call(
+        ReplayGainScanProgress(
+          done: i,
+          total: songs.length,
+          currentTitle: s.title,
+        ),
+      );
 
       final ({bool ok, double trackGainDb, double trackPeak}) res =
           await MusicChannel.computeReplayGain(path: s.path, uri: s.uri);
@@ -66,12 +70,14 @@ class MusicReplayGainService {
       }
     }
 
-    onProgress?.call(ReplayGainScanProgress(
-      done: _cancelled ? out.length : songs.length,
-      total: songs.length,
-      currentTitle: '',
-      cancelled: _cancelled,
-    ));
+    onProgress?.call(
+      ReplayGainScanProgress(
+        done: _cancelled ? out.length : songs.length,
+        total: songs.length,
+        currentTitle: '',
+        cancelled: _cancelled,
+      ),
+    );
 
     return out;
   }

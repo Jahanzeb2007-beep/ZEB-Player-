@@ -24,7 +24,14 @@ enum GestureAction {
 }
 
 /// Where the gesture happens.
-enum GestureSlot { swipeH, swipeVLeft, swipeVRight, tapLeft, tapCenter, tapRight }
+enum GestureSlot {
+  swipeH,
+  swipeVLeft,
+  swipeVRight,
+  tapLeft,
+  tapCenter,
+  tapRight,
+}
 
 /// Actions that follow a finger while it moves (swipes).
 const List<GestureAction> swipeActions = [
@@ -95,14 +102,19 @@ class GestureMap {
   final Map<GestureSlot, GestureAction> _m;
 
   /// Factory defaults.
-  factory GestureMap.defaults() => GestureMap({for (final s in GestureSlot.values) s: s.factoryDefault});
+  factory GestureMap.defaults() =>
+      GestureMap({for (final s in GestureSlot.values) s: s.factoryDefault});
 
   GestureAction of(GestureSlot s) => _m[s] ?? s.factoryDefault;
 
   GestureMap with_(GestureSlot s, GestureAction a) => GestureMap({..._m, s: a});
 
   /// Parses a stored name; unknown or not-allowed values fall back to [fallback].
-  static GestureAction parse(GestureSlot s, String? name, GestureAction fallback) {
+  static GestureAction parse(
+    GestureSlot s,
+    String? name,
+    GestureAction fallback,
+  ) {
     if (name == null) return fallback;
     for (final a in s.allowed) {
       if (a.name == name) return a;
@@ -121,7 +133,8 @@ class GestureMap {
     return GestureMap(out);
   }
 
-  Future<void> saveSlot(SharedPreferences p, GestureSlot s) => p.setString(s.prefKey, of(s).name);
+  Future<void> saveSlot(SharedPreferences p, GestureSlot s) =>
+      p.setString(s.prefKey, of(s).name);
 
   /// Back to the factory behaviour.
   static Future<void> resetAll(SharedPreferences p) async {
@@ -133,7 +146,17 @@ class GestureMap {
 }
 
 /// Speed steps used when the "Speed" action follows a swipe.
-const List<double> gestureSpeedSteps = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0];
+const List<double> gestureSpeedSteps = [
+  0.25,
+  0.5,
+  0.75,
+  1.0,
+  1.25,
+  1.5,
+  2.0,
+  3.0,
+  4.0,
+];
 
 /// Index of the speed step nearest to [speed].
 int nearestSpeedIndex(double speed) {
@@ -211,16 +234,36 @@ class GestureText {
 
   static const _action = {
     'none': {'en': 'Off', 'ur': 'بند', 'hi': 'बंद'},
-    'seek': {'en': 'Seek (forward / back)', 'ur': 'آگے / پیچھے کریں', 'hi': 'आगे / पीछे करें'},
+    'seek': {
+      'en': 'Seek (forward / back)',
+      'ur': 'آگے / پیچھے کریں',
+      'hi': 'आगे / पीछे करें',
+    },
     'brightness': {'en': 'Brightness', 'ur': 'روشنی', 'hi': 'ब्राइटनेस'},
     'volume': {'en': 'Volume', 'ur': 'آواز', 'hi': 'आवाज़'},
     'speed': {'en': 'Playback speed', 'ur': 'رفتار', 'hi': 'स्पीड'},
-    'playPause': {'en': 'Play / Pause', 'ur': 'چلائیں / روکیں', 'hi': 'चलाएँ / रोकें'},
-    'back10': {'en': 'Back 10 s', 'ur': '10 سیکنڈ پیچھے', 'hi': '10 सेकंड पीछे'},
+    'playPause': {
+      'en': 'Play / Pause',
+      'ur': 'چلائیں / روکیں',
+      'hi': 'चलाएँ / रोकें',
+    },
+    'back10': {
+      'en': 'Back 10 s',
+      'ur': '10 سیکنڈ پیچھے',
+      'hi': '10 सेकंड पीछे',
+    },
     'fwd10': {'en': 'Forward 10 s', 'ur': '10 سیکنڈ آگے', 'hi': '10 सेकंड आगे'},
-    'back30': {'en': 'Back 30 s', 'ur': '30 سیکنڈ پیچھے', 'hi': '30 सेकंड पीछे'},
+    'back30': {
+      'en': 'Back 30 s',
+      'ur': '30 سیکنڈ پیچھے',
+      'hi': '30 सेकंड पीछे',
+    },
     'fwd30': {'en': 'Forward 30 s', 'ur': '30 سیکنڈ آگے', 'hi': '30 सेकंड आगे'},
-    'mute': {'en': 'Mute / Unmute', 'ur': 'خاموش / آواز', 'hi': 'म्यूट / अनम्यूट'},
+    'mute': {
+      'en': 'Mute / Unmute',
+      'ur': 'خاموش / آواز',
+      'hi': 'म्यूट / अनम्यूट',
+    },
   };
 
   static String title(String code) => _title[_l(code)]!;
@@ -228,5 +271,6 @@ class GestureText {
   static String reset(String code) => _reset[_l(code)]!;
   static String resetDone(String code) => _resetDone[_l(code)]!;
   static String slot(GestureSlot s, String code) => _slot[s.name]![_l(code)]!;
-  static String action(GestureAction a, String code) => _action[a.name]![_l(code)]!;
+  static String action(GestureAction a, String code) =>
+      _action[a.name]![_l(code)]!;
 }

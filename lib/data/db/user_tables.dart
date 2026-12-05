@@ -75,7 +75,8 @@ class Playlists extends Table {
 @TableIndex(name: 'idx_pl_items', columns: {#playlistId, #sortOrder})
 class PlaylistItems extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get playlistId => integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
+  IntColumn get playlistId =>
+      integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
   TextColumn get mediaKey => text()();
 
   /// Used to find the file again if the media key no longer matches.
@@ -156,7 +157,8 @@ class EngineCompatibility extends Table {
   /// 'ok' or 'fail'.
   TextColumn get result => text()();
   TextColumn get errorCode => text().nullable()();
-  DateTimeColumn get lastTriedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get lastTriedAt =>
+      dateTime().withDefault(currentDateAndTime)();
   IntColumn get count => integer().withDefault(const Constant(1))();
 
   @override
@@ -205,7 +207,8 @@ class StreamLinks extends Table {
 @TableIndex(name: 'idx_stream_hist_link', columns: {#linkId})
 class StreamHistory extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get linkId => integer().references(StreamLinks, #id, onDelete: KeyAction.cascade)();
+  IntColumn get linkId =>
+      integer().references(StreamLinks, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get playedAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get result => text()();
   TextColumn get engineUsed => text().nullable()();
@@ -214,7 +217,8 @@ class StreamHistory extends Table {
 
 @DataClassName('StreamHealthRow')
 class StreamHealth extends Table {
-  IntColumn get linkId => integer().references(StreamLinks, #id, onDelete: KeyAction.cascade)();
+  IntColumn get linkId =>
+      integer().references(StreamLinks, #id, onDelete: KeyAction.cascade)();
   IntColumn get successCount => integer().withDefault(const Constant(0))();
   IntColumn get failCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get lastFailAt => dateTime().nullable()();
@@ -247,7 +251,8 @@ class Collections extends Table {
 @TableIndex(name: 'idx_coll_items', columns: {#collectionId})
 class CollectionItems extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get collectionId => integer().references(Collections, #id, onDelete: KeyAction.cascade)();
+  IntColumn get collectionId =>
+      integer().references(Collections, #id, onDelete: KeyAction.cascade)();
   TextColumn get mediaKey => text()();
 }
 

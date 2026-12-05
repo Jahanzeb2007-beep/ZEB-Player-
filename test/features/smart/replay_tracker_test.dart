@@ -20,16 +20,10 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
       expect(moments, isEmpty);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
 
       expect(moments, hasLength(1));
       expect(moments.first.startMs, 29000);
@@ -41,14 +35,8 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 20),
-        const Duration(seconds: 16),
-      );
-      tracker.onSeek(
-        const Duration(seconds: 20),
-        const Duration(seconds: 16),
-      );
+      tracker.onSeek(const Duration(seconds: 20), const Duration(seconds: 16));
+      tracker.onSeek(const Duration(seconds: 20), const Duration(seconds: 16));
 
       expect(moments, isEmpty);
     });
@@ -57,14 +45,8 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 9),
-      );
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 9),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 9));
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 9));
 
       expect(moments, isEmpty);
     });
@@ -85,10 +67,7 @@ void main() {
 
       expect(moments, isEmpty);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
 
       expect(moments, hasLength(1));
     });
@@ -97,10 +76,7 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
       tracker.onPosition(const Duration(seconds: 30));
       tracker.onPosition(const Duration(seconds: 39));
 
@@ -111,14 +87,8 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 20),
-        const Duration(seconds: 30),
-      );
-      tracker.onSeek(
-        const Duration(seconds: 20),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 20), const Duration(seconds: 30));
+      tracker.onSeek(const Duration(seconds: 20), const Duration(seconds: 30));
 
       expect(moments, isEmpty);
     });
@@ -127,14 +97,8 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 100),
-        const Duration(seconds: 20),
-      );
-      tracker.onSeek(
-        const Duration(seconds: 100),
-        const Duration(seconds: 20),
-      );
+      tracker.onSeek(const Duration(seconds: 100), const Duration(seconds: 20));
+      tracker.onSeek(const Duration(seconds: 100), const Duration(seconds: 20));
 
       expect(moments, isEmpty);
     });
@@ -143,14 +107,8 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
-      tracker.onSeek(
-        const Duration(seconds: 41),
-        const Duration(seconds: 31),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
+      tracker.onSeek(const Duration(seconds: 41), const Duration(seconds: 31));
 
       expect(moments, hasLength(1));
     });
@@ -159,15 +117,9 @@ void main() {
       final List<ReplayMoment> moments = <ReplayMoment>[];
       final ReplayTracker tracker = createTracker(moments: moments);
 
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
       tracker.reset();
-      tracker.onSeek(
-        const Duration(seconds: 40),
-        const Duration(seconds: 30),
-      );
+      tracker.onSeek(const Duration(seconds: 40), const Duration(seconds: 30));
 
       expect(moments, isEmpty);
     });

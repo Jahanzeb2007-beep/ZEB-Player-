@@ -10,7 +10,8 @@ import '../models/music_models.dart';
 class NamedQueue {
   final String id;
   final String name;
-  final String sourceKind; // 'custom' | 'album' | 'artist' | 'folder' | 'playlist'
+  final String
+  sourceKind; // 'custom' | 'album' | 'artist' | 'folder' | 'playlist'
   final String sourceRef;
   final List<String> mediaKeys;
   final int currentIndex;
@@ -36,8 +37,8 @@ class NamedQueue {
 
   String? get currentMediaKey =>
       (currentIndex >= 0 && currentIndex < mediaKeys.length)
-          ? mediaKeys[currentIndex]
-          : null;
+      ? mediaKeys[currentIndex]
+      : null;
 
   NamedQueue copyWith({
     String? id,
@@ -68,37 +69,37 @@ class NamedQueue {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'sourceKind': sourceKind,
-        'sourceRef': sourceRef,
-        'mediaKeys': mediaKeys,
-        'currentIndex': currentIndex,
-        'positionMs': positionMs,
-        'shuffleEnabled': shuffleEnabled,
-        'repeatMode': repeatMode.name,
-        'stopAfterCurrent': stopAfterCurrent,
-        'updatedAtMs': updatedAtMs,
-      };
+    'id': id,
+    'name': name,
+    'sourceKind': sourceKind,
+    'sourceRef': sourceRef,
+    'mediaKeys': mediaKeys,
+    'currentIndex': currentIndex,
+    'positionMs': positionMs,
+    'shuffleEnabled': shuffleEnabled,
+    'repeatMode': repeatMode.name,
+    'stopAfterCurrent': stopAfterCurrent,
+    'updatedAtMs': updatedAtMs,
+  };
 
   factory NamedQueue.fromJson(Map<String, dynamic> m) => NamedQueue(
-        id: (m['id'] ?? 'default') as String,
-        name: (m['name'] ?? 'Default Queue') as String,
-        sourceKind: (m['sourceKind'] ?? 'custom') as String,
-        sourceRef: (m['sourceRef'] ?? '') as String,
-        mediaKeys: ((m['mediaKeys'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => e.toString())
-            .toList(),
-        currentIndex: (m['currentIndex'] as num?)?.toInt() ?? 0,
-        positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
-        shuffleEnabled: (m['shuffleEnabled'] as bool?) ?? false,
-        repeatMode: RepeatModeAdvanced.values.firstWhere(
-          (RepeatModeAdvanced r) => r.name == m['repeatMode'],
-          orElse: () => RepeatModeAdvanced.off,
-        ),
-        stopAfterCurrent: (m['stopAfterCurrent'] as bool?) ?? false,
-        updatedAtMs: (m['updatedAtMs'] as num?)?.toInt() ?? 0,
-      );
+    id: (m['id'] ?? 'default') as String,
+    name: (m['name'] ?? 'Default Queue') as String,
+    sourceKind: (m['sourceKind'] ?? 'custom') as String,
+    sourceRef: (m['sourceRef'] ?? '') as String,
+    mediaKeys: ((m['mediaKeys'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => e.toString())
+        .toList(),
+    currentIndex: (m['currentIndex'] as num?)?.toInt() ?? 0,
+    positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
+    shuffleEnabled: (m['shuffleEnabled'] as bool?) ?? false,
+    repeatMode: RepeatModeAdvanced.values.firstWhere(
+      (RepeatModeAdvanced r) => r.name == m['repeatMode'],
+      orElse: () => RepeatModeAdvanced.off,
+    ),
+    stopAfterCurrent: (m['stopAfterCurrent'] as bool?) ?? false,
+    updatedAtMs: (m['updatedAtMs'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class AbLoopState {
@@ -106,8 +107,7 @@ class AbLoopState {
   final Duration? pointB;
   const AbLoopState({this.pointA, this.pointB});
 
-  bool get isActive =>
-      pointA != null && pointB != null && pointB! > pointA!;
+  bool get isActive => pointA != null && pointB != null && pointB! > pointA!;
 }
 
 class MultiQueueManager {
@@ -123,11 +123,13 @@ class MultiQueueManager {
       _queues.addAll(initialQueues.take(maxQueues));
       _activeQueueId = activeId ?? _queues.first.id;
     } else {
-      _queues.add(const NamedQueue(
-        id: 'default',
-        name: 'Now Playing',
-        mediaKeys: <String>[],
-      ));
+      _queues.add(
+        const NamedQueue(
+          id: 'default',
+          name: 'Now Playing',
+          mediaKeys: <String>[],
+        ),
+      );
       _activeQueueId = 'default';
     }
   }
@@ -160,8 +162,9 @@ class MultiQueueManager {
     bool makeActive = true,
   }) {
     final int existingIdx = _queues.indexWhere((NamedQueue q) => q.id == id);
-    final int clampedIndex =
-        mediaKeys.isEmpty ? 0 : startIndex.clamp(0, mediaKeys.length - 1);
+    final int clampedIndex = mediaKeys.isEmpty
+        ? 0
+        : startIndex.clamp(0, mediaKeys.length - 1);
     final NamedQueue next = NamedQueue(
       id: id,
       name: name,
@@ -233,7 +236,9 @@ class MultiQueueManager {
     final NamedQueue? q = queueById(queueId);
     if (q == null || keys.isEmpty) return;
     final List<String> list = List<String>.from(q.mediaKeys);
-    final int insertAt = list.isEmpty ? 0 : (q.currentIndex + 1).clamp(0, list.length);
+    final int insertAt = list.isEmpty
+        ? 0
+        : (q.currentIndex + 1).clamp(0, list.length);
     list.insertAll(insertAt, keys);
     updateQueue(q.copyWith(mediaKeys: list));
   }
@@ -270,7 +275,10 @@ class MultiQueueManager {
       }
     }
 
-    final int insertAt = (targetIndex - removedBeforeTarget).clamp(0, remaining.length);
+    final int insertAt = (targetIndex - removedBeforeTarget).clamp(
+      0,
+      remaining.length,
+    );
     remaining.insertAll(insertAt, moving);
 
     int newCurrentIdx = q.currentIndex;
@@ -315,7 +323,9 @@ class MultiQueueManager {
     if (smartShuffleEnabled) {
       // Spread identical artists apart greedily
       final List<String> spaced = <String>[];
-      String lastArtist = currentKey != null ? (songIndex[currentKey]?.artist ?? '') : '';
+      String lastArtist = currentKey != null
+          ? (songIndex[currentKey]?.artist ?? '')
+          : '';
       final List<String> remaining = List<String>.from(pool);
       while (remaining.isNotEmpty) {
         int pickIdx = remaining.indexWhere(
@@ -335,11 +345,9 @@ class MultiQueueManager {
       if (currentKey != null) currentKey,
       ...pool,
     ];
-    updateQueue(q.copyWith(
-      mediaKeys: result,
-      currentIndex: 0,
-      shuffleEnabled: true,
-    ));
+    updateQueue(
+      q.copyWith(mediaKeys: result, currentIndex: 0, shuffleEnabled: true),
+    );
   }
 
   /// World-first Smooth DJ Flow Sorter:
@@ -376,11 +384,9 @@ class MultiQueueManager {
       ...cooldown,
     ];
 
-    updateQueue(q.copyWith(
-      mediaKeys: ordered,
-      currentIndex: 0,
-      shuffleEnabled: false,
-    ));
+    updateQueue(
+      q.copyWith(mediaKeys: ordered, currentIndex: 0, shuffleEnabled: false),
+    );
   }
 
   /// Resolves next track index respecting repeatMode and stopAfterCurrent.
@@ -389,7 +395,9 @@ class MultiQueueManager {
     final NamedQueue q = activeQueue;
     if (q.mediaKeys.isEmpty) return null;
 
-    if (!userInitiated && (q.stopAfterCurrent || q.repeatMode == RepeatModeAdvanced.stopAfterTrack)) {
+    if (!userInitiated &&
+        (q.stopAfterCurrent ||
+            q.repeatMode == RepeatModeAdvanced.stopAfterTrack)) {
       return null;
     }
 
@@ -420,17 +428,18 @@ class MultiQueueManager {
   }
 
   String encodeAll() => jsonEncode(<String, dynamic>{
-        'activeQueueId': _activeQueueId,
-        'smartShuffleEnabled': smartShuffleEnabled,
-        'smartShuffleLessPlayedFirst': smartShuffleLessPlayedFirst,
-        'queues': _queues.map((NamedQueue q) => q.toJson()).toList(),
-      });
+    'activeQueueId': _activeQueueId,
+    'smartShuffleEnabled': smartShuffleEnabled,
+    'smartShuffleLessPlayedFirst': smartShuffleLessPlayedFirst,
+    'queues': _queues.map((NamedQueue q) => q.toJson()).toList(),
+  });
 
   static MultiQueueManager decodeAll(String raw) {
     final Map<String, dynamic> m = jsonDecode(raw) as Map<String, dynamic>;
-    final List<NamedQueue> list = ((m['queues'] as List<dynamic>?) ?? <dynamic>[])
-        .map((dynamic e) => NamedQueue.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final List<NamedQueue> list =
+        ((m['queues'] as List<dynamic>?) ?? <dynamic>[])
+            .map((dynamic e) => NamedQueue.fromJson(e as Map<String, dynamic>))
+            .toList();
     final MultiQueueManager mgr = MultiQueueManager(
       initialQueues: list,
       activeId: m['activeQueueId'] as String?,

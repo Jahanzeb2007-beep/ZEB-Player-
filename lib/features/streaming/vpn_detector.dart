@@ -6,11 +6,23 @@ import 'dart:io';
 class VpnDetector {
   VpnDetector._();
 
-  static const _prefixes = ['tun', 'tap', 'ppp', 'wg', 'ipsec', 'utun', 'vpn', 'nordlynx'];
+  static const _prefixes = [
+    'tun',
+    'tap',
+    'ppp',
+    'wg',
+    'ipsec',
+    'utun',
+    'vpn',
+    'nordlynx',
+  ];
 
   static Future<bool> isActive() async {
     try {
-      final all = await NetworkInterface.list(includeLoopback: false, includeLinkLocal: false);
+      final all = await NetworkInterface.list(
+        includeLoopback: false,
+        includeLinkLocal: false,
+      );
       return all.any((i) {
         final n = i.name.toLowerCase();
         return _prefixes.any(n.startsWith);

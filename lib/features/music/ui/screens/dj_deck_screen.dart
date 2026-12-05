@@ -42,8 +42,10 @@ class DjDeckScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('DECK A (LIVE)',
-                                style: Theme.of(context).textTheme.labelSmall),
+                            Text(
+                              'DECK A (LIVE)',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               deckA?.title ?? 'Nothing loaded',
@@ -61,14 +63,18 @@ class DjDeckScreen extends StatelessWidget {
                             Row(
                               children: <Widget>[
                                 IconButton(
-                                  icon: Icon(player.isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded),
+                                  icon: Icon(
+                                    player.isPlaying
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                  ),
                                   onPressed: player.togglePlayPause,
                                 ),
                                 Text(
                                   '${((1.0 - player.deckCrossfader) * 100).round()}%',
-                                  style: Theme.of(context).textTheme.labelMedium,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.labelMedium,
                                 ),
                               ],
                             ),
@@ -86,8 +92,10 @@ class DjDeckScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('DECK B (CUE)',
-                                style: Theme.of(context).textTheme.labelSmall),
+                            Text(
+                              'DECK B (CUE)',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               deckB?.title ?? 'Load track below',
@@ -105,16 +113,20 @@ class DjDeckScreen extends StatelessWidget {
                             Row(
                               children: <Widget>[
                                 IconButton(
-                                  icon: Icon(player.isDeckBPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded),
+                                  icon: Icon(
+                                    player.isDeckBPlaying
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                  ),
                                   onPressed: deckB == null
                                       ? null
                                       : player.toggleDeckBPlay,
                                 ),
                                 Text(
                                   '${(player.deckCrossfader * 100).round()}%',
-                                  style: Theme.of(context).textTheme.labelMedium,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.labelMedium,
                                 ),
                                 const Spacer(),
                                 if (deckB != null)
@@ -278,24 +290,28 @@ class DjDeckScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              ...allSongs.take(40).map((SongItem s) => ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.album_rounded),
-                    title: Text(
-                      s.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              ...allSongs
+                  .take(40)
+                  .map(
+                    (SongItem s) => ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.album_rounded),
+                      title: Text(
+                        s.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${s.artist} · ${formatDurationMs(s.durationMs)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: FilledButton.tonal(
+                        onPressed: () => player.loadDeckB(s),
+                        child: const Text('Cue B'),
+                      ),
                     ),
-                    subtitle: Text(
-                      '${s.artist} · ${formatDurationMs(s.durationMs)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: FilledButton.tonal(
-                      onPressed: () => player.loadDeckB(s),
-                      child: const Text('Cue B'),
-                    ),
-                  )),
+                  ),
             ],
           ),
         );

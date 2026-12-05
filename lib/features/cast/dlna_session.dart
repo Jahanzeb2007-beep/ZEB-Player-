@@ -17,7 +17,8 @@ class DlnaSession implements CastLink {
 
   final CastDevice device;
   final _events = StreamController<CastEvent>.broadcast();
-  final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  final HttpClient _http = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 5);
   Timer? _poll;
   bool _closed = false, _ready = false, _busy = false;
   int _fails = 0;
@@ -64,7 +65,9 @@ class DlnaSession implements CastLink {
     _emit(CastPlayerState.loading, 0, 0);
     try {
       await _av('Stop', {});
-    } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
+    } on Object catch (caught) {
+      ignoredError('dlna_session.load', caught);
+    }
     await _av('SetAVTransportURI', {
       'CurrentURI': url,
       'CurrentURIMetaData': didl(url, contentType, title ?? ''),
@@ -76,13 +79,20 @@ class DlnaSession implements CastLink {
         await Future<void>.delayed(const Duration(milliseconds: 700));
         if (_closed) return;
         try {
-          final st = _tag(await _av('GetTransportInfo', {}), 'CurrentTransportState');
+          final st = _tag(
+            await _av('GetTransportInfo', {}),
+            'CurrentTransportState',
+          );
           if (st == 'PLAYING') break;
-        } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
+        } on Object catch (caught) {
+          ignoredError('dlna_session.load', caught);
+        }
       }
       try {
         await seek(Duration(milliseconds: (startSec * 1000).round()));
-      } on Object catch (caught) { ignoredError('dlna_session.load', caught); }
+      } on Object catch (caught) {
+        ignoredError('dlna_session.load', caught);
+      }
     }
   }
 
@@ -91,22 +101,32 @@ class DlnaSession implements CastLink {
   @override
   Future<void> pause() => _av('Pause', {}).then((_) {});
   @override
-  Future<void> seek(Duration to) => _av('Seek', {'Unit': 'REL_TIME', 'Target': hms(to)}).then((_) {});
+  Future<void> seek(Duration to) =>
+      _av('Seek', {'Unit': 'REL_TIME', 'Target': hms(to)}).then((_) {});
   @override
   Future<void> setSubtitles(bool on) async {}
 
   @override
-  Future<void> setVolume(double level) =>
-      _rc('SetVolume', {'Channel': 'Master', 'DesiredVolume': '${(level.clamp(0.0, 1.0) * 100).round()}'}).then((_) {});
+  Future<void> setVolume(double level) => _rc('SetVolume', {
+    'Channel': 'Master',
+    'DesiredVolume': '${(level.clamp(0.0, 1.0) * 100).round()}',
+  }).then((_) {});
   @override
-  Future<void> setMuted(bool muted) =>
-      _rc('SetMute', {'Channel': 'Master', 'DesiredMute': muted ? '1' : '0'}).then((_) {});
+  Future<void> setMuted(bool muted) => _rc('SetMute', {
+    'Channel': 'Master',
+    'DesiredMute': muted ? '1' : '0',
+  }).then((_) {});
 
   Future<void> _readVolume() async {
     try {
-      final v = int.tryParse(_tag(await _rc('GetVolume', {'Channel': 'Master'}), 'CurrentVolume'));
-      if (v != null && !_events.isClosed) _events.add(CastEvent.volume(v / 100.0, null));
-    } on Object catch (caught) { ignoredError('dlna_session._readVolume', caught); }
+      final v = int.tryParse(
+        _tag(await _rc('GetVolume', {'Channel': 'Master'}), 'CurrentVolume'),
+      );
+      if (v != null && !_events.isClosed)
+        _events.add(CastEvent.volume(v / 100.0, null));
+    } on Object catch (caught) {
+      ignoredError('dlna_session._readVolume', caught);
+    }
   }
 
   @override
@@ -115,7 +135,9 @@ class DlnaSession implements CastLink {
     if (stopApp) {
       try {
         await _av('Stop', {}).timeout(const Duration(seconds: 2));
-      } on Object catch (caught) { ignoredError('dlna_session.close', caught); }
+      } on Object catch (caught) {
+        ignoredError('dlna_session.close', caught);
+      }
     }
     _teardown();
   }
@@ -127,7 +149,10 @@ class DlnaSession implements CastLink {
     _busy = true;
     try {
       final info = await _av('GetPositionInfo', {});
-      final st = _tag(await _av('GetTransportInfo', {}), 'CurrentTransportState');
+      final st = _tag(
+        await _av('GetTransportInfo', {}),
+        'CurrentTransportState',
+      );
       _fails = 0;
       _posMs = parseHms(_tag(info, 'RelTime')) ?? _posMs;
       final d = parseHms(_tag(info, 'TrackDuration'));
@@ -138,10 +163,12 @@ class DlnaSession implements CastLink {
         'TRANSITIONING' => CastPlayerState.buffering,
         _ => CastPlayerState.idle,
       };
-      if (state == CastPlayerState.playing || state == CastPlayerState.paused) _hadMedia = true;
+      if (state == CastPlayerState.playing || state == CastPlayerState.paused)
+        _hadMedia = true;
       var reason = '';
       if (state == CastPlayerState.idle) {
-        if (!_hadMedia && DateTime.now().difference(_loadedAt) < const Duration(seconds: 8)) {
+        if (!_hadMedia &&
+            DateTime.now().difference(_loadedAt) < const Duration(seconds: 8)) {
           state = CastPlayerState.loading; // still starting up
         } else if (_durMs > 0 && _posMs >= _durMs - 4000) {
           reason = 'FINISHED';
@@ -157,13 +184,17 @@ class DlnaSession implements CastLink {
 
   void _emit(CastPlayerState s, int pos, int dur, [String reason = '']) {
     if (_events.isClosed) return;
-    _events.add(CastEvent.media(CastMediaStatus(
-      state: s,
-      positionMs: pos,
-      durationMs: dur,
-      idleReason: reason,
-      at: DateTime.now(),
-    )));
+    _events.add(
+      CastEvent.media(
+        CastMediaStatus(
+          state: s,
+          positionMs: pos,
+          durationMs: dur,
+          idleReason: reason,
+          at: DateTime.now(),
+        ),
+      ),
+    );
   }
 
   void _fail(String why) {
@@ -178,7 +209,9 @@ class DlnaSession implements CastLink {
     _poll?.cancel();
     try {
       _http.close(force: true);
-    } on Object catch (caught) { ignoredError('dlna_session._teardown', caught); }
+    } on Object catch (caught) {
+      ignoredError('dlna_session._teardown', caught);
+    }
   }
 
   @override
@@ -194,25 +227,42 @@ class DlnaSession implements CastLink {
 
   Future<String> _rc(String action, Map<String, String> args) {
     final url = device.renderControlUrl;
-    if (url.isEmpty) return Future.error(CastException('unsupported', 'no volume control'));
+    if (url.isEmpty)
+      return Future.error(CastException('unsupported', 'no volume control'));
     return _soap(url, _rcType, action, {'InstanceID': '0', ...args});
   }
 
-  Future<String> _soap(String url, String type, String action, Map<String, String> args) async {
+  Future<String> _soap(
+    String url,
+    String type,
+    String action,
+    Map<String, String> args,
+  ) async {
     if (_closed) throw CastException('lost', 'closed');
     final body = soapBody(type, action, args);
     try {
-      final req = await _http.postUrl(Uri.parse(url)).timeout(const Duration(seconds: 6));
-      req.headers.set(HttpHeaders.contentTypeHeader, 'text/xml; charset="utf-8"');
+      final req = await _http
+          .postUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 6));
+      req.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'text/xml; charset="utf-8"',
+      );
       req.headers.set('SOAPAction', '"$type#$action"');
       req.headers.set(HttpHeaders.userAgentHeader, 'ZEB-Player DLNA/1.0');
       final bytes = utf8.encode(body);
       req.headers.contentLength = bytes.length;
       req.add(bytes);
       final res = await req.close().timeout(const Duration(seconds: 10));
-      final text = utf8.decode(await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)), allowMalformed: true);
+      final text = utf8.decode(
+        await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)),
+        allowMalformed: true,
+      );
       if (res.statusCode != 200) {
-        throw CastException(res.statusCode == 500 ? 'unsupported' : 'lost', '$action ${res.statusCode}');
+        throw CastException(
+          res.statusCode == 500 ? 'unsupported' : 'lost',
+          '$action ${res.statusCode}',
+        );
       }
       return text;
     } on CastException {
@@ -236,8 +286,10 @@ class DlnaSession implements CastLink {
   static String soapBody(String type, String action, Map<String, String> args) {
     final b = StringBuffer()
       ..write('<?xml version="1.0" encoding="utf-8"?>')
-      ..write('<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
-          's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>')
+      ..write(
+        '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+        's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>',
+      )
       ..write('<u:$action xmlns:u="$type">');
     args.forEach((k, v) => b.write('<$k>${esc(v)}</$k>'));
     b
@@ -247,14 +299,17 @@ class DlnaSession implements CastLink {
   }
 
   /// DIDL-Lite description of the video (the TV shows the title from it).
-  static String didl(String url, String contentType, String title) => DlnaDidl.item(DidlItem(
-        id: '0',
-        parentId: '-1',
-        title: title,
-        url: url,
-        mimeType: contentType,
-        isAudio: contentType.startsWith('audio'),
-      ));
+  static String didl(String url, String contentType, String title) =>
+      DlnaDidl.item(
+        DidlItem(
+          id: '0',
+          parentId: '-1',
+          title: title,
+          url: url,
+          mimeType: contentType,
+          isAudio: contentType.startsWith('audio'),
+        ),
+      );
 
   static String hms(Duration d) {
     String two(int n) => n.toString().padLeft(2, '0');
@@ -267,11 +322,19 @@ class DlnaSession implements CastLink {
     if (m == null) return null;
     final frac = m.group(4);
     final ms = frac == null ? 0 : (double.parse('0.$frac') * 1000).round();
-    return ((int.parse(m.group(1)!) * 3600) + (int.parse(m.group(2)!) * 60) + int.parse(m.group(3)!)) * 1000 + ms;
+    return ((int.parse(m.group(1)!) * 3600) +
+                (int.parse(m.group(2)!) * 60) +
+                int.parse(m.group(3)!)) *
+            1000 +
+        ms;
   }
 
   static String _tag(String xml, String name) {
-    final m = RegExp('<$name[^>]*>(.*?)</$name>', dotAll: true, caseSensitive: false).firstMatch(xml);
+    final m = RegExp(
+      '<$name[^>]*>(.*?)</$name>',
+      dotAll: true,
+      caseSensitive: false,
+    ).firstMatch(xml);
     return m == null ? '' : m.group(1)!.trim();
   }
 }

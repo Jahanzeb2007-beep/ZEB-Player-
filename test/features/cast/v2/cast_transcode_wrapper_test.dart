@@ -124,9 +124,7 @@ void main() {
 
     test('capabilities returns none on an exception', () async {
       final wrapper = CastTranscodeWrapper(
-        FakeTranscodePlatform(
-          error: PlatformException(code: 'UNAVAILABLE'),
-        ),
+        FakeTranscodePlatform(error: PlatformException(code: 'UNAVAILABLE')),
       );
 
       final capabilities = await wrapper.capabilities();

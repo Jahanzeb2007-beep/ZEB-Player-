@@ -11,7 +11,8 @@ import 'package:zeb_player/features/owner_info/owner_info_config.dart';
 /// record or the copyright line, this test fails and the GitHub build stops, and the app itself
 /// shows "could not be verified" instead of the changed text. Do not "fix" this test by editing
 /// the numbers: restore the record instead.
-const _lockedSeal = '6cdc533706395533321e5c1df6382ad13c4d4a1bd82b1ad9d1a02c290a6fde67';
+const _lockedSeal =
+    '6cdc533706395533321e5c1df6382ad13c4d4a1bd82b1ad9d1a02c290a6fde67';
 const _lockedCopyright = '© 2026 Muhammad Jahanzeb. All rights reserved.';
 
 void main() {
@@ -29,7 +30,12 @@ void main() {
     test('the record decodes and matches its seal', () {
       final rows = AuthorshipRecord.read();
       expect(rows, isNotNull);
-      expect(sha256.convert(utf8.encode(AuthorshipRecord.canonical(rows!))).toString(), _lockedSeal);
+      expect(
+        sha256
+            .convert(utf8.encode(AuthorshipRecord.canonical(rows!)))
+            .toString(),
+        _lockedSeal,
+      );
       final labels = [for (final r in rows) r.first];
       expect(labels, containsAll(<String>['Application', 'Owner / Developer']));
     });

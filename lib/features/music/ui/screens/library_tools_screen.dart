@@ -85,7 +85,6 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
     );
   }
 
-
   void _snack(BuildContext context, String msg) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -117,12 +116,15 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
       return;
     }
     if (res.matchedCount == 0) {
-      _snack(context,
-          'None of the ${res.totalEntries} entries were found in your library. Scan music first.');
+      _snack(
+        context,
+        'None of the ${res.totalEntries} entries were found in your library. Scan music first.',
+      );
       return;
     }
-    final TextEditingController nameCtrl =
-        TextEditingController(text: res.name);
+    final TextEditingController nameCtrl = TextEditingController(
+      text: res.name,
+    );
     if (!context.mounted) {
       nameCtrl.dispose();
       return;
@@ -142,16 +144,23 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               ),
               const SizedBox(height: 12),
               Text(
-                  'Matched ${res.matchedCount} of ${res.totalEntries} entries in your library.'),
+                'Matched ${res.matchedCount} of ${res.totalEntries} entries in your library.',
+              ),
               if (res.unmatched.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Text('Not found (${res.unmatched.length}):',
-                    style: Theme.of(dctx).textTheme.labelLarge),
-                ...res.unmatched.take(8).map((String u) => Text(
-                      '• $u',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    )),
+                Text(
+                  'Not found (${res.unmatched.length}):',
+                  style: Theme.of(dctx).textTheme.labelLarge,
+                ),
+                ...res.unmatched
+                    .take(8)
+                    .map(
+                      (String u) => Text(
+                        '• $u',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 if (res.unmatched.length > 8)
                   Text('…and ${res.unmatched.length - 8} more'),
               ],
@@ -170,8 +179,9 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
         ],
       ),
     );
-    final String finalName =
-        nameCtrl.text.trim().isEmpty ? res.name : nameCtrl.text.trim();
+    final String finalName = nameCtrl.text.trim().isEmpty
+        ? res.name
+        : nameCtrl.text.trim();
     nameCtrl.dispose();
     if (ok != true) return;
     await library.createPlaylist(finalName, initialKeys: res.mediaKeys);
@@ -265,28 +275,35 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           ),
         ),
         const SizedBox(height: 16),
-        Text('Duplicate Finder (Never Auto-Deletes)',
-            style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Duplicate Finder (Never Auto-Deletes)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         if (health.duplicates.isEmpty)
           const Text('No duplicate audio candidates found.')
         else
-          ...health.duplicates.map((DuplicateGroup g) => Card(
-                child: ExpansionTile(
-                  title: Text('${g.songs.length} matches · ${g.reason}'),
-                  children: g.songs
-                      .map((SongItem s) => ListTile(
-                            dense: true,
-                            title: Text(s.title),
-                            subtitle: Text(s.path.isNotEmpty ? s.path : s.uri),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded),
-                              onPressed: () => _confirmNamedDelete(context, library, s),
-                            ),
-                          ))
-                      .toList(),
-                ),
-              )),
+          ...health.duplicates.map(
+            (DuplicateGroup g) => Card(
+              child: ExpansionTile(
+                title: Text('${g.songs.length} matches · ${g.reason}'),
+                children: g.songs
+                    .map(
+                      (SongItem s) => ListTile(
+                        dense: true,
+                        title: Text(s.title),
+                        subtitle: Text(s.path.isNotEmpty ? s.path : s.uri),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          onPressed: () =>
+                              _confirmNamedDelete(context, library, s),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -298,8 +315,10 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Text('Auto-Organize Dry-Run Preview (Artist / Album / Track)',
-            style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Auto-Organize Dry-Run Preview (Artist / Album / Track)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         FilledButton.tonalIcon(
           icon: const Icon(Icons.preview_rounded),
@@ -307,8 +326,10 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           onPressed: () => _showAutoOrganizePreview(context, library),
         ),
         const Divider(height: 28),
-        Text('Smart Playlist Rule Builder',
-            style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Smart Playlist Rule Builder',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         FilledButton.tonalIcon(
           icon: const Icon(Icons.auto_awesome_rounded),
@@ -320,12 +341,16 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           final List<SongItem> matched = library.evaluateSmartRule(rule);
           return ListTile(
             title: Text(rule.name),
-            subtitle: Text('${rule.presetType} · ${matched.length} matching tracks'),
+            subtitle: Text(
+              '${rule.presetType} · ${matched.length} matching tracks',
+            ),
           );
         }),
         const Divider(height: 28),
-        Text('Playlist Files (PLS / M3U / M3U8)',
-            style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Playlist Files (PLS / M3U / M3U8)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         FilledButton.tonalIcon(
           icon: const Icon(Icons.file_open_rounded),
@@ -338,51 +363,51 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('No playlists to export yet.'),
           ),
-        ...library.playlists.map((MusicPlaylist p) => ListTile(
-              title: Text(p.name),
-              subtitle: Text('${p.mediaKeys.length} songs'),
-              trailing: PopupMenuButton<String>(
-                tooltip: 'Export',
-                icon: const Icon(Icons.save_alt_rounded),
-                onSelected: (String v) =>
-                    _exportPlaylistFile(context, library, p, v),
-                itemBuilder: (_) => const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(
-                    value: 'm3u8',
-                    child: Text('Save as M3U8 file'),
-                  ),
-                  PopupMenuItem<String>(
-                    value: 'pls',
-                    child: Text('Save as PLS file'),
-                  ),
-                  PopupMenuItem<String>(
-                    value: 'preview',
-                    child: Text('Preview M3U8 text'),
-                  ),
-                ],
-              ),
-            )),
+        ...library.playlists.map(
+          (MusicPlaylist p) => ListTile(
+            title: Text(p.name),
+            subtitle: Text('${p.mediaKeys.length} songs'),
+            trailing: PopupMenuButton<String>(
+              tooltip: 'Export',
+              icon: const Icon(Icons.save_alt_rounded),
+              onSelected: (String v) =>
+                  _exportPlaylistFile(context, library, p, v),
+              itemBuilder: (_) => const <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'm3u8',
+                  child: Text('Save as M3U8 file'),
+                ),
+                PopupMenuItem<String>(
+                  value: 'pls',
+                  child: Text('Save as PLS file'),
+                ),
+                PopupMenuItem<String>(
+                  value: 'preview',
+                  child: Text('Preview M3U8 text'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStatsTab(
-    BuildContext context,
-    MusicLibraryController library,
-  ) {
+  Widget _buildStatsTab(BuildContext context, MusicLibraryController library) {
     final List<MapEntry<String, int>> topPlayed =
         SmartPlaylistEvaluator.rankMediaKeysByPeriod(
-      logs: library.playLogs,
-      period: _statsPeriod,
-    );
+          logs: library.playLogs,
+          period: _statsPeriod,
+        );
     final List<MapEntry<String, int>> topSkipped =
         SmartPlaylistEvaluator.rankMediaKeysByPeriod(
-      logs: library.playLogs,
-      period: _statsPeriod,
-      bySkips: true,
+          logs: library.playLogs,
+          period: _statsPeriod,
+          bySkips: true,
+        );
+    final int streakDays = SmartPlaylistEvaluator.calculateListeningStreakDays(
+      library.playLogs,
     );
-    final int streakDays =
-        SmartPlaylistEvaluator.calculateListeningStreakDays(library.playLogs);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -390,13 +415,21 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
         SegmentedButton<StatsPeriod>(
           segments: const <ButtonSegment<StatsPeriod>>[
             ButtonSegment<StatsPeriod>(
-                value: StatsPeriod.pastWeek, label: Text('7d')),
+              value: StatsPeriod.pastWeek,
+              label: Text('7d'),
+            ),
             ButtonSegment<StatsPeriod>(
-                value: StatsPeriod.pastMonth, label: Text('30d')),
+              value: StatsPeriod.pastMonth,
+              label: Text('30d'),
+            ),
             ButtonSegment<StatsPeriod>(
-                value: StatsPeriod.pastYear, label: Text('1y')),
+              value: StatsPeriod.pastYear,
+              label: Text('1y'),
+            ),
             ButtonSegment<StatsPeriod>(
-                value: StatsPeriod.allTime, label: Text('All')),
+              value: StatsPeriod.allTime,
+              label: Text('All'),
+            ),
           ],
           selected: <StatsPeriod>{_statsPeriod},
           onSelectionChanged: (Set<StatsPeriod> s) =>
@@ -407,9 +440,13 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
           child: ListTile(
             leading: const Icon(Icons.local_fire_department_rounded),
             title: const Text('Current Listening Streak'),
-            subtitle: const Text('Stored locally on this phone only (timestamps only)'),
-            trailing: Text('$streakDays day(s)',
-                style: Theme.of(context).textTheme.titleMedium),
+            subtitle: const Text(
+              'Stored locally on this phone only (timestamps only)',
+            ),
+            trailing: Text(
+              '$streakDays day(s)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -441,8 +478,10 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
         }),
         const Divider(height: 28),
         OutlinedButton.icon(
-          icon: Icon(Icons.delete_forever_rounded,
-              color: Theme.of(context).colorScheme.error),
+          icon: Icon(
+            Icons.delete_forever_rounded,
+            color: Theme.of(context).colorScheme.error,
+          ),
           label: const Text('Erase all my listening data'),
           onPressed: () async {
             final bool? ok = await showDialog<bool>(
@@ -450,7 +489,8 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
               builder: (_) => AlertDialog(
                 title: const Text('Erase all listening data?'),
                 content: const Text(
-                    'Clears play counts, skip counts, streaks, and play logs from this device. Audio files are untouched.'),
+                  'Clears play counts, skip counts, streaks, and play logs from this device. Audio files are untouched.',
+                ),
                 actions: <Widget>[
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -494,17 +534,18 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
                 await MusicPersistenceStore.loadSettings();
             final MusicBackupPayload payload =
                 await MusicPersistenceStore.buildFullBackup(
-              queueManager: player.queueManager,
-              playlists: library.playlists,
-              bookmarks: library.bookmarks,
-              eqProfiles: eq,
-              playLogs: library.playLogs,
-              tagHistory: library.tagHistory,
-              settings: settings,
-              songs: library.allSongs,
+                  queueManager: player.queueManager,
+                  playlists: library.playlists,
+                  bookmarks: library.bookmarks,
+                  eqProfiles: eq,
+                  playLogs: library.playLogs,
+                  tagHistory: library.tagHistory,
+                  settings: settings,
+                  songs: library.allSongs,
+                );
+            final File file = await MusicBackupService.writeBackupToAppDir(
+              payload,
             );
-            final File file =
-                await MusicBackupService.writeBackupToAppDir(payload);
             if (mounted && context.mounted) {
               setState(() => _lastBackupPath = file.path);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -519,35 +560,44 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
             icon: const Icon(Icons.verified_rounded),
             label: const Text('Verify & Preview Last Backup'),
             onPressed: () async {
-              final Uint8List bytes = await File(_lastBackupPath!).readAsBytes();
-              final ({BackupPreviewSummary preview, MusicBackupPayload? payload})
-                  res = MusicBackupService.inspectBackupZipBytes(bytes);
+              final Uint8List bytes = await File(
+                _lastBackupPath!,
+              ).readAsBytes();
+              final ({
+                BackupPreviewSummary preview,
+                MusicBackupPayload? payload,
+              })
+              res = MusicBackupService.inspectBackupZipBytes(bytes);
               if (!context.mounted) return;
-              unawaited(showDialog<void>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Backup Preview & Checksum'),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text('Checksum valid: ${res.preview.checksumValid}'),
-                      Text('Queues: ${res.preview.queueCount}'),
-                      Text('Playlists: ${res.preview.playlistCount}'),
-                      Text('Bookmarks: ${res.preview.bookmarkCount}'),
-                      Text('EQ Profiles: ${res.preview.eqProfileCount}'),
-                      Text('Play Logs: ${res.preview.playLogCount}'),
-                      Text('SHA-256: ${res.preview.sha256Hex.substring(0, 16)}...'),
+              unawaited(
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('Backup Preview & Checksum'),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Checksum valid: ${res.preview.checksumValid}'),
+                        Text('Queues: ${res.preview.queueCount}'),
+                        Text('Playlists: ${res.preview.playlistCount}'),
+                        Text('Bookmarks: ${res.preview.bookmarkCount}'),
+                        Text('EQ Profiles: ${res.preview.eqProfileCount}'),
+                        Text('Play Logs: ${res.preview.playLogCount}'),
+                        Text(
+                          'SHA-256: ${res.preview.sha256Hex.substring(0, 16)}...',
+                        ),
+                      ],
+                    ),
+                    actions: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
+                      ),
                     ],
                   ),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'),
-                    ),
-                  ],
                 ),
-              ));
+              );
             },
           ),
         ],
@@ -590,111 +640,46 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
         .where((SongItem s) => s.folderPath.isNotEmpty)
         .take(50)
         .map((SongItem s) {
-      final String parent = s.folderPath.split('/').length > 1
-          ? s.folderPath.substring(0, s.folderPath.lastIndexOf('/'))
-          : s.folderPath;
-      final String cleanArtist =
-          s.artist.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final String cleanAlbum =
-          s.album.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final String trackPrefix =
-          s.trackNo > 0 ? '${s.trackNo.toString().padLeft(2, '0')} - ' : '';
-      final String cleanTitle =
-          s.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final String dest =
-          '$parent/$cleanArtist/$cleanAlbum/$trackPrefix$cleanTitle.${s.extension}';
-      return (song: s, proposed: dest);
-    }).toList();
+          final String parent = s.folderPath.split('/').length > 1
+              ? s.folderPath.substring(0, s.folderPath.lastIndexOf('/'))
+              : s.folderPath;
+          final String cleanArtist = s.artist.replaceAll(
+            RegExp(r'[\\/:*?"<>|]'),
+            '_',
+          );
+          final String cleanAlbum = s.album.replaceAll(
+            RegExp(r'[\\/:*?"<>|]'),
+            '_',
+          );
+          final String trackPrefix = s.trackNo > 0
+              ? '${s.trackNo.toString().padLeft(2, '0')} - '
+              : '';
+          final String cleanTitle = s.title.replaceAll(
+            RegExp(r'[\\/:*?"<>|]'),
+            '_',
+          );
+          final String dest =
+              '$parent/$cleanArtist/$cleanAlbum/$trackPrefix$cleanTitle.${s.extension}';
+          return (song: s, proposed: dest);
+        })
+        .toList();
 
-    unawaited(showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Auto-Organize Dry Run (Preview Only)'),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: 320,
-          child: ListView.builder(
-            itemCount: moves.length,
-            itemBuilder: (_, int i) => ListTile(
-              dense: true,
-              title: Text(moves[i].song.fileName),
-              subtitle: Text('→ ${moves[i].proposed}'),
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Auto-Organize Dry Run (Preview Only)'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 320,
+            child: ListView.builder(
+              itemCount: moves.length,
+              itemBuilder: (_, int i) => ListTile(
+                dense: true,
+                title: Text(moves[i].song.fileName),
+                subtitle: Text('→ ${moves[i].proposed}'),
+              ),
             ),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              for (final ({SongItem song, String proposed}) m in moves) {
-                await MusicChannel.moveOrRenameFile(
-                  sourcePath: m.song.path,
-                  sourceUri: m.song.uri,
-                  destPath: m.proposed,
-                );
-              }
-              await library.scanLibrary();
-            },
-            child: const Text('Execute Moves'),
-          ),
-        ],
-      ),
-    ));
-  }
-
-  void _showSmartRuleBuilder(
-    BuildContext context,
-    MusicLibraryController library,
-  ) {
-    final TextEditingController nameCtrl = TextEditingController(text: 'High Rated Lossless');
-    SmartField field = SmartField.isLossless;
-    SmartOp op = SmartOp.isTrue;
-    final TextEditingController valCtrl = TextEditingController(text: '4');
-
-    unawaited(showDialog<void>(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
-          title: const Text('Smart Playlist Rule Builder'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Playlist Name'),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<SmartField>(
-                value: field,
-                items: SmartField.values
-                    .map((SmartField f) =>
-                        DropdownMenuItem<SmartField>(value: f, child: Text(f.name)))
-                    .toList(),
-                onChanged: (SmartField? f) {
-                  if (f != null) setLocal(() => field = f);
-                },
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<SmartOp>(
-                value: op,
-                items: SmartOp.values
-                    .map((SmartOp o) =>
-                        DropdownMenuItem<SmartOp>(value: o, child: Text(o.name)))
-                    .toList(),
-                onChanged: (SmartOp? o) {
-                  if (o != null) setLocal(() => op = o);
-                },
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: valCtrl,
-                decoration: const InputDecoration(labelText: 'Value (if needed)'),
-              ),
-            ],
           ),
           actions: <Widget>[
             TextButton(
@@ -703,25 +688,114 @@ class _LibraryToolsScreenState extends State<LibraryToolsScreen>
             ),
             FilledButton(
               onPressed: () async {
-                final SmartRuleSet rule = SmartRuleSet(
-                  id: 'smart_${DateTime.now().millisecondsSinceEpoch}',
-                  name: nameCtrl.text.trim(),
-                  conditions: <SmartRuleCondition>[
-                    SmartRuleCondition(
-                      field: field,
-                      op: op,
-                      value: valCtrl.text.trim(),
-                    ),
-                  ],
-                );
-                await library.saveSmartRule(rule);
-                if (context.mounted) Navigator.pop(context);
+                Navigator.pop(context);
+                for (final ({SongItem song, String proposed}) m in moves) {
+                  await MusicChannel.moveOrRenameFile(
+                    sourcePath: m.song.path,
+                    sourceUri: m.song.uri,
+                    destPath: m.proposed,
+                  );
+                }
+                await library.scanLibrary();
               },
-              child: const Text('Save'),
+              child: const Text('Execute Moves'),
             ),
           ],
         ),
       ),
-    ));
+    );
+  }
+
+  void _showSmartRuleBuilder(
+    BuildContext context,
+    MusicLibraryController library,
+  ) {
+    final TextEditingController nameCtrl = TextEditingController(
+      text: 'High Rated Lossless',
+    );
+    SmartField field = SmartField.isLossless;
+    SmartOp op = SmartOp.isTrue;
+    final TextEditingController valCtrl = TextEditingController(text: '4');
+
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (_) => StatefulBuilder(
+          builder: (BuildContext context, StateSetter setLocal) => AlertDialog(
+            title: const Text('Smart Playlist Rule Builder'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Playlist Name'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<SmartField>(
+                  value: field,
+                  items: SmartField.values
+                      .map(
+                        (SmartField f) => DropdownMenuItem<SmartField>(
+                          value: f,
+                          child: Text(f.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (SmartField? f) {
+                    if (f != null) setLocal(() => field = f);
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<SmartOp>(
+                  value: op,
+                  items: SmartOp.values
+                      .map(
+                        (SmartOp o) => DropdownMenuItem<SmartOp>(
+                          value: o,
+                          child: Text(o.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (SmartOp? o) {
+                    if (o != null) setLocal(() => op = o);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: valCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Value (if needed)',
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final SmartRuleSet rule = SmartRuleSet(
+                    id: 'smart_${DateTime.now().millisecondsSinceEpoch}',
+                    name: nameCtrl.text.trim(),
+                    conditions: <SmartRuleCondition>[
+                      SmartRuleCondition(
+                        field: field,
+                        op: op,
+                        value: valCtrl.text.trim(),
+                      ),
+                    ],
+                  );
+                  await library.saveSmartRule(rule);
+                  if (context.mounted) Navigator.pop(context);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

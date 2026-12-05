@@ -11,8 +11,7 @@ class ReplayScenesText {
   static const String title = 'My Replayed Scenes';
   static const String clearAll = 'Clear all';
   static const String emptyTitle = 'No replayed scenes yet';
-  static const String emptyMessage =
-      'Scenes you replay will appear here.';
+  static const String emptyMessage = 'Scenes you replay will appear here.';
   static const String rename = 'Rename';
   static const String delete = 'Delete';
   static const String cancel = 'Cancel';
@@ -33,10 +32,7 @@ class ReplayScenesText {
 }
 
 class ReplayScenesScreen extends StatefulWidget {
-  const ReplayScenesScreen({
-    super.key,
-    required this.onOpen,
-  });
+  const ReplayScenesScreen({super.key, required this.onOpen});
 
   final ValueChanged<ReplayMoment> onOpen;
 
@@ -57,8 +53,7 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   Future<void> _loadMoments() async {
     final List<ReplayMoment> loaded = await ReplayStore.list();
     loaded.sort(
-      (ReplayMoment a, ReplayMoment b) =>
-          b.createdMs.compareTo(a.createdMs),
+      (ReplayMoment a, ReplayMoment b) => b.createdMs.compareTo(a.createdMs),
     );
 
     if (!mounted) return;
@@ -85,8 +80,9 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   }
 
   Future<void> _renameMoment(ReplayMoment moment) async {
-    final TextEditingController controller =
-        TextEditingController(text: moment.title);
+    final TextEditingController controller = TextEditingController(
+      text: moment.title,
+    );
 
     final String? result = await showDialog<String>(
       context: context,
@@ -198,9 +194,9 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _formatTime(int milliseconds) {
@@ -220,44 +216,45 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
   String _formatDate(int milliseconds) {
     if (milliseconds <= 0) return '';
 
-    final DateTime date =
-        DateTime.fromMillisecondsSinceEpoch(milliseconds);
+    final DateTime date = DateTime.fromMillisecondsSinceEpoch(milliseconds);
     final String day = date.day.toString().padLeft(2, '0');
     final String month = date.month.toString().padLeft(2, '0');
     return '$day/$month/${date.year}';
   }
 
   void _showMomentMenu(ReplayMoment moment) {
-    unawaited(showModalBottomSheet<void>(
-      context: context,
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text(ReplayScenesText.rename),
-                minVerticalPadding: 14,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  unawaited(_renameMoment(moment));
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: const Text(ReplayScenesText.delete),
-                minVerticalPadding: 14,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  unawaited(_deleteMoment(moment));
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    ));
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (BuildContext sheetContext) {
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text(ReplayScenesText.rename),
+                  minVerticalPadding: 14,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(_renameMoment(moment));
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text(ReplayScenesText.delete),
+                  minVerticalPadding: 14,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(_deleteMoment(moment));
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -265,16 +262,15 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
     final Map<String, List<ReplayMoment>> groups = _groupMoments();
     final List<Widget> children = <Widget>[];
 
-    for (final MapEntry<String, List<ReplayMoment>> group
-        in groups.entries) {
+    for (final MapEntry<String, List<ReplayMoment>> group in groups.entries) {
       children.add(
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
           child: Text(
             group.key,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -308,11 +304,11 @@ class _ReplayScenesScreenState extends State<ReplayScenesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _moments.isEmpty
-              ? _buildEmptyState(context)
-              : ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  children: children,
-                ),
+          ? _buildEmptyState(context)
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: children,
+            ),
     );
   }
 
@@ -381,10 +377,7 @@ class _ReplayMomentTile extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: <Widget>[
-              _ReplayThumbnail(
-                uri: moment.videoUri,
-                timeMs: moment.startMs,
-              ),
+              _ReplayThumbnail(uri: moment.videoUri, timeMs: moment.startMs),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -395,8 +388,8 @@ class _ReplayMomentTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -408,10 +401,8 @@ class _ReplayMomentTile extends StatelessWidget {
                       Text(
                         createdDate,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ],
@@ -421,10 +412,7 @@ class _ReplayMomentTile extends StatelessWidget {
                 tooltip: ReplayScenesText.rename,
                 onPressed: onMenuTap,
                 icon: const Icon(Icons.more_vert),
-                constraints: const BoxConstraints(
-                  minWidth: 48,
-                  minHeight: 48,
-                ),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               ),
             ],
           ),
@@ -435,10 +423,7 @@ class _ReplayMomentTile extends StatelessWidget {
 }
 
 class _ReplayThumbnail extends StatefulWidget {
-  const _ReplayThumbnail({
-    required this.uri,
-    required this.timeMs,
-  });
+  const _ReplayThumbnail({required this.uri, required this.timeMs});
 
   final String uri;
   final int timeMs;
@@ -471,17 +456,21 @@ class _ReplayThumbnailState extends State<_ReplayThumbnail> {
   void _load() {
     if (widget.uri.isEmpty) return;
 
-    final _ThumbnailRequest request =
-        _ThumbnailLoader.request(widget.uri, widget.timeMs);
+    final _ThumbnailRequest request = _ThumbnailLoader.request(
+      widget.uri,
+      widget.timeMs,
+    );
     _request = request;
 
-    unawaited(request.future.then((Uint8List? bytes) {
-      if (!mounted || request.isCancelled || _request != request) return;
+    unawaited(
+      request.future.then((Uint8List? bytes) {
+        if (!mounted || request.isCancelled || _request != request) return;
 
-      setState(() {
-        _bytes = bytes;
-      });
-    }));
+        setState(() {
+          _bytes = bytes;
+        });
+      }),
+    );
   }
 
   @override
@@ -561,8 +550,7 @@ class _ThumbnailLoader {
   static const int _maxCacheItems = 60;
 
   static int _activeCount = 0;
-  static final List<_ThumbnailRequest> _queue =
-      <_ThumbnailRequest>[];
+  static final List<_ThumbnailRequest> _queue = <_ThumbnailRequest>[];
   static final LinkedHashMap<String, Uint8List> _cache =
       LinkedHashMap<String, Uint8List>();
 

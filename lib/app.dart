@@ -36,7 +36,9 @@ class ZebApp extends StatelessWidget {
           builder: (context, child) {
             final code = Localizations.localeOf(context).languageCode;
             return Directionality(
-              textDirection: isRtlCode(code) ? TextDirection.rtl : TextDirection.ltr,
+              textDirection: isRtlCode(code)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
               child: child ?? const SizedBox.shrink(),
             );
           },

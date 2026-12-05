@@ -15,6 +15,7 @@ class SmartSharpenSettings {
   static const String _storageKey = 'zeb_smart_sharpen_v1';
 
   final bool enabled;
+
   /// Filter amount. Kept conservative to reduce ringing and halo artifacts.
   final double amount;
   final SmartSharpenQuality quality;
@@ -32,10 +33,10 @@ class SmartSharpenSettings {
   }
 
   int get kernelSize => switch (quality) {
-        SmartSharpenQuality.performance => 3,
-        SmartSharpenQuality.balanced => 5,
-        SmartSharpenQuality.detail => 7,
-      };
+    SmartSharpenQuality.performance => 3,
+    SmartSharpenQuality.balanced => 5,
+    SmartSharpenQuality.detail => 7,
+  };
 
   String get mpvFilter {
     final value = amount.clamp(0.0, 1.5).toStringAsFixed(2);
@@ -45,10 +46,10 @@ class SmartSharpenSettings {
   }
 
   Map<String, Object> toJson() => {
-        'enabled': enabled,
-        'amount': amount,
-        'quality': quality.name,
-      };
+    'enabled': enabled,
+    'amount': amount,
+    'quality': quality.name,
+  };
 
   static Future<SmartSharpenSettings> load() async {
     try {

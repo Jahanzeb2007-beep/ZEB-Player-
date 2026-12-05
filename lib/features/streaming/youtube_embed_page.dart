@@ -26,7 +26,11 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
     _controller = YoutubePlayerController.fromVideoId(
       videoId: widget.videoId,
       autoPlay: true,
-      params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true, showControls: true),
+      params: const YoutubePlayerParams(
+        showFullscreenButton: true,
+        strictRelatedVideos: true,
+        showControls: true,
+      ),
     );
   }
 
@@ -48,7 +52,11 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
             builder: (context, player) => Scaffold(
               backgroundColor: cs.surface,
               appBar: AppBar(
-                title: Text(widget.title.isEmpty ? 'YouTube' : widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(
+                  widget.title.isEmpty ? 'YouTube' : widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               body: Align(alignment: Alignment.topCenter, child: player),
             ),

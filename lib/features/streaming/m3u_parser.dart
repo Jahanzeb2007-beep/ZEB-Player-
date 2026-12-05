@@ -1,6 +1,14 @@
 /// One line of an M3U / M3U8 channel list.
 class M3uEntry {
-  const M3uEntry({required this.name, required this.url, this.group = '', this.logo = '', this.tvgId = '', this.country = '', this.headers = const {}});
+  const M3uEntry({
+    required this.name,
+    required this.url,
+    this.group = '',
+    this.logo = '',
+    this.tvgId = '',
+    this.country = '',
+    this.headers = const {},
+  });
   final String name, url, group, logo, tvgId, country;
   final Map<String, String> headers;
 }
@@ -15,14 +23,19 @@ class M3uParser {
     String? info;
     final attrs = <String, String>{};
     final opts = <String, String>{};
-    for (final rawLine in text.replaceFirst('\uFEFF', '').split(RegExp(r'\r?\n'))) {
+    for (final rawLine
+        in text.replaceFirst('\uFEFF', '').split(RegExp(r'\r?\n'))) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
       if (line.startsWith('#EXTINF')) {
         info = line;
         attrs
           ..clear()
-          ..addEntries(_attr.allMatches(line).map((m) => MapEntry(m.group(1)!.toLowerCase(), m.group(2)!)));
+          ..addEntries(
+            _attr
+                .allMatches(line)
+                .map((m) => MapEntry(m.group(1)!.toLowerCase(), m.group(2)!)),
+          );
         opts.clear();
         continue;
       }
@@ -47,15 +60,17 @@ class M3uParser {
       }
       if (name.isEmpty) name = attrs['tvg-name'] ?? '';
       if (name.isEmpty) name = line;
-      out.add(M3uEntry(
-        name: name,
-        url: line,
-        group: attrs['group-title'] ?? '',
-        logo: attrs['tvg-logo'] ?? '',
-        tvgId: attrs['tvg-id'] ?? '',
-        country: attrs['tvg-country'] ?? '',
-        headers: Map.of(opts),
-      ));
+      out.add(
+        M3uEntry(
+          name: name,
+          url: line,
+          group: attrs['group-title'] ?? '',
+          logo: attrs['tvg-logo'] ?? '',
+          tvgId: attrs['tvg-id'] ?? '',
+          country: attrs['tvg-country'] ?? '',
+          headers: Map.of(opts),
+        ),
+      );
       info = null;
       attrs.clear();
       opts.clear();

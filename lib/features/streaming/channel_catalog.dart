@@ -11,7 +11,16 @@ import 'stream_prober.dart';
 import 'stream_security.dart';
 
 class Channel {
-  const Channel({required this.id, required this.name, required this.country, required this.countryName, required this.url, this.category = '', this.proof, this.raw = const <String, dynamic>{}});
+  const Channel({
+    required this.id,
+    required this.name,
+    required this.country,
+    required this.countryName,
+    required this.url,
+    this.category = '',
+    this.proof,
+    this.raw = const <String, dynamic>{},
+  });
   final String id, name, country, countryName, url, category;
 
   /// The entry exactly as it is in the list file: the compliance gate is run on it again on every re-check.
@@ -21,15 +30,15 @@ class Channel {
   final String? proof;
 
   factory Channel.fromJson(Map<String, dynamic> j) => Channel(
-        id: '${j['id']}',
-        name: '${j['name']}',
-        country: '${j['country']}',
-        countryName: '${j['countryName'] ?? j['country']}',
-        url: '${j['url']}',
-        category: '${j['category'] ?? ''}',
-        proof: j['proof'] as String?,
-        raw: j,
-      );
+    id: '${j['id']}',
+    name: '${j['name']}',
+    country: '${j['country']}',
+    countryName: '${j['countryName'] ?? j['country']}',
+    url: '${j['url']}',
+    category: '${j['category'] ?? ''}',
+    proof: j['proof'] as String?,
+    raw: j,
+  );
 }
 
 /// The bundled channel list. A channel is shown ONLY if it meets [ChannelRules] (licensed,
@@ -56,7 +65,8 @@ class ChannelCatalog {
     void addFrom(String raw) {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       for (final m in (j['channels'] as List).cast<Map<String, dynamic>>()) {
-        if (!ChannelRules.isShowable(m)) continue; // licensed + proof + own country + safe link
+        if (!ChannelRules.isShowable(m))
+          continue; // licensed + proof + own country + safe link
         final c = Channel.fromJson(m);
         if (seen.add(c.id)) out.add(c);
       }
@@ -94,7 +104,8 @@ class RemoteChannelList {
   RemoteChannelList._();
 
   /// https raw link of world_channels.json in the repository (branch main). Empty = downloading is off.
-  static const url = 'https://raw.githubusercontent.com/Jahanzeb2007-beep/ZEB-Player-/main/assets/streaming/world_channels.json';
+  static const url =
+      'https://raw.githubusercontent.com/Jahanzeb2007-beep/ZEB-Player-/main/assets/streaming/world_channels.json';
 
   static const refreshEvery = Duration(minutes: 30);
   static const maxBytes = 2 * 1024 * 1024;
@@ -120,11 +131,15 @@ class RemoteChannelList {
   }
 
   /// Downloads the list. Returns true only when a NEW, valid list was saved (so the screen reloads).
-  static Future<bool> refresh({String? from, Duration timeout = const Duration(seconds: 20)}) async {
+  static Future<bool> refresh({
+    String? from,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     final link = from ?? url;
     if (link.isEmpty) return false;
     final uri = Uri.tryParse(link);
-    if (uri == null || !StreamSecurity.vetUri(uri, strict: true).allowed) return false;
+    if (uri == null || !StreamSecurity.vetUri(uri, strict: true).allowed)
+      return false;
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       final req = await client.getUrl(uri).timeout(timeout);
@@ -162,7 +177,11 @@ class ChannelHealth {
   static const _ttl = Duration(minutes: 30);
 
   /// Checks [all] a few at a time. [onAlive] is called as soon as a channel is confirmed.
-  static Future<List<Channel>> alive(List<Channel> all, {void Function(Channel)? onAlive, int concurrency = 4}) async {
+  static Future<List<Channel>> alive(
+    List<Channel> all, {
+    void Function(Channel)? onAlive,
+    int concurrency = 4,
+  }) async {
     final alive = <Channel>[];
     var next = 0;
     Future<void> worker() async {
@@ -188,7 +207,8 @@ class ChannelHealth {
   ///  3. the broadcaster's proof page is still there (a 404 / 410 / no such site means: hide),
   ///  4. the stream really answers as a video or playlist right now.
   static Future<bool> checkNow(Channel c) async {
-    if (!ChannelRules.isShowable(c.raw)) return false; // an entry without its raw data cannot prove anything: hidden
+    if (!ChannelRules.isShowable(c.raw))
+      return false; // an entry without its raw data cannot prove anything: hidden
     if (!StreamSecurity.vetUrl(c.url, strict: true).allowed) return false;
     final proof = c.proof;
     if (proof != null && !await ProofPage.stillThere(proof)) return false;
@@ -198,11 +218,15 @@ class ChannelHealth {
 
   static Future<bool> _check(Channel c) async {
     final memo = _memo[c.id];
-    if (memo != null && DateTime.now().difference(memo.at) < _ttl) return memo.ok;
+    if (memo != null && DateTime.now().difference(memo.at) < _ttl)
+      return memo.ok;
     var ok = false;
     final r = LinkRepair.repair(c.url);
     if (r.ok) {
-      final p = await StreamProber.probe(r.source!, timeout: const Duration(seconds: 6));
+      final p = await StreamProber.probe(
+        r.source!,
+        timeout: const Duration(seconds: 6),
+      );
       ok = p.usable;
     }
     _memo[c.id] = (ok: ok, at: DateTime.now());
@@ -217,13 +241,18 @@ class ChannelHealth {
 class ProofPage {
   ProofPage._();
 
-  static Future<bool> stillThere(String url, {Duration timeout = const Duration(seconds: 6)}) async {
+  static Future<bool> stillThere(
+    String url, {
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !StreamSecurity.vetUri(uri, strict: true).allowed) return false;
+    if (uri == null || !StreamSecurity.vetUri(uri, strict: true).allowed)
+      return false;
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       final req = await client.getUrl(uri).timeout(timeout);
-      req.followRedirects = false; // a redirect still means the page exists; never follow it anywhere
+      req.followRedirects =
+          false; // a redirect still means the page exists; never follow it anywhere
       req.headers.set(HttpHeaders.userAgentHeader, 'ZEBPlayer/1.0 (Android)');
       final res = await req.close().timeout(timeout);
       await res.drain<void>();

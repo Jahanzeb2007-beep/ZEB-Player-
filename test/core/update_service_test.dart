@@ -7,14 +7,17 @@ import 'package:zeb_player/core/update/update_ui.dart';
 /// and the "is there a newer build" rule. No network is used.
 void main() {
   final String hash = 'a' * 64;
-  Map<String, Object?> good({Object? notes = 'Faster start'}) => <String, Object?>{
-        'versionName': '2.6.0',
-        'buildNumber': 26,
-        'apkUrl': '${kZebUpdateAllowedPrefix}zeb-player-info/releases/download/v2.6.0/zeb.apk',
-        'sha256': hash,
-        'notes': notes,
-        'sizeBytes': 52428800,
-      };
+  Map<String, Object?> good({
+    Object? notes = 'Faster start',
+  }) => <String, Object?>{
+    'versionName': '2.6.0',
+    'buildNumber': 26,
+    'apkUrl':
+        '${kZebUpdateAllowedPrefix}zeb-player-info/releases/download/v2.6.0/zeb.apk',
+    'sha256': hash,
+    'notes': notes,
+    'sizeBytes': 52428800,
+  };
 
   group('ZebUpdateInfo.tryParse', () {
     test('reads a good version.json', () {
@@ -28,7 +31,9 @@ void main() {
     });
 
     test('a list of notes becomes bullet lines', () {
-      final ZebUpdateInfo? i = ZebUpdateInfo.tryParse(good(notes: <String>['one', 'two']));
+      final ZebUpdateInfo? i = ZebUpdateInfo.tryParse(
+        good(notes: <String>['one', 'two']),
+      );
       expect(i!.notes, '• one\n• two');
     });
 
@@ -42,7 +47,8 @@ void main() {
     });
 
     test('an APK link outside the allowed account is refused', () {
-      final Map<String, Object?> m = good()..['apkUrl'] = 'https://evil.example.com/zeb.apk';
+      final Map<String, Object?> m = good()
+        ..['apkUrl'] = 'https://evil.example.com/zeb.apk';
       expect(ZebUpdateInfo.tryParse(m), isNull);
     });
 
@@ -67,15 +73,18 @@ void main() {
       s.installedBuild = 0;
     });
 
-    test('true only when the published build is newer than the installed one', () {
-      s.info = ZebUpdateInfo.tryParse(good());
-      s.installedBuild = 25;
-      expect(s.hasUpdate, isTrue);
-      s.installedBuild = 26;
-      expect(s.hasUpdate, isFalse);
-      s.installedBuild = 30;
-      expect(s.hasUpdate, isFalse);
-    });
+    test(
+      'true only when the published build is newer than the installed one',
+      () {
+        s.info = ZebUpdateInfo.tryParse(good());
+        s.installedBuild = 25;
+        expect(s.hasUpdate, isTrue);
+        s.installedBuild = 26;
+        expect(s.hasUpdate, isFalse);
+        s.installedBuild = 30;
+        expect(s.hasUpdate, isFalse);
+      },
+    );
 
     test('false when nothing was found', () {
       s.info = null;

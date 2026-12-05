@@ -57,8 +57,7 @@ void main() {
       expect(discovery.isDiscovering, isFalse);
     });
 
-    test('filters invalid devices, de-duplicates and sorts by name',
-        () async {
+    test('filters invalid devices, de-duplicates and sorts by name', () async {
       transport.controller.add(const [
         GoogleCastDiscoveredDevice(id: '2', name: 'Zeta TV'),
         GoogleCastDiscoveredDevice(id: '', name: 'Invalid'),

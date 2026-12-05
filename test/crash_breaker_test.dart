@@ -5,7 +5,8 @@ import 'package:zeb_player/core/stability/crash_breaker.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<List<String>?> bad(String uri) async => (await SharedPreferences.getInstance()).getStringList('autobad:$uri');
+  Future<List<String>?> bad(String uri) async =>
+      (await SharedPreferences.getInstance()).getStringList('autobad:$uri');
 
   test('nothing pending after a clean start', () async {
     expect(await CrashBreaker.recover(), isNull);

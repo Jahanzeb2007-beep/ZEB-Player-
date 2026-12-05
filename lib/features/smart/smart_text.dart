@@ -9,8 +9,8 @@ class SmartText {
     final Map<String, String> table = lang == 'ur'
         ? ur
         : lang == 'hi'
-            ? hi
-            : en;
+        ? hi
+        : en;
     return table[key] ?? en[key] ?? key;
   }
 

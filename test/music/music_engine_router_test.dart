@@ -16,16 +16,16 @@ void main() {
   };
 
   SongItem makeSong(String ext) => SongItem(
-        mediaKey: 'k_$ext',
-        uri: 'file:///music/test.$ext',
-        path: '/music/test.$ext',
-        fileName: 'test.$ext',
-        folderPath: '/music',
-        folderName: 'music',
-        title: 'Test',
-        container: ext,
-        codec: ext,
-      );
+    mediaKey: 'k_$ext',
+    uri: 'file:///music/test.$ext',
+    path: '/music/test.$ext',
+    fileName: 'test.$ext',
+    folderPath: '/music',
+    folderName: 'music',
+    title: 'Test',
+    container: ext,
+    codec: ext,
+  );
 
   test('Normal MP3 routes to media3 first', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(
@@ -49,18 +49,21 @@ void main() {
     expect(d.order[1], EngineKind.ffmpeg);
   });
 
-  test('Active AudioFx forces ffmpeg/mpv when platform AudioEffect unsupported', () {
-    const AudioFx fx = AudioFx(bands: <double>[4, 2, 0, 0, 0]);
-    final MusicEngineDecision d = MusicEngineRouter.plan(
-      song: makeSong('flac'),
-      fx: fx,
-      availableEngines: allEngines,
-      power: const PowerSnapshot(),
-      platformAudioEffectSupported: false,
-    );
-    expect(d.order.first, EngineKind.ffmpeg);
-    expect(d.order[1], EngineKind.mpv);
-  });
+  test(
+    'Active AudioFx forces ffmpeg/mpv when platform AudioEffect unsupported',
+    () {
+      const AudioFx fx = AudioFx(bands: <double>[4, 2, 0, 0, 0]);
+      final MusicEngineDecision d = MusicEngineRouter.plan(
+        song: makeSong('flac'),
+        fx: fx,
+        availableEngines: allEngines,
+        power: const PowerSnapshot(),
+        platformAudioEffectSupported: false,
+      );
+      expect(d.order.first, EngineKind.ffmpeg);
+      expect(d.order[1], EngineKind.mpv);
+    },
+  );
 
   test('User-started stream routes to libvlc first', () {
     final MusicEngineDecision d = MusicEngineRouter.plan(

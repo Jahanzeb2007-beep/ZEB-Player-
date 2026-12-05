@@ -10,10 +10,11 @@ class StreamAudioPolicy {
 
   /// Value for mpv's `af` property, or null for "leave audio alone".
   static String? mpvFilter(QuietBoost level) => switch (level) {
-        QuietBoost.off => null,
-        // Evens out loud and quiet parts. Voices come forward without a big jump in volume.
-        QuietBoost.gentle => 'lavfi=[dynaudnorm=f=250:g=9:p=0.85:m=6]',
-        // For very quiet servers: more lift, plus a limiter so loud parts never crackle.
-        QuietBoost.strong => 'lavfi=[dynaudnorm=f=150:g=15:p=0.95:m=12,alimiter=limit=0.95]',
-      };
+    QuietBoost.off => null,
+    // Evens out loud and quiet parts. Voices come forward without a big jump in volume.
+    QuietBoost.gentle => 'lavfi=[dynaudnorm=f=250:g=9:p=0.85:m=6]',
+    // For very quiet servers: more lift, plus a limiter so loud parts never crackle.
+    QuietBoost.strong =>
+      'lavfi=[dynaudnorm=f=150:g=15:p=0.95:m=12,alimiter=limit=0.95]',
+  };
 }

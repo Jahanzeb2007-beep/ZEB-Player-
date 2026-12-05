@@ -44,10 +44,13 @@ class ZebUpdateInfo {
     final int build = int.tryParse('${raw['buildNumber'] ?? ''}') ?? 0;
     final String url = '${raw['apkUrl'] ?? ''}'.trim();
     final String hash = '${raw['sha256'] ?? ''}'.trim().toLowerCase();
-    if (name.isEmpty || build <= 0 || url.isEmpty || hash.length != 64) return null;
+    if (name.isEmpty || build <= 0 || url.isEmpty || hash.length != 64)
+      return null;
     if (!url.startsWith(kZebUpdateAllowedPrefix)) return null;
     final Object? n = raw['notes'];
-    final String notes = n is List ? n.map((Object? e) => '• $e').join('\n') : '${n ?? ''}'.trim();
+    final String notes = n is List
+        ? n.map((Object? e) => '• $e').join('\n')
+        : '${n ?? ''}'.trim();
     return ZebUpdateInfo(
       versionName: name,
       buildNumber: build,
@@ -59,7 +62,17 @@ class ZebUpdateInfo {
   }
 }
 
-enum ZebUpdateState { idle, checking, upToDate, available, downloading, verifying, installing, needPermission, error }
+enum ZebUpdateState {
+  idle,
+  checking,
+  upToDate,
+  available,
+  downloading,
+  verifying,
+  installing,
+  needPermission,
+  error,
+}
 
 enum ZebUpdateError { none, network, badFile, failed }
 
@@ -92,7 +105,9 @@ class ZebUpdateService extends ChangeNotifier {
       final PackageInfo p = await PackageInfo.fromPlatform();
       installedName = p.version;
       installedBuild = int.tryParse(p.buildNumber) ?? 0;
-    } on Object catch (caught) { ignoredError('update_service.loadInstalled', caught); }
+    } on Object catch (caught) {
+      ignoredError('update_service.loadInstalled', caught);
+    }
   }
 
   /// Looks for a newer version. Never throws.
@@ -102,17 +117,25 @@ class ZebUpdateService extends ChangeNotifier {
     try {
       await loadInstalled();
       _set(ZebUpdateState.checking);
-      final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      final HttpClient client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 8);
       try {
-        final HttpClientRequest req = await client.getUrl(Uri.parse(kZebUpdateManifestUrl));
+        final HttpClientRequest req = await client.getUrl(
+          Uri.parse(kZebUpdateManifestUrl),
+        );
         req.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
-        final HttpClientResponse res = await req.close().timeout(const Duration(seconds: 12));
+        final HttpClientResponse res = await req.close().timeout(
+          const Duration(seconds: 12),
+        );
         if (res.statusCode != 200) {
           await res.drain<void>();
           _set(ZebUpdateState.error, e: ZebUpdateError.network);
           return;
         }
-        final String body = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 12));
+        final String body = await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 12));
         final ZebUpdateInfo? parsed = ZebUpdateInfo.tryParse(jsonDecode(body));
         lastChecked = DateTime.now();
         if (parsed != null && parsed.buildNumber > installedBuild) {
@@ -163,24 +186,32 @@ class ZebUpdateService extends ChangeNotifier {
         _set(ZebUpdateState.downloading);
         final File part = File('${apk.path}.part');
         if (await part.exists()) await part.delete();
-        final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+        final HttpClient client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 10);
         try {
-          final HttpClientRequest req = await client.getUrl(Uri.parse(i.apkUrl));
+          final HttpClientRequest req = await client.getUrl(
+            Uri.parse(i.apkUrl),
+          );
           final HttpClientResponse res = await req.close();
           if (res.statusCode != 200) {
             await res.drain<void>();
             _set(ZebUpdateState.error, e: ZebUpdateError.network);
             return;
           }
-          final int total = res.contentLength > 0 ? res.contentLength : i.sizeBytes;
+          final int total = res.contentLength > 0
+              ? res.contentLength
+              : i.sizeBytes;
           final IOSink sink = part.openWrite();
           int got = 0;
           DateTime lastTick = DateTime.now();
           try {
-            await for (final List<int> chunk in res.timeout(const Duration(seconds: 30))) {
+            await for (final List<int> chunk in res.timeout(
+              const Duration(seconds: 30),
+            )) {
               sink.add(chunk);
               got += chunk.length;
-              if (total > 0 && DateTime.now().difference(lastTick).inMilliseconds > 120) {
+              if (total > 0 &&
+                  DateTime.now().difference(lastTick).inMilliseconds > 120) {
                 lastTick = DateTime.now();
                 progress = (got / total).clamp(0.0, 1.0);
                 notifyListeners();
@@ -196,7 +227,11 @@ class ZebUpdateService extends ChangeNotifier {
         progress = 1;
         _set(ZebUpdateState.verifying);
         if (!await _hashOk(part, i.sha256)) {
-          try { await part.delete(); } on Object catch (caught) { ignoredError('update_service.downloadAndInstall', caught); }
+          try {
+            await part.delete();
+          } on Object catch (caught) {
+            ignoredError('update_service.downloadAndInstall', caught);
+          }
           _set(ZebUpdateState.error, e: ZebUpdateError.badFile);
           return;
         }
@@ -205,7 +240,10 @@ class ZebUpdateService extends ChangeNotifier {
         have = true;
       }
       _set(ZebUpdateState.installing);
-      final OpenResult r = await OpenFilex.open(apk.path, type: 'application/vnd.android.package-archive');
+      final OpenResult r = await OpenFilex.open(
+        apk.path,
+        type: 'application/vnd.android.package-archive',
+      );
       if (r.type == ResultType.permissionDenied) {
         _set(ZebUpdateState.needPermission);
       } else if (r.type == ResultType.done) {

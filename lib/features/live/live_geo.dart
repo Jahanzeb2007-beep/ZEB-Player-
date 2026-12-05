@@ -233,7 +233,8 @@ ZW|Zimbabwe|
 ''';
 
   static Map<String, CountryInfo>? _countryIndex;
-  static Map<String, CountryInfo> get _countries => _countryIndex ??= _buildCountryIndex();
+  static Map<String, CountryInfo> get _countries =>
+      _countryIndex ??= _buildCountryIndex();
 
   static Map<String, CountryInfo> _buildCountryIndex() {
     final map = <String, CountryInfo>{};
@@ -279,7 +280,12 @@ ZW|Zimbabwe|
     CategoryInfo('kids', 'Kids', Icons.child_care, _amber),
     CategoryInfo('music', 'Music', Icons.music_note, _pink),
     CategoryInfo('movies', 'Movies', Icons.movie_outlined, _purple),
-    CategoryInfo('entertainment', 'Entertainment', Icons.theater_comedy, _orange),
+    CategoryInfo(
+      'entertainment',
+      'Entertainment',
+      Icons.theater_comedy,
+      _orange,
+    ),
     CategoryInfo('drama', 'Drama', Icons.theater_comedy, _purple),
     CategoryInfo('comedy', 'Comedy', Icons.sentiment_very_satisfied, _amber),
     CategoryInfo('religion', 'Religious', Icons.mosque, _teal),
@@ -299,33 +305,110 @@ ZW|Zimbabwe|
 
   // Other spellings -> category key.
   static const Map<String, String> _categoryAlias = {
-    'news': 'news', 'khabar': 'news', 'khabrain': 'news', 'خبریں': 'news', 'current affairs': 'news',
-    'sport': 'sports', 'sports': 'sports', 'cricket': 'sports', 'football': 'sports',
-    'kid': 'kids', 'kids': 'kids', 'children': 'kids', 'child': 'kids', 'cartoon': 'kids', 'cartoons': 'kids',
-    'baby': 'kids', 'bachon': 'kids', 'بچوں': 'kids', 'animation': 'kids', 'rhymes': 'kids',
-    'music': 'music', 'songs': 'music', 'song': 'music', 'gaane': 'music', 'naat': 'religion',
-    'movie': 'movies', 'movies': 'movies', 'film': 'movies', 'films': 'movies', 'cinema': 'movies',
-    'entertainment': 'entertainment', 'fun': 'entertainment', 'tv': 'entertainment', 'show': 'entertainment',
-    'shows': 'entertainment', 'drama': 'drama', 'dramas': 'drama', 'serial': 'drama', 'serials': 'drama',
-    'comedy': 'comedy', 'funny': 'comedy', 'humor': 'comedy', 'humour': 'comedy',
-    'religion': 'religion', 'religious': 'religion', 'islamic': 'religion', 'islam': 'religion', 'quran': 'religion',
-    'spiritual': 'religion', 'deen': 'religion', 'dini': 'religion',
-    'education': 'education', 'educational': 'education', 'learning': 'education', 'study': 'education', 'school': 'education',
-    'documentary': 'documentary', 'documentaries': 'documentary', 'docs': 'documentary', 'history': 'documentary',
-    'business': 'business', 'finance': 'business', 'economy': 'business', 'money': 'business',
-    'food': 'food', 'cooking': 'food', 'recipes': 'food', 'recipe': 'food', 'cook': 'food',
-    'gaming': 'gaming', 'games': 'gaming', 'esports': 'gaming',
-    'nature': 'nature', 'animals': 'nature', 'wildlife': 'nature', 'pets': 'nature',
-    'tech': 'tech', 'technology': 'tech', 'science': 'tech', 'gadgets': 'tech',
-    'lifestyle': 'lifestyle', 'fashion': 'lifestyle', 'beauty': 'lifestyle', 'women': 'lifestyle',
-    'health': 'health', 'fitness': 'health', 'medical': 'health',
-    'travel': 'travel', 'tourism': 'travel', 'vlog': 'travel', 'vlogs': 'travel',
-    'regional': 'regional', 'local': 'regional', 'city': 'regional',
-    'general': 'general', 'other': 'general', 'others': 'general', 'misc': 'general', 'all': 'general',
+    'news': 'news',
+    'khabar': 'news',
+    'khabrain': 'news',
+    'خبریں': 'news',
+    'current affairs': 'news',
+    'sport': 'sports',
+    'sports': 'sports',
+    'cricket': 'sports',
+    'football': 'sports',
+    'kid': 'kids',
+    'kids': 'kids',
+    'children': 'kids',
+    'child': 'kids',
+    'cartoon': 'kids',
+    'cartoons': 'kids',
+    'baby': 'kids',
+    'bachon': 'kids',
+    'بچوں': 'kids',
+    'animation': 'kids',
+    'rhymes': 'kids',
+    'music': 'music',
+    'songs': 'music',
+    'song': 'music',
+    'gaane': 'music',
+    'naat': 'religion',
+    'movie': 'movies',
+    'movies': 'movies',
+    'film': 'movies',
+    'films': 'movies',
+    'cinema': 'movies',
+    'entertainment': 'entertainment',
+    'fun': 'entertainment',
+    'tv': 'entertainment',
+    'show': 'entertainment',
+    'shows': 'entertainment',
+    'drama': 'drama',
+    'dramas': 'drama',
+    'serial': 'drama',
+    'serials': 'drama',
+    'comedy': 'comedy',
+    'funny': 'comedy',
+    'humor': 'comedy',
+    'humour': 'comedy',
+    'religion': 'religion',
+    'religious': 'religion',
+    'islamic': 'religion',
+    'islam': 'religion',
+    'quran': 'religion',
+    'spiritual': 'religion',
+    'deen': 'religion',
+    'dini': 'religion',
+    'education': 'education',
+    'educational': 'education',
+    'learning': 'education',
+    'study': 'education',
+    'school': 'education',
+    'documentary': 'documentary',
+    'documentaries': 'documentary',
+    'docs': 'documentary',
+    'history': 'documentary',
+    'business': 'business',
+    'finance': 'business',
+    'economy': 'business',
+    'money': 'business',
+    'food': 'food',
+    'cooking': 'food',
+    'recipes': 'food',
+    'recipe': 'food',
+    'cook': 'food',
+    'gaming': 'gaming',
+    'games': 'gaming',
+    'esports': 'gaming',
+    'nature': 'nature',
+    'animals': 'nature',
+    'wildlife': 'nature',
+    'pets': 'nature',
+    'tech': 'tech',
+    'technology': 'tech',
+    'science': 'tech',
+    'gadgets': 'tech',
+    'lifestyle': 'lifestyle',
+    'fashion': 'lifestyle',
+    'beauty': 'lifestyle',
+    'women': 'lifestyle',
+    'health': 'health',
+    'fitness': 'health',
+    'medical': 'health',
+    'travel': 'travel',
+    'tourism': 'travel',
+    'vlog': 'travel',
+    'vlogs': 'travel',
+    'regional': 'regional',
+    'local': 'regional',
+    'city': 'regional',
+    'general': 'general',
+    'other': 'general',
+    'others': 'general',
+    'misc': 'general',
+    'all': 'general',
   };
 
   static Map<String, CategoryInfo>? _catIndex;
-  static Map<String, CategoryInfo> get _cats => _catIndex ??= {for (final c in _categoryList) c.key: c};
+  static Map<String, CategoryInfo> get _cats =>
+      _catIndex ??= {for (final c in _categoryList) c.key: c};
 
   /// Any spelling of a category -> one consistent look. Unknown names keep their own
   /// (tidied) name with the general icon, so a brand-new category from the JSON still works.
@@ -339,14 +422,25 @@ ZW|Zimbabwe|
     return CategoryInfo(k, titleCase(raw), Icons.live_tv, color);
   }
 
-  static const List<Color> _palette = [_blue, _red, _green, _orange, _pink, _purple, _teal, _amber];
+  static const List<Color> _palette = [
+    _blue,
+    _red,
+    _green,
+    _orange,
+    _pink,
+    _purple,
+    _teal,
+    _amber,
+  ];
 
   /// "uRDU  news" -> "Urdu News".
   static String titleCase(String raw) {
     final words = raw.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return words.map((w) {
-      if (w.length == 1) return w.toUpperCase();
-      return w[0].toUpperCase() + w.substring(1).toLowerCase();
-    }).join(' ');
+    return words
+        .map((w) {
+          if (w.length == 1) return w.toUpperCase();
+          return w[0].toUpperCase() + w.substring(1).toLowerCase();
+        })
+        .join(' ');
   }
 }

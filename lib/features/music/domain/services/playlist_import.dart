@@ -45,7 +45,9 @@ class PlaylistImporter {
       p = p.substring(7);
       try {
         p = Uri.decodeFull(p);
-      } on Object catch (caught) { ignoredError('playlist_import._cleanPath', caught); }
+      } on Object catch (caught) {
+        ignoredError('playlist_import._cleanPath', caught);
+      }
     }
     return p.replaceAll('\\', '/');
   }
@@ -113,7 +115,8 @@ class PlaylistImporter {
     final List<String> x = a.split('/');
     final List<String> y = b.split('/');
     int n = 0;
-    while (n < x.length && n < y.length &&
+    while (n < x.length &&
+        n < y.length &&
         x[x.length - 1 - n] == y[y.length - 1 - n]) {
       n++;
     }
@@ -126,7 +129,8 @@ class PlaylistImporter {
     required String text,
     required List<SongItem> library,
   }) {
-    final bool isPls = fileName.toLowerCase().endsWith('.pls') ||
+    final bool isPls =
+        fileName.toLowerCase().endsWith('.pls') ||
         text.trimLeft().toLowerCase().startsWith('[playlist]');
     final List<_Entry> entries = isPls ? _parsePls(text) : _parseM3u(text);
 
@@ -167,7 +171,9 @@ class PlaylistImporter {
             int bestScore = -1;
             for (final SongItem c in cands) {
               final int sc = _commonTail(
-                  clean.toLowerCase(), _cleanPath(c.path).toLowerCase());
+                clean.toLowerCase(),
+                _cleanPath(c.path).toLowerCase(),
+              );
               if (sc > bestScore) {
                 best = c;
                 bestScore = sc;

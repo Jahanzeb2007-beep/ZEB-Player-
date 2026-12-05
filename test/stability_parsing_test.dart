@@ -9,6 +9,8 @@ void main() {
   });
 
   test('valid JSON decode on worker returns structured data', () async {
-    expect(await decodeJsonOffThread('{"items":[1,2]}'), {'items': [1, 2]});
+    expect(await decodeJsonOffThread('{"items":[1,2]}'), {
+      'items': [1, 2],
+    });
   });
 }

@@ -28,7 +28,11 @@ class ChannelCompliance {
   ChannelCompliance._();
 
   /// Why a channel may be shown. Anything else is not a reason.
-  static const allowedBasis = {'official-free', 'public-domain', 'open-license'};
+  static const allowedBasis = {
+    'official-free',
+    'public-domain',
+    'open-license',
+  };
 
   /// Publishers that are sanctioned / banned / terror-designated in many countries.
   /// MUST equal the "deny" list of assets/streaming/official_broadcasters.json
@@ -51,42 +55,69 @@ class ChannelCompliance {
   }
 
   static ComplianceIssue? _licence(Map<String, dynamic> m) {
-    if (m['licensed'] != true) return const ComplianceIssue('licence', 'not marked licensed');
+    if (m['licensed'] != true)
+      return const ComplianceIssue('licence', 'not marked licensed');
     final basis = '${m['basis'] ?? ''}';
-    if (!allowedBasis.contains(basis)) return const ComplianceIssue('licence', 'no valid basis (official-free / public-domain / open-license)');
+    if (!allowedBasis.contains(basis))
+      return const ComplianceIssue(
+        'licence',
+        'no valid basis (official-free / public-domain / open-license)',
+      );
     final proof = Uri.tryParse('${m['proof'] ?? ''}');
-    if (proof == null || proof.scheme != 'https' || proof.host.isEmpty) return const ComplianceIssue('licence', 'no https proof page');
+    if (proof == null || proof.scheme != 'https' || proof.host.isEmpty)
+      return const ComplianceIssue('licence', 'no https proof page');
     final v = StreamSecurity.vetUrl('${m['proof']}', strict: true);
-    if (!v.allowed) return ComplianceIssue('licence', 'proof link refused: ${v.reason}');
+    if (!v.allowed)
+      return ComplianceIssue('licence', 'proof link refused: ${v.reason}');
     return null;
   }
 
   static ComplianceIssue? _public(Map<String, dynamic> m) {
-    if (m['publicFree'] != true) return const ComplianceIssue('public', 'not confirmed free and open to everyone');
-    if (m['requiresLogin'] == true) return const ComplianceIssue('public', 'needs a login');
-    if (m['paid'] == true) return const ComplianceIssue('public', 'paid / subscription');
-    if (m['drm'] == true) return const ComplianceIssue('public', 'DRM protected');
+    if (m['publicFree'] != true)
+      return const ComplianceIssue(
+        'public',
+        'not confirmed free and open to everyone',
+      );
+    if (m['requiresLogin'] == true)
+      return const ComplianceIssue('public', 'needs a login');
+    if (m['paid'] == true)
+      return const ComplianceIssue('public', 'paid / subscription');
+    if (m['drm'] == true)
+      return const ComplianceIssue('public', 'DRM protected');
     final v = StreamSecurity.vetUrl('${m['url'] ?? ''}', strict: true);
-    if (!v.allowed) return ComplianceIssue('public', 'stream link refused: ${v.reason}');
+    if (!v.allowed)
+      return ComplianceIssue('public', 'stream link refused: ${v.reason}');
     return null;
   }
 
   static ComplianceIssue? _legal(Map<String, dynamic> m) {
-    if (m['legalClear'] != true) return const ComplianceIssue('legal', 'not confirmed legally clear');
-    for (final k in const ['blocked', 'takedown', 'closed', 'adult', 'sanctioned', 'legalIssue']) {
+    if (m['legalClear'] != true)
+      return const ComplianceIssue('legal', 'not confirmed legally clear');
+    for (final k in const [
+      'blocked',
+      'takedown',
+      'closed',
+      'adult',
+      'sanctioned',
+      'legalIssue',
+    ]) {
       if (m[k] == true) return ComplianceIssue('legal', 'flagged: $k');
     }
     for (final k in const ['url', 'proof']) {
       final host = (Uri.tryParse('${m[k] ?? ''}')?.host ?? '').toLowerCase();
-      if (host.isNotEmpty && _hostIsDenied(host)) return ComplianceIssue('legal', 'banned/sanctioned publisher ($host)');
+      if (host.isNotEmpty && _hostIsDenied(host))
+        return ComplianceIssue('legal', 'banned/sanctioned publisher ($host)');
     }
     return null;
   }
 
   /// Every gate that FAILS (an empty list = all three clear). All three are always evaluated,
   /// so a report can show every problem of a channel at once.
-  static List<ComplianceIssue> issues(Map<String, dynamic> m) =>
-      [_licence(m), _public(m), _legal(m)].whereType<ComplianceIssue>().toList();
+  static List<ComplianceIssue> issues(Map<String, dynamic> m) => [
+    _licence(m),
+    _public(m),
+    _legal(m),
+  ].whereType<ComplianceIssue>().toList();
 
   /// true only when licence, public AND legal are all clear.
   static bool isClear(Map<String, dynamic> m) => issues(m).isEmpty;

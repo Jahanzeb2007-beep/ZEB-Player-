@@ -13,29 +13,48 @@ void main() {
     });
 
     test('specific reasons', () {
-      expect(ZebFwRules.checkUrl('https://good.com@evil.com/x'), FwCode.userInfo);
+      expect(
+        ZebFwRules.checkUrl('https://good.com@evil.com/x'),
+        FwCode.userInfo,
+      );
       expect(ZebFwRules.checkUrl('http://169.254.169.254/'), FwCode.linkLocal);
-      expect(ZebFwRules.checkUrl('http://127.0.0.1/', allowLan: true), FwCode.loopback);
+      expect(
+        ZebFwRules.checkUrl('http://127.0.0.1/', allowLan: true),
+        FwCode.loopback,
+      );
       expect(ZebFwRules.checkUrl('http://192.168.1.2/'), FwCode.privateLan);
-      expect(ZebFwRules.checkUrl('http://192.168.1.2/', allowLan: true), FwCode.allowed);
+      expect(
+        ZebFwRules.checkUrl('http://192.168.1.2/', allowLan: true),
+        FwCode.allowed,
+      );
       expect(ZebFwRules.checkUrl('https://a.com:445/'), FwCode.dangerousPort);
       expect(ZebFwRules.checkUrl('https://a.com:99999/'), FwCode.badPort);
       expect(ZebFwRules.checkUrl('ftp://a.com/x'), FwCode.badScheme);
       expect(ZebFwRules.checkUrl(''), FwCode.badLength);
-      expect(ZebFwRules.checkUrl('https://a.com/${'x' * 8300}'), FwCode.badLength);
+      expect(
+        ZebFwRules.checkUrl('https://a.com/${'x' * 8300}'),
+        FwCode.badLength,
+      );
     });
   });
 
   group('ZebFwRules V6 - normal links must pass, real tricks must not', () {
-    int c(String u, {bool lan = false}) => ZebFwRules.checkUrl(u, allowLan: lan);
+    int c(String u, {bool lan = false}) =>
+        ZebFwRules.checkUrl(u, allowLan: lan);
 
     test('links that used to break now pass', () {
       expect(c('https://example.com/my video.mp4'), FwCode.allowed);
       expect(c('rtsp://admin:pass@cam.example.com/stream'), FwCode.allowed);
       expect(c('http://user:p%40ss@example.com/live'), FwCode.allowed);
       expect(c('rtmpe://live.example.com/app/key'), FwCode.allowed);
-      expect(c('https://cdn.example.com/a.m3u8?token=${'t' * 3000}'), FwCode.allowed);
-      expect(c('rtsp://admin:12345@192.168.1.10:554/s', lan: true), FwCode.allowed);
+      expect(
+        c('https://cdn.example.com/a.m3u8?token=${'t' * 3000}'),
+        FwCode.allowed,
+      );
+      expect(
+        c('rtsp://admin:12345@192.168.1.10:554/s', lan: true),
+        FwCode.allowed,
+      );
     });
 
     test('the real host after the login part is still checked', () {
@@ -70,7 +89,23 @@ void main() {
     });
 
     test('normal media and playlists are clean', () {
-      expect(scan(<int>[0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]), 0);
+      expect(
+        scan(<int>[
+          0,
+          0,
+          0,
+          0x18,
+          0x66,
+          0x74,
+          0x79,
+          0x70,
+          0x6d,
+          0x70,
+          0x34,
+          0x32,
+        ]),
+        0,
+      );
       expect(scan(<int>[0x1a, 0x45, 0xdf, 0xa3, 0x9f]), 0);
       expect(scan(<int>[0x49, 0x44, 0x33, 3, 0, 0]), 0);
       expect(scan('#EXTM3U\n#EXTINF:-1,Channel'.codeUnits), 0);

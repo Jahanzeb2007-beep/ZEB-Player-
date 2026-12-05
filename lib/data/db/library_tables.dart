@@ -48,7 +48,8 @@ class MediaItems extends Table {
 @TableIndex(name: 'idx_tracks_media', columns: {#mediaId})
 class MediaTracks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get mediaId => integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get mediaId =>
+      integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
 
   /// 'video', 'audio' or 'subtitle'.
   TextColumn get kind => text()();
@@ -66,7 +67,8 @@ class MediaTracks extends Table {
 @TableIndex(name: 'idx_subfiles_media', columns: {#mediaId})
 class SubtitleFiles extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get mediaId => integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get mediaId =>
+      integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
   TextColumn get path => text()();
   TextColumn get format => text().nullable()();
   TextColumn get language => text().nullable()();
@@ -88,7 +90,8 @@ class SubtitleCues extends Table {
 @TableIndex(name: 'idx_scenes_media', columns: {#mediaId, #startMs})
 class SceneMarkers extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get mediaId => integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get mediaId =>
+      integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
   IntColumn get startMs => integer()();
   IntColumn get endMs => integer().nullable()();
   TextColumn get title => text().nullable()();
@@ -100,14 +103,16 @@ class SceneMarkers extends Table {
 
 @DataClassName('ThumbnailRow')
 class Thumbnails extends Table {
-  IntColumn get mediaId => integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get mediaId =>
+      integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
 
   /// 'poster' or 'seek'.
   TextColumn get kind => text()();
 
   /// File on disk. Images are never stored as blobs in the database.
   TextColumn get path => text()();
-  DateTimeColumn get generatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get generatedAt =>
+      dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {mediaId, kind};
@@ -140,7 +145,8 @@ class Albums extends Table {
 @TableIndex(name: 'idx_songs_artist', columns: {#artistId})
 @TableIndex(name: 'idx_songs_genre', columns: {#genreId})
 class Songs extends Table {
-  IntColumn get mediaId => integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
+  IntColumn get mediaId =>
+      integer().references(MediaItems, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text().nullable()();
   IntColumn get albumId => integer().nullable().references(Albums, #id)();
   IntColumn get artistId => integer().nullable().references(Artists, #id)();

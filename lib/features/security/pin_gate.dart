@@ -19,7 +19,8 @@ class PinGateLabels {
     this.tooManyAttempts = 'Try again in {time}',
     this.pinLengthError = 'PIN must contain 4 to 6 digits.',
     this.pinSameDigitsError = 'PIN cannot contain identical digits.',
-    this.pinSequenceError = 'PIN cannot be an ascending or descending sequence.',
+    this.pinSequenceError =
+        'PIN cannot be an ascending or descending sequence.',
     this.unlock = 'Unlock',
     this.continueLabel = 'Continue',
     this.recoveryKeyTitle = 'Your Recovery Key',
@@ -33,7 +34,8 @@ class PinGateLabels {
     this.genericError = 'Something went wrong. Please try again.',
     this.biometricUnlock = 'Unlock with biometrics',
     this.enableBiometricTitle = 'Enable biometric unlock?',
-    this.enableBiometricMessage = 'Use your device fingerprint or face to unlock this Vault. Your PIN remains available as a fallback.',
+    this.enableBiometricMessage =
+        'Use your device fingerprint or face to unlock this Vault. Your PIN remains available as a fallback.',
     this.enableBiometric = 'Enable',
     this.notNow = 'Not now',
   });
@@ -91,13 +93,7 @@ Future<bool> showPinGate(
   return result ?? false;
 }
 
-enum _PinGateStage {
-  loading,
-  create,
-  confirm,
-  enter,
-  recovery,
-}
+enum _PinGateStage { loading, create, confirm, enter, recovery }
 
 class _PinGatePage extends StatefulWidget {
   const _PinGatePage({
@@ -146,7 +142,10 @@ class _PinGatePageState extends State<_PinGatePage> {
   void initState() {
     super.initState();
 
-    _limiter = PinAttemptLimiter(widget.attemptStore, clock: NativePinSecurityClock());
+    _limiter = PinAttemptLimiter(
+      widget.attemptStore,
+      clock: NativePinSecurityClock(),
+    );
 
     unawaited(SecureScreen.acquire());
     unawaited(_initialize());
@@ -200,7 +199,8 @@ class _PinGatePageState extends State<_PinGatePage> {
 
       setState(() {
         _stage = _PinGateStage.loading;
-        _errorMessage = 'Could not check whether a PIN exists. Retry to continue.';
+        _errorMessage =
+            'Could not check whether a PIN exists. Retry to continue.';
       });
     }
   }
@@ -361,9 +361,7 @@ class _PinGatePageState extends State<_PinGatePage> {
     });
 
     if (_stage == _PinGateStage.create) {
-      final policyError = _policyError(
-        PinPolicy.validate(enteredPin),
-      );
+      final policyError = _policyError(PinPolicy.validate(enteredPin));
 
       if (policyError != null) {
         if (!mounted) return;
@@ -388,9 +386,7 @@ class _PinGatePageState extends State<_PinGatePage> {
     }
 
     if (_stage == _PinGateStage.confirm) {
-      final policyError = _policyError(
-        PinPolicy.validate(enteredPin),
-      );
+      final policyError = _policyError(PinPolicy.validate(enteredPin));
 
       if (policyError != null) {
         _pendingPin = null;
@@ -594,9 +590,7 @@ class _PinGatePageState extends State<_PinGatePage> {
             border: OutlineInputBorder(),
             hintText: '••••••',
           ),
-          style: theme.textTheme.headlineMedium?.copyWith(
-            letterSpacing: 8,
-          ),
+          style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 8),
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
@@ -626,9 +620,7 @@ class _PinGatePageState extends State<_PinGatePage> {
               ? const SizedBox(
                   height: 20,
                   width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(
                   _stage == _PinGateStage.enter
@@ -644,8 +636,7 @@ class _PinGatePageState extends State<_PinGatePage> {
             label: Text(widget.labels.biometricUnlock),
           ),
         ],
-        if (_stage == _PinGateStage.enter &&
-            widget.onForgotPin != null) ...[
+        if (_stage == _PinGateStage.enter && widget.onForgotPin != null) ...[
           const SizedBox(height: 12),
           TextButton(
             onPressed: _busy ? null : _forgotPin,
@@ -676,9 +667,7 @@ class _PinGatePageState extends State<_PinGatePage> {
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant,
-              ),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
             ),
             child: SelectableText(
               key,
@@ -708,9 +697,7 @@ class _PinGatePageState extends State<_PinGatePage> {
                   ? const SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(widget.labels.continueLabel),
             ),
@@ -744,13 +731,31 @@ class _PinGatePageState extends State<_PinGatePage> {
   Widget _buildContent() {
     switch (_stage) {
       case _PinGateStage.loading:
-        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (_errorMessage == null) const CircularProgressIndicator() else ...[
-            Text(_errorMessage!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton.icon(onPressed: _busy ? null : () { setState(() { _errorMessage = null; }); unawaited(_initialize()); }, icon: const Icon(Icons.refresh), label: const Text('Retry')),
-          ],
-        ]));
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_errorMessage == null)
+                const CircularProgressIndicator()
+              else ...[
+                Text(_errorMessage!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          setState(() {
+                            _errorMessage = null;
+                          });
+                          unawaited(_initialize());
+                        },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ],
+          ),
+        );
 
       case _PinGateStage.create:
       case _PinGateStage.confirm:
@@ -776,16 +781,9 @@ class _PinGatePageState extends State<_PinGatePage> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                24,
-                24,
-                24,
-                32,
-              ),
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 32),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 420,
-                ),
+                constraints: const BoxConstraints(maxWidth: 420),
                 child: Card(
                   color: theme.colorScheme.surfaceContainerLow,
                   child: Padding(

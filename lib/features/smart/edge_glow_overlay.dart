@@ -31,7 +31,8 @@ class EdgeGlowOverlay extends StatefulWidget {
       return false;
     }
 
-    final fillsScreen = video.left <= 0 &&
+    final fillsScreen =
+        video.left <= 0 &&
         video.top <= 0 &&
         video.right >= screen.width &&
         video.bottom >= screen.height;
@@ -45,14 +46,11 @@ class EdgeGlowOverlay extends StatefulWidget {
 
 class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const Duration _animationDuration =
-      Duration(milliseconds: 500);
+  static const Duration _animationDuration = Duration(milliseconds: 500);
 
-  static const Duration _normalSampleInterval =
-      Duration(milliseconds: 400);
+  static const Duration _normalSampleInterval = Duration(milliseconds: 400);
 
-  static const Duration _lowPowerSampleInterval =
-      Duration(milliseconds: 1000);
+  static const Duration _lowPowerSampleInterval = Duration(milliseconds: 1000);
 
   Timer? _sampleTimer;
 
@@ -139,9 +137,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
   }
 
   Duration get _sampleInterval {
-    return widget.lowPower
-        ? _lowPowerSampleInterval
-        : _normalSampleInterval;
+    return widget.lowPower ? _lowPowerSampleInterval : _normalSampleInterval;
   }
 
   bool get _canSample {
@@ -167,10 +163,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
 
     unawaited(_sampleColors());
 
-    _sampleTimer = Timer.periodic(
-      _sampleInterval,
-      (_) => _sampleColors(),
-    );
+    _sampleTimer = Timer.periodic(_sampleInterval, (_) => _sampleColors());
   }
 
   Future<void> _sampleColors() async {
@@ -186,12 +179,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       final r = widget.videoRect;
 
       final colors = await EdgeColorSampler.sample(
-        Rect.fromLTRB(
-          r.left * dpr,
-          r.top * dpr,
-          r.right * dpr,
-          r.bottom * dpr,
-        ),
+        Rect.fromLTRB(r.left * dpr, r.top * dpr, r.right * dpr, r.bottom * dpr),
       );
 
       if (!mounted) return;
@@ -237,17 +225,11 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
       return _toColors;
     }
 
-    final progress = Curves.easeInOut.transform(
-      _animationController.value,
-    );
+    final progress = Curves.easeInOut.transform(_animationController.value);
 
     return List<Color>.generate(
       16,
-      (index) => Color.lerp(
-        _fromColors[index],
-        _toColors[index],
-        progress,
-      )!,
+      (index) => Color.lerp(_fromColors[index], _toColors[index], progress)!,
       growable: false,
     );
   }
@@ -299,10 +281,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
                 constraints.maxHeight,
               );
 
-              if (!EdgeGlowOverlay.hasRoom(
-                screenSize,
-                widget.videoRect,
-              )) {
+              if (!EdgeGlowOverlay.hasRoom(screenSize, widget.videoRect)) {
                 return const SizedBox.shrink();
               }
 
@@ -327,10 +306,7 @@ class _EdgeGlowOverlayState extends State<EdgeGlowOverlay>
                       thickness: widget.thickness,
                     );
 
-              return CustomPaint(
-                size: screenSize,
-                painter: painter,
-              );
+              return CustomPaint(size: screenSize, painter: painter);
             },
           ),
         ),
@@ -383,10 +359,7 @@ class _ShaderGlowPainter extends CustomPainter {
     shader.setFloat(70, _glowThickness(thickness));
     shader.setFloat(71, intensity.clamp(0.0, 100.0) / 100.0);
 
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..shader = shader,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
   @override
@@ -428,10 +401,7 @@ class _FallbackGlowPainter extends CustomPainter {
     final opacity = intensity.clamp(0.0, 100.0) / 100.0;
 
     final blurPaint = Paint()
-      ..maskFilter = ui.MaskFilter.blur(
-        ui.BlurStyle.normal,
-        glowSize * 0.35,
-      )
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, glowSize * 0.35)
       ..blendMode = BlendMode.screen;
 
     // Top edge: colors 0 to 3.
@@ -453,12 +423,7 @@ class _FallbackGlowPainter extends CustomPainter {
     // Right edge: colors 4 to 7.
     _drawEdge(
       canvas: canvas,
-      clip: Rect.fromLTRB(
-        rect.right,
-        0,
-        size.width,
-        size.height,
-      ),
+      clip: Rect.fromLTRB(rect.right, 0, size.width, size.height),
       drawRect: Rect.fromLTRB(
         rect.right - 1,
         rect.top,
@@ -474,12 +439,7 @@ class _FallbackGlowPainter extends CustomPainter {
     // Bottom edge: colors 8 to 11.
     _drawEdge(
       canvas: canvas,
-      clip: Rect.fromLTRB(
-        0,
-        rect.bottom,
-        size.width,
-        size.height,
-      ),
+      clip: Rect.fromLTRB(0, rect.bottom, size.width, size.height),
       drawRect: Rect.fromLTRB(
         rect.left,
         rect.bottom - 1,
@@ -535,11 +495,7 @@ class _FallbackGlowPainter extends CustomPainter {
         : Offset(drawRect.center.dx, drawRect.bottom);
 
     final gradientPaint = Paint()
-      ..shader = ui.Gradient.linear(
-        start,
-        end,
-        edgeColors,
-      )
+      ..shader = ui.Gradient.linear(start, end, edgeColors)
       ..maskFilter = paint.maskFilter
       ..blendMode = paint.blendMode;
 

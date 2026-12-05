@@ -2,19 +2,9 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum VideoEnhancePreset {
-  natural,
-  cinema,
-  vivid,
-  warm,
-  custom,
-}
+enum VideoEnhancePreset { natural, cinema, vivid, warm, custom }
 
-enum VideoEnhanceQuality {
-  low,
-  balanced,
-  high,
-}
+enum VideoEnhanceQuality { low, balanced, high }
 
 class VideoEnhanceSettings {
   const VideoEnhanceSettings({
@@ -59,10 +49,10 @@ class VideoEnhanceSettings {
   }
 
   int get kernelSize => switch (quality) {
-        VideoEnhanceQuality.low => 3,
-        VideoEnhanceQuality.balanced => 5,
-        VideoEnhanceQuality.high => 7,
-      };
+    VideoEnhanceQuality.low => 3,
+    VideoEnhanceQuality.balanced => 5,
+    VideoEnhanceQuality.high => 7,
+  };
 
   /// Builds an mpv video-filter chain.
   ///
@@ -77,7 +67,8 @@ class VideoEnhanceSettings {
     final saturationValue = (saturation / 50).clamp(0.0, 2.0);
     final sharpnessValue = (sharpness / 100 * 1.2).clamp(0.0, 1.2);
 
-    final eqFilter = 'eq=contrast=${contrastValue.toStringAsFixed(2)}'
+    final eqFilter =
+        'eq=contrast=${contrastValue.toStringAsFixed(2)}'
         ':brightness=${brightnessValue.toStringAsFixed(2)}'
         ':saturation=${saturationValue.toStringAsFixed(2)}';
     final filters = <String>[eqFilter];
@@ -134,21 +125,19 @@ class VideoEnhanceSettings {
         );
 
       case VideoEnhancePreset.custom:
-        return const VideoEnhanceSettings(
-          preset: VideoEnhancePreset.custom,
-        );
+        return const VideoEnhanceSettings(preset: VideoEnhancePreset.custom);
     }
   }
 
   Map<String, Object> toJson() => {
-        'enabled': enabled,
-        'sharpness': sharpness,
-        'contrast': contrast,
-        'brightness': brightness,
-        'saturation': saturation,
-        'preset': preset.name,
-        'quality': quality.name,
-      };
+    'enabled': enabled,
+    'sharpness': sharpness,
+    'contrast': contrast,
+    'brightness': brightness,
+    'saturation': saturation,
+    'preset': preset.name,
+    'quality': quality.name,
+  };
 
   static Future<VideoEnhanceSettings> load() async {
     try {

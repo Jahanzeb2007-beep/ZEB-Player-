@@ -30,7 +30,7 @@ class DlnaDidl {
 
   static String item(DidlItem m) =>
       '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" '
-      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'  // zeb-ignore: XML namespace name, not a web request
+      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">' // zeb-ignore: XML namespace name, not a web request
       '<item id="${_e(m.id)}" parentID="${_e(m.parentId)}" restricted="1"><dc:title>${_e(m.title)}</dc:title>'
       '<upnp:class>object.item.${m.isAudio ? 'audioItem' : 'videoItem'}</upnp:class>'
       '<res protocolInfo="http-get:*:${_e(m.mimeType)}:*">${_e(m.url)}</res></item></DIDL-Lite>';

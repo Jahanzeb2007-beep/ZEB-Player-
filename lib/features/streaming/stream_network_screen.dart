@@ -37,8 +37,16 @@ class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
             child: SegmentedButton<int>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment<int>(value: 0, icon: const Icon(Icons.link_rounded), label: Text(s.t('tabStream'))),
-                ButtonSegment<int>(value: 1, icon: const Icon(Icons.live_tv_rounded), label: Text(s.t('tabChannels'))),
+                ButtonSegment<int>(
+                  value: 0,
+                  icon: const Icon(Icons.link_rounded),
+                  label: Text(s.t('tabStream')),
+                ),
+                ButtonSegment<int>(
+                  value: 1,
+                  icon: const Icon(Icons.live_tv_rounded),
+                  label: Text(s.t('tabChannels')),
+                ),
               ],
               selected: <int>{_tab},
               onSelectionChanged: (v) => setState(() {
@@ -53,7 +61,10 @@ class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
             index: _tab,
             children: [
               const StreamLinkView(),
-              if (_channelsOpened) const LiveChannelsView() else const SizedBox.shrink(),
+              if (_channelsOpened)
+                const LiveChannelsView()
+              else
+                const SizedBox.shrink(),
             ],
           ),
         ),
@@ -64,40 +75,40 @@ class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
 
 // ---------------------------------------------------------------- link helpers
 String _kindLabel(StreamingStrings s, StreamKind k) => switch (k) {
-      StreamKind.hls => s.t('kindHls'),
-      StreamKind.dash => s.t('kindDash'),
-      StreamKind.http => s.t('kindHttp'),
-      StreamKind.rtsp => s.t('kindRtsp'),
-      StreamKind.rtmp => s.t('kindRtmp'),
-      StreamKind.udp => s.t('kindUdp'),
-      StreamKind.playlist => s.t('kindPlaylist'),
-      StreamKind.youtube => s.t('kindYoutube'),
-      StreamKind.unknown => s.t('kindUnknown'),
-    };
+  StreamKind.hls => s.t('kindHls'),
+  StreamKind.dash => s.t('kindDash'),
+  StreamKind.http => s.t('kindHttp'),
+  StreamKind.rtsp => s.t('kindRtsp'),
+  StreamKind.rtmp => s.t('kindRtmp'),
+  StreamKind.udp => s.t('kindUdp'),
+  StreamKind.playlist => s.t('kindPlaylist'),
+  StreamKind.youtube => s.t('kindYoutube'),
+  StreamKind.unknown => s.t('kindUnknown'),
+};
 
 IconData _kindIcon(StreamKind k) => switch (k) {
-      StreamKind.hls => Icons.sensors_rounded,
-      StreamKind.dash => Icons.slow_motion_video_rounded,
-      StreamKind.http => Icons.movie_outlined,
-      StreamKind.rtsp => Icons.videocam_outlined,
-      StreamKind.rtmp => Icons.settings_input_antenna_rounded,
-      StreamKind.udp => Icons.router_outlined,
-      StreamKind.playlist => Icons.format_list_bulleted_rounded,
-      StreamKind.youtube => Icons.smart_display_rounded,
-      StreamKind.unknown => Icons.link_rounded,
-    };
+  StreamKind.hls => Icons.sensors_rounded,
+  StreamKind.dash => Icons.slow_motion_video_rounded,
+  StreamKind.http => Icons.movie_outlined,
+  StreamKind.rtsp => Icons.videocam_outlined,
+  StreamKind.rtmp => Icons.settings_input_antenna_rounded,
+  StreamKind.udp => Icons.router_outlined,
+  StreamKind.playlist => Icons.format_list_bulleted_rounded,
+  StreamKind.youtube => Icons.smart_display_rounded,
+  StreamKind.unknown => Icons.link_rounded,
+};
 
 Color _kindColor(StreamKind k) => switch (k) {
-      StreamKind.hls => const Color(0xFFEF4444),
-      StreamKind.dash => const Color(0xFF8B5CF6),
-      StreamKind.http => const Color(0xFF3B82F6),
-      StreamKind.rtsp => const Color(0xFF14B8A6),
-      StreamKind.rtmp => const Color(0xFFF97316),
-      StreamKind.udp => const Color(0xFF64748B),
-      StreamKind.playlist => const Color(0xFFEC4899),
-      StreamKind.youtube => const Color(0xFFFF0033),
-      StreamKind.unknown => const Color(0xFF64748B),
-    };
+  StreamKind.hls => const Color(0xFFEF4444),
+  StreamKind.dash => const Color(0xFF8B5CF6),
+  StreamKind.http => const Color(0xFF3B82F6),
+  StreamKind.rtsp => const Color(0xFF14B8A6),
+  StreamKind.rtmp => const Color(0xFFF97316),
+  StreamKind.udp => const Color(0xFF64748B),
+  StreamKind.playlist => const Color(0xFFEC4899),
+  StreamKind.youtube => const Color(0xFFFF0033),
+  StreamKind.unknown => const Color(0xFF64748B),
+};
 
 class _Detected {
   const _Detected(this.kind, this.host, this.count, {this.m3uText = false});
@@ -148,7 +159,9 @@ class _StreamLinkViewState extends State<StreamLinkView> {
     if (t.isEmpty) return null;
     if (_looksLikeM3uText(t)) {
       final n = M3uParser.parse(t).length;
-      return n == 0 ? null : _Detected(StreamKind.playlist, 'M3U', n, m3uText: true);
+      return n == 0
+          ? null
+          : _Detected(StreamKind.playlist, 'M3U', n, m3uText: true);
     }
     final links = LinkRepair.extractLinks(t);
     final r = LinkRepair.repair(t.length > 2000 ? t.substring(0, 2000) : t);
@@ -160,9 +173,9 @@ class _StreamLinkViewState extends State<StreamLinkView> {
   static bool _looksLikeM3uText(String t) => t.contains('#EXTINF');
 
   void _onChanged(String v) => setState(() {
-        _error = null;
-        _detected = _detect(v);
-      });
+    _error = null;
+    _detected = _detect(v);
+  });
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
@@ -193,7 +206,12 @@ class _StreamLinkViewState extends State<StreamLinkView> {
         setState(() => _error = s.t('errNoLink'));
         return;
       }
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlaylistScreen(title: s.t('channelList'), entries: entries)));
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PlaylistScreen(title: s.t('channelList'), entries: entries),
+        ),
+      );
       return;
     }
     if (raw == null) {
@@ -238,18 +256,29 @@ class _StreamLinkViewState extends State<StreamLinkView> {
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(sheet).size.height * 0.75),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheet).size.height * 0.75,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text(s.f('linksFound', {'n': '${links.length}'}), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                child: Text(
+                  s.f('linksFound', {'n': '${links.length}'}),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text(s.t('chooseLink'), style: TextStyle(color: cs.onSurfaceVariant)),
+                child: Text(
+                  s.t('chooseLink'),
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -270,9 +299,30 @@ class _StreamLinkViewState extends State<StreamLinkView> {
                     final r = LinkRepair.repair(links[i]);
                     final kind = r.ok ? r.source!.kind : StreamKind.unknown;
                     return ListTile(
-                      leading: CircleAvatar(backgroundColor: _kindColor(kind).withValues(alpha: 0.15), child: Icon(_kindIcon(kind), color: _kindColor(kind), size: 20)),
-                      title: Text(r.ok ? (r.source!.title.isEmpty ? r.source!.host : r.source!.title) : links[i], maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(links[i], maxLines: 1, overflow: TextOverflow.ellipsis),
+                      leading: CircleAvatar(
+                        backgroundColor: _kindColor(
+                          kind,
+                        ).withValues(alpha: 0.15),
+                        child: Icon(
+                          _kindIcon(kind),
+                          color: _kindColor(kind),
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(
+                        r.ok
+                            ? (r.source!.title.isEmpty
+                                  ? r.source!.host
+                                  : r.source!.title)
+                            : links[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        links[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       onTap: () {
                         Navigator.of(sheet).pop();
                         unawaited(_play(links[i]));
@@ -297,15 +347,26 @@ class _StreamLinkViewState extends State<StreamLinkView> {
           final r = LinkRepair.repair(l);
           if (!r.ok) return M3uEntry(name: l, url: l);
           final src = r.source!;
-          return M3uEntry(name: src.title.isEmpty ? src.host : src.title, url: l, group: _kindLabel(s, src.kind), headers: src.headers);
+          return M3uEntry(
+            name: src.title.isEmpty ? src.host : src.title,
+            url: l,
+            group: _kindLabel(s, src.kind),
+            headers: src.headers,
+          );
         }(),
     ];
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlaylistScreen(title: s.t('channelList'), entries: entries)));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PlaylistScreen(title: s.t('channelList'), entries: entries),
+      ),
+    );
   }
 
   Future<void> _forget(String url) async {
     await StreamHistory.remove(url);
-    if (mounted) setState(() => _recent = _recent.where((e) => e != url).toList());
+    if (mounted)
+      setState(() => _recent = _recent.where((e) => e != url).toList());
   }
 
   Future<void> _clearAll() async {
@@ -327,24 +388,48 @@ class _StreamLinkViewState extends State<StreamLinkView> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [cs.primary, cs.secondary]),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [cs.primary, cs.secondary],
+            ),
           ),
           child: Row(
             children: [
               Container(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
-                child: const Icon(Icons.cell_tower_rounded, color: Colors.white, size: 28),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cell_tower_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.t('title'), style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+                    Text(
+                      s.t('title'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(s.t('netSub'), style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13.5)),
+                    Text(
+                      s.t('netSub'),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 13.5,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -369,11 +454,26 @@ class _StreamLinkViewState extends State<StreamLinkView> {
             fillColor: cs.surfaceContainerHighest,
             prefixIcon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              child: Icon(det == null ? Icons.link_rounded : _kindIcon(det.kind), key: ValueKey<StreamKind?>(det?.kind), color: det == null ? null : _kindColor(det.kind)),
+              child: Icon(
+                det == null ? Icons.link_rounded : _kindIcon(det.kind),
+                key: ValueKey<StreamKind?>(det?.kind),
+                color: det == null ? null : _kindColor(det.kind),
+              ),
             ),
-            suffixIcon: _controller.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _clear),
-            contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+            suffixIcon: _controller.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _clear,
+                  ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 16,
+              horizontal: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
         AnimatedSize(
@@ -386,24 +486,48 @@ class _StreamLinkViewState extends State<StreamLinkView> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: _kindColor(det.kind).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _kindColor(det.kind).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(_kindIcon(det.kind), size: 16, color: _kindColor(det.kind)),
+                            Icon(
+                              _kindIcon(det.kind),
+                              size: 16,
+                              color: _kindColor(det.kind),
+                            ),
                             const SizedBox(width: 6),
-                            Text(_kindLabel(s, det.kind), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: _kindColor(det.kind))),
+                            Text(
+                              _kindLabel(s, det.kind),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: _kindColor(det.kind),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          det.m3uText ? s.f('channelsCount', {'n': '${det.count}'}) : (det.count > 1 ? s.f('linksFound', {'n': '${det.count}'}) : det.host),
+                          det.m3uText
+                              ? s.f('channelsCount', {'n': '${det.count}'})
+                              : (det.count > 1
+                                    ? s.f('linksFound', {'n': '${det.count}'})
+                                    : det.host),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                          style: TextStyle(
+                            color: cs.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -424,8 +548,23 @@ class _StreamLinkViewState extends State<StreamLinkView> {
             Expanded(
               child: FilledButton.icon(
                 onPressed: _busy ? null : () => unawaited(_play()),
-                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Icon(Icons.play_arrow_rounded, size: 26),
-                label: Text(s.t('play'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.play_arrow_rounded, size: 26),
+                label: Text(
+                  s.t('play'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
               ),
             ),
@@ -437,7 +576,12 @@ class _StreamLinkViewState extends State<StreamLinkView> {
             child: Row(
               children: [
                 const SizedBox(width: 4),
-                Expanded(child: Text(_status!, style: TextStyle(color: cs.onSurfaceVariant))),
+                Expanded(
+                  child: Text(
+                    _status!,
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                ),
               ],
             ),
           ),
@@ -446,56 +590,130 @@ class _StreamLinkViewState extends State<StreamLinkView> {
             padding: const EdgeInsets.only(top: 12),
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: cs.errorContainer.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: cs.errorContainer.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.error_outline_rounded, color: cs.onErrorContainer, size: 20),
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: cs.onErrorContainer,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(_error!, style: TextStyle(color: cs.onErrorContainer, height: 1.3))),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: cs.onErrorContainer, height: 1.3),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         const SizedBox(height: 22),
         // ---- what can I paste
-        Text(s.t('canPaste'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(
+          s.t('canPaste'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 4),
-        Text(s.t('pasteTip'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+        Text(
+          s.t('pasteTip'),
+          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            _TypeChip(icon: Icons.smart_display_rounded, color: _kindColor(StreamKind.youtube), label: s.t('chipYoutube')),
-            _TypeChip(icon: Icons.sensors_rounded, color: _kindColor(StreamKind.hls), label: s.t('chipHls')),
-            _TypeChip(icon: Icons.slow_motion_video_rounded, color: _kindColor(StreamKind.dash), label: s.t('chipDash')),
-            _TypeChip(icon: Icons.movie_outlined, color: _kindColor(StreamKind.http), label: s.t('chipFiles')),
-            _TypeChip(icon: Icons.format_list_bulleted_rounded, color: _kindColor(StreamKind.playlist), label: s.t('chipLists')),
-            _TypeChip(icon: Icons.videocam_outlined, color: _kindColor(StreamKind.rtsp), label: s.t('chipRtsp')),
-            _TypeChip(icon: Icons.settings_input_antenna_rounded, color: _kindColor(StreamKind.rtmp), label: s.t('chipRtmp')),
-            _TypeChip(icon: Icons.router_outlined, color: _kindColor(StreamKind.udp), label: s.t('chipUdp')),
-            _TypeChip(icon: Icons.cloud_outlined, color: const Color(0xFF0EA5E9), label: s.t('chipCloud')),
+            _TypeChip(
+              icon: Icons.smart_display_rounded,
+              color: _kindColor(StreamKind.youtube),
+              label: s.t('chipYoutube'),
+            ),
+            _TypeChip(
+              icon: Icons.sensors_rounded,
+              color: _kindColor(StreamKind.hls),
+              label: s.t('chipHls'),
+            ),
+            _TypeChip(
+              icon: Icons.slow_motion_video_rounded,
+              color: _kindColor(StreamKind.dash),
+              label: s.t('chipDash'),
+            ),
+            _TypeChip(
+              icon: Icons.movie_outlined,
+              color: _kindColor(StreamKind.http),
+              label: s.t('chipFiles'),
+            ),
+            _TypeChip(
+              icon: Icons.format_list_bulleted_rounded,
+              color: _kindColor(StreamKind.playlist),
+              label: s.t('chipLists'),
+            ),
+            _TypeChip(
+              icon: Icons.videocam_outlined,
+              color: _kindColor(StreamKind.rtsp),
+              label: s.t('chipRtsp'),
+            ),
+            _TypeChip(
+              icon: Icons.settings_input_antenna_rounded,
+              color: _kindColor(StreamKind.rtmp),
+              label: s.t('chipRtmp'),
+            ),
+            _TypeChip(
+              icon: Icons.router_outlined,
+              color: _kindColor(StreamKind.udp),
+              label: s.t('chipUdp'),
+            ),
+            _TypeChip(
+              icon: Icons.cloud_outlined,
+              color: const Color(0xFF0EA5E9),
+              label: s.t('chipCloud'),
+            ),
           ],
         ),
         const SizedBox(height: 26),
         // ---- recent
         Row(
           children: [
-            Expanded(child: Text(s.t('recentTitle'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-            if (_recent.isNotEmpty) TextButton(onPressed: () => unawaited(_clearAll()), child: Text(s.t('clear'))),
+            Expanded(
+              child: Text(
+                s.t('recentTitle'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (_recent.isNotEmpty)
+              TextButton(
+                onPressed: () => unawaited(_clearAll()),
+                child: Text(s.t('clear')),
+              ),
           ],
         ),
         const SizedBox(height: 6),
         if (_recent.isEmpty)
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: cs.surfaceContainerHighest.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(18),
+            ),
             child: Row(
               children: [
                 Icon(Icons.history_rounded, color: cs.onSurfaceVariant),
                 const SizedBox(width: 12),
-                Expanded(child: Text(s.t('recentEmpty'), style: TextStyle(color: cs.onSurfaceVariant))),
+                Expanded(
+                  child: Text(
+                    s.t('recentEmpty'),
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                ),
               ],
             ),
           )
@@ -517,7 +735,10 @@ class _StreamLinkViewState extends State<StreamLinkView> {
         margin: const EdgeInsets.only(bottom: 8),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(color: cs.errorContainer, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(
+          color: cs.errorContainer,
+          borderRadius: BorderRadius.circular(18),
+        ),
         child: Icon(Icons.delete_outline_rounded, color: cs.onErrorContainer),
       ),
       onDismissed: (_) => unawaited(_forget(url)),
@@ -528,9 +749,21 @@ class _StreamLinkViewState extends State<StreamLinkView> {
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            leading: CircleAvatar(backgroundColor: _kindColor(kind).withValues(alpha: 0.15), child: Icon(_kindIcon(kind), color: _kindColor(kind), size: 20)),
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('${_kindLabel(s, kind)} · $host', maxLines: 1, overflow: TextOverflow.ellipsis),
+            leading: CircleAvatar(
+              backgroundColor: _kindColor(kind).withValues(alpha: 0.15),
+              child: Icon(_kindIcon(kind), color: _kindColor(kind), size: 20),
+            ),
+            title: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              '${_kindLabel(s, kind)} · $host',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             trailing: Icon(Icons.play_circle_fill_rounded, color: cs.primary),
             onTap: _busy ? null : () => unawaited(_play(url)),
           ),
@@ -541,7 +774,11 @@ class _StreamLinkViewState extends State<StreamLinkView> {
 }
 
 class _TypeChip extends StatelessWidget {
-  const _TypeChip({required this.icon, required this.color, required this.label});
+  const _TypeChip({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
   final IconData icon;
   final Color color;
   final String label;
@@ -550,13 +787,19 @@ class _TypeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 7),
-          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

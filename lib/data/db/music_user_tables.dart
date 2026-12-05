@@ -14,9 +14,11 @@ class MusicQueues extends Table {
   TextColumn get sourceRef => text().withDefault(const Constant(''))();
   IntColumn get currentIndex => integer().withDefault(const Constant(0))();
   IntColumn get positionMs => integer().withDefault(const Constant(0))();
-  BoolColumn get shuffleEnabled => boolean().withDefault(const Constant(false))();
+  BoolColumn get shuffleEnabled =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get repeatMode => text().withDefault(const Constant('off'))();
-  BoolColumn get stopAfterCurrent => boolean().withDefault(const Constant(false))();
+  BoolColumn get stopAfterCurrent =>
+      boolean().withDefault(const Constant(false))();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -60,7 +62,8 @@ class DeviceEqProfiles extends Table {
   TextColumn get deviceLabel => text()();
   TextColumn get routeType => text()();
   TextColumn get presetName => text().withDefault(const Constant('Flat'))();
-  TextColumn get bandsJson => text().withDefault(const Constant('[0,0,0,0,0]'))();
+  TextColumn get bandsJson =>
+      text().withDefault(const Constant('[0,0,0,0,0]'))();
   IntColumn get bass => integer().withDefault(const Constant(0))();
   IntColumn get virtualizer => integer().withDefault(const Constant(0))();
   IntColumn get boost => integer().withDefault(const Constant(100))();
@@ -78,7 +81,8 @@ class TrackSpeedPrefs extends Table {
   TextColumn get mediaKey => text()();
   RealColumn get speed => real().withDefault(const Constant(1.0))();
   BoolColumn get speechMode => boolean().withDefault(const Constant(false))();
-  BoolColumn get rememberPosition => boolean().withDefault(const Constant(false))();
+  BoolColumn get rememberPosition =>
+      boolean().withDefault(const Constant(false))();
   IntColumn get resumePositionMs => integer().withDefault(const Constant(0))();
 
   @override
@@ -111,7 +115,10 @@ class MusicSettingsKv extends Table {
 /// Additive v1 -> v2 migration helper to call from UserDb.migration.onUpgrade.
 class MusicUserMigration {
   /// Creates ONLY the music tables (never touches the existing ones).
-  static Future<void> applyV2(Migrator m, List<TableInfo<Table, dynamic>> tables) async {
+  static Future<void> applyV2(
+    Migrator m,
+    List<TableInfo<Table, dynamic>> tables,
+  ) async {
     for (final TableInfo<Table, dynamic> t in tables) {
       await m.createTable(t);
     }

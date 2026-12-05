@@ -11,5 +11,8 @@ void main() {
     expect(f.active, true);
     expect(f.filter.startsWith('lavfi=['), true);
   });
-  test('boost alone is active', () => expect(const AudioFx(boost: 150).active, true));
+  test(
+    'boost alone is active',
+    () => expect(const AudioFx(boost: 150).active, true),
+  );
 }

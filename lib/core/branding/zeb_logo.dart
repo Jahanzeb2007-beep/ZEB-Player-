@@ -99,7 +99,12 @@ class ZebLogo extends StatelessWidget {
 /// calls [onSevenTaps]. The hidden Owner Info page is wired to this in a
 /// later build stage; in this stage the callback is optional.
 class ZebBrand extends StatefulWidget {
-  const ZebBrand({super.key, this.size = 32, this.onSevenTaps, this.onLongPress});
+  const ZebBrand({
+    super.key,
+    this.size = 32,
+    this.onSevenTaps,
+    this.onLongPress,
+  });
 
   final double size;
   final VoidCallback? onSevenTaps;

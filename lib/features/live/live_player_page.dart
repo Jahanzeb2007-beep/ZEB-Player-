@@ -13,7 +13,12 @@ import 'live_widgets.dart';
 /// dark screen, LIVE tag, flag, category logo, favourite heart and more channels below.
 /// ZEB never extracts or downloads the stream, which keeps this within YouTube's terms.
 class LivePlayerPage extends StatefulWidget {
-  const LivePlayerPage({super.key, required this.channel, this.related = const <LiveChannel>[], this.hub});
+  const LivePlayerPage({
+    super.key,
+    required this.channel,
+    this.related = const <LiveChannel>[],
+    this.hub,
+  });
 
   final LiveChannel channel;
 
@@ -37,7 +42,11 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     _controller = YoutubePlayerController.fromVideoId(
       videoId: widget.channel.videoId,
       autoPlay: true,
-      params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true, showControls: true),
+      params: const YoutubePlayerParams(
+        showFullscreenButton: true,
+        strictRelatedVideos: true,
+        showControls: true,
+      ),
     );
   }
 
@@ -50,9 +59,14 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void _switchTo(LiveChannel other) {
     final hub = widget.hub;
     if (hub != null) unawaited(hub.markWatched(other));
-    final rest = <LiveChannel>[widget.channel, ...widget.related.where((e) => e.id != other.id)];
+    final rest = <LiveChannel>[
+      widget.channel,
+      ...widget.related.where((e) => e.id != other.id),
+    ];
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => LivePlayerPage(channel: other, related: rest, hub: hub)),
+      MaterialPageRoute<void>(
+        builder: (_) => LivePlayerPage(channel: other, related: rest, hub: hub),
+      ),
     );
   }
 
@@ -74,7 +88,17 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                 titleSpacing: 0,
                 title: Row(
                   children: [
-                    Flexible(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
+                    Flexible(
+                      child: Text(
+                        c.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     LivePill(label: s.t('liveBadge')),
                   ],
@@ -84,8 +108,16 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                 listenable: hub ?? _idle,
                 builder: (context, _) {
                   final isFav = hub?.isFavorite(c) ?? false;
-                  final sameCategory = widget.related.where((e) => e.categoryKey == c.categoryKey).toList();
-                  final sameCountry = widget.related.where((e) => e.countryKey == c.countryKey && e.categoryKey != c.categoryKey).toList();
+                  final sameCategory = widget.related
+                      .where((e) => e.categoryKey == c.categoryKey)
+                      .toList();
+                  final sameCountry = widget.related
+                      .where(
+                        (e) =>
+                            e.countryKey == c.countryKey &&
+                            e.categoryKey != c.categoryKey,
+                      )
+                      .toList();
                   return ListView(
                     padding: EdgeInsets.zero,
                     children: [
@@ -103,21 +135,54 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                                 children: [
                                   Row(
                                     children: [
-                                      Flexible(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
-                                      if (c.verified) ...[const SizedBox(width: 6), Icon(Icons.verified, size: 18, color: cs.primary)],
+                                      Flexible(
+                                        child: Text(
+                                          c.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      if (c.verified) ...[
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.verified,
+                                          size: 18,
+                                          color: cs.primary,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                   const SizedBox(height: 4),
                                   if (c.subscribers > 0)
-                                    Text(s.f('subs', {'n': compactCount(c.subscribers)}), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+                                    Text(
+                                      s.f('subs', {
+                                        'n': compactCount(c.subscribers),
+                                      }),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
                             if (hub != null)
                               IconButton(
                                 tooltip: s.t(isFav ? 'removeFav' : 'addFav'),
-                                onPressed: () => unawaited(hub.toggleFavorite(c)),
-                                icon: Icon(isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: isFav ? const Color(0xFFFF5A7A) : cs.onSurface),
+                                onPressed: () =>
+                                    unawaited(hub.toggleFavorite(c)),
+                                icon: Icon(
+                                  isFav
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  color: isFav
+                                      ? const Color(0xFFFF5A7A)
+                                      : cs.onSurface,
+                                ),
                               ),
                           ],
                         ),
@@ -128,14 +193,44 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _InfoChip(leading: Text(c.flag, style: const TextStyle(fontSize: 16)), label: c.countryName),
-                            _InfoChip(leading: CategoryBadge(category: c.category, size: 20), label: c.category.name),
-                            if (c.language.isNotEmpty) _InfoChip(leading: const Icon(Icons.translate, size: 16), label: c.language),
+                            _InfoChip(
+                              leading: Text(
+                                c.flag,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                              label: c.countryName,
+                            ),
+                            _InfoChip(
+                              leading: CategoryBadge(
+                                category: c.category,
+                                size: 20,
+                              ),
+                              label: c.category.name,
+                            ),
+                            if (c.language.isNotEmpty)
+                              _InfoChip(
+                                leading: const Icon(Icons.translate, size: 16),
+                                label: c.language,
+                              ),
                           ],
                         ),
                       ),
-                      if (sameCategory.isNotEmpty) _Rail(title: s.f('moreIn', {'x': c.category.name}), items: sameCategory, strings: s, hub: hub, onOpen: _switchTo),
-                      if (sameCountry.isNotEmpty) _Rail(title: s.f('moreFrom', {'x': c.countryName}), items: sameCountry, strings: s, hub: hub, onOpen: _switchTo),
+                      if (sameCategory.isNotEmpty)
+                        _Rail(
+                          title: s.f('moreIn', {'x': c.category.name}),
+                          items: sameCategory,
+                          strings: s,
+                          hub: hub,
+                          onOpen: _switchTo,
+                        ),
+                      if (sameCountry.isNotEmpty)
+                        _Rail(
+                          title: s.f('moreFrom', {'x': c.countryName}),
+                          items: sameCountry,
+                          strings: s,
+                          hub: hub,
+                          onOpen: _switchTo,
+                        ),
                       const SizedBox(height: 24),
                     ],
                   );
@@ -159,14 +254,33 @@ class _InfoChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-      decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(20)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [leading, const SizedBox(width: 7), Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))]),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 7),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _Rail extends StatelessWidget {
-  const _Rail({required this.title, required this.items, required this.strings, required this.hub, required this.onOpen});
+  const _Rail({
+    required this.title,
+    required this.items,
+    required this.strings,
+    required this.hub,
+    required this.onOpen,
+  });
   final String title;
   final List<LiveChannel> items;
   final StreamingStrings strings;

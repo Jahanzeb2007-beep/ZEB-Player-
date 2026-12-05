@@ -36,7 +36,12 @@ import 'video_transcode_policy.dart';
 
 /// What [CastV2Hub.prepare] decided about a video before it is sent to the TV.
 class CastPrepared {
-  const CastPrepared({this.file, this.report, this.converted = false, this.convertFailed = false});
+  const CastPrepared({
+    this.file,
+    this.report,
+    this.converted = false,
+    this.convertFailed = false,
+  });
 
   /// A converted copy to serve instead of the original (null = serve the original).
   final File? file;
@@ -57,7 +62,9 @@ class CastV2Hub {
   final CastQueue queue = CastQueue();
   final FormatDoctor doctor = const FormatDoctor();
   final CastRemuxWrapper remux = CastRemuxWrapper(MethodChannelRemuxPlatform());
-  final CastTranscodeWrapper transcoder = CastTranscodeWrapper(MethodChannelTranscodePlatform());
+  final CastTranscodeWrapper transcoder = CastTranscodeWrapper(
+    MethodChannelTranscodePlatform(),
+  );
   final VideoTranscodePolicy _tcPolicy = const VideoTranscodePolicy();
   final List<String> steps = <String>[];
 
@@ -76,13 +83,18 @@ class CastV2Hub {
     if (steps.length > 12) steps.removeAt(0);
   }
 
-  String diagnostics(CastDevice? d) =>
-      log.report(device: d?.name ?? 'none', protocol: d == null ? 'none' : _protocolOf(d).name, steps: steps);
+  String diagnostics(CastDevice? d) => log.report(
+    device: d?.name ?? 'none',
+    protocol: d == null ? 'none' : _protocolOf(d).name,
+    steps: steps,
+  );
 
   void noteRoundTrip(Duration d) => health.recordRoundTrip(d);
 
   void noteStatus(CastMediaStatus before, CastMediaStatus now) {
-    if (now.state == CastPlayerState.buffering && before.state != CastPlayerState.buffering) health.recordBuffering();
+    if (now.state == CastPlayerState.buffering &&
+        before.state != CastPlayerState.buffering)
+      health.recordBuffering();
   }
 
   CastHealthSnapshot snapshot() => health.snapshot();
@@ -91,7 +103,10 @@ class CastV2Hub {
   void noteCommands(int cmds) {
     if (cmds == 0 || cmds == _lastCommands) return;
     _lastCommands = cmds;
-    final rate = GoogleCastMediaCommand.supports(cmds, GoogleCastMediaCommand.playbackRate);
+    final rate = GoogleCastMediaCommand.supports(
+      cmds,
+      GoogleCastMediaCommand.playbackRate,
+    );
     log.add('info', 'TV commands=$cmds playbackRate=$rate');
   }
 
@@ -138,7 +153,9 @@ class CastV2Hub {
 
   Future<TvQuirkStore?> _store() async {
     try {
-      return _quirkStore ??= TvQuirkStore(await SharedPreferences.getInstance());
+      return _quirkStore ??= TvQuirkStore(
+        await SharedPreferences.getInstance(),
+      );
     } on Object {
       return null;
     }
@@ -169,7 +186,9 @@ class CastV2Hub {
     if (s == null) return;
     final r = await quirk(d) ?? TvQuirkRecord(key: _key(d));
     r.workingProtocol = _protocolOf(d);
-    if (failed && _lastCodec.isNotEmpty && !r.failedCodecs.contains(_lastCodec)) {
+    if (failed &&
+        _lastCodec.isNotEmpty &&
+        !r.failedCodecs.contains(_lastCodec)) {
       r.failedCodecs = <String>[...r.failedCodecs, _lastCodec];
     }
     await s.save(r);
@@ -177,7 +196,20 @@ class CastV2Hub {
 
   // ------------------------------------------------------------------ format check + conversion
 
-  static const Set<String> _directExt = {'mp4', 'm4v', 'webm', 'mp3', 'm4a', 'aac', 'ogg', 'oga', 'wav', 'flac', 'opus', '3gp'};
+  static const Set<String> _directExt = {
+    'mp4',
+    'm4v',
+    'webm',
+    'mp3',
+    'm4a',
+    'aac',
+    'ogg',
+    'oga',
+    'wav',
+    'flac',
+    'opus',
+    '3gp',
+  };
 
   MediaFacts _facts(Video v, VideoProfile? p) {
     final name = (v.path.isNotEmpty ? v.path : v.name).toLowerCase();
@@ -250,25 +282,44 @@ class CastV2Hub {
     final report = doctor.diagnose(
       facts,
       tvSupportsContainer: containerOk,
-      tvSupportsVideo: (_lastCodec.isEmpty || !failed.contains(_lastCodec)) && (tvLimits?.fits(facts) ?? true),
+      tvSupportsVideo:
+          (_lastCodec.isEmpty || !failed.contains(_lastCodec)) &&
+          (tvLimits?.fits(facts) ?? true),
       tvCapabilitiesKnown: tvLimits != null,
     );
     lastReport = report;
-    log.add('info', 'format check ${report.verdict.name}/${report.path.name}: ${report.reason}');
-    final needs = report.path == FormatPath.remux || report.path == FormatPath.audioTranscode;
+    log.add(
+      'info',
+      'format check ${report.verdict.name}/${report.path.name}: ${report.reason}',
+    );
+    final needs =
+        report.path == FormatPath.remux ||
+        report.path == FormatPath.audioTranscode;
     // A video the TV cannot decode at all (AV1, 10-bit HEVC, a codec that failed before):
     // re-encode it to H.264 on the phone when the phone has an H.264 encoder.
-    if (convert && chromecast && v.path.isNotEmpty && report.path == FormatPath.incompatible) {
+    if (convert &&
+        chromecast &&
+        v.path.isNotEmpty &&
+        report.path == FormatPath.incompatible) {
       return _transcode(v, report, facts, failed, onProgress, tvLimits);
     }
-    if (!convert || !chromecast || v.path.isEmpty || !needs) return CastPrepared(report: report);
+    if (!convert || !chromecast || v.path.isEmpty || !needs)
+      return CastPrepared(report: report);
     return _convert(v, report, onProgress);
   }
 
-  Future<CastPrepared> _convert(Video v, DoctorReport report, void Function(double progress)? onProgress) async {
+  Future<CastPrepared> _convert(
+    Video v,
+    DoctorReport report,
+    void Function(double progress)? onProgress,
+  ) async {
     final src = v.path;
-    final base = src.split('/').last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final dst = '${Directory.systemTemp.path}/zeb_cast_${v.modifiedAt}_${v.size}_$base.mp4';
+    final base = src
+        .split('/')
+        .last
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final dst =
+        '${Directory.systemTemp.path}/zeb_cast_${v.modifiedAt}_${v.size}_$base.mp4';
     final out = File(dst);
     StreamSubscription<RemuxProgress>? sub;
     try {
@@ -282,9 +333,12 @@ class CastV2Hub {
       }, onError: (Object _) {});
       String path;
       try {
-        path = report.path == FormatPath.audioTranscode ? await remux.audioToAac(src, dst) : await remux.remux(src, dst);
+        path = report.path == FormatPath.audioTranscode
+            ? await remux.audioToAac(src, dst)
+            : await remux.remux(src, dst);
       } on RemuxException catch (e) {
-        if (report.path == FormatPath.remux && e.message.contains('audioToAac')) {
+        if (report.path == FormatPath.remux &&
+            e.message.contains('audioToAac')) {
           log.add('info', 'audio needs AAC: ${e.message}');
           path = await remux.audioToAac(src, dst);
         } else {
@@ -292,7 +346,8 @@ class CastV2Hub {
         }
       }
       final f = File(path);
-      if (!await f.exists() || await f.length() == 0) throw RemuxException('empty output');
+      if (!await f.exists() || await f.length() == 0)
+        throw RemuxException('empty output');
       log.add('info', 'converted ok');
       return CastPrepared(file: f, report: report, converted: true);
     } on Object catch (e) {
@@ -324,13 +379,22 @@ class CastV2Hub {
     File? out;
     try {
       final caps = await transcoder.capabilities();
-      final plan = _tcPolicy.decide(facts: facts, failedCodecs: failedCodecs, caps: caps, tv: tvLimits);
+      final plan = _tcPolicy.decide(
+        facts: facts,
+        failedCodecs: failedCodecs,
+        caps: caps,
+        tv: tvLimits,
+      );
       log.add('info', 'transcode check: ${plan.reason}');
       if (!plan.needed) return CastPrepared(report: report);
 
       final src = v.path;
-      final base = src.split('/').last.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-      final dst = '${Directory.systemTemp.path}/zeb_cast_tc_${v.modifiedAt}_${v.size}_${plan.maxHeight}_$base.mp4';
+      final base = src
+          .split('/')
+          .last
+          .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final dst =
+          '${Directory.systemTemp.path}/zeb_cast_tc_${v.modifiedAt}_${v.size}_${plan.maxHeight}_$base.mp4';
       out = File(dst);
       if (await out.exists() && await out.length() > 0) {
         log.add('info', 'reusing transcoded copy');
@@ -340,9 +404,15 @@ class CastV2Hub {
         _transcodeJob = e.jobId;
         onProgress?.call(e.progress);
       }, onError: (Object _) {});
-      final path = await transcoder.transcode(src, dst, maxHeight: plan.maxHeight, videoBitrate: plan.videoBitrate);
+      final path = await transcoder.transcode(
+        src,
+        dst,
+        maxHeight: plan.maxHeight,
+        videoBitrate: plan.videoBitrate,
+      );
       final f = File(path);
-      if (!await f.exists() || await f.length() == 0) throw TranscodeException('empty output');
+      if (!await f.exists() || await f.length() == 0)
+        throw TranscodeException('empty output');
       log.add('info', 'transcoded ok to H.264 (${plan.maxHeight}p)');
       return CastPrepared(file: f, report: report, converted: true);
     } on Object catch (e) {
@@ -386,23 +456,37 @@ class CastV2Hub {
   Future<void> setRate(CastSession s, double rate) async {
     final id = s.mediaSessionId;
     if (id == null) throw CastException('generic', 'no media session');
-    await GoogleCastPlaybackRateController(transport: _transportFor(s), mediaSessionId: id).setRate(rate);
+    await GoogleCastPlaybackRateController(
+      transport: _transportFor(s),
+      mediaSessionId: id,
+    ).setRate(rate);
   }
 
-  Future<void> selectAudio(CastSession s, int trackId, {required List<int> keep}) async {
+  Future<void> selectAudio(
+    CastSession s,
+    int trackId, {
+    required List<int> keep,
+  }) async {
     final id = s.mediaSessionId;
     if (id == null) throw CastException('generic', 'no media session');
-    await GoogleCastAudioTrackController(transport: _transportFor(s), mediaSessionId: id)
-        .selectAudioTrack(audioTrackId: trackId, activeTrackIds: keep);
+    await GoogleCastAudioTrackController(
+      transport: _transportFor(s),
+      mediaSessionId: id,
+    ).selectAudioTrack(audioTrackId: trackId, activeTrackIds: keep);
   }
 
   Future<void> setVolumeOn(CastSession s, double level) =>
-      GoogleCastAdvancedSession(transport: _transportFor(s), mediaSessionId: s.mediaSessionId ?? 0).setVolume(level);
+      GoogleCastAdvancedSession(
+        transport: _transportFor(s),
+        mediaSessionId: s.mediaSessionId ?? 0,
+      ).setVolume(level);
 
   // ------------------------------------------------------------------ TV list (de-duplicated)
 
   final _ListTransport _discTransport = _ListTransport();
-  late final GoogleCastDeviceDiscovery discovery = GoogleCastDeviceDiscovery(_discTransport);
+  late final GoogleCastDeviceDiscovery discovery = GoogleCastDeviceDiscovery(
+    _discTransport,
+  );
   final Map<String, CastDevice> _byId = <String, CastDevice>{};
 
   /// Gives the Chromecasts found so far to the v2 list keeper (one entry per TV, sorted).
@@ -413,19 +497,25 @@ class CastV2Hub {
     for (final d in list) {
       final id = d.id.isNotEmpty ? d.id : d.host;
       _byId[id] = d;
-      out.add(GoogleCastDiscoveredDevice(
-        id: id,
-        name: d.name.isNotEmpty ? d.name : d.host,
-        model: d.model,
-        ipAddress: d.host,
-      ));
+      out.add(
+        GoogleCastDiscoveredDevice(
+          id: id,
+          name: d.name.isNotEmpty ? d.name : d.host,
+          model: d.model,
+          ipAddress: d.host,
+        ),
+      );
     }
     _discTransport.push(out);
     if (!disc.isDiscovering) unawaited(disc.start());
   }
 
-  Stream<List<CastDevice>> get chromecastUpdates => discovery.updates
-      .map((l) => <CastDevice>[for (final x in l) if (_byId[x.id] != null) _byId[x.id]!]);
+  Stream<List<CastDevice>> get chromecastUpdates => discovery.updates.map(
+    (l) => <CastDevice>[
+      for (final x in l)
+        if (_byId[x.id] != null) _byId[x.id]!,
+    ],
+  );
 
   Future<void> stopDiscovery() => discovery.stop();
 
@@ -439,7 +529,10 @@ class CastV2Hub {
   void attachLifecycle({required Future<void> Function() open}) {
     final t = _LifeTransport(open);
     _life = t;
-    lifecycle = GoogleCastConnectionLifecycle(transport: t, retryDelay: const Duration(seconds: 3));
+    lifecycle = GoogleCastConnectionLifecycle(
+      transport: t,
+      retryDelay: const Duration(seconds: 3),
+    );
   }
 
   void connectionLost(String why) => _life?.lost(why);
@@ -490,7 +583,8 @@ class CastV2Hub {
         await SmartSensors.instance.acquire('cast_noise', mic: true);
         _noiseSub = SmartSensors.instance.events.listen((e) {
           final r = _room;
-          if (e is MicEvent && e.db.isFinite && r != null) unawaited(r.onNoise(e.db));
+          if (e is MicEvent && e.db.isFinite && r != null)
+            unawaited(r.onNoise(e.db));
         });
       } on Object {
         roomAware = false;
@@ -568,29 +662,47 @@ class CastV2Hub {
   Future<CastDevice?> detectDevice(String ip) async {
     v2.DlnaEndpoint? found;
     final factories = <TvSessionFactory>[
-      _Probe(TvProtocol.cast, (d) => _FnSession(TvProtocol.cast, d, () async {
-            final s = await Socket.connect(ip, 8009, timeout: const Duration(seconds: 3));
-            s.destroy();
-          })),
+      _Probe(
+        TvProtocol.cast,
+        (d) => _FnSession(TvProtocol.cast, d, () async {
+          final s = await Socket.connect(
+            ip,
+            8009,
+            timeout: const Duration(seconds: 3),
+          );
+          s.destroy();
+        }),
+      ),
       _Probe(TvProtocol.roku, (d) => RokuEcpSession(d)),
-      _Probe(TvProtocol.dlna, (d) => _FnSession(TvProtocol.dlna, d, () async {
-            final eps = await const v2.DlnaDiscovery().discover();
-            final hit = eps.where((e) => e.host == ip).toList();
-            if (hit.isEmpty) throw StateError('not a DLNA renderer');
-            final s = v2s.DlnaSession(d, hit.first);
-            try {
-              final r = await s.connect();
-              if (!r.isSuccess) throw StateError('DLNA description unreadable');
-              found = hit.first;
-            } finally {
-              await s.dispose();
-            }
-          })),
+      _Probe(
+        TvProtocol.dlna,
+        (d) => _FnSession(TvProtocol.dlna, d, () async {
+          final eps = await const v2.DlnaDiscovery().discover();
+          final hit = eps.where((e) => e.host == ip).toList();
+          if (hit.isEmpty) throw StateError('not a DLNA renderer');
+          final s = v2s.DlnaSession(d, hit.first);
+          try {
+            final r = await s.connect();
+            if (!r.isSuccess) throw StateError('DLNA description unreadable');
+            found = hit.first;
+          } finally {
+            await s.dispose();
+          }
+        }),
+      ),
     ];
     final q = await quirk(CastDevice(id: ip, name: ip, host: ip));
     final first = q?.workingProtocol;
-    final order = <TvProtocol>{if (first != null) first, TvProtocol.cast, TvProtocol.roku, TvProtocol.dlna}.toList();
-    final r = await ProtocolSelector(factories).connect(TvDevice(id: ip, name: ip, host: ip), order: order);
+    final order = <TvProtocol>{
+      if (first != null) first,
+      TvProtocol.cast,
+      TvProtocol.roku,
+      TvProtocol.dlna,
+    }.toList();
+    final r = await ProtocolSelector(factories).connect(
+      TvDevice(id: ip, name: ip, host: ip),
+      order: order,
+    );
     final session = r.value;
     if (!r.isSuccess || session == null) {
       log.add('warn', 'detect $ip: ${r.error}');
@@ -601,7 +713,15 @@ class CastV2Hub {
     log.add('info', 'detect $ip: ${p.name}');
     switch (p) {
       case TvProtocol.roku:
-        return CastDevice(id: 'roku:$ip', name: 'Roku $ip', host: ip, port: 8060, model: 'Roku', roku: true, manual: true);
+        return CastDevice(
+          id: 'roku:$ip',
+          name: 'Roku $ip',
+          host: ip,
+          port: 8060,
+          model: 'Roku',
+          roku: true,
+          manual: true,
+        );
       case TvProtocol.dlna:
         final ep = found;
         return ep == null ? null : _describe(ep.location);
@@ -623,15 +743,25 @@ class CastV2Hub {
   }
 
   static List<TvDevice> asTv(List<CastDevice> l) => <TvDevice>[
-        for (final d in l) TvDevice(id: d.id, name: d.name, host: d.host, port: d.port, protocol: TvProtocol.dlna),
-      ];
+    for (final d in l)
+      TvDevice(
+        id: d.id,
+        name: d.name,
+        host: d.host,
+        port: d.port,
+        protocol: TvProtocol.dlna,
+      ),
+  ];
 
   Future<CastDevice?> _describe(Uri loc) async {
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
       final req = await c.getUrl(loc).timeout(const Duration(seconds: 4));
       final res = await req.close().timeout(const Duration(seconds: 4));
-      final body = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 4));
+      final body = await utf8.decoder
+          .bind(res)
+          .join()
+          .timeout(const Duration(seconds: 4));
       return v1.DlnaDiscovery.parseDescription(body, loc.toString());
     } on Object {
       return null;
@@ -658,7 +788,10 @@ class CastV2Hub {
     final s = BrowserLinkServer(allowedTvIp: tvIp);
     final u = await s.start();
     _backup = s;
-    return u.replace(host: lan, queryParameters: <String, String>{'src': videoUrl});
+    return u.replace(
+      host: lan,
+      queryParameters: <String, String>{'src': videoUrl},
+    );
   }
 
   // ------------------------------------------------------------------ end of casting
@@ -691,7 +824,8 @@ class _CastTransport implements GoogleCastMessageTransport {
 }
 
 class _ListTransport implements GoogleCastDiscoveryTransport {
-  final StreamController<List<GoogleCastDiscoveredDevice>> _c = StreamController<List<GoogleCastDiscoveredDevice>>.broadcast();
+  final StreamController<List<GoogleCastDiscoveredDevice>> _c =
+      StreamController<List<GoogleCastDiscoveredDevice>>.broadcast();
 
   @override
   Stream<List<GoogleCastDiscoveredDevice>> get deviceUpdates => _c.stream;
@@ -711,7 +845,8 @@ class _ListTransport implements GoogleCastDiscoveryTransport {
 class _LifeTransport implements GoogleCastConnectionTransport {
   _LifeTransport(this._open);
   final Future<void> Function() _open;
-  final StreamController<GoogleCastConnectionEvent> _events = StreamController<GoogleCastConnectionEvent>.broadcast();
+  final StreamController<GoogleCastConnectionEvent> _events =
+      StreamController<GoogleCastConnectionEvent>.broadcast();
 
   @override
   Stream<GoogleCastConnectionEvent> get connectionEvents => _events.stream;
@@ -727,7 +862,8 @@ class _LifeTransport implements GoogleCastConnectionTransport {
   Future<void> disconnect() async {}
 
   void lost(String why) {
-    if (!_events.isClosed) _events.add(GoogleCastConnectionEvent(false, reason: why));
+    if (!_events.isClosed)
+      _events.add(GoogleCastConnectionEvent(false, reason: why));
   }
 }
 
@@ -750,7 +886,8 @@ class _SleepActions implements SleepCastActions {
   Future<void> pause() async => _h._pauseTv?.call();
 
   @override
-  Future<void> offerResume(Duration position) async => _h._offer?.call(position);
+  Future<void> offerResume(Duration position) async =>
+      _h._offer?.call(position);
 }
 
 class _Probe implements TvSessionFactory {
@@ -760,7 +897,8 @@ class _Probe implements TvSessionFactory {
   final TvSession Function(TvDevice) _make;
 
   @override
-  Future<TvResult<TvSession>> create(TvDevice device) async => TvResult<TvSession>.success(_make(device));
+  Future<TvResult<TvSession>> create(TvDevice device) async =>
+      TvResult<TvSession>.success(_make(device));
 }
 
 /// A session that can only answer "is something there?" (used to tell the TV types apart).
@@ -781,11 +919,14 @@ class _FnSession implements TvSession {
       await _probe();
       return const TvResult<void>.success(null);
     } on Object catch (e) {
-      return TvResult<void>.failure(TvError('probe', 'No answer on ${protocol.name}', cause: e));
+      return TvResult<void>.failure(
+        TvError('probe', 'No answer on ${protocol.name}', cause: e),
+      );
     }
   }
 
-  Future<TvResult<T>> _no<T>() async => TvResult<T>.failure(const TvError('probe', 'probe only'));
+  Future<TvResult<T>> _no<T>() async =>
+      TvResult<T>.failure(const TvError('probe', 'probe only'));
 
   @override
   Future<TvResult<void>> play() => _no<void>();

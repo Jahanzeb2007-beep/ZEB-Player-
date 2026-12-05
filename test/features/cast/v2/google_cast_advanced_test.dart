@@ -34,18 +34,22 @@ void main() {
     });
 
     test('loads media using the Cast media namespace', () async {
-      await session.load(const GoogleCastMedia(
-        contentId: 'http://192.168.1.2/video.mp4',
-        contentType: 'video/mp4',
-        title: 'Test video',
-      ));
+      await session.load(
+        const GoogleCastMedia(
+          contentId: 'http://192.168.1.2/video.mp4',
+          contentType: 'video/mp4',
+          title: 'Test video',
+        ),
+      );
       final sent = transport.messages.single;
       expect(sent['namespace'], GoogleCastAdvancedSession.mediaNamespace);
       final message = sent['message']! as Map<String, Object?>;
       expect(message['type'], 'LOAD');
       expect(message['mediaSessionId'], 17);
-      expect((message['media']! as Map)['contentId'],
-          'http://192.168.1.2/video.mp4');
+      expect(
+        (message['media']! as Map)['contentId'],
+        'http://192.168.1.2/video.mp4',
+      );
     });
 
     test('clamps receiver volume to 0..1', () async {

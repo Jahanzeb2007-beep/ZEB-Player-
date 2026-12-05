@@ -17,27 +17,47 @@ import 'package:zeb_player/features/home/home_screen.dart';
 import 'package:zeb_player/features/settings/settings_screen.dart';
 
 const List<String> _channels = <String>[
-  'zeb/biometric', 'zeb/cast', 'zeb/cast_remux', 'zeb/cast_remux/events', 'zeb/light',
-  'zeb/media', 'zeb/music', 'zeb/music/events', 'zeb/native_engine', 'zeb/orientation',
-  'zeb/remote', 'zeb/smart', 'zeb/smart_events', 'zeb/system',
+  'zeb/biometric',
+  'zeb/cast',
+  'zeb/cast_remux',
+  'zeb/cast_remux/events',
+  'zeb/light',
+  'zeb/media',
+  'zeb/music',
+  'zeb/music/events',
+  'zeb/native_engine',
+  'zeb/orientation',
+  'zeb/remote',
+  'zeb/smart',
+  'zeb/smart_events',
+  'zeb/system',
 ];
 
 final List<Map<String, String>> _results = <Map<String, String>>[];
 
 void _add(String page, String name, String status, String detail) {
-  _results.add(<String, String>{'page': page, 'name': name, 'status': status, 'detail': detail});
+  _results.add(<String, String>{
+    'page': page,
+    'name': name,
+    'status': status,
+    'detail': detail,
+  });
 }
 
-Map<String, Object?> _snapshot(SharedPreferences p) =>
-    <String, Object?>{for (final String k in p.getKeys()) k: p.get(k)};
+Map<String, Object?> _snapshot(SharedPreferences p) => <String, Object?>{
+  for (final String k in p.getKeys()) k: p.get(k),
+};
 
-bool _changed(Map<String, Object?> a, Map<String, Object?> b) => jsonEncode(a) != jsonEncode(b);
+bool _changed(Map<String, Object?> a, Map<String, Object?> b) =>
+    jsonEncode(a) != jsonEncode(b);
 
 Future<void> _settle(WidgetTester t) async {
   for (int i = 0; i < 6; i++) {
     await t.pump(const Duration(milliseconds: 120));
   }
-  await t.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 40)));
+  await t.runAsync(
+    () async => Future<void>.delayed(const Duration(milliseconds: 40)),
+  );
   await t.pump(const Duration(milliseconds: 120));
 }
 
@@ -76,18 +96,27 @@ List<String> _drain(WidgetTester t) {
 
 void _report(String page, String what, List<String> errs) {
   for (final String e in errs.toSet()) {
-    final bool phone = e.contains('MissingPluginException') || e.contains('PlatformException');
-    _add(page, what, phone ? 'WARN' : 'FAIL',
-        phone ? 'needs the real phone / plugin: $e' : 'error while using it: $e');
+    final bool phone =
+        e.contains('MissingPluginException') || e.contains('PlatformException');
+    _add(
+      page,
+      what,
+      phone ? 'WARN' : 'FAIL',
+      phone ? 'needs the real phone / plugin: $e' : 'error while using it: $e',
+    );
   }
 }
 
 String _titleOf(WidgetTester t, Finder f, int i) {
   try {
     final Widget w = t.widget(f.at(i));
-    if (w is SwitchListTile && w.title is Text) return (w.title as Text).data ?? 'switch ${i + 1}';
-    if (w is CheckboxListTile && w.title is Text) return (w.title as Text).data ?? 'checkbox ${i + 1}';
-  } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+    if (w is SwitchListTile && w.title is Text)
+      return (w.title as Text).data ?? 'switch ${i + 1}';
+    if (w is CheckboxListTile && w.title is Text)
+      return (w.title as Text).data ?? 'checkbox ${i + 1}';
+  } on Object catch (caught) {
+    debugPrint('crawler: ignored $caught');
+  }
   return 'control ${i + 1}';
 }
 
@@ -96,7 +125,10 @@ Future<void> _tapSwitch(WidgetTester t, Finder tile) async {
   await t.ensureVisible(tile);
   await t.pump();
   final Finder inner = find.descendant(of: tile, matching: find.byType(Switch));
-  await t.tap(inner.evaluate().isNotEmpty ? inner.first : tile, warnIfMissed: false);
+  await t.tap(
+    inner.evaluate().isNotEmpty ? inner.first : tile,
+    warnIfMissed: false,
+  );
   await _settle(t);
 }
 
@@ -118,19 +150,36 @@ Future<void> _useControls(WidgetTester t, String page) async {
       continue;
     }
     _report(page, name, _drain(t));
-    final bool asked = find.byType(AlertDialog).evaluate().isNotEmpty || find.byType(Dialog).evaluate().isNotEmpty;
+    final bool asked =
+        find.byType(AlertDialog).evaluate().isNotEmpty ||
+        find.byType(Dialog).evaluate().isNotEmpty;
     if (asked) {
-      _add(page, name, 'WARN', 'asks the user something (permission / confirm). Answer it on the phone.');
+      _add(
+        page,
+        name,
+        'WARN',
+        'asks the user something (permission / confirm). Answer it on the phone.',
+      );
       final Finder b = find.byType(TextButton);
       if (b.evaluate().isNotEmpty) {
-        try { await t.tap(b.first, warnIfMissed: false); await _settle(t); } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+        try {
+          await t.tap(b.first, warnIfMissed: false);
+          await _settle(t);
+        } on Object catch (caught) {
+          debugPrint('crawler: ignored $caught');
+        }
       }
       _drain(t);
       continue;
     }
     Finder f2 = find.byType(SwitchListTile);
-    bool after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
-    bool saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
+    bool after = f2.evaluate().length > i
+        ? t.widget<SwitchListTile>(f2.at(i)).value
+        : before;
+    bool saved = _changed(
+      snapBefore,
+      _snapshot(await SharedPreferences.getInstance()),
+    );
     if (after == before && !saved && f2.evaluate().length > i) {
       // One more try: a first tap can land while the page is still scrolling. A switch that is
       // really dead (nothing in code) still does nothing on the second try and is reported FAIL.
@@ -138,26 +187,46 @@ Future<void> _useControls(WidgetTester t, String page) async {
         await _tapSwitch(t, f2.at(i));
         _drain(t);
         f2 = find.byType(SwitchListTile);
-        after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
-        saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
-      } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+        after = f2.evaluate().length > i
+            ? t.widget<SwitchListTile>(f2.at(i)).value
+            : before;
+        saved = _changed(
+          snapBefore,
+          _snapshot(await SharedPreferences.getInstance()),
+        );
+      } on Object catch (caught) {
+        debugPrint('crawler: ignored $caught');
+      }
     }
     if (after == before && !saved) {
-      _add(page, name, 'FAIL', 'tapped, but nothing changed and nothing was saved (looks only written in code)');
+      _add(
+        page,
+        name,
+        'FAIL',
+        'tapped, but nothing changed and nothing was saved (looks only written in code)',
+      );
     } else if (after != before && !saved) {
-      _add(page, name, 'WARN', 'flips on screen but no setting was saved (will reset after restart?)');
+      _add(
+        page,
+        name,
+        'WARN',
+        'flips on screen but no setting was saved (will reset after restart?)',
+      );
     } else {
       _add(page, name, 'PASS', 'switch flips and the value is saved');
     }
     // put it back so later controls see the default state
     try {
       final Finder f3 = find.byType(SwitchListTile);
-      if (f3.evaluate().length > i && t.widget<SwitchListTile>(f3.at(i)).value != before) {
+      if (f3.evaluate().length > i &&
+          t.widget<SwitchListTile>(f3.at(i)).value != before) {
         await t.tap(f3.at(i), warnIfMissed: false);
         await _settle(t);
         _drain(t);
       }
-    } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+    } on Object catch (caught) {
+      debugPrint('crawler: ignored $caught');
+    }
   }
 
   // ---- sliders
@@ -179,12 +248,27 @@ Future<void> _useControls(WidgetTester t, String page) async {
     }
     _report(page, name, _drain(t));
     final Finder f2 = find.byType(Slider);
-    final double after = f2.evaluate().length > i ? t.widget<Slider>(f2.at(i)).value : before;
-    final bool saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
+    final double after = f2.evaluate().length > i
+        ? t.widget<Slider>(f2.at(i)).value
+        : before;
+    final bool saved = _changed(
+      snapBefore,
+      _snapshot(await SharedPreferences.getInstance()),
+    );
     if (after == before) {
-      _add(page, name, 'WARN', 'did not move (disabled until its switch is ON, or at the end of its range)');
+      _add(
+        page,
+        name,
+        'WARN',
+        'did not move (disabled until its switch is ON, or at the end of its range)',
+      );
     } else if (!saved) {
-      _add(page, name, 'WARN', 'moves on screen but nothing saved (resets after restart?)');
+      _add(
+        page,
+        name,
+        'WARN',
+        'moves on screen but nothing saved (resets after restart?)',
+      );
     } else {
       _add(page, name, 'PASS', 'moves and the value is saved');
     }
@@ -207,8 +291,15 @@ Future<void> _useControls(WidgetTester t, String page) async {
     }
     _report(page, name, _drain(t));
     final Finder f2 = find.byType(CheckboxListTile);
-    final bool after = f2.evaluate().length > i ? (t.widget<CheckboxListTile>(f2.at(i)).value ?? false) : before;
-    _add(page, name, after != before ? 'PASS' : 'FAIL', after != before ? 'checkbox changes' : 'tapped but did not change');
+    final bool after = f2.evaluate().length > i
+        ? (t.widget<CheckboxListTile>(f2.at(i)).value ?? false)
+        : before;
+    _add(
+      page,
+      name,
+      after != before ? 'PASS' : 'FAIL',
+      after != before ? 'checkbox changes' : 'tapped but did not change',
+    );
   }
 }
 
@@ -220,20 +311,36 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
   for (int i = 0; i < n; i++) {
     final Finder f = find.byIcon(Icons.chevron_right);
     if (f.evaluate().length <= i) break;
-    final int scaffoldsBefore = find.byType(Scaffold, skipOffstage: false).evaluate().length;
+    final int scaffoldsBefore = find
+        .byType(Scaffold, skipOffstage: false)
+        .evaluate()
+        .length;
     String label = 'item ${i + 1}';
     try {
       final Finder texts = find.descendant(
-          of: find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first, matching: find.byType(Text));
-      if (texts.evaluate().isNotEmpty) label = (t.widget<Text>(texts.first).data ?? label);
-    } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+        of: find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first,
+        matching: find.byType(Text),
+      );
+      if (texts.evaluate().isNotEmpty)
+        label = (t.widget<Text>(texts.first).data ?? label);
+    } on Object catch (caught) {
+      debugPrint('crawler: ignored $caught');
+    }
     final String child = '$page > $label';
-    if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
+    if (RegExp(
+      r'vault|\bpin\b|recovery|biometric',
+      caseSensitive: false,
+    ).hasMatch(label)) {
       // By design these rows ask for the Vault PIN and open the encrypted database first, which
       // only exist on a real phone (path_provider + SQLCipher). Tapping them in a headless test
       // throws an error nobody can catch, so we do not tap them. The PIN rules are tested in
       // pin_rules_test.dart and vault_auth_test.dart.
-      _add(page, 'open "$label"', 'PASS', 'asks for the Vault PIN first (by design, needs the phone)');
+      _add(
+        page,
+        'open "$label"',
+        'PASS',
+        'asks for the Vault PIN first (by design, needs the phone)',
+      );
       continue;
     }
     try {
@@ -245,19 +352,34 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       continue;
     }
     final List<String> errs = _drain(t);
-    final bool opened = find.byType(Scaffold, skipOffstage: false).evaluate().length > scaffoldsBefore;
+    final bool opened =
+        find.byType(Scaffold, skipOffstage: false).evaluate().length >
+        scaffoldsBefore;
     if (errs.isNotEmpty) {
       _report(child, 'page opens', errs);
     } else if (opened) {
       _add(page, 'open "$label"', 'PASS', 'page opens without errors');
     } else {
-      if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
+      if (RegExp(
+        r'vault|\bpin\b|recovery|biometric',
+        caseSensitive: false,
+      ).hasMatch(label)) {
         // By design these rows ask for the Vault PIN (and the encrypted database) first, which
         // only exist on a real phone. The PIN rules themselves are tested in pin_rules_test.dart
         // and vault_auth_test.dart.
-        _add(page, 'open "$label"', 'PASS', 'asks for the Vault PIN first (by design, needs the phone)');
+        _add(
+          page,
+          'open "$label"',
+          'PASS',
+          'asks for the Vault PIN first (by design, needs the phone)',
+        );
       } else {
-        _add(page, 'open "$label"', 'WARN', 'tap did not open a new page (may need PIN / permission / phone)');
+        _add(
+          page,
+          'open "$label"',
+          'WARN',
+          'tap did not open a new page (may need PIN / permission / phone)',
+        );
       }
     }
     if (opened) {
@@ -266,7 +388,12 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
         await t.pageBack();
         await _settle(t);
       } on Object catch (_) {
-        try { Navigator.of(t.element(find.byType(Scaffold).last)).pop(); await _settle(t); } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
+        try {
+          Navigator.of(t.element(find.byType(Scaffold).last)).pop();
+          await _settle(t);
+        } on Object catch (caught) {
+          debugPrint('crawler: ignored $caught');
+        }
       }
       _drain(t);
     }
@@ -274,16 +401,22 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
 }
 
 Future<void> _phoneSize(WidgetTester t) async {
-  t.view.physicalSize = const Size(1080, 14000); // tall on purpose: every tile of a long page is built, so none shifts while the test scrolls
+  t.view.physicalSize = const Size(
+    1080,
+    14000,
+  ); // tall on purpose: every tile of a long page is built, so none shifts while the test scrolls
   t.view.devicePixelRatio = 2.75;
   addTearDown(t.view.reset);
 }
 
 Widget _app(Widget home) => MaterialApp(
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[AppStrings.delegate, ...kFlutterFallbackDelegates],
-      supportedLocales: AppStrings.supportedLocales,
-      home: home,
-    );
+  localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+    AppStrings.delegate,
+    ...kFlutterFallbackDelegates,
+  ],
+  supportedLocales: AppStrings.supportedLocales,
+  home: home,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -297,35 +430,43 @@ void main() {
     for (final String c in _channels) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(c), (MethodCall call) async {
-        // The pretend phone runs Android 13, so pages that need Android 10+ are really walked.
-        if (c == 'zeb/system' && call.method == 'sdk') return 33;
-        return null;
-      });
+            // The pretend phone runs Android 13, so pages that need Android 10+ are really walked.
+            if (c == 'zeb/system' && call.method == 'sdk') return 33;
+            return null;
+          });
     }
   });
 
   tearDownAll(() {
     final Directory d = Directory('build/audit')..createSync(recursive: true);
-    File('${d.path}/crawler.json').writeAsStringSync(jsonEncode(<String, Object?>{'results': _results}));
+    File(
+      '${d.path}/crawler.json',
+    ).writeAsStringSync(jsonEncode(<String, Object?>{'results': _results}));
   });
 
-  testWidgets('Settings: open every page, use every control', (WidgetTester t) async {
-    await _phoneSize(t);
-    final SettingsController settings = SettingsController();
-    await settings.load();
-    final FlutterExceptionHandler? restoreHandler = _hookErrors();
-    try {
-      await t.pumpWidget(_app(Scaffold(body: SettingsScreen(settings: settings))));
-      await _settle(t);
-      _report('Settings', 'settings home opens', _drain(t));
-      _add('Settings', 'settings home', 'PASS', 'opens');
-      await _walk(t, 'Settings', 0);
-    } on Object catch (e) {
-      _add('Settings', 'walker', 'FAIL', 'settings crawl stopped: $e');
-    } finally {
-      FlutterError.onError = restoreHandler;
-    }
-  }, timeout: const Timeout(Duration(minutes: 8)));
+  testWidgets(
+    'Settings: open every page, use every control',
+    (WidgetTester t) async {
+      await _phoneSize(t);
+      final SettingsController settings = SettingsController();
+      await settings.load();
+      final FlutterExceptionHandler? restoreHandler = _hookErrors();
+      try {
+        await t.pumpWidget(
+          _app(Scaffold(body: SettingsScreen(settings: settings))),
+        );
+        await _settle(t);
+        _report('Settings', 'settings home opens', _drain(t));
+        _add('Settings', 'settings home', 'PASS', 'opens');
+        await _walk(t, 'Settings', 0);
+      } on Object catch (e) {
+        _add('Settings', 'walker', 'FAIL', 'settings crawl stopped: $e');
+      } finally {
+        FlutterError.onError = restoreHandler;
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
 
   testWidgets('Home: every tab opens', (WidgetTester t) async {
     await _phoneSize(t);
@@ -340,7 +481,10 @@ void main() {
       final Finder nav = find.byType(NavigationDestination);
       final int n = nav.evaluate().length;
       for (int i = 0; i < n; i++) {
-        await t.tap(find.byType(NavigationDestination).at(i), warnIfMissed: false);
+        await t.tap(
+          find.byType(NavigationDestination).at(i),
+          warnIfMissed: false,
+        );
         await _settle(t);
         final List<String> errs = _drain(t);
         if (errs.isEmpty) {

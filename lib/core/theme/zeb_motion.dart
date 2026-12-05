@@ -8,7 +8,13 @@ import 'package:flutter/material.dart';
 /// Fades and slides its child in once, a few tens of milliseconds later for each [index]
 /// (only the first [maxStagger] items are delayed, so long lists never wait).
 class ZebReveal extends StatefulWidget {
-  const ZebReveal({super.key, required this.child, this.index = 0, this.maxStagger = 8, this.dy = 14});
+  const ZebReveal({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.maxStagger = 8,
+    this.dy = 14,
+  });
 
   final Widget child;
   final int index;
@@ -19,9 +25,16 @@ class ZebReveal extends StatefulWidget {
   State<ZebReveal> createState() => _ZebRevealState();
 }
 
-class _ZebRevealState extends State<ZebReveal> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+class _ZebRevealState extends State<ZebReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   void initState() {
@@ -32,9 +45,11 @@ class _ZebRevealState extends State<ZebReveal> with SingleTickerProviderStateMix
       _c.value = 1;
       return;
     }
-    unawaited(Future<void>.delayed(Duration(milliseconds: 40 * widget.index), () {
-      if (mounted) _c.forward();
-    }));
+    unawaited(
+      Future<void>.delayed(Duration(milliseconds: 40 * widget.index), () {
+        if (mounted) _c.forward();
+      }),
+    );
   }
 
   @override
@@ -50,7 +65,10 @@ class _ZebRevealState extends State<ZebReveal> with SingleTickerProviderStateMix
       child: widget.child,
       builder: (context, child) => Opacity(
         opacity: _a.value,
-        child: Transform.translate(offset: Offset(0, (1 - _a.value) * widget.dy), child: child),
+        child: Transform.translate(
+          offset: Offset(0, (1 - _a.value) * widget.dy),
+          child: child,
+        ),
       ),
     );
   }
@@ -66,9 +84,16 @@ class ZebEntrance extends StatefulWidget {
   State<ZebEntrance> createState() => _ZebEntranceState();
 }
 
-class _ZebEntranceState extends State<ZebEntrance> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))..forward();
-  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+class _ZebEntranceState extends State<ZebEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  )..forward();
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   void dispose() {
@@ -92,7 +117,12 @@ class _ZebEntranceState extends State<ZebEntrance> with SingleTickerProviderStat
 /// Shows [child] with a short fade (and a tiny rise) and fades it out again. After the fade-out the
 /// child is removed, so a hidden player bar costs nothing. While hidden it takes no touches.
 class ZebFade extends StatefulWidget {
-  const ZebFade({super.key, required this.visible, required this.child, this.duration = const Duration(milliseconds: 220)});
+  const ZebFade({
+    super.key,
+    required this.visible,
+    required this.child,
+    this.duration = const Duration(milliseconds: 220),
+  });
 
   final bool visible;
   final Widget child;
@@ -103,8 +133,16 @@ class ZebFade extends StatefulWidget {
 }
 
 class _ZebFadeState extends State<ZebFade> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: widget.duration, value: widget.visible ? 1 : 0);
-  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: widget.visible ? 1 : 0,
+  );
+  late final Animation<double> _a = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
   Widget? _held;
 
   @override
@@ -136,12 +174,16 @@ class _ZebFadeState extends State<ZebFade> with SingleTickerProviderStateMixin {
       animation: _a,
       builder: (context, _) {
         final held = _held;
-        if (held == null || (_c.isDismissed && !widget.visible)) return const SizedBox.shrink();
+        if (held == null || (_c.isDismissed && !widget.visible))
+          return const SizedBox.shrink();
         return IgnorePointer(
           ignoring: !widget.visible,
           child: Opacity(
             opacity: _a.value,
-            child: Transform.translate(offset: Offset(0, (1 - _a.value) * 8), child: held),
+            child: Transform.translate(
+              offset: Offset(0, (1 - _a.value) * 8),
+              child: held,
+            ),
           ),
         );
       },

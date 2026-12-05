@@ -94,10 +94,12 @@ class _MusicHomeState extends State<MusicHome> {
     final MusicStrings str = MusicStrings.of(context);
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(str.t('volumeGuide')),
-        duration: const Duration(seconds: 6),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(str.t('volumeGuide')),
+          duration: const Duration(seconds: 6),
+        ),
+      );
   }
 
   @override
@@ -125,7 +127,11 @@ class _MusicHomeState extends State<MusicHome> {
           library: _library,
           player: _player,
           child: ListenableBuilder(
-            listenable: Listenable.merge(<Listenable>[_library, _player, MusicHost.childLockNotifier]),
+            listenable: Listenable.merge(<Listenable>[
+              _library,
+              _player,
+              MusicHost.childLockNotifier,
+            ]),
             builder: (BuildContext context, _) {
               return Scaffold(
                 appBar: AppBar(
@@ -144,10 +150,15 @@ class _MusicHomeState extends State<MusicHome> {
                                 .whereType<SongItem>()
                                 .toList();
                             if (picked.isEmpty) return;
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, LyricsTagEditorScreen(songs: picked)),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  LyricsTagEditorScreen(songs: picked),
+                                ),
+                              ),
+                            );
                           },
                         ),
                       IconButton(
@@ -165,7 +176,9 @@ class _MusicHomeState extends State<MusicHome> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.refresh_rounded),
                         onPressed: _library.isScanning
@@ -177,72 +190,118 @@ class _MusicHomeState extends State<MusicHome> {
                         icon: const Icon(Icons.directions_car_rounded),
                         onPressed: () => Navigator.push(
                           context,
-                          MusicScope.route<void>(context, const CarModeScreen()),
+                          MusicScope.route<void>(
+                            context,
+                            const CarModeScreen(),
+                          ),
                         ),
                       ),
                       PopupMenuButton<String>(
                         onSelected: (String act) {
                           if (act == 'eq') {
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, const EqualizerScreen()),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  const EqualizerScreen(),
+                                ),
+                              ),
+                            );
                           } else if (act == 'dj') {
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, const DjDeckScreen()),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  const DjDeckScreen(),
+                                ),
+                              ),
+                            );
                           } else if (act == 'hyper') {
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, const HyperCoreScreen()),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  const HyperCoreScreen(),
+                                ),
+                              ),
+                            );
                           } else if (act == 'tools') {
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, const LibraryToolsScreen()),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  const LibraryToolsScreen(),
+                                ),
+                              ),
+                            );
                           } else if (act == 'privacy') {
-                            unawaited(Navigator.push(
-                              context,
-                              MusicScope.route<void>(context, const PrivacyTrustScreen()),
-                            ));
+                            unawaited(
+                              Navigator.push(
+                                context,
+                                MusicScope.route<void>(
+                                  context,
+                                  const PrivacyTrustScreen(),
+                                ),
+                              ),
+                            );
                           } else if (act == 'amoled') {
                             setState(() => _amoledOverride = !_amoledOverride);
                           } else if (act == 'childlock') {
-                            unawaited(MusicHost.setChildLock(!MusicHost.childLock));
+                            unawaited(
+                              MusicHost.setChildLock(!MusicHost.childLock),
+                            );
                           } else if (act == 'onehand') {
                             setState(() => _oneHandedMode = !_oneHandedMode);
                           }
                         },
                         itemBuilder: (_) => <PopupMenuEntry<String>>[
                           PopupMenuItem<String>(
-                              value: 'eq', child: Text(str.t('equalizer'))),
+                            value: 'eq',
+                            child: Text(str.t('equalizer')),
+                          ),
                           const PopupMenuItem<String>(
-                              value: 'dj', child: Text('Dual-Deck DJ & Flow')),
+                            value: 'dj',
+                            child: Text('Dual-Deck DJ & Flow'),
+                          ),
                           const PopupMenuItem<String>(
-                              value: 'hyper', child: Text('HyperCore Engine (C/C++)')),
+                            value: 'hyper',
+                            child: Text('HyperCore Engine (C/C++)'),
+                          ),
                           PopupMenuItem<String>(
-                              value: 'tools', child: Text(str.t('tools'))),
+                            value: 'tools',
+                            child: Text(str.t('tools')),
+                          ),
                           PopupMenuItem<String>(
-                              value: 'privacy', child: Text(str.t('privacyProof'))),
+                            value: 'privacy',
+                            child: Text(str.t('privacyProof')),
+                          ),
                           PopupMenuItem<String>(
                             value: 'childlock',
-                            child: Text(MusicHost.childLock
-                                ? 'Child Lock: ON (tap to unlock)'
-                                : 'Child Lock'),
+                            child: Text(
+                              MusicHost.childLock
+                                  ? 'Child Lock: ON (tap to unlock)'
+                                  : 'Child Lock',
+                            ),
                           ),
                           PopupMenuItem<String>(
                             value: 'amoled',
-                            child: Text(_amoledOverride
-                                ? 'Standard Theme'
-                                : 'AMOLED Black Theme'),
+                            child: Text(
+                              _amoledOverride
+                                  ? 'Standard Theme'
+                                  : 'AMOLED Black Theme',
+                            ),
                           ),
                           PopupMenuItem<String>(
                             value: 'onehand',
-                            child: Text(_oneHandedMode
-                                ? 'Disable One-Handed Spacer'
-                                : 'One-Handed Mode'),
+                            child: Text(
+                              _oneHandedMode
+                                  ? 'Disable One-Handed Spacer'
+                                  : 'One-Handed Mode',
+                            ),
                           ),
                         ],
                       ),
@@ -254,11 +313,12 @@ class _MusicHomeState extends State<MusicHome> {
                     : Column(
                         children: <Widget>[
                           if (_oneHandedMode) const SizedBox(height: 110),
-                          if (_library.isScanning && _library.scanProgress != null)
+                          if (_library.isScanning &&
+                              _library.scanProgress != null)
                             LinearProgressIndicator(
                               value: _library.scanProgress!.total > 0
                                   ? _library.scanProgress!.scanned /
-                                      _library.scanProgress!.total
+                                        _library.scanProgress!.total
                                   : null,
                             ),
                           // Search & Section Switcher
@@ -280,7 +340,9 @@ class _MusicHomeState extends State<MusicHome> {
                             height: 46,
                             child: ListView(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
                               children: <Widget>[
                                 _tabChip(0, str.t('home')),
                                 _tabChip(1, str.t('songs')),
@@ -296,11 +358,17 @@ class _MusicHomeState extends State<MusicHome> {
                           MusicMiniPlayer(
                             onOpenNowPlaying: () => Navigator.push(
                               context,
-                              MusicScope.route<void>(context, const NowPlayingScreen()),
+                              MusicScope.route<void>(
+                                context,
+                                const NowPlayingScreen(),
+                              ),
                             ),
                             onOpenQueues: () => Navigator.push(
                               context,
-                              MusicScope.route<void>(context, const QueuesScreen()),
+                              MusicScope.route<void>(
+                                context,
+                                const QueuesScreen(),
+                              ),
                             ),
                           ),
                         ],
@@ -370,7 +438,9 @@ class _MusicHomeState extends State<MusicHome> {
             ),
             FilledButton.tonalIcon(
               icon: const Icon(Icons.queue_music_rounded),
-              label: Text('${str.t('queues')} (${_player.queueManager.queues.length})'),
+              label: Text(
+                '${str.t('queues')} (${_player.queueManager.queues.length})',
+              ),
               onPressed: () => Navigator.push(
                 context,
                 MusicScope.route<void>(context, const QueuesScreen()),
@@ -430,7 +500,10 @@ class _MusicHomeState extends State<MusicHome> {
             ),
           )
         else ...<Widget>[
-          Text('Auto Playlists', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'Auto Playlists',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           ..._library.smartRules.map((SmartRuleSet r) {
             final List<SongItem> list = _library.evaluateSmartRule(r);
@@ -480,12 +553,14 @@ class _MusicHomeState extends State<MusicHome> {
               });
               return;
             }
-            unawaited(_player.playQueueFromSongs(
-              queueId: 'q_${queueName.hashCode}',
-              queueName: queueName,
-              songs: songs,
-              startIndex: i,
-            ));
+            unawaited(
+              _player.playQueueFromSongs(
+                queueId: 'q_${queueName.hashCode}',
+                queueName: queueName,
+                songs: songs,
+                startIndex: i,
+              ),
+            );
           },
           onLongPress: () => setState(() {
             _selectionMode = true;
@@ -503,7 +578,10 @@ class _MusicHomeState extends State<MusicHome> {
               PlaylistPickerSheet.show(context, _library, song),
           onEditTags: () => Navigator.push(
             context,
-            MusicScope.route<void>(context, LyricsTagEditorScreen(songs: <SongItem>[song])),
+            MusicScope.route<void>(
+              context,
+              LyricsTagEditorScreen(songs: <SongItem>[song]),
+            ),
           ),
           onShowInfo: () => showDialog<void>(
             context: context,
@@ -525,7 +603,8 @@ class _MusicHomeState extends State<MusicHome> {
           ),
           onToggleHidden: () => _library.toggleHidden(song.mediaKey),
           onMoveToVault: () => _library.moveToVault(song),
-          onDelete: () => _library.deleteSongsWithSystemPrompt(<SongItem>[song]),
+          onDelete: () =>
+              _library.deleteSongsWithSystemPrompt(<SongItem>[song]),
         );
       },
     );
@@ -619,9 +698,13 @@ class _MusicHomeState extends State<MusicHome> {
               SegmentedButton<bool>(
                 segments: <ButtonSegment<bool>>[
                   ButtonSegment<bool>(
-                      value: false, label: Text(str.t('linearFolders'))),
+                    value: false,
+                    label: Text(str.t('linearFolders')),
+                  ),
                   ButtonSegment<bool>(
-                      value: true, label: Text(str.t('treeFolders'))),
+                    value: true,
+                    label: Text(str.t('treeFolders')),
+                  ),
                 ],
                 selected: <bool>{_folderTreeMode},
                 onSelectionChanged: (Set<bool> sel) => setState(() {
@@ -661,8 +744,10 @@ class _MusicHomeState extends State<MusicHome> {
   Widget _buildHierarchicalFolderView(BuildContext context) {
     FolderNode node = _library.folderTree;
     if (_currentTreePath != null && _currentTreePath != '/') {
-      final List<String> parts =
-          _currentTreePath!.split('/').where((String p) => p.isNotEmpty).toList();
+      final List<String> parts = _currentTreePath!
+          .split('/')
+          .where((String p) => p.isNotEmpty)
+          .toList();
       for (final String seg in parts) {
         final FolderNode? match = node.children
             .where((FolderNode c) => c.name == seg)
@@ -687,12 +772,14 @@ class _MusicHomeState extends State<MusicHome> {
               });
             },
           ),
-        ...node.children.map((FolderNode child) => ListTile(
-              leading: const Icon(Icons.folder_open_rounded),
-              title: Text(child.name),
-              subtitle: Text('${child.totalSongCount} songs'),
-              onTap: () => setState(() => _currentTreePath = child.path),
-            )),
+        ...node.children.map(
+          (FolderNode child) => ListTile(
+            leading: const Icon(Icons.folder_open_rounded),
+            title: Text(child.name),
+            subtitle: Text('${child.totalSongCount} songs'),
+            onTap: () => setState(() => _currentTreePath = child.path),
+          ),
+        ),
         ...node.songs.asMap().entries.map((MapEntry<int, SongItem> entry) {
           final SongItem s = entry.value;
           return ListTile(
@@ -719,52 +806,58 @@ class _MusicHomeState extends State<MusicHome> {
           title: const Text('Create new playlist'),
           onTap: () {
             final TextEditingController ctrl = TextEditingController();
-            unawaited(showDialog<void>(
-              context: context,
-              builder: (_) => AlertDialog(
-                title: const Text('New Playlist'),
-                content: TextField(controller: ctrl),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      if (ctrl.text.trim().isNotEmpty) {
-                        await _library.createPlaylist(ctrl.text.trim());
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: const Text('Create'),
-                  ),
-                ],
+            unawaited(
+              showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('New Playlist'),
+                  content: TextField(controller: ctrl),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () async {
+                        if (ctrl.text.trim().isNotEmpty) {
+                          await _library.createPlaylist(ctrl.text.trim());
+                        }
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                      child: const Text('Create'),
+                    ),
+                  ],
+                ),
               ),
-            ));
+            );
           },
         ),
-        ..._library.playlists.map((MusicPlaylist p) => ListTile(
-              leading: const Icon(Icons.playlist_play_rounded),
-              title: Text(p.name),
-              subtitle: Text('${p.mediaKeys.length} songs'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () => _library.deletePlaylist(p.id),
-              ),
-              onTap: () {
-                final List<SongItem> items = p.mediaKeys
-                    .map((String k) => _library.songMap[k])
-                    .whereType<SongItem>()
-                    .toList();
-                unawaited(_player.playQueueFromSongs(
+        ..._library.playlists.map(
+          (MusicPlaylist p) => ListTile(
+            leading: const Icon(Icons.playlist_play_rounded),
+            title: Text(p.name),
+            subtitle: Text('${p.mediaKeys.length} songs'),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => _library.deletePlaylist(p.id),
+            ),
+            onTap: () {
+              final List<SongItem> items = p.mediaKeys
+                  .map((String k) => _library.songMap[k])
+                  .whereType<SongItem>()
+                  .toList();
+              unawaited(
+                _player.playQueueFromSongs(
                   queueId: 'pl_${p.id}',
                   queueName: p.name,
                   songs: items,
                   sourceKind: 'playlist',
                   sourceRef: p.id,
-                ));
-              },
-            )),
+                ),
+              );
+            },
+          ),
+        ),
       ],
     );
   }

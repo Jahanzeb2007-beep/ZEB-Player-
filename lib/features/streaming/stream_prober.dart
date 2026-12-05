@@ -9,7 +9,12 @@ import 'stream_security.dart';
 enum ProbeError { none, timeout, offline, denied, gone, server, tls, blocked }
 
 class HlsInfo {
-  const HlsInfo({required this.isMaster, this.isLive, this.maxKbps = 0, this.codecs = const {}});
+  const HlsInfo({
+    required this.isMaster,
+    this.isLive,
+    this.maxKbps = 0,
+    this.codecs = const {},
+  });
   final bool isMaster;
 
   /// null when it cannot be told from a master playlist.
@@ -17,7 +22,9 @@ class HlsInfo {
   final int maxKbps;
   final Set<String> codecs;
 
-  bool get hasSoftAudio => codecs.any((c) => c.startsWith('ac-3') || c.startsWith('ec-3') || c.startsWith('dts'));
+  bool get hasSoftAudio => codecs.any(
+    (c) => c.startsWith('ac-3') || c.startsWith('ec-3') || c.startsWith('dts'),
+  );
 }
 
 class ProbeResult {
@@ -61,14 +68,21 @@ class ProbeResult {
 class StreamProber {
   StreamProber._();
 
-  static Future<ProbeResult> probe(StreamSource s, {Duration timeout = const Duration(seconds: 8)}) async {
+  static Future<ProbeResult> probe(
+    StreamSource s, {
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
     final scheme = s.uri.scheme.toLowerCase();
     if (scheme == 'http' || scheme == 'https') return _http(s, timeout);
     return _tcp(s, timeout);
   }
 
   /// Downloads a whole (small) text playlist, e.g. a channel list. Max 4 MB.
-  static Future<String?> fetchText(StreamSource s, {Duration timeout = const Duration(seconds: 15), int maxBytes = 4 * 1024 * 1024}) async {
+  static Future<String?> fetchText(
+    StreamSource s, {
+    Duration timeout = const Duration(seconds: 15),
+    int maxBytes = 4 * 1024 * 1024,
+  }) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       var uri = s.uri;
@@ -103,8 +117,14 @@ class StreamProber {
     return null;
   }
 
-  static void _applyHeaders(HttpClientRequest req, Map<String, String> headers) {
-    req.headers.set(HttpHeaders.userAgentHeader, headers['User-Agent'] ?? 'ZEBPlayer/1.0 (Android)');
+  static void _applyHeaders(
+    HttpClientRequest req,
+    Map<String, String> headers,
+  ) {
+    req.headers.set(
+      HttpHeaders.userAgentHeader,
+      headers['User-Agent'] ?? 'ZEBPlayer/1.0 (Android)',
+    );
     headers.forEach((k, v) {
       if (k.toLowerCase() != 'user-agent') req.headers.set(k, v);
     });
@@ -113,19 +133,42 @@ class StreamProber {
   static Future<ProbeResult> _tcp(StreamSource s, Duration timeout) async {
     final u = s.uri;
     final scheme = u.scheme.toLowerCase();
-    final defaultPort = switch (scheme) { 'rtsp' => 554, 'rtsps' => 322, 'rtmp' => 1935, 'rtmps' => 443, 'rtmpt' => 80, _ => 0 };
+    final defaultPort = switch (scheme) {
+      'rtsp' => 554,
+      'rtsps' => 322,
+      'rtmp' => 1935,
+      'rtmps' => 443,
+      'rtmpt' => 80,
+      _ => 0,
+    };
     final port = u.hasPort ? u.port : defaultPort;
     // UDP / RTP / SRT cannot be checked with a connection: let the engines try.
-    if (port == 0) return ProbeResult(reachable: true, finalUrl: s.url, kind: s.kind);
+    if (port == 0)
+      return ProbeResult(reachable: true, finalUrl: s.url, kind: s.kind);
     final sw = Stopwatch()..start();
     try {
       final sock = await Socket.connect(u.host, port, timeout: timeout);
       sock.destroy();
-      return ProbeResult(reachable: true, finalUrl: s.url, kind: s.kind, latencyMs: sw.elapsedMilliseconds);
+      return ProbeResult(
+        reachable: true,
+        finalUrl: s.url,
+        kind: s.kind,
+        latencyMs: sw.elapsedMilliseconds,
+      );
     } on TimeoutException {
-      return ProbeResult(reachable: false, finalUrl: s.url, kind: s.kind, error: ProbeError.timeout);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: s.url,
+        kind: s.kind,
+        error: ProbeError.timeout,
+      );
     } on Object catch (_) {
-      return ProbeResult(reachable: false, finalUrl: s.url, kind: s.kind, error: ProbeError.offline);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: s.url,
+        kind: s.kind,
+        error: ProbeError.offline,
+      );
     }
   }
 
@@ -147,7 +190,11 @@ class StreamProber {
           final next = uri.resolve(loc);
           // Security gate: no https -> http, no program/archive/other-app link, same rules as the first link.
           if (!StreamSecurity.vetRedirect(uri, next).allowed) {
-            return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.blocked);
+            return ProbeResult(
+              reachable: false,
+              finalUrl: uri.toString(),
+              error: ProbeError.blocked,
+            );
           }
           uri = next;
           continue;
@@ -156,15 +203,33 @@ class StreamProber {
         final code = res.statusCode;
         if (code == 401 || code == 403) {
           await res.drain<void>();
-          return ProbeResult(reachable: false, finalUrl: uri.toString(), status: code, latencyMs: latency, error: ProbeError.denied);
+          return ProbeResult(
+            reachable: false,
+            finalUrl: uri.toString(),
+            status: code,
+            latencyMs: latency,
+            error: ProbeError.denied,
+          );
         }
         if (code == 404 || code == 410) {
           await res.drain<void>();
-          return ProbeResult(reachable: false, finalUrl: uri.toString(), status: code, latencyMs: latency, error: ProbeError.gone);
+          return ProbeResult(
+            reachable: false,
+            finalUrl: uri.toString(),
+            status: code,
+            latencyMs: latency,
+            error: ProbeError.gone,
+          );
         }
         if (code >= 500) {
           await res.drain<void>();
-          return ProbeResult(reachable: false, finalUrl: uri.toString(), status: code, latencyMs: latency, error: ProbeError.server);
+          return ProbeResult(
+            reachable: false,
+            finalUrl: uri.toString(),
+            status: code,
+            latencyMs: latency,
+            error: ProbeError.server,
+          );
         }
         final mime = res.headers.contentType?.mimeType.toLowerCase();
         final dl = Stopwatch()..start();
@@ -175,12 +240,21 @@ class StreamProber {
         }
         final bytes = b.takeBytes();
         final micros = dl.elapsedMicroseconds;
-        final kbps = (bytes.length >= 32768 && micros > 0) ? (bytes.length * 8 * 1000 / micros).round() : 0;
+        final kbps = (bytes.length >= 32768 && micros > 0)
+            ? (bytes.length * 8 * 1000 / micros).round()
+            : 0;
         final c = classify(mime, bytes);
         // Security gate: a "video" that starts like a program, an archive or a script is refused
         // before any decoder sees it. (Web pages / data files keep their friendlier "not a video".)
         if (!c.notVideo && !StreamSecurity.vetResponse(mime, bytes).allowed) {
-          return ProbeResult(reachable: false, finalUrl: uri.toString(), status: code, mime: mime, latencyMs: latency, error: ProbeError.blocked);
+          return ProbeResult(
+            reachable: false,
+            finalUrl: uri.toString(),
+            status: code,
+            mime: mime,
+            latencyMs: latency,
+            error: ProbeError.blocked,
+          );
         }
         return ProbeResult(
           reachable: true,
@@ -195,45 +269,126 @@ class StreamProber {
           kbps: kbps,
         );
       }
-      return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.gone);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: uri.toString(),
+        error: ProbeError.gone,
+      );
     } on TimeoutException {
-      return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.timeout);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: uri.toString(),
+        error: ProbeError.timeout,
+      );
     } on HandshakeException {
-      return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.tls);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: uri.toString(),
+        error: ProbeError.tls,
+      );
     } on Object catch (_) {
-      return ProbeResult(reachable: false, finalUrl: uri.toString(), error: ProbeError.offline);
+      return ProbeResult(
+        reachable: false,
+        finalUrl: uri.toString(),
+        error: ProbeError.offline,
+      );
     } finally {
       client.close(force: true);
     }
   }
 
   /// Works out what the first bytes are. Public so it can be unit-tested.
-  static ({StreamKind kind, bool channelList, bool notVideo, HlsInfo? hls}) classify(String? mime, Uint8List bytes) {
-    final text = latin1.decode(bytes.length > 4096 ? bytes.sublist(0, 4096) : bytes).replaceFirst('\u00EF\u00BB\u00BF', '').trimLeft();
+  static ({StreamKind kind, bool channelList, bool notVideo, HlsInfo? hls})
+  classify(String? mime, Uint8List bytes) {
+    final text = latin1
+        .decode(bytes.length > 4096 ? bytes.sublist(0, 4096) : bytes)
+        .replaceFirst('\u00EF\u00BB\u00BF', '')
+        .trimLeft();
     final lower = text.toLowerCase();
 
     if (text.startsWith('#EXTM3U')) {
-      final isHls = text.contains('#EXT-X-TARGETDURATION') ||
+      final isHls =
+          text.contains('#EXT-X-TARGETDURATION') ||
           text.contains('#EXT-X-STREAM-INF') ||
           text.contains('#EXT-X-MEDIA-SEQUENCE') ||
           text.contains('#EXT-X-PLAYLIST-TYPE');
-      if (isHls) return (kind: StreamKind.hls, channelList: false, notVideo: false, hls: _hls(text));
-      return (kind: StreamKind.playlist, channelList: true, notVideo: false, hls: null);
+      if (isHls)
+        return (
+          kind: StreamKind.hls,
+          channelList: false,
+          notVideo: false,
+          hls: _hls(text),
+        );
+      return (
+        kind: StreamKind.playlist,
+        channelList: true,
+        notVideo: false,
+        hls: null,
+      );
     }
-    if ((lower.startsWith('<?xml') && lower.contains('<mpd')) || lower.startsWith('<mpd')) {
-      return (kind: StreamKind.dash, channelList: false, notVideo: false, hls: null);
+    if ((lower.startsWith('<?xml') && lower.contains('<mpd')) ||
+        lower.startsWith('<mpd')) {
+      return (
+        kind: StreamKind.dash,
+        channelList: false,
+        notVideo: false,
+        hls: null,
+      );
     }
-    final looksHtml = (mime?.contains('html') ?? false) || lower.startsWith('<!doctype html') || lower.startsWith('<html');
-    final looksData = (mime?.contains('json') ?? false) || lower.startsWith('{') || lower.startsWith('[') || (mime?.contains('xml') ?? false) || lower.startsWith('<?xml');
-    if (looksHtml || looksData) return (kind: StreamKind.unknown, channelList: false, notVideo: true, hls: null);
+    final looksHtml =
+        (mime?.contains('html') ?? false) ||
+        lower.startsWith('<!doctype html') ||
+        lower.startsWith('<html');
+    final looksData =
+        (mime?.contains('json') ?? false) ||
+        lower.startsWith('{') ||
+        lower.startsWith('[') ||
+        (mime?.contains('xml') ?? false) ||
+        lower.startsWith('<?xml');
+    if (looksHtml || looksData)
+      return (
+        kind: StreamKind.unknown,
+        channelList: false,
+        notVideo: true,
+        hls: null,
+      );
 
-    if (_hasMediaSignature(bytes)) return (kind: StreamKind.http, channelList: false, notVideo: false, hls: null);
-    final mediaMime = mime != null && (mime.startsWith('video/') || mime.startsWith('audio/') || mime == 'application/octet-stream' || mime.contains('mpegurl') || mime == 'application/ogg');
-    if (mediaMime) return (kind: StreamKind.http, channelList: false, notVideo: false, hls: null);
+    if (_hasMediaSignature(bytes))
+      return (
+        kind: StreamKind.http,
+        channelList: false,
+        notVideo: false,
+        hls: null,
+      );
+    final mediaMime =
+        mime != null &&
+        (mime.startsWith('video/') ||
+            mime.startsWith('audio/') ||
+            mime == 'application/octet-stream' ||
+            mime.contains('mpegurl') ||
+            mime == 'application/ogg');
+    if (mediaMime)
+      return (
+        kind: StreamKind.http,
+        channelList: false,
+        notVideo: false,
+        hls: null,
+      );
     // Plain text that is not a playlist: not a video.
-    if (mime != null && mime.startsWith('text/')) return (kind: StreamKind.unknown, channelList: false, notVideo: true, hls: null);
+    if (mime != null && mime.startsWith('text/'))
+      return (
+        kind: StreamKind.unknown,
+        channelList: false,
+        notVideo: true,
+        hls: null,
+      );
     // Unknown: let the engines try.
-    return (kind: StreamKind.http, channelList: false, notVideo: false, hls: null);
+    return (
+      kind: StreamKind.http,
+      channelList: false,
+      notVideo: false,
+      hls: null,
+    );
   }
 
   static bool _hasMediaSignature(Uint8List b) {
@@ -246,13 +401,15 @@ class StreamProber {
     }
 
     if (at(4, 'ftyp')) return true; // MP4 / MOV / M4A
-    if (b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3) return true; // MKV / WebM
+    if (b[0] == 0x1A && b[1] == 0x45 && b[2] == 0xDF && b[3] == 0xA3)
+      return true; // MKV / WebM
     if (at(0, 'FLV')) return true;
     if (at(0, 'OggS')) return true;
     if (at(0, 'RIFF')) return true; // AVI / WAV
     if (at(0, 'ID3')) return true; // MP3
     if (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0) return true; // MP3 / AAC frame
-    if (b.length >= 189 && b[0] == 0x47 && b[188] == 0x47) return true; // MPEG-TS
+    if (b.length >= 189 && b[0] == 0x47 && b[188] == 0x47)
+      return true; // MPEG-TS
     if (at(0, 'icy') || at(0, 'ICY')) return true;
     return false;
   }
@@ -271,6 +428,11 @@ class StreamProber {
       }
     }
     final isLive = isMaster ? null : !text.contains('#EXT-X-ENDLIST');
-    return HlsInfo(isMaster: isMaster, isLive: isLive, maxKbps: maxKbps, codecs: codecs);
+    return HlsInfo(
+      isMaster: isMaster,
+      isLive: isLive,
+      maxKbps: maxKbps,
+      codecs: codecs,
+    );
   }
 }

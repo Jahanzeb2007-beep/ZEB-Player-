@@ -20,12 +20,19 @@ class VaultAuth {
     return List<int>.generate(n, (_) => r.nextInt(256));
   }
 
-  static Future<List<int>> _derive(String secret, List<int> salt, int iterations) =>
-      Isolate.run(() async {
-        final kdf = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256);
-        final key = await kdf.deriveKeyFromPassword(password: secret, nonce: salt);
-        return key.extractBytes();
-      });
+  static Future<List<int>> _derive(
+    String secret,
+    List<int> salt,
+    int iterations,
+  ) => Isolate.run(() async {
+    final kdf = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: 256,
+    );
+    final key = await kdf.deriveKeyFromPassword(password: secret, nonce: salt);
+    return key.extractBytes();
+  });
 
   static bool _same(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
@@ -51,7 +58,8 @@ class VaultAuth {
 
   Future<bool> hasPin() async => (await db.recoveryMetaFor('pin')) != null;
 
-  Future<bool> hasRecoveryKey() async => (await db.recoveryMetaFor('recovery')) != null;
+  Future<bool> hasRecoveryKey() async =>
+      (await db.recoveryMetaFor('recovery')) != null;
 
   Future<void> setPin(String pin) => _store('pin', pin);
 
@@ -68,23 +76,35 @@ class VaultAuth {
   /// Only its verifier is stored. Calling this again replaces the old key.
   Future<String> createRecoveryKey() async {
     final r = Random.secure();
-    final groups = List.generate(5, (_) => List.generate(4, (_) => _alphabet[r.nextInt(_alphabet.length)]).join());
+    final groups = List.generate(
+      5,
+      (_) => List.generate(
+        4,
+        (_) => _alphabet[r.nextInt(_alphabet.length)],
+      ).join(),
+    );
     final key = groups.join('-');
     await _store('recovery', key);
     return key;
   }
 
-  static String normalizeKey(String s) => s.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  static String normalizeKey(String s) =>
+      s.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 
   Future<bool> verifyRecoveryKey(String key) async {
     final n = normalizeKey(key);
     if (n.length != 20) return false;
-    final pretty = [for (var i = 0; i < 20; i += 4) n.substring(i, i + 4)].join('-');
+    final pretty = [
+      for (var i = 0; i < 20; i += 4) n.substring(i, i + 4),
+    ].join('-');
     return _check('recovery', pretty);
   }
 
   /// PIN forgotten: the Recovery Key proves ownership, then a new PIN is set.
-  Future<bool> resetPinWithRecoveryKey(String recoveryKey, String newPin) async {
+  Future<bool> resetPinWithRecoveryKey(
+    String recoveryKey,
+    String newPin,
+  ) async {
     if (!await verifyRecoveryKey(recoveryKey)) return false;
     await setPin(newPin);
     return true;

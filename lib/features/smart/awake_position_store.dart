@@ -69,9 +69,7 @@ class AwakePositionStore {
     return '$_positionPrefix$videoKey';
   }
 
-  static Future<List<String>> _readIndex(
-    SharedPreferences prefs,
-  ) async {
+  static Future<List<String>> _readIndex(SharedPreferences prefs) async {
     final raw = prefs.getString(_indexKey);
 
     if (raw != null) {

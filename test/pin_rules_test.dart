@@ -5,7 +5,8 @@ class FakePinClock implements PinSecurityClock {
   int elapsed = 1000;
   String boot = 'boot-a';
   @override
-  Future<PinSecurityClockReading> read() async => PinSecurityClockReading(elapsed, boot);
+  Future<PinSecurityClockReading> read() async =>
+      PinSecurityClockReading(elapsed, boot);
 }
 
 void main() {
@@ -36,7 +37,11 @@ void main() {
   group('PinAttemptLimiter.lockFor', () {
     test('does not lock after 1 to 4 failures', () {
       for (var count = 1; count <= 4; count++) {
-        expect(PinAttemptLimiter.lockFor(count), isNull, reason: 'Failure count: $count');
+        expect(
+          PinAttemptLimiter.lockFor(count),
+          isNull,
+          reason: 'Failure count: $count',
+        );
       }
     });
 
@@ -93,7 +98,10 @@ void main() {
       clock.elapsed += const Duration(minutes: 1).inMilliseconds;
       expect(await limiter.remainingLock(), const Duration(minutes: 4));
       clock.elapsed += const Duration(seconds: 30).inMilliseconds;
-      expect(await limiter.remainingLock(), const Duration(minutes: 3, seconds: 30));
+      expect(
+        await limiter.remainingLock(),
+        const Duration(minutes: 3, seconds: 30),
+      );
     });
 
     test('expired lock returns null', () async {
@@ -105,23 +113,32 @@ void main() {
       expect((await store.load()).failedCount, 5);
     });
 
-    test('legacy wall-clock lock is conservatively restarted after upgrade', () async {
-      await store.save(PinAttemptState(
-        failedCount: 5,
-        lockedUntil: fakeNow.add(const Duration(seconds: 1)),
-      ));
-      fakeNow = fakeNow.add(const Duration(days: 100));
-      expect(await limiter.remainingLock(), const Duration(minutes: 5));
-    });
+    test(
+      'legacy wall-clock lock is conservatively restarted after upgrade',
+      () async {
+        await store.save(
+          PinAttemptState(
+            failedCount: 5,
+            lockedUntil: fakeNow.add(const Duration(seconds: 1)),
+          ),
+        );
+        fakeNow = fakeNow.add(const Duration(days: 100));
+        expect(await limiter.remainingLock(), const Duration(minutes: 5));
+      },
+    );
 
     test('moving wall clock forward cannot bypass a same-boot lock', () async {
-      for (var i = 0; i < 5; i++) { await limiter.registerFailure(); }
+      for (var i = 0; i < 5; i++) {
+        await limiter.registerFailure();
+      }
       fakeNow = fakeNow.add(const Duration(days: 30));
       expect(await limiter.remainingLock(), const Duration(minutes: 5));
     });
 
     test('boot change restarts the full safe lock period', () async {
-      for (var i = 0; i < 5; i++) { await limiter.registerFailure(); }
+      for (var i = 0; i < 5; i++) {
+        await limiter.registerFailure();
+      }
       clock.boot = 'boot-b';
       clock.elapsed = 50;
       fakeNow = fakeNow.add(const Duration(days: 365));

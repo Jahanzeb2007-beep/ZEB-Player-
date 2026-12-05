@@ -15,11 +15,15 @@ class MethodChannelTranscodePlatform implements TranscodePlatform {
   MethodChannelTranscodePlatform({
     MethodChannel? channel,
     EventChannel? eventChannel,
-  })  : _channel = channel ?? _defaultChannel,
-        _events = eventChannel ?? _defaultEvents;
+  }) : _channel = channel ?? _defaultChannel,
+       _events = eventChannel ?? _defaultEvents;
 
-  static const MethodChannel _defaultChannel = MethodChannel('zeb/cast_transcode');
-  static const EventChannel _defaultEvents = EventChannel('zeb/cast_transcode/events');
+  static const MethodChannel _defaultChannel = MethodChannel(
+    'zeb/cast_transcode',
+  );
+  static const EventChannel _defaultEvents = EventChannel(
+    'zeb/cast_transcode/events',
+  );
 
   final MethodChannel _channel;
   final EventChannel _events;
@@ -29,8 +33,7 @@ class MethodChannelTranscodePlatform implements TranscodePlatform {
     String method,
     Map<String, Object?> args,
   ) async {
-    return await _channel.invokeMapMethod<Object?, Object?>(method, args) ??
-        {};
+    return await _channel.invokeMapMethod<Object?, Object?>(method, args) ?? {};
   }
 
   @override
@@ -61,9 +64,9 @@ class TranscodeCapabilities {
   });
 
   const TranscodeCapabilities.none()
-      : h264Encoder = false,
-        hardware = false,
-        maxEncodeHeight = 0;
+    : h264Encoder = false,
+      hardware = false,
+      maxEncodeHeight = 0;
 
   final bool h264Encoder;
   final bool hardware;
@@ -76,12 +79,12 @@ class CastTranscodeWrapper {
   final TranscodePlatform platform;
 
   Stream<TranscodeProgress> get progress => platform.events.map((event) {
-        final map = (event as Map).cast<Object?, Object?>();
-        return TranscodeProgress(
-          map['jobId'] as String? ?? '',
-          (map['progress'] as num? ?? 0).toDouble(),
-        );
-      });
+    final map = (event as Map).cast<Object?, Object?>();
+    return TranscodeProgress(
+      map['jobId'] as String? ?? '',
+      (map['progress'] as num? ?? 0).toDouble(),
+    );
+  });
 
   Future<TranscodeCapabilities> capabilities() async {
     try {
@@ -105,12 +108,14 @@ class CastTranscodeWrapper {
     int videoBitrate = 6000000,
   }) async {
     try {
-      final result = await platform.invoke('transcode', {
-        'src': src,
-        'dst': dst,
-        'maxHeight': maxHeight,
-        'videoBitrate': videoBitrate,
-      }).timeout(const Duration(minutes: 60));
+      final result = await platform
+          .invoke('transcode', {
+            'src': src,
+            'dst': dst,
+            'maxHeight': maxHeight,
+            'videoBitrate': videoBitrate,
+          })
+          .timeout(const Duration(minutes: 60));
 
       if (result['ok'] != true) {
         throw TranscodeException(

@@ -43,7 +43,10 @@ class SettingsScreen extends StatelessWidget {
     final x = ZebText.of(context);
     final strings = AppStrings.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[settings, ZebUpdateService.instance]),
+      listenable: Listenable.merge(<Listenable>[
+        settings,
+        ZebUpdateService.instance,
+      ]),
       builder: (context, _) {
         final themeName = switch (settings.themeMode) {
           ThemeMode.light => strings.themeLight,
@@ -52,7 +55,8 @@ class SettingsScreen extends StatelessWidget {
         };
         final langName = settings.locale == null
             ? strings.languageSystem
-            : (AppStrings.nativeNames[settings.locale!.languageCode] ?? settings.locale!.languageCode);
+            : (AppStrings.nativeNames[settings.locale!.languageCode] ??
+                  settings.locale!.languageCode);
         final upd = ZebUpdateService.instance;
         int n = 0;
         Widget item(Widget w) => ZebReveal(index: n++, child: w);
@@ -61,48 +65,100 @@ class SettingsScreen extends StatelessWidget {
           children: [
             item(_SettingsHero(settings: settings)),
             item(_SectionLabel(x.t('groupPlayback'))),
-            item(_GroupTile(
-              icon: Icons.play_circle_outline_rounded, color: const Color(0xFFEF6C00), title: t.playerH,
-              onTap: () => _open(context, _SubPage(title: t.playerH, child: const PlayerSettings(section: PlayerSection.player))),
-            )),
-            item(_GroupTile(
-              icon: Icons.tune_rounded, color: const Color(0xFF00897B), title: t.playbackH,
-              onTap: () => _open(context, _SubPage(title: t.playbackH, child: const PlayerSettings(section: PlayerSection.playback))),
-            )),
-            item(_GroupTile(
-              icon: Icons.auto_fix_high, color: const Color(0xFF3949AB), title: 'Advanced',
-              subtitle: 'Video picture enhancements and smart features',
-              onTap: () => AdvancedVideoEntry.open(context),
-            )),
+            item(
+              _GroupTile(
+                icon: Icons.play_circle_outline_rounded,
+                color: const Color(0xFFEF6C00),
+                title: t.playerH,
+                onTap: () => _open(
+                  context,
+                  _SubPage(
+                    title: t.playerH,
+                    child: const PlayerSettings(section: PlayerSection.player),
+                  ),
+                ),
+              ),
+            ),
+            item(
+              _GroupTile(
+                icon: Icons.tune_rounded,
+                color: const Color(0xFF00897B),
+                title: t.playbackH,
+                onTap: () => _open(
+                  context,
+                  _SubPage(
+                    title: t.playbackH,
+                    child: const PlayerSettings(
+                      section: PlayerSection.playback,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            item(
+              _GroupTile(
+                icon: Icons.auto_fix_high,
+                color: const Color(0xFF3949AB),
+                title: 'Advanced',
+                subtitle: 'Video picture enhancements and smart features',
+                onTap: () => AdvancedVideoEntry.open(context),
+              ),
+            ),
             item(_SectionLabel(x.t('groupPersonal'))),
-            item(_GroupTile(
-              icon: Icons.palette_outlined, color: const Color(0xFFD81B60), title: strings.appearance, subtitle: themeName,
-              onTap: () => _open(context, _AppearancePage(settings: settings)),
-            )),
-            item(_GroupTile(
-              icon: Icons.language_rounded, color: const Color(0xFF1E88E5), title: strings.language, subtitle: langName,
-              onTap: () => _open(context, _LanguagePage(settings: settings)),
-            )),
+            item(
+              _GroupTile(
+                icon: Icons.palette_outlined,
+                color: const Color(0xFFD81B60),
+                title: strings.appearance,
+                subtitle: themeName,
+                onTap: () =>
+                    _open(context, _AppearancePage(settings: settings)),
+              ),
+            ),
+            item(
+              _GroupTile(
+                icon: Icons.language_rounded,
+                color: const Color(0xFF1E88E5),
+                title: strings.language,
+                subtitle: langName,
+                onTap: () => _open(context, _LanguagePage(settings: settings)),
+              ),
+            ),
             item(_SectionLabel(x.t('groupPrivacy'))),
-            item(_GroupTile(
-              icon: Icons.lock_outline_rounded, color: const Color(0xFF546E7A), title: t.sec,
-              onTap: () => _open(context, const _SecurityPage()),
-            )),
+            item(
+              _GroupTile(
+                icon: Icons.lock_outline_rounded,
+                color: const Color(0xFF546E7A),
+                title: t.sec,
+                onTap: () => _open(context, const _SecurityPage()),
+              ),
+            ),
             item(_SectionLabel(x.t('groupApp'))),
             if (!kZebStoreBuild)
-              item(_GroupTile(
-                icon: Icons.system_update_alt_rounded, color: const Color(0xFF43A047), title: x.t('softwareUpdate'),
-                subtitle: upd.hasUpdate
-                    ? '${x.t('updateAvailable')}: ${upd.info?.versionName ?? ''}'
-                    : (upd.installedName.isEmpty ? x.t('checkForUpdates') : '${x.t('installedVersion')}: ${upd.installedName}'),
-                dot: upd.hasUpdate,
-                onTap: () => _open(context, ZebUpdatePage(settings: settings)),
-              )),
-            item(_GroupTile(
-              icon: Icons.info_outline_rounded, color: const Color(0xFF6D4C41), title: 'About',
-              subtitle: x.t('aboutApp'),
-              onTap: () => _open(context, const _AboutPage()),
-            )),
+              item(
+                _GroupTile(
+                  icon: Icons.system_update_alt_rounded,
+                  color: const Color(0xFF43A047),
+                  title: x.t('softwareUpdate'),
+                  subtitle: upd.hasUpdate
+                      ? '${x.t('updateAvailable')}: ${upd.info?.versionName ?? ''}'
+                      : (upd.installedName.isEmpty
+                            ? x.t('checkForUpdates')
+                            : '${x.t('installedVersion')}: ${upd.installedName}'),
+                  dot: upd.hasUpdate,
+                  onTap: () =>
+                      _open(context, ZebUpdatePage(settings: settings)),
+                ),
+              ),
+            item(
+              _GroupTile(
+                icon: Icons.info_outline_rounded,
+                color: const Color(0xFF6D4C41),
+                title: 'About',
+                subtitle: x.t('aboutApp'),
+                onTap: () => _open(context, const _AboutPage()),
+              ),
+            ),
           ],
         );
       },
@@ -123,9 +179,11 @@ class _SettingsHeroState extends State<_SettingsHero> {
   @override
   void initState() {
     super.initState();
-    unawaited(ZebUpdateService.instance.loadInstalled().then((_) {
-      if (mounted) setState(() {});
-    }));
+    unawaited(
+      ZebUpdateService.instance.loadInstalled().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   @override
@@ -139,28 +197,58 @@ class _SettingsHeroState extends State<_SettingsHero> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
-            colors: <Color>[ZebColors.indigoDeep, ZebColors.indigo, ZebColors.violet],
+            colors: <Color>[
+              ZebColors.indigoDeep,
+              ZebColors.indigo,
+              ZebColors.violet,
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          boxShadow: <BoxShadow>[BoxShadow(color: ZebColors.indigo.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8))],
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: ZebColors.indigo.withValues(alpha: 0.30),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        child: Row(children: <Widget>[
-          const ZebLogo(size: 56),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              const Text('ZEB Player', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(v.isEmpty ? x.t('tagline') : 'v$v  ·  ${x.t('tagline')}',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 12.5)),
-              if (widget.settings.showPakistanBadge) ...<Widget>[
-                const SizedBox(height: 8),
-                const Align(alignment: AlignmentDirectional.centerStart, child: _OnDarkBadge()),
-              ],
-            ]),
-          ),
-        ]),
+        child: Row(
+          children: <Widget>[
+            const ZebLogo(size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'ZEB Player',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    v.isEmpty ? x.t('tagline') : 'v$v  ·  ${x.t('tagline')}',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  if (widget.settings.showPakistanBadge) ...<Widget>[
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: _OnDarkBadge(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -178,11 +266,21 @@ class _OnDarkBadge extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-        const PakistanFlag(width: 20),
-        const SizedBox(width: 6),
-        Text(x.t('madeInPk'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const PakistanFlag(width: 20),
+          const SizedBox(width: 6),
+          Text(
+            x.t('madeInPk'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -193,20 +291,27 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(6, 14, 6, 8),
-        child: Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                letterSpacing: 1.1,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-        ),
-      );
+    padding: const EdgeInsetsDirectional.fromSTEB(6, 14, 6, 8),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        letterSpacing: 1.1,
+        fontWeight: FontWeight.w700,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    ),
+  );
 }
 
 class _GroupTile extends StatelessWidget {
-  const _GroupTile({required this.icon, required this.color, required this.title, required this.onTap, this.subtitle, this.dot = false});
+  const _GroupTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.dot = false,
+  });
   final IconData icon;
   final Color color;
   final String title;
@@ -228,36 +333,64 @@ class _GroupTile extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(children: [
-                Container(
-                  width: 46, height: 46,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    gradient: LinearGradient(
-                      colors: [color.withValues(alpha: 0.30), color.withValues(alpha: 0.12)],
-                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      gradient: LinearGradient(
+                        colors: [
+                          color.withValues(alpha: 0.30),
+                          color.withValues(alpha: 0.12),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Icon(icon, color: color),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        if (subtitle != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  child: Icon(icon, color: color),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    if (subtitle != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                  if (dot)
+                    Container(
+                      width: 10,
+                      height: 10,
+                      margin: const EdgeInsetsDirectional.only(end: 8),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE53935),
+                        shape: BoxShape.circle,
                       ),
-                  ]),
-                ),
-                if (dot)
-                  Container(
-                    width: 10, height: 10, margin: const EdgeInsetsDirectional.only(end: 8),
-                    decoration: const BoxDecoration(color: Color(0xFFE53935), shape: BoxShape.circle),
+                    ),
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
                   ),
-                Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
-              ]),
+                ],
+              ),
             ),
           ),
         ),
@@ -274,11 +407,14 @@ class _SubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [child]),
-        ),
-      );
+    appBar: AppBar(title: Text(title)),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [child],
+      ),
+    ),
+  );
 }
 
 class _AppearancePage extends StatelessWidget {
@@ -292,32 +428,47 @@ class _AppearancePage extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => _SubPage(
         title: strings.appearance,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(strings.theme, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(value: ThemeMode.system, label: Text(strings.themeSystem), icon: const Icon(Icons.brightness_auto)),
-                ButtonSegment(value: ThemeMode.light, label: Text(strings.themeLight), icon: const Icon(Icons.light_mode)),
-                ButtonSegment(value: ThemeMode.dark, label: Text(strings.themeDark), icon: const Icon(Icons.dark_mode)),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (s) => settings.setThemeMode(s.first),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(strings.theme, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text(strings.themeSystem),
+                    icon: const Icon(Icons.brightness_auto),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text(strings.themeLight),
+                    icon: const Icon(Icons.light_mode),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text(strings.themeDark),
+                    icon: const Icon(Icons.dark_mode),
+                  ),
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (s) => settings.setThemeMode(s.first),
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          Card(
-            child: SwitchListTile(
-              secondary: const PakistanFlag(width: 30),
-              title: Text(ZebText.of(context).t('showPkBadge')),
-              subtitle: Text(ZebText.of(context).t('showPkBadgeSub')),
-              value: settings.showPakistanBadge,
-              onChanged: settings.setShowPakistanBadge,
+            const SizedBox(height: 18),
+            Card(
+              child: SwitchListTile(
+                secondary: const PakistanFlag(width: 30),
+                title: Text(ZebText.of(context).t('showPkBadge')),
+                subtitle: Text(ZebText.of(context).t('showPkBadgeSub')),
+                value: settings.showPakistanBadge,
+                onChanged: settings.setShowPakistanBadge,
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -345,10 +496,16 @@ class _LanguagePageState extends State<_LanguagePage> {
         final s = widget.settings;
         final rows = <Widget>[
           if (q.isEmpty || strings.languageSystem.toLowerCase().contains(q))
-            _LanguageTile(title: strings.languageSystem, selected: s.locale == null, onTap: () => s.setLocale(null)),
+            _LanguageTile(
+              title: strings.languageSystem,
+              selected: s.locale == null,
+              onTap: () => s.setLocale(null),
+            ),
           for (final l in AppStrings.supportedLocales)
             if (q.isEmpty ||
-                (AppStrings.nativeNames[l.languageCode] ?? '').toLowerCase().contains(q) ||
+                (AppStrings.nativeNames[l.languageCode] ?? '')
+                    .toLowerCase()
+                    .contains(q) ||
                 l.languageCode.toLowerCase().contains(q))
               _LanguageTile(
                 title: AppStrings.nativeNames[l.languageCode] ?? l.languageCode,
@@ -359,21 +516,30 @@ class _LanguagePageState extends State<_LanguagePage> {
         return Scaffold(
           appBar: AppBar(title: Text(strings.language)),
           body: SafeArea(
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: TextField(
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: UiStrings.of(context).search,
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: TextField(
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: UiStrings.of(context).search,
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onChanged: (v) => setState(() => _q = v),
                   ),
-                  onChanged: (v) => setState(() => _q = v),
                 ),
-              ),
-              Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: rows)),
-            ]),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    children: rows,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -388,7 +554,9 @@ class _SecurityPage extends StatelessWidget {
   Future<void> _openVault(BuildContext context) async {
     final db = await VaultAccess.unlock(context);
     if (!context.mounted || db == null) return;
-    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)));
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => VaultMediaScreen(database: db)),
+    );
   }
 
   Future<void> _newRecoveryKey(BuildContext context) async {
@@ -400,7 +568,11 @@ class _SecurityPage extends StatelessWidget {
   Future<void> _changePin(BuildContext context) async {
     final db = await VaultAccess.unlock(context);
     if (!context.mounted || db == null) return;
-    await ChangePinScreen.open(context, VaultAuth(db), Localizations.localeOf(context).languageCode);
+    await ChangePinScreen.open(
+      context,
+      VaultAuth(db),
+      Localizations.localeOf(context).languageCode,
+    );
   }
 
   @override
@@ -408,37 +580,43 @@ class _SecurityPage extends StatelessWidget {
     final t = UiStrings.of(context);
     return _SubPage(
       title: t.sec,
-      child: Column(children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.lock_outline),
-          title: Text(t.privateVault),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _openVault(context),
-        ),
-        const BiometricUnlockSettingsTile(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.vpn_key_outlined),
-          title: Text(t.newRecKey),
-          subtitle: Text(t.newRecKeySub),
-          onTap: () => _newRecoveryKey(context),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.pin_outlined),
-          title: Text(t.changePin),
-          subtitle: Text(t.changePinSub),
-          onTap: () => _changePin(context),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: Text(t.privacy),
-          subtitle: Text(t.privacySub),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen())),
-        ),
-      ]),
+      child: Column(
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(t.privateVault),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openVault(context),
+          ),
+          const BiometricUnlockSettingsTile(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.vpn_key_outlined),
+            title: Text(t.newRecKey),
+            subtitle: Text(t.newRecKeySub),
+            onTap: () => _newRecoveryKey(context),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.pin_outlined),
+            title: Text(t.changePin),
+            subtitle: Text(t.changePinSub),
+            onTap: () => _changePin(context),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(t.privacy),
+            subtitle: Text(t.privacySub),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -454,9 +632,11 @@ class _AboutPageState extends State<_AboutPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(ZebUpdateService.instance.loadInstalled().then((_) {
-      if (mounted) setState(() {});
-    }));
+    unawaited(
+      ZebUpdateService.instance.loadInstalled().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   @override
@@ -465,119 +645,217 @@ class _AboutPageState extends State<_AboutPage> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final u = ZebUpdateService.instance;
-    final version = u.installedName.isEmpty ? '' : '${u.installedName} (${u.installedBuild})';
+    final version = u.installedName.isEmpty
+        ? ''
+        : '${u.installedName} (${u.installedBuild})';
     int n = 0;
     Widget item(Widget w) => ZebReveal(index: n++, child: w);
 
     Widget feature(IconData icon, String key) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 34, height: 34,
-              decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
-              child: Icon(icon, size: 19, color: scheme.primary),
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: Padding(
+            child: Icon(icon, size: 19, color: scheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(x.t(key), style: text.bodyMedium?.copyWith(height: 1.4)),
-            )),
-          ]),
-        );
+              child: Text(
+                x.t(key),
+                style: text.bodyMedium?.copyWith(height: 1.4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
-    Widget docTile(IconData icon, String title, String sub, VoidCallback onTap) => ListTile(
-          contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(sub),
-          trailing: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
-          onTap: onTap,
-        );
+    Widget docTile(
+      IconData icon,
+      String title,
+      String sub,
+      VoidCallback onTap,
+    ) => ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(sub),
+      trailing: Icon(
+        Directionality.of(context) == TextDirection.rtl
+            ? Icons.chevron_left
+            : Icons.chevron_right,
+      ),
+      onTap: onTap,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('About')),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
-          item(Container(
-            padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                colors: <Color>[ZebColors.indigoDeep, ZebColors.indigo, ZebColors.violet],
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            item(
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 26,
+                  horizontal: 20,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: const LinearGradient(
+                    colors: <Color>[
+                      ZebColors.indigoDeep,
+                      ZebColors.indigo,
+                      ZebColors.violet,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    const ZebLogo(size: 84),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'ZEB Player',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      x.t('tagline'),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    if (version.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${x.t('installedVersion')}: $version',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    const _OnDarkBadge(),
+                  ],
+                ),
               ),
             ),
-            child: Column(children: [
-              const ZebLogo(size: 84),
-              const SizedBox(height: 14),
-              const Text('ZEB Player', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(x.t('tagline'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13.5)),
-              if (version.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
-                  child: Text('${x.t('installedVersion')}: $version', style: const TextStyle(color: Colors.white, fontSize: 12)),
+            item(_SectionLabel(x.t('whatItDoes'))),
+            item(
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                  child: Column(
+                    children: [
+                      feature(Icons.play_circle_outline_rounded, 'f1'),
+                      feature(Icons.music_note_rounded, 'f2'),
+                      feature(Icons.cast_rounded, 'f3'),
+                      feature(Icons.public_rounded, 'f4'),
+                      feature(Icons.lock_outline_rounded, 'f5'),
+                      feature(Icons.auto_fix_high_rounded, 'f6'),
+                      feature(Icons.subtitles_outlined, 'f7'),
+                      feature(Icons.translate_rounded, 'f8'),
+                      feature(Icons.shield_outlined, 'f9'),
+                    ],
+                  ),
                 ),
-              ],
-              const SizedBox(height: 12),
-              const _OnDarkBadge(),
-            ]),
-          )),
-          item(_SectionLabel(x.t('whatItDoes'))),
-          item(Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-              child: Column(children: [
-                feature(Icons.play_circle_outline_rounded, 'f1'),
-                feature(Icons.music_note_rounded, 'f2'),
-                feature(Icons.cast_rounded, 'f3'),
-                feature(Icons.public_rounded, 'f4'),
-                feature(Icons.lock_outline_rounded, 'f5'),
-                feature(Icons.auto_fix_high_rounded, 'f6'),
-                feature(Icons.subtitles_outlined, 'f7'),
-                feature(Icons.translate_rounded, 'f8'),
-                feature(Icons.shield_outlined, 'f9'),
-              ]),
+              ),
             ),
-          )),
-          item(_SectionLabel(x.t('documents'))),
-          item(Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [
-              docTile(Icons.privacy_tip_outlined, UiStrings.of(context).privacy, UiStrings.of(context).privacySub,
-                  () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()))),
-              const Divider(height: 1),
-              docTile(Icons.description_outlined, x.t('terms'), x.t('termsSub'),
-                  () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TermsOfUseScreen()))),
-              const Divider(height: 1),
-              // Honest list: ZEB Player does use open-source components, so their licences are shown here.
-              docTile(Icons.gavel_outlined, x.t('openSource'), x.t('openSourceSub'),
-                  () => showLicensePage(
+            item(_SectionLabel(x.t('documents'))),
+            item(
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    docTile(
+                      Icons.privacy_tip_outlined,
+                      UiStrings.of(context).privacy,
+                      UiStrings.of(context).privacySub,
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PrivacyPolicyScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    docTile(
+                      Icons.description_outlined,
+                      x.t('terms'),
+                      x.t('termsSub'),
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TermsOfUseScreen(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    // Honest list: ZEB Player does use open-source components, so their licences are shown here.
+                    docTile(
+                      Icons.gavel_outlined,
+                      x.t('openSource'),
+                      x.t('openSourceSub'),
+                      () => showLicensePage(
                         context: context,
                         applicationName: 'ZEB Player',
                         applicationVersion: u.installedName,
-                        applicationIcon: const Padding(padding: EdgeInsets.all(12), child: ZebLogo(size: 56)),
-                      )),
-            ]),
-          )),
-          item(_SectionLabel(x.t('developer'))),
-          item(Card(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(children: [
-                ListTile(
-                  leading: const Icon(Icons.person_outline_rounded),
-                  title: Text(x.t('developerName')),
-                  subtitle: Text(x.t('madeInPk')),
-                  trailing: const PakistanFlag(width: 28),
+                        applicationIcon: const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: ZebLogo(size: 56),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const EngineSettings(),
-              ]),
+              ),
             ),
-          )),
-        ]),
+            item(_SectionLabel(x.t('developer'))),
+            item(
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.person_outline_rounded),
+                        title: Text(x.t('developerName')),
+                        subtitle: Text(x.t('madeInPk')),
+                        trailing: const PakistanFlag(width: 28),
+                      ),
+                      const EngineSettings(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -626,26 +904,32 @@ class _BiometricUnlockSettingsTileState
         final enabled = await _auth.enable();
         if (!mounted) return;
         setState(() => _enabled = enabled);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-            enabled
-                ? 'Biometric Vault unlock enabled.'
-                : 'Biometric setup was not completed. Your PIN is unchanged.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              enabled
+                  ? 'Biometric Vault unlock enabled.'
+                  : 'Biometric setup was not completed. Your PIN is unchanged.',
+            ),
           ),
-        ));
+        );
       } else {
         await _auth.disable();
         if (!mounted) return;
         setState(() => _enabled = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Biometric Vault unlock disabled.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Biometric Vault unlock disabled.')),
+        );
       }
     } on Object catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not update biometric unlock. Please try again.'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not update biometric unlock. Please try again.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);

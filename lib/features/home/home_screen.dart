@@ -37,7 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // A new SD card / USB drive was inserted since last time: ask once (YES / NO).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final code = OnboardingText.code(Localizations.localeOf(context).languageCode);
+      final code = OnboardingText.code(
+        Localizations.localeOf(context).languageCode,
+      );
       await ExternalStorageChoices.askAboutNew(context, code);
     });
     // A few seconds after the home screen is up, look for a new version (small card, closes by itself).
@@ -64,8 +66,14 @@ class _HomeScreenState extends State<HomeScreen> {
       const LibraryScreen(),
       const NewStreamScreen(), // Network tab: paste a link, play it
       // Built only while open: Settings asks for the PIN when it is created.
-      if (_index == 2) SettingsScreen(settings: widget.settings) else const SizedBox.shrink(),
-      if (_musicOpened || _index == 3) const MusicHome() else const SizedBox.shrink(),
+      if (_index == 2)
+        SettingsScreen(settings: widget.settings)
+      else
+        const SizedBox.shrink(),
+      if (_musicOpened || _index == 3)
+        const MusicHome()
+      else
+        const SizedBox.shrink(),
     ];
 
     return Scaffold(
@@ -74,7 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: <Widget>[
           ListenableBuilder(
             listenable: widget.settings,
-            builder: (BuildContext context, _) => widget.settings.showPakistanBadge
+            builder: (BuildContext context, _) =>
+                widget.settings.showPakistanBadge
                 ? const Padding(
                     padding: EdgeInsetsDirectional.only(end: 14),
                     child: PakistanBadge(compact: true),
@@ -83,7 +92,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: SafeArea(child: IndexedStack(index: _index, children: pages)),
+      body: SafeArea(
+        child: IndexedStack(index: _index, children: pages),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

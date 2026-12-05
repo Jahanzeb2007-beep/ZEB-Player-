@@ -8,15 +8,9 @@ import 'sleep_detector.dart';
 import 'smart_sensors.dart';
 import 'smart_settings.dart';
 
-enum SleepPhase {
-  idle,
-  warning,
-  fading,
-  paused,
-}
+enum SleepPhase { idle, warning, fading, paused }
 
-class SleepSmartController extends ChangeNotifier
-    with WidgetsBindingObserver {
+class SleepSmartController extends ChangeNotifier with WidgetsBindingObserver {
   SleepSmartController({
     required this.position,
     required this.isPlaying,
@@ -171,8 +165,9 @@ class SleepSmartController extends ChangeNotifier
 
   Future<bool> _micPermissionGranted() async {
     try {
-      final bool? ok = await const MethodChannel('zeb/smart')
-          .invokeMethod<bool>('permissionStatus', {'kind': 'mic'});
+      final bool? ok = await const MethodChannel(
+        'zeb/smart',
+      ).invokeMethod<bool>('permissionStatus', {'kind': 'mic'});
       return ok == true;
     } on Object catch (_) {
       return false;
@@ -223,8 +218,7 @@ class SleepSmartController extends ChangeNotifier
     _lastTouchSeen = now;
     _detector?.onTouch(now);
 
-    if (_phase == SleepPhase.warning ||
-        _phase == SleepPhase.fading) {
+    if (_phase == SleepPhase.warning || _phase == SleepPhase.fading) {
       _cooldownUntil = now.add(_cooldownDuration);
       unawaited(_cancelWarning(restoreVolume: true));
     }
@@ -277,13 +271,11 @@ class SleepSmartController extends ChangeNotifier
       final now = DateTime.now();
       final currentTouch = lastTouch();
 
-      if (_lastTouchSeen == null ||
-          currentTouch.isAfter(_lastTouchSeen!)) {
+      if (_lastTouchSeen == null || currentTouch.isAfter(_lastTouchSeen!)) {
         _lastTouchSeen = currentTouch;
         detector.onTouch(currentTouch);
 
-        if (_phase == SleepPhase.warning ||
-            _phase == SleepPhase.fading) {
+        if (_phase == SleepPhase.warning || _phase == SleepPhase.fading) {
           _cooldownUntil = now.add(_cooldownDuration);
           await _cancelWarning(restoreVolume: true);
         }
@@ -292,15 +284,13 @@ class SleepSmartController extends ChangeNotifier
       if (detector.looksAwake(now)) {
         await _saveAwakePositionIfDue(now);
 
-        if (_phase == SleepPhase.warning ||
-            _phase == SleepPhase.fading) {
+        if (_phase == SleepPhase.warning || _phase == SleepPhase.fading) {
           _cooldownUntil = now.add(_cooldownDuration);
           await _cancelWarning(restoreVolume: true);
         }
       }
 
-      if (_phase == SleepPhase.warning ||
-          _phase == SleepPhase.fading) {
+      if (_phase == SleepPhase.warning || _phase == SleepPhase.fading) {
         await _updateWarning(now);
         return;
       }
@@ -324,8 +314,7 @@ class SleepSmartController extends ChangeNotifier
   Future<void> _saveAwakePositionIfDue(DateTime now) async {
     final lastSaved = _lastAwakeSaveAt;
 
-    if (lastSaved != null &&
-        now.difference(lastSaved) < _awakeSaveInterval) {
+    if (lastSaved != null && now.difference(lastSaved) < _awakeSaveInterval) {
       return;
     }
 
@@ -398,8 +387,7 @@ class SleepSmartController extends ChangeNotifier
   }
 
   Future<void> _finishWarning() async {
-    if (_phase != SleepPhase.warning &&
-        _phase != SleepPhase.fading) {
+    if (_phase != SleepPhase.warning && _phase != SleepPhase.fading) {
       return;
     }
 
@@ -420,13 +408,11 @@ class SleepSmartController extends ChangeNotifier
     }
   }
 
-  Future<void> _cancelWarning({
-    required bool restoreVolume,
-  }) async {
+  Future<void> _cancelWarning({required bool restoreVolume}) async {
     _warningGeneration++;
 
-    final wasWarning = _phase == SleepPhase.warning ||
-        _phase == SleepPhase.fading;
+    final wasWarning =
+        _phase == SleepPhase.warning || _phase == SleepPhase.fading;
 
     _warningStartedAt = null;
 
@@ -467,8 +453,7 @@ class SleepSmartController extends ChangeNotifier
   bool _isCurrentWarning(int generation) {
     return _started &&
         generation == _warningGeneration &&
-        (_phase == SleepPhase.warning ||
-            _phase == SleepPhase.fading);
+        (_phase == SleepPhase.warning || _phase == SleepPhase.fading);
   }
 
   void _setPhase(SleepPhase value) {

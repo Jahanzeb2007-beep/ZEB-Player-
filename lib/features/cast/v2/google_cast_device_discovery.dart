@@ -42,8 +42,7 @@ class GoogleCastDeviceDiscovery {
   bool _running = false;
   bool _disposed = false;
 
-  List<GoogleCastDiscoveredDevice> get devices =>
-      List.unmodifiable(_devices);
+  List<GoogleCastDiscoveredDevice> get devices => List.unmodifiable(_devices);
   Stream<List<GoogleCastDiscoveredDevice>> get updates => _updates.stream;
   bool get isDiscovering => _running;
 

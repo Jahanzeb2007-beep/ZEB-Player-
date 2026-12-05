@@ -2,7 +2,13 @@ import '../db/library_database.dart';
 import '../db/media_key.dart';
 
 class ScanStats {
-  const ScanStats({required this.seen, required this.added, required this.changed, required this.unchanged, required this.missing});
+  const ScanStats({
+    required this.seen,
+    required this.added,
+    required this.changed,
+    required this.unchanged,
+    required this.missing,
+  });
   final int seen;
   final int added;
   final int changed;
@@ -21,7 +27,10 @@ class LibraryScanner {
 
   /// [files] comes from the native MediaStore query. [onBatch] is called after every
   /// batch is stored, so the UI can show items as they arrive.
-  Future<ScanStats> scan(List<ScannedFile> files, {void Function(int done, int total)? onBatch}) async {
+  Future<ScanStats> scan(
+    List<ScannedFile> files, {
+    void Function(int done, int total)? onBatch,
+  }) async {
     final known = await db.knownStamps();
     final seen = <String>{for (final f in files) f.uri};
     final todo = <ScannedFile>[];
@@ -31,7 +40,9 @@ class LibraryScanner {
       if (k == null) {
         added++;
         todo.add(f);
-      } else if (k.size != f.size || k.modifiedAt != f.modifiedAt || k.missing) {
+      } else if (k.size != f.size ||
+          k.modifiedAt != f.modifiedAt ||
+          k.missing) {
         changed++;
         todo.add(f);
       } else {
@@ -41,10 +52,15 @@ class LibraryScanner {
 
     var done = 0;
     for (var i = 0; i < todo.length; i += batchSize) {
-      final slice = todo.sublist(i, i + batchSize > todo.length ? todo.length : i + batchSize);
+      final slice = todo.sublist(
+        i,
+        i + batchSize > todo.length ? todo.length : i + batchSize,
+      );
       final withKeys = <ScannedFile>[];
       for (final f in slice) {
-        withKeys.add(f.withKey(await MediaKey.forFile(f.uri, knownSize: f.size)));
+        withKeys.add(
+          f.withKey(await MediaKey.forFile(f.uri, knownSize: f.size)),
+        );
       }
       await db.upsertFiles(withKeys);
       done += slice.length;
@@ -53,6 +69,12 @@ class LibraryScanner {
 
     await db.applySeen(seenUris: seen, known: known);
     final missing = known.entries.where((e) => !seen.contains(e.key)).length;
-    return ScanStats(seen: files.length, added: added, changed: changed, unchanged: unchanged, missing: missing);
+    return ScanStats(
+      seen: files.length,
+      added: added,
+      changed: changed,
+      unchanged: unchanged,
+      missing: missing,
+    );
   }
 }

@@ -16,8 +16,17 @@ void main() {
 
   test('No engine list ever contains more than the six real engines', () {
     expect(EngineKind.values.length, 6);
-    expect(EngineKind.values.map((EngineKind k) => k.name),
-        containsAll(<String>['media3', 'libvlc', 'ffmpeg', 'mpv', 'zebff', 'system']));
+    expect(
+      EngineKind.values.map((EngineKind k) => k.name),
+      containsAll(<String>[
+        'media3',
+        'libvlc',
+        'ffmpeg',
+        'mpv',
+        'zebff',
+        'system',
+      ]),
+    );
   });
 
   test('Streams go to libVLC first and never to a removed engine', () {

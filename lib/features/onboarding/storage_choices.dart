@@ -6,11 +6,18 @@ import 'onboarding_text.dart';
 
 /// A removable volume (SD card / USB drive) reported by the phone.
 class ExternalVolume {
-  const ExternalVolume({required this.uuid, required this.label, required this.path});
+  const ExternalVolume({
+    required this.uuid,
+    required this.label,
+    required this.path,
+  });
   final String uuid, label, path;
 
-  factory ExternalVolume.fromMap(Map<dynamic, dynamic> m) =>
-      ExternalVolume(uuid: '${m['uuid'] ?? ''}', label: '${m['label'] ?? ''}', path: '${m['path'] ?? ''}');
+  factory ExternalVolume.fromMap(Map<dynamic, dynamic> m) => ExternalVolume(
+    uuid: '${m['uuid'] ?? ''}',
+    label: '${m['label'] ?? ''}',
+    path: '${m['path'] ?? ''}',
+  );
 }
 
 /// True when [path] lies inside one of [excludedRoots]. Pure function (unit-tested).
@@ -32,7 +39,11 @@ class ExternalStorageChoices {
 
   static Future<List<ExternalVolume>> volumes() async {
     try {
-      final rows = await _sys.invokeListMethod<Map<dynamic, dynamic>>('externalVolumes') ?? <Map<dynamic, dynamic>>[];
+      final rows =
+          await _sys.invokeListMethod<Map<dynamic, dynamic>>(
+            'externalVolumes',
+          ) ??
+          <Map<dynamic, dynamic>>[];
       return [for (final r in rows) ExternalVolume.fromMap(r)];
     } on Object catch (_) {
       return const [];
@@ -43,7 +54,10 @@ class ExternalStorageChoices {
   static Future<List<ExternalVolume>> unasked() async {
     final p = await SharedPreferences.getInstance();
     final known = p.getStringList(_kKnown) ?? const <String>[];
-    return [for (final v in await volumes()) if (!known.contains(v.uuid)) v];
+    return [
+      for (final v in await volumes())
+        if (!known.contains(v.uuid)) v,
+    ];
   }
 
   static Future<void> record(ExternalVolume v, {required bool include}) async {
@@ -51,12 +65,15 @@ class ExternalStorageChoices {
     final known = {...(p.getStringList(_kKnown) ?? const <String>[]), v.uuid};
     await p.setStringList(_kKnown, known.toList());
     final ex = {...(p.getStringList(_kExcluded) ?? const <String>[])};
-    if (v.path.isNotEmpty) { include ? ex.remove(v.path) : ex.add(v.path); }
+    if (v.path.isNotEmpty) {
+      include ? ex.remove(v.path) : ex.add(v.path);
+    }
     await p.setStringList(_kExcluded, ex.toList());
   }
 
   static Future<List<String>> excludedRoots() async =>
-      (await SharedPreferences.getInstance()).getStringList(_kExcluded) ?? const <String>[];
+      (await SharedPreferences.getInstance()).getStringList(_kExcluded) ??
+      const <String>[];
 
   /// Asks about every new SD card with a small YES / NO dialog (used after the first run).
   /// Returns true if the user added at least one card.
@@ -71,8 +88,14 @@ class ExternalStorageChoices {
           title: Text(OnboardingText.sdTitle(lang)),
           content: Text(OnboardingText.sdBody(lang, v.label)),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(OnboardingText.no(lang))),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(OnboardingText.yes(lang))),
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(OnboardingText.no(lang)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(OnboardingText.yes(lang)),
+            ),
           ],
         ),
       );

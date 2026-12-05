@@ -37,10 +37,7 @@ class SleepWarningOverlay extends StatelessWidget {
                 margin: const EdgeInsets.all(20),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24),
-                  side: const BorderSide(
-                    color: Color(0xFF8AB4F8),
-                    width: 1.5,
-                  ),
+                  side: const BorderSide(color: Color(0xFF8AB4F8), width: 1.5),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -108,14 +105,10 @@ class SleepWarningOverlay extends StatelessWidget {
   }
 }
 
-Future<bool> askResumeFromAwake(
-  BuildContext context,
-  Duration position,
-) async {
+Future<bool> askResumeFromAwake(BuildContext context, Duration position) async {
   final minutes = position.inMinutes;
   final seconds = position.inSeconds.remainder(60);
-  final timestamp =
-      '$minutes:${seconds.toString().padLeft(2, '0')}';
+  final timestamp = '$minutes:${seconds.toString().padLeft(2, '0')}';
 
   final result = await showDialog<bool>(
     context: context,
@@ -123,9 +116,7 @@ Future<bool> askResumeFromAwake(
     builder: (dialogContext) {
       return AlertDialog(
         title: const Text(SleepSmartText.resumeTitle),
-        content: Text(
-          '${SleepSmartText.resumeMessage} ($timestamp)',
-        ),
+        content: Text('${SleepSmartText.resumeMessage} ($timestamp)'),
         actions: [
           TextButton(
             onPressed: () {

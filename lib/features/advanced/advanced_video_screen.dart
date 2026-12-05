@@ -69,9 +69,16 @@ class _AllowScreenState extends State<_AllowScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.auto_fix_high, size: 56, color: theme.colorScheme.primary),
+              Icon(
+                Icons.auto_fix_high,
+                size: 56,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(height: 16),
-              Text('Advanced Video Enhancements', style: theme.textTheme.headlineSmall),
+              Text(
+                'Advanced Video Enhancements',
+                style: theme.textTheme.headlineSmall,
+              ),
               const SizedBox(height: 12),
               const Text(
                 'Turn on extra picture tools that improve the video while it plays: '
@@ -100,7 +107,9 @@ class _AllowScreenState extends State<_AllowScreen> {
               SizedBox(
                 width: double.infinity,
                 child: TextButton(
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).pop(false),
                   child: const Text('Not now'),
                 ),
               ),
@@ -123,7 +132,11 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   bool _loaded = false;
   bool _allowed = true;
   bool _deviceOk = true; // picture tools: Android 10 or newer
-  bool _sharpen = false, _enhance = false, _denoise = false, _deband = false, _color = false;
+  bool _sharpen = false,
+      _enhance = false,
+      _denoise = false,
+      _deband = false,
+      _color = false;
   // Smart features (Replay-Loop Learning, Sleep-Smart Playback, Noise-Adaptive Audio, Mood-Sync Edge Glow).
   final SmartSettings _smart = SmartSettings.instance;
   bool _glowSupported = true; // Mood-Sync Edge Glow: Android 10 or newer only
@@ -210,8 +223,10 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   /// the permission; if not, the rest of Sleep-Smart keeps working.
   Future<void> _setSleepMic(bool v) async {
     if (v) {
-      final bool granted =
-          await SmartPermissionGate.ensure(context, SmartFeature.sleepMic);
+      final bool granted = await SmartPermissionGate.ensure(
+        context,
+        SmartFeature.sleepMic,
+      );
       if (!mounted) return;
       if (!granted) {
         await _smart.setValue(SmartKeys.sleepUseMic, false);
@@ -227,8 +242,10 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   /// level is used. The switch turns ON only after the user allows the permission.
   Future<void> _setNoise(bool v) async {
     if (v && !_smart.noiseManual) {
-      final bool granted =
-          await SmartPermissionGate.ensure(context, SmartFeature.noiseMic);
+      final bool granted = await SmartPermissionGate.ensure(
+        context,
+        SmartFeature.noiseMic,
+      );
       if (!mounted) return;
       if (!granted) {
         await _smart.setValue(SmartKeys.noiseOn, false);
@@ -243,8 +260,10 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   Future<void> _setNoiseManual(bool manual) async {
     if (!manual && _smart.noiseOn) {
       // Going back to the microphone: ask the permission again if needed.
-      final bool granted =
-          await SmartPermissionGate.ensure(context, SmartFeature.noiseMic);
+      final bool granted = await SmartPermissionGate.ensure(
+        context,
+        SmartFeature.noiseMic,
+      );
       if (!mounted) return;
       if (!granted) return;
     }
@@ -301,27 +320,31 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
   }
 
   void _openReplayScenes() {
-    unawaited(Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ReplayScenesScreen(
-          onOpen: (ReplayMoment m) {
-            if (m.videoUri.isEmpty) return;
-            unawaited(Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => PlayerScreen(
-                  video: Video(<String, Object?>{
-                    'name': m.videoName,
-                    'uri': m.videoUri,
-                    'path': '',
-                  }),
-                  startAtMs: m.startMs,
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ReplayScenesScreen(
+            onOpen: (ReplayMoment m) {
+              if (m.videoUri.isEmpty) return;
+              unawaited(
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PlayerScreen(
+                      video: Video(<String, Object?>{
+                        'name': m.videoName,
+                        'uri': m.videoUri,
+                        'path': '',
+                      }),
+                      startAtMs: m.startMs,
+                    ),
+                  ),
                 ),
-              ),
-            ));
-          },
+              );
+            },
+          ),
         ),
       ),
-    ));
+    );
   }
 
   List<Widget> _smartSection(ThemeData theme) {
@@ -348,7 +371,10 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
-          child: Text(SmartText.en['replayLimit']!, style: theme.textTheme.bodySmall),
+          child: Text(
+            SmartText.en['replayLimit']!,
+            style: theme.textTheme.bodySmall,
+          ),
         ),
       ],
       SwitchListTile(
@@ -365,13 +391,18 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
         SwitchListTile(
           contentPadding: const EdgeInsets.only(left: 72, right: 16),
           title: const Text('Also listen with the microphone (optional)'),
-          subtitle: const Text('Asks for microphone permission. Nothing is recorded.'),
+          subtitle: const Text(
+            'Asks for microphone permission. Nothing is recorded.',
+          ),
           value: _smart.sleepUseMic,
           onChanged: _setSleepMic,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
-          child: Text(SmartText.en['sleepLimit']!, style: theme.textTheme.bodySmall),
+          child: Text(
+            SmartText.en['sleepLimit']!,
+            style: theme.textTheme.bodySmall,
+          ),
         ),
       ],
       SwitchListTile(
@@ -385,16 +416,26 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
         onChanged: _setNoise,
       ),
       if (_smart.noiseOn) ...[
-        _slider('Adaptation strength', _smart.noiseStrength, SmartKeys.noiseStrength),
+        _slider(
+          'Adaptation strength',
+          _smart.noiseStrength,
+          SmartKeys.noiseStrength,
+        ),
         SwitchListTile(
           contentPadding: const EdgeInsets.only(left: 72, right: 16),
           title: const Text('Manual level (no microphone)'),
-          subtitle: const Text('Uses the level you choose below and does not listen to the room.'),
+          subtitle: const Text(
+            'Uses the level you choose below and does not listen to the room.',
+          ),
           value: _smart.noiseManual,
           onChanged: _setNoiseManual,
         ),
         if (_smart.noiseManual)
-          _slider('Manual noise level', _smart.noiseManualLevel, SmartKeys.noiseManualLevel),
+          _slider(
+            'Manual noise level',
+            _smart.noiseManualLevel,
+            SmartKeys.noiseManualLevel,
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
           child: Text(
@@ -441,7 +482,13 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
     ];
   }
 
-  Widget _tile(IconData icon, String title, String subtitle, bool value, Future<void> Function(bool) onChanged) {
+  Widget _tile(
+    IconData icon,
+    String title,
+    String subtitle,
+    bool value,
+    Future<void> Function(bool) onChanged,
+  ) {
     return SwitchListTile(
       secondary: Icon(icon),
       title: Text(title),
@@ -464,7 +511,11 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.auto_fix_high),
                   title: const Text('Advanced Video Enhancements'),
-                  subtitle: Text(!_deviceOk ? AdvancedVideoPrefs.unsupportedText : (_allowed ? 'Allowed' : 'Turned off')),
+                  subtitle: Text(
+                    !_deviceOk
+                        ? AdvancedVideoPrefs.unsupportedText
+                        : (_allowed ? 'Allowed' : 'Turned off'),
+                  ),
                   value: _allowed && _deviceOk,
                   onChanged: !_deviceOk
                       ? null
@@ -474,11 +525,41 @@ class _AdvancedVideoScreenState extends State<AdvancedVideoScreen> {
                         },
                 ),
                 const Divider(),
-                _tile(Icons.hd_outlined, 'Smart Sharpen', 'Crisper edges and fine detail', _sharpen, _setSharpen),
-                _tile(Icons.tune, 'Video Enhance', 'Contrast, brightness, saturation presets', _enhance, _setEnhance),
-                _tile(Icons.blur_off, 'Video Denoise', 'Reduces grain and noise in dark scenes', _denoise, _setDenoise),
-                _tile(Icons.gradient, 'Video Debanding', 'Smooths colour bands in skies and gradients', _deband, _setDeband),
-                _tile(Icons.thermostat, 'Gamma & Color Temperature', 'Warmer or cooler picture, per video', _color, _setColor),
+                _tile(
+                  Icons.hd_outlined,
+                  'Smart Sharpen',
+                  'Crisper edges and fine detail',
+                  _sharpen,
+                  _setSharpen,
+                ),
+                _tile(
+                  Icons.tune,
+                  'Video Enhance',
+                  'Contrast, brightness, saturation presets',
+                  _enhance,
+                  _setEnhance,
+                ),
+                _tile(
+                  Icons.blur_off,
+                  'Video Denoise',
+                  'Reduces grain and noise in dark scenes',
+                  _denoise,
+                  _setDenoise,
+                ),
+                _tile(
+                  Icons.gradient,
+                  'Video Debanding',
+                  'Smooths colour bands in skies and gradients',
+                  _deband,
+                  _setDeband,
+                ),
+                _tile(
+                  Icons.thermostat,
+                  'Gamma & Color Temperature',
+                  'Warmer or cooler picture, per video',
+                  _color,
+                  _setColor,
+                ),
                 ..._smartSection(theme),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

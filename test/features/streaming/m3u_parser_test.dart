@@ -3,7 +3,8 @@ import 'package:zeb_player/features/streaming/m3u_parser.dart';
 
 void main() {
   test('parses names, groups, logos and per-channel headers', () {
-    const text = '#EXTM3U\n'
+    const text =
+        '#EXTM3U\n'
         '#EXTINF:-1 tvg-id="a1" tvg-logo="http://x/l.png" group-title="News",Channel One\n'
         '#EXTVLCOPT:http-user-agent=TestUA\n'
         'http://example.com/one.m3u8\n'

@@ -12,9 +12,20 @@ import 'package:zeb_player/features/music/ui/screens/queues_screen.dart';
 import 'package:zeb_player/features/music/ui/widgets/music_scope.dart';
 
 const List<String> _channels = <String>[
-  'zeb/biometric', 'zeb/cast', 'zeb/cast_remux', 'zeb/cast_remux/events', 'zeb/light',
-  'zeb/media', 'zeb/music', 'zeb/music/events', 'zeb/native_engine', 'zeb/orientation',
-  'zeb/remote', 'zeb/smart', 'zeb/smart_events', 'zeb/system',
+  'zeb/biometric',
+  'zeb/cast',
+  'zeb/cast_remux',
+  'zeb/cast_remux/events',
+  'zeb/light',
+  'zeb/media',
+  'zeb/music',
+  'zeb/music/events',
+  'zeb/native_engine',
+  'zeb/orientation',
+  'zeb/remote',
+  'zeb/smart',
+  'zeb/smart_events',
+  'zeb/system',
 ];
 
 /// Opens each ZEB Music screen with an empty library and nothing playing (the state of a
@@ -30,7 +41,10 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     for (final String c in _channels) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(MethodChannel(c), (MethodCall call) async => null);
+          .setMockMethodCallHandler(
+            MethodChannel(c),
+            (MethodCall call) async => null,
+          );
     }
     library = MusicLibraryController();
     player = MusicPlayerController(library: library);
@@ -45,9 +59,11 @@ void main() {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      home: MusicScope(library: library, player: player, child: screen),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        home: MusicScope(library: library, player: player, child: screen),
+      ),
+    );
     await t.pump(const Duration(milliseconds: 200));
   }
 
@@ -65,7 +81,9 @@ void main() {
     await close(t);
   });
 
-  testWidgets('Queues opens with the one default queue', (WidgetTester t) async {
+  testWidgets('Queues opens with the one default queue', (
+    WidgetTester t,
+  ) async {
     await open(t, const QueuesScreen());
     expect(t.takeException(), isNull);
     expect(find.byType(AppBar), findsOneWidget);
@@ -73,10 +91,15 @@ void main() {
     await close(t);
   });
 
-  testWidgets('Privacy proof opens and shows the network counter', (WidgetTester t) async {
+  testWidgets('Privacy proof opens and shows the network counter', (
+    WidgetTester t,
+  ) async {
     await open(t, const PrivacyTrustScreen());
     expect(t.takeException(), isNull);
-    expect(find.textContaining('Network Requests Made by ZEB Music'), findsOneWidget);
+    expect(
+      find.textContaining('Network Requests Made by ZEB Music'),
+      findsOneWidget,
+    );
     await close(t);
   });
 

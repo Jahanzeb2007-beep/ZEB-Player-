@@ -18,7 +18,8 @@ class RokuSession implements CastLink {
 
   final CastDevice device;
   final _events = StreamController<CastEvent>.broadcast();
-  final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  final HttpClient _http = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 5);
   Timer? _poll;
   bool _closed = false, _ready = false, _busy = false, _hadMedia = false;
   int _fails = 0, _posMs = 0, _durMs = 0;
@@ -32,7 +33,11 @@ class RokuSession implements CastLink {
   @override
   bool get isOpen => !_closed && _ready;
 
-  Uri get _base => Uri(scheme: 'http', host: device.host, port: device.port == 8009 ? 8060 : device.port);
+  Uri get _base => Uri(
+    scheme: 'http',
+    host: device.host,
+    port: device.port == 8009 ? 8060 : device.port,
+  );
 
   // ------------------------------------------------------------- connect
 
@@ -67,7 +72,11 @@ class RokuSession implements CastLink {
     _durMs = 0;
     _loadedAt = DateTime.now();
     _emit(CastPlayerState.loading, 0, 0);
-    final query = playQuery(url: url, contentType: contentType, title: title ?? '');
+    final query = playQuery(
+      url: url,
+      contentType: contentType,
+      title: title ?? '',
+    );
     try {
       await _post('/input/15985?$query');
     } on CastException {
@@ -84,7 +93,9 @@ class RokuSession implements CastLink {
       if (_state == CastPlayerState.playing) {
         try {
           await seek(Duration(milliseconds: (startSec * 1000).round()));
-        } on Object catch (caught) { ignoredError('roku_session.load', caught); }
+        } on Object catch (caught) {
+          ignoredError('roku_session.load', caught);
+        }
       }
     }
   }
@@ -96,7 +107,9 @@ class RokuSession implements CastLink {
 
   @override
   Future<void> pause() async {
-    if (_state == CastPlayerState.playing || _state == CastPlayerState.buffering) await _key('Play');
+    if (_state == CastPlayerState.playing ||
+        _state == CastPlayerState.buffering)
+      await _key('Play');
   }
 
   /// Roku has no "go to second X" command. The Right / Left keys skip about 10 seconds each in
@@ -140,7 +153,9 @@ class RokuSession implements CastLink {
     if (stopApp) {
       try {
         await _key('Home').timeout(const Duration(seconds: 2));
-      } on Object catch (caught) { ignoredError('roku_session.close', caught); }
+      } on Object catch (caught) {
+        ignoredError('roku_session.close', caught);
+      }
     }
     _teardown();
   }
@@ -162,10 +177,13 @@ class RokuSession implements CastLink {
         'buffer' || 'open' || 'startup' => CastPlayerState.buffering,
         _ => CastPlayerState.idle,
       };
-      if (state == CastPlayerState.playing || state == CastPlayerState.paused) _hadMedia = true;
+      if (state == CastPlayerState.playing || state == CastPlayerState.paused)
+        _hadMedia = true;
       var reason = '';
       if (state == CastPlayerState.idle) {
-        if (!_hadMedia && DateTime.now().difference(_loadedAt) < const Duration(seconds: 15)) {
+        if (!_hadMedia &&
+            DateTime.now().difference(_loadedAt) <
+                const Duration(seconds: 15)) {
           state = CastPlayerState.loading; // Roku is still opening the video
         } else if (_durMs > 0 && _posMs >= _durMs - 5000) {
           reason = 'FINISHED';
@@ -183,7 +201,17 @@ class RokuSession implements CastLink {
   void _emit(CastPlayerState s, int pos, int dur, [String reason = '']) {
     _state = s;
     if (_events.isClosed) return;
-    _events.add(CastEvent.media(CastMediaStatus(state: s, positionMs: pos, durationMs: dur, idleReason: reason, at: DateTime.now())));
+    _events.add(
+      CastEvent.media(
+        CastMediaStatus(
+          state: s,
+          positionMs: pos,
+          durationMs: dur,
+          idleReason: reason,
+          at: DateTime.now(),
+        ),
+      ),
+    );
   }
 
   void _fail(String why) {
@@ -198,7 +226,9 @@ class RokuSession implements CastLink {
     _poll?.cancel();
     try {
       _http.close(force: true);
-    } on Object catch (caught) { ignoredError('roku_session._teardown', caught); }
+    } on Object catch (caught) {
+      ignoredError('roku_session._teardown', caught);
+    }
   }
 
   @override
@@ -214,12 +244,21 @@ class RokuSession implements CastLink {
   Future<String> _get(String path) async {
     if (_closed) throw CastException('lost', 'closed');
     try {
-      final req = await _http.getUrl(_base.resolve(path)).timeout(const Duration(seconds: 5));
+      final req = await _http
+          .getUrl(_base.resolve(path))
+          .timeout(const Duration(seconds: 5));
       final res = await req.close().timeout(const Duration(seconds: 6));
-      final bytes = await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)).timeout(const Duration(seconds: 6));
+      final bytes = await res
+          .fold<List<int>>(<int>[], (a, b) => a..addAll(b))
+          .timeout(const Duration(seconds: 6));
       final text = utf8.decode(bytes, allowMalformed: true);
-      if (res.statusCode == 403) throw CastException('unsupported', 'Roku: Control by mobile apps is off');
-      if (res.statusCode >= 400) throw CastException('lost', 'GET $path ${res.statusCode}');
+      if (res.statusCode == 403)
+        throw CastException(
+          'unsupported',
+          'Roku: Control by mobile apps is off',
+        );
+      if (res.statusCode >= 400)
+        throw CastException('lost', 'GET $path ${res.statusCode}');
       return text;
     } on CastException {
       rethrow;
@@ -233,12 +272,19 @@ class RokuSession implements CastLink {
   Future<void> _post(String path) async {
     if (_closed) throw CastException('lost', 'closed');
     try {
-      final req = await _http.postUrl(_base.resolve(path)).timeout(const Duration(seconds: 5));
+      final req = await _http
+          .postUrl(_base.resolve(path))
+          .timeout(const Duration(seconds: 5));
       req.headers.contentLength = 0;
       final res = await req.close().timeout(const Duration(seconds: 8));
       await res.drain<void>();
-      if (res.statusCode == 403) throw CastException('unsupported', 'Roku: Control by mobile apps is off');
-      if (res.statusCode >= 400) throw CastException('unsupported', 'POST $path ${res.statusCode}');
+      if (res.statusCode == 403)
+        throw CastException(
+          'unsupported',
+          'Roku: Control by mobile apps is off',
+        );
+      if (res.statusCode >= 400)
+        throw CastException('unsupported', 'POST $path ${res.statusCode}');
     } on CastException {
       rethrow;
     } on TimeoutException {
@@ -263,7 +309,11 @@ class RokuSession implements CastLink {
   }
 
   /// The query part of the "play this address" request.
-  static String playQuery({required String url, required String contentType, required String title}) {
+  static String playQuery({
+    required String url,
+    required String contentType,
+    required String title,
+  }) {
     final audio = contentType.toLowerCase().startsWith('audio/');
     final fmt = formatFor(contentType, url);
     String e(String s) => Uri.encodeQueryComponent(s);
@@ -274,13 +324,27 @@ class RokuSession implements CastLink {
 
   /// Reads `<player state="play"> ... <position>1234 ms</position><duration>...` from
   /// `/query/media-player`.
-  static ({String state, int? positionMs, int? durationMs}) parsePlayer(String xml) {
-    final st = RegExp('<player[^>]*\\sstate="([^"]*)"', caseSensitive: false).firstMatch(xml)?.group(1) ?? 'close';
+  static ({String state, int? positionMs, int? durationMs}) parsePlayer(
+    String xml,
+  ) {
+    final st =
+        RegExp(
+          '<player[^>]*\\sstate="([^"]*)"',
+          caseSensitive: false,
+        ).firstMatch(xml)?.group(1) ??
+        'close';
     int? ms(String tag) {
-      final m = RegExp('<$tag>\\s*(\\d+)\\s*ms\\s*</$tag>', caseSensitive: false).firstMatch(xml);
+      final m = RegExp(
+        '<$tag>\\s*(\\d+)\\s*ms\\s*</$tag>',
+        caseSensitive: false,
+      ).firstMatch(xml);
       return m == null ? null : int.tryParse(m.group(1)!);
     }
 
-    return (state: st.toLowerCase(), positionMs: ms('position'), durationMs: ms('duration'));
+    return (
+      state: st.toLowerCase(),
+      positionMs: ms('position'),
+      durationMs: ms('duration'),
+    );
   }
 }

@@ -12,7 +12,8 @@ import 'v2/cast_tv_adapter.dart';
 import 'v2/cast_v2_panel.dart';
 import 'v2/cast_v2_text.dart';
 
-String _lang(BuildContext c) => Localizations.maybeLocaleOf(c)?.languageCode ?? 'en';
+String _lang(BuildContext c) =>
+    Localizations.maybeLocaleOf(c)?.languageCode ?? 'en';
 
 /// The Cast button for a top bar. Shows connection state (grey = off, coloured = connected)
 /// and opens the Cast sheet. Give it the video to enable "tap a TV = start playing there".
@@ -53,8 +54,15 @@ class CastButton extends StatelessWidget {
         return IconButton(
           tooltip: CastText.title(_lang(ctx)),
           icon: c.connecting
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(on ? Icons.cast_connected : Icons.cast, color: on ? Theme.of(ctx).colorScheme.primary : null),
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  on ? Icons.cast_connected : Icons.cast,
+                  color: on ? Theme.of(ctx).colorScheme.primary : null,
+                ),
           onPressed: () => showCastSheet(
             ctx,
             video: video,
@@ -105,7 +113,8 @@ Future<void> showCastSheet(
   } finally {
     onClosed?.call();
   }
-  if (casting && !c.connected && !c.connecting) onCastEnded?.call(c.lastPosition);
+  if (casting && !c.connected && !c.connecting)
+    onCastEnded?.call(c.lastPosition);
 }
 
 class _CastSheet extends StatefulWidget {
@@ -185,16 +194,25 @@ class _CastSheetState extends State<_CastSheet> {
           decoration: InputDecoration(hintText: CastText.ipHint(l)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(CastText.cancel(l))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: Text(CastText.connect(l))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(CastText.cancel(l)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text),
+            child: Text(CastText.connect(l)),
+          ),
         ],
       ),
     );
     ctl.dispose();
     if (text == null || text.trim().isEmpty) return;
     final v = widget.video;
-    final ok = await c.connectManual(text,
-        video: v, start: widget.position?.call() ?? Duration.zero);
+    final ok = await c.connectManual(
+      text,
+      video: v,
+      start: widget.position?.call() ?? Duration.zero,
+    );
     if (ok && v != null) widget.onStarted?.call();
   }
 
@@ -204,32 +222,52 @@ class _CastSheetState extends State<_CastSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(CastText2.kodiTitle(l)),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(
-            controller: ctl,
-            autofocus: true,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(hintText: CastText2.kodiHint(l)),
-          ),
-          const SizedBox(height: 8),
-          Text(CastText2.kodiHelp(l), style: Theme.of(ctx).textTheme.bodySmall),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ctl,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(hintText: CastText2.kodiHint(l)),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              CastText2.kodiHelp(l),
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(CastText.cancel(l))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: Text(CastText.connect(l))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(CastText.cancel(l)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text),
+            child: Text(CastText.connect(l)),
+          ),
         ],
       ),
     );
     ctl.dispose();
     if (text == null || text.trim().isEmpty) return;
     final v = widget.video;
-    final ok = await c.connectKodi(text, video: v, start: widget.position?.call() ?? Duration.zero);
+    final ok = await c.connectKodi(
+      text,
+      video: v,
+      start: widget.position?.call() ?? Duration.zero,
+    );
     if (ok && v != null) widget.onStarted?.call();
   }
 
   Future<void> _useBrowser() async {
     final v = widget.video;
-    final ok = await c.connectBrowser(video: v, start: widget.position?.call() ?? Duration.zero);
+    final ok = await c.connectBrowser(
+      video: v,
+      start: widget.position?.call() ?? Duration.zero,
+    );
     if (ok && v != null) widget.onStarted?.call();
   }
 
@@ -242,43 +280,70 @@ class _CastSheetState extends State<_CastSheet> {
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(border: Border.all(color: Theme.of(ctx).colorScheme.primary), borderRadius: BorderRadius.circular(10)),
-        child: SelectableText(a, textAlign: TextAlign.center, style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(ctx).colorScheme.primary),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: SelectableText(
+          a,
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            ctx,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
       ),
       const SizedBox(height: 10),
-      Row(children: [
-        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-        const SizedBox(width: 10),
-        Expanded(child: Text(CastText2.browserWaiting(l))),
-      ]),
+      Row(
+        children: [
+          const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(CastText2.browserWaiting(l))),
+        ],
+      ),
       const SizedBox(height: 8),
       Text(CastText2.browserHelp(l), style: Theme.of(ctx).textTheme.bodySmall),
       const SizedBox(height: 8),
-      OutlinedButton(onPressed: c.cancelBrowserWait, child: Text(CastText.cancel(l))),
+      OutlinedButton(
+        onPressed: c.cancelBrowserWait,
+        child: Text(CastText.cancel(l)),
+      ),
     ];
   }
 
   String _errorText(CastError e) => switch (e) {
-        CastError.permission => CastText.errPermission(l),
-        CastError.noWifi => CastText.errNoWifi(l),
-        CastError.timeout => CastText.errTimeout(l),
-        CastError.lost => CastText.errLost(l),
-        CastError.unsupported => CastText.errUnsupported(l),
-        CastError.notFile => CastText.errNotFile(l),
-        CastError.generic => CastText.errGeneric(l),
-        CastError.none => '',
-      };
+    CastError.permission => CastText.errPermission(l),
+    CastError.noWifi => CastText.errNoWifi(l),
+    CastError.timeout => CastText.errTimeout(l),
+    CastError.lost => CastText.errLost(l),
+    CastError.unsupported => CastText.errUnsupported(l),
+    CastError.notFile => CastText.errNotFile(l),
+    CastError.generic => CastText.errGeneric(l),
+    CastError.none => '',
+  };
 
   ({Color color, String text}) _status(BuildContext ctx) {
     final name = _tvName;
-    if (c.reconnecting) return (color: Colors.orange, text: CastText.stReconnecting(l, name));
+    if (c.reconnecting)
+      return (color: Colors.orange, text: CastText.stReconnecting(l, name));
     return switch (c.phase) {
       CastPhase.connecting => (
-          color: Colors.orange,
-          text: name.isEmpty ? castV2String('connecting', language: l) : CastText.stConnecting(l, name)
-        ),
-      CastPhase.connected => (color: Colors.green, text: CastText.stConnected(l, name)),
-      CastPhase.error => (color: Theme.of(ctx).colorScheme.error, text: _errorText(c.error)),
+        color: Colors.orange,
+        text: name.isEmpty
+            ? castV2String('connecting', language: l)
+            : CastText.stConnecting(l, name),
+      ),
+      CastPhase.connected => (
+        color: Colors.green,
+        text: CastText.stConnected(l, name),
+      ),
+      CastPhase.error => (
+        color: Theme.of(ctx).colorScheme.error,
+        text: _errorText(c.error),
+      ),
       CastPhase.idle => (color: Colors.grey, text: CastText.stIdle(l)),
     };
   }
@@ -286,7 +351,9 @@ class _CastSheetState extends State<_CastSheet> {
   @override
   Widget build(BuildContext context) {
     final st = _status(context);
-    final compat = (widget.video != null && widget.profile != null) ? CastCompat.check(widget.video!, widget.profile!) : null;
+    final compat = (widget.video != null && widget.profile != null)
+        ? CastCompat.check(widget.video!, widget.profile!)
+        : null;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -294,25 +361,49 @@ class _CastSheetState extends State<_CastSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [
-              const Icon(Icons.cast),
-              const SizedBox(width: 10),
-              Expanded(child: Text(CastText.title(l), style: Theme.of(context).textTheme.titleLarge)),
-              if (!c.connected && !c.connecting)
-                c.scanning
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : IconButton(tooltip: CastText.rescan(l), icon: const Icon(Icons.refresh), onPressed: c.startScan),
-            ]),
+            Row(
+              children: [
+                const Icon(Icons.cast),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    CastText.title(l),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (!c.connected && !c.connecting)
+                  c.scanning
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : IconButton(
+                          tooltip: CastText.rescan(l),
+                          icon: const Icon(Icons.refresh),
+                          onPressed: c.startScan,
+                        ),
+              ],
+            ),
             const SizedBox(height: 6),
-            Row(children: [
-              Icon(Icons.circle, size: 12, color: st.color),
-              const SizedBox(width: 8),
-              Expanded(child: Text(st.text)),
-            ]),
-            if (compat != null && compat.fit != CastFit.good) _warning(context, compat),
-            if (c.error != CastError.none && c.phase != CastPhase.error) _errorBox(context),
+            Row(
+              children: [
+                Icon(Icons.circle, size: 12, color: st.color),
+                const SizedBox(width: 8),
+                Expanded(child: Text(st.text)),
+              ],
+            ),
+            if (compat != null && compat.fit != CastFit.good)
+              _warning(context, compat),
+            if (c.error != CastError.none && c.phase != CastPhase.error)
+              _errorBox(context),
             const SizedBox(height: 8),
-            if (c.connected) ..._connectedPanel(context) else if (c.connecting && c.browserAddress != null) ..._browserWaiting(context) else ..._deviceList(context),
+            if (c.connected)
+              ..._connectedPanel(context)
+            else if (c.connecting && c.browserAddress != null)
+              ..._browserWaiting(context)
+            else
+              ..._deviceList(context),
           ],
         ),
       ),
@@ -326,12 +417,22 @@ class _CastSheetState extends State<_CastSheet> {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(8)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.warning_amber_rounded, color: color),
-        const SizedBox(width: 8),
-        Expanded(child: Text('${bad ? CastText.warnBad(l) : CastText.warnRisky(l)} $lines')),
-      ]),
+      decoration: BoxDecoration(
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${bad ? CastText.warnBad(l) : CastText.warnRisky(l)} $lines',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -340,53 +441,89 @@ class _CastSheetState extends State<_CastSheet> {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(_errorText(c.error)),
-        if (c.error == CastError.permission)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: c.openAppSettings, child: Text(CastText.openSettings(l))),
-          ),
-      ]),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_errorText(c.error)),
+          if (c.error == CastError.permission)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: c.openAppSettings,
+                child: Text(CastText.openSettings(l)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   List<Widget> _deviceList(BuildContext ctx) {
     return [
       if (c.scanning && c.devices.isEmpty)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(CastText.scanning(l)))
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text(CastText.scanning(l)),
+        )
       else if (c.devices.isEmpty && !c.connecting) ...[
-        CastV2Panel(devices: c.devices.map(castDeviceToTv).toList(), language: l, showTitle: false),
-        Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(CastText.tips(l))),
+        CastV2Panel(
+          devices: c.devices.map(castDeviceToTv).toList(),
+          language: l,
+          showTitle: false,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(CastText.tips(l)),
+        ),
       ],
       for (final d in c.devices)
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(d.isAudioOnly ? Icons.speaker : Icons.tv),
           title: Text(d.name),
-          subtitle: Text([
-            if (d.dlna) CastText2.dlnaTag(l),
-            if (d.roku && d.model != 'Roku') 'Roku',
-            if (d.kodi && d.model != 'Kodi') 'Kodi',
-            if (d.model.isNotEmpty) d.model else if (d.isAudioOnly) CastText.speaker(l),
-            d.host
-          ].join(' · ')),
+          subtitle: Text(
+            [
+              if (d.dlna) CastText2.dlnaTag(l),
+              if (d.roku && d.model != 'Roku') 'Roku',
+              if (d.kodi && d.model != 'Kodi') 'Kodi',
+              if (d.model.isNotEmpty)
+                d.model
+              else if (d.isAudioOnly)
+                CastText.speaker(l),
+              d.host,
+            ].join(' · '),
+          ),
           enabled: !c.connecting,
           onTap: c.connecting ? null : () => _pick(d),
         ),
       const SizedBox(height: 4),
       Align(
         alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(onPressed: c.connecting ? null : _enterIp, icon: const Icon(Icons.edit), label: Text(CastText.enterIp(l))),
+        child: TextButton.icon(
+          onPressed: c.connecting ? null : _enterIp,
+          icon: const Icon(Icons.edit),
+          label: Text(CastText.enterIp(l)),
+        ),
       ),
       Align(
         alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(onPressed: c.connecting ? null : _enterKodi, icon: const Icon(Icons.dns), label: Text(CastText2.kodiBtn(l))),
+        child: TextButton.icon(
+          onPressed: c.connecting ? null : _enterKodi,
+          icon: const Icon(Icons.dns),
+          label: Text(CastText2.kodiBtn(l)),
+        ),
       ),
       Align(
         alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(onPressed: c.connecting ? null : _useBrowser, icon: const Icon(Icons.language), label: Text(CastText2.browserBtn(l))),
+        child: TextButton.icon(
+          onPressed: c.connecting ? null : _useBrowser,
+          icon: const Icon(Icons.language),
+          label: Text(CastText2.browserBtn(l)),
+        ),
       ),
     ];
   }
@@ -394,13 +531,17 @@ class _CastSheetState extends State<_CastSheet> {
   String _stateText() {
     if (c.reconnecting) return CastText.stReconnecting(l, _tvName);
     return switch (c.status.state) {
-      CastPlayerState.loading => c.convertProgress == null
-          ? CastText.sending(l)
-          : '${CastText.sending(l)} ${(c.convertProgress! * 100).round()}%',
+      CastPlayerState.loading =>
+        c.convertProgress == null
+            ? CastText.sending(l)
+            : '${CastText.sending(l)} ${(c.convertProgress! * 100).round()}%',
       CastPlayerState.buffering => CastText.buffering(l),
       CastPlayerState.playing => CastText.playing(l),
       CastPlayerState.paused => CastText.paused(l),
-      CastPlayerState.idle => c.status.idleReason == 'FINISHED' ? CastText.finished(l) : CastText.ready(l),
+      CastPlayerState.idle =>
+        c.status.idleReason == 'FINISHED'
+            ? CastText.finished(l)
+            : CastText.ready(l),
     };
   }
 
@@ -413,11 +554,18 @@ class _CastSheetState extends State<_CastSheet> {
   /// A DLNA TV gets a short note instead.
   List<Widget> _advancedPanel(BuildContext ctx) {
     if (!c.canSendSubtitles) {
-      return [Padding(padding: const EdgeInsets.only(top: 8), child: Text(c.isRoku ? CastText2.rokuNote(l) : CastText2.dlnaNote(l)))];
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(c.isRoku ? CastText2.rokuNote(l) : CastText2.dlnaNote(l)),
+        ),
+      ];
     }
     final chromecast = c.isChromecast;
     final audio = c.status.audioTracks;
-    final activeAudio = c.status.activeTrackIds.where((id) => audio.any((t) => t.id == id)).toList();
+    final activeAudio = c.status.activeTrackIds
+        .where((id) => audio.any((t) => t.id == id))
+        .toList();
     return [
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
@@ -425,29 +573,61 @@ class _CastSheetState extends State<_CastSheet> {
         title: Text(CastText2.advanced(l)),
         children: [
           if (!chromecast && !c.canSetSpeed)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.kodiNote(l)))),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(CastText2.kodiNote(l)),
+              ),
+            ),
           if (c.canSetSpeed) ...[
             const SizedBox(height: 12),
-            Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.speed(l), style: Theme.of(ctx).textTheme.titleSmall)),
-            Wrap(spacing: 8, children: [
-              for (final r in const [0.75, 1.0, 1.25, 1.5, 2.0])
-                ChoiceChip(label: Text('${r}x'), selected: c.speed == r, onSelected: (_) => c.setSpeed(r)),
-            ]),
-            if (c.speedNote.isNotEmpty) Text(CastText2.speedNo(l), style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                CastText2.speed(l),
+                style: Theme.of(ctx).textTheme.titleSmall,
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final r in const [0.75, 1.0, 1.25, 1.5, 2.0])
+                  ChoiceChip(
+                    label: Text('${r}x'),
+                    selected: c.speed == r,
+                    onSelected: (_) => c.setSpeed(r),
+                  ),
+              ],
+            ),
+            if (c.speedNote.isNotEmpty)
+              Text(
+                CastText2.speedNo(l),
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
           ],
           if (chromecast) ...[
-          if (audio.length > 1) ...[
-            const SizedBox(height: 10),
-            Align(alignment: AlignmentDirectional.centerStart, child: Text(CastText2.audioTrack(l), style: Theme.of(ctx).textTheme.titleSmall)),
-            Wrap(spacing: 8, children: [
-              for (final t in audio)
-                ChoiceChip(
-                  label: Text(t.label),
-                  selected: activeAudio.contains(t.id),
-                  onSelected: (_) => c.setAudioTrack(t.id),
+            if (audio.length > 1) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  CastText2.audioTrack(l),
+                  style: Theme.of(ctx).textTheme.titleSmall,
                 ),
-            ]),
-          ],
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final t in audio)
+                    ChoiceChip(
+                      label: Text(t.label),
+                      selected: activeAudio.contains(t.id),
+                      onSelected: (_) => c.setAudioTrack(t.id),
+                    ),
+                ],
+              ),
+            ],
           ],
           const SizedBox(height: 8),
         ],
@@ -458,46 +638,83 @@ class _CastSheetState extends State<_CastSheet> {
   List<Widget> _connectedPanel(BuildContext ctx) {
     final dur = c.status.durationMs;
     final posMs = math.min(c.position.inMilliseconds, math.max(dur, 1));
-    final playing = c.status.state == CastPlayerState.playing || c.status.state == CastPlayerState.buffering;
+    final playing =
+        c.status.state == CastPlayerState.playing ||
+        c.status.state == CastPlayerState.buffering;
     return [
-      if (c.nowTitle.isNotEmpty) Text(c.nowTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(ctx).textTheme.titleMedium),
+      if (c.nowTitle.isNotEmpty)
+        Text(
+          c.nowTitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(ctx).textTheme.titleMedium,
+        ),
       const SizedBox(height: 2),
       Text(_stateText()),
-      Row(children: [
-        Text(_fmt(Duration(milliseconds: (_dragPos ?? posMs.toDouble()).round()))),
-        Expanded(
-          child: Slider(
-            max: dur > 0 ? dur.toDouble() : 1,
-            value: (_dragPos ?? posMs.toDouble()).clamp(0, dur > 0 ? dur.toDouble() : 1).toDouble(),
-            onChanged: dur > 0 ? (v) => setState(() => _dragPos = v) : null,
-            onChangeEnd: dur > 0
-                ? (v) {
-                    unawaited(c.seekTo(Duration(milliseconds: v.round())));
-                    setState(() => _dragPos = null);
-                  }
-                : null,
+      Row(
+        children: [
+          Text(
+            _fmt(
+              Duration(milliseconds: (_dragPos ?? posMs.toDouble()).round()),
+            ),
           ),
-        ),
-        Text(_fmt(Duration(milliseconds: dur))),
-      ]),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(iconSize: 30, icon: const Icon(Icons.replay_10), onPressed: () => c.seekRel(-10)),
-        IconButton(iconSize: 52, icon: Icon(playing ? Icons.pause_circle : Icons.play_circle), onPressed: c.togglePlay),
-        IconButton(iconSize: 30, icon: const Icon(Icons.forward_10), onPressed: () => c.seekRel(10)),
-      ]),
-      Row(children: [
-        IconButton(icon: Icon(c.muted ? Icons.volume_off : Icons.volume_up), tooltip: CastText.volume(l), onPressed: c.toggleMute),
-        Expanded(
-          child: Slider(
-            value: _dragVol ?? c.volume,
-            onChanged: (v) => setState(() => _dragVol = v),
-            onChangeEnd: (v) {
-              unawaited(c.setVolume(v));
-              setState(() => _dragVol = null);
-            },
+          Expanded(
+            child: Slider(
+              max: dur > 0 ? dur.toDouble() : 1,
+              value: (_dragPos ?? posMs.toDouble())
+                  .clamp(0, dur > 0 ? dur.toDouble() : 1)
+                  .toDouble(),
+              onChanged: dur > 0 ? (v) => setState(() => _dragPos = v) : null,
+              onChangeEnd: dur > 0
+                  ? (v) {
+                      unawaited(c.seekTo(Duration(milliseconds: v.round())));
+                      setState(() => _dragPos = null);
+                    }
+                  : null,
+            ),
           ),
-        ),
-      ]),
+          Text(_fmt(Duration(milliseconds: dur))),
+        ],
+      ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            iconSize: 30,
+            icon: const Icon(Icons.replay_10),
+            onPressed: () => c.seekRel(-10),
+          ),
+          IconButton(
+            iconSize: 52,
+            icon: Icon(playing ? Icons.pause_circle : Icons.play_circle),
+            onPressed: c.togglePlay,
+          ),
+          IconButton(
+            iconSize: 30,
+            icon: const Icon(Icons.forward_10),
+            onPressed: () => c.seekRel(10),
+          ),
+        ],
+      ),
+      Row(
+        children: [
+          IconButton(
+            icon: Icon(c.muted ? Icons.volume_off : Icons.volume_up),
+            tooltip: CastText.volume(l),
+            onPressed: c.toggleMute,
+          ),
+          Expanded(
+            child: Slider(
+              value: _dragVol ?? c.volume,
+              onChanged: (v) => setState(() => _dragVol = v),
+              onChangeEnd: (v) {
+                unawaited(c.setVolume(v));
+                setState(() => _dragVol = null);
+              },
+            ),
+          ),
+        ],
+      ),
       ..._advancedPanel(ctx),
       const SizedBox(height: 8),
       FilledButton.icon(

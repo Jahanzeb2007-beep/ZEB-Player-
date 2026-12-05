@@ -25,7 +25,12 @@ class BufferPolicy {
 
   /// [kbps] measured download speed (0 = unknown), [streamKbps] the stream's own bitrate
   /// (0 = unknown), [ramMb] device RAM, [live] true for live transports (smaller buffer = lower delay).
-  static BufferPlan forNetwork({int kbps = 0, int streamKbps = 0, int ramMb = 3000, bool live = false}) {
+  static BufferPlan forNetwork({
+    int kbps = 0,
+    int streamKbps = 0,
+    int ramMb = 3000,
+    bool live = false,
+  }) {
     String profile = 'normal';
     if (kbps > 0) {
       if (streamKbps > 0) {
@@ -66,19 +71,19 @@ class BufferPolicy {
 
   /// libmpv properties (name -> value) for [plan].
   static Map<String, String> mpvOptions(BufferPlan plan) => {
-        'cache': 'yes',
-        'cache-secs': '${plan.readaheadSecs}',
-        'demuxer-readahead-secs': '${plan.readaheadSecs}',
-        'demuxer-max-bytes': '${plan.demuxerMaxMb}MiB',
-        'demuxer-max-back-bytes': '${plan.backBufferMb}MiB',
-        'network-timeout': '20',
-        'stream-lavf-o': 'reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
-      };
+    'cache': 'yes',
+    'cache-secs': '${plan.readaheadSecs}',
+    'demuxer-readahead-secs': '${plan.readaheadSecs}',
+    'demuxer-max-bytes': '${plan.demuxerMaxMb}MiB',
+    'demuxer-max-back-bytes': '${plan.backBufferMb}MiB',
+    'network-timeout': '20',
+    'stream-lavf-o': 'reconnect=1,reconnect_streamed=1,reconnect_delay_max=5',
+  };
 
   /// libVLC options for [plan].
   static List<String> vlcOptions(BufferPlan plan) => [
-        ':network-caching=${plan.vlcCachingMs}',
-        ':live-caching=${plan.vlcCachingMs}',
-        ':http-reconnect',
-      ];
+    ':network-caching=${plan.vlcCachingMs}',
+    ':live-caching=${plan.vlcCachingMs}',
+    ':http-reconnect',
+  ];
 }

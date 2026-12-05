@@ -25,16 +25,27 @@ import '../stability/zeb_log.dart';
 class ShieldFinding {
   const ShieldFinding(this.path, this.kind, this.action);
   final String path;
-  final String kind; // e.g. "ELF program", "DEX code", "shell script", "dangerous file type"
+  final String
+  kind; // e.g. "ELF program", "DEX code", "shell script", "dangerous file type"
   final String action; // "quarantined" | "reported"
 
-  Map<String, Object?> toJson() => <String, Object?>{'path': path, 'kind': kind, 'action': action};
+  Map<String, Object?> toJson() => <String, Object?>{
+    'path': path,
+    'kind': kind,
+    'action': action,
+  };
   static ShieldFinding fromJson(Map<String, Object?> j) =>
       ShieldFinding('${j['path']}', '${j['kind']}', '${j['action']}');
 }
 
 class ShieldReport {
-  const ShieldReport({required this.at, required this.scanned, required this.findings, required this.signals, required this.limited});
+  const ShieldReport({
+    required this.at,
+    required this.scanned,
+    required this.findings,
+    required this.signals,
+    required this.limited,
+  });
   final DateTime at;
   final int scanned;
   final List<ShieldFinding> findings;
@@ -44,22 +55,28 @@ class ShieldReport {
   bool get clean => findings.isEmpty;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'at': at.millisecondsSinceEpoch,
-        'scanned': scanned,
-        'limited': limited,
-        'findings': findings.map((ShieldFinding f) => f.toJson()).toList(),
-        'signals': signals,
-      };
+    'at': at.millisecondsSinceEpoch,
+    'scanned': scanned,
+    'limited': limited,
+    'findings': findings.map((ShieldFinding f) => f.toJson()).toList(),
+    'signals': signals,
+  };
 
   static ShieldReport fromJson(Map<String, Object?> j) => ShieldReport(
-        at: DateTime.fromMillisecondsSinceEpoch((j['at'] as num?)?.toInt() ?? 0),
-        scanned: (j['scanned'] as num?)?.toInt() ?? 0,
-        limited: j['limited'] == true,
-        findings: ((j['findings'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => ShieldFinding.fromJson((e as Map<dynamic, dynamic>).cast<String, Object?>()))
-            .toList(),
-        signals: ((j['signals'] as List<dynamic>?) ?? <dynamic>[]).map((dynamic e) => '$e').toList(),
-      );
+    at: DateTime.fromMillisecondsSinceEpoch((j['at'] as num?)?.toInt() ?? 0),
+    scanned: (j['scanned'] as num?)?.toInt() ?? 0,
+    limited: j['limited'] == true,
+    findings: ((j['findings'] as List<dynamic>?) ?? <dynamic>[])
+        .map(
+          (dynamic e) => ShieldFinding.fromJson(
+            (e as Map<dynamic, dynamic>).cast<String, Object?>(),
+          ),
+        )
+        .toList(),
+    signals: ((j['signals'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => '$e')
+        .toList(),
+  );
 
   String summary() => clean
       ? 'Shield: clean ($scanned files checked${signals.isEmpty ? '' : ', ${signals.length} warning sign(s)'})'
@@ -85,20 +102,42 @@ class ZebShield {
   static Timer? _timer;
 
   static const Set<String> _badExt = <String>{
-    'apk', 'dex', 'jar', 'so', 'sh', 'exe', 'bat', 'cmd', 'scr', 'vbs', 'ps1', 'msi', 'dll', 'elf', 'bin',
+    'apk',
+    'dex',
+    'jar',
+    'so',
+    'sh',
+    'exe',
+    'bat',
+    'cmd',
+    'scr',
+    'vbs',
+    'ps1',
+    'msi',
+    'dll',
+    'elf',
+    'bin',
   };
   // Folder names the shield never enters (owner rule: vault and hidden files are never touched).
-  static const List<String> _neverEnter = <String>['vault', 'hidden', 'zeb_quarantine'];
+  static const List<String> _neverEnter = <String>[
+    'vault',
+    'hidden',
+    'zeb_quarantine',
+  ];
 
   /// True when 24 hours have passed since the last scan (or there never was one).
-  static bool shouldRun(DateTime? last, DateTime now) => last == null || now.difference(last) >= interval;
+  static bool shouldRun(DateTime? last, DateTime now) =>
+      last == null || now.difference(last) >= interval;
 
   /// Call once at start-up. Scans now if 24 h have passed, and then re-checks every hour (a cheap
   /// date comparison) so a phone that keeps the app alive for days is still scanned once a day.
   static void start() {
     _timer?.cancel();
     unawaited(maybeRun());
-    _timer = Timer.periodic(const Duration(hours: 1), (_) => unawaited(maybeRun()));
+    _timer = Timer.periodic(
+      const Duration(hours: 1),
+      (_) => unawaited(maybeRun()),
+    );
   }
 
   static Future<ShieldReport?> lastReport() async {
@@ -106,23 +145,36 @@ class ZebShield {
       final SharedPreferences p = await SharedPreferences.getInstance();
       final String? s = p.getString(_reportKey);
       if (s == null) return null;
-      return ShieldReport.fromJson((jsonDecode(s) as Map<dynamic, dynamic>).cast<String, Object?>());
+      return ShieldReport.fromJson(
+        (jsonDecode(s) as Map<dynamic, dynamic>).cast<String, Object?>(),
+      );
     } on Object {
       return null;
     }
   }
 
   /// Runs the scan if due (or [force]). Never throws. Returns null when it was not due.
-  static Future<ShieldReport?> maybeRun({bool force = false, DateTime? now, List<ShieldRoot>? roots, Directory? quarantineDir}) async {
+  static Future<ShieldReport?> maybeRun({
+    bool force = false,
+    DateTime? now,
+    List<ShieldRoot>? roots,
+    Directory? quarantineDir,
+  }) async {
     if (_running) return null;
     _running = true;
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
       final DateTime t = now ?? DateTime.now();
       final int? lastMs = p.getInt(_lastKey);
-      final DateTime? last = lastMs == null ? null : DateTime.fromMillisecondsSinceEpoch(lastMs);
+      final DateTime? last = lastMs == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(lastMs);
       if (!force && !shouldRun(last, t)) return null;
-      final Directory q = quarantineDir ?? Directory('${(await getApplicationSupportDirectory()).path}/zeb_quarantine');
+      final Directory q =
+          quarantineDir ??
+          Directory(
+            '${(await getApplicationSupportDirectory()).path}/zeb_quarantine',
+          );
       final List<ShieldRoot> r = roots ?? await _defaultRoots();
       final ShieldReport rep = await scan(roots: r, quarantine: q, now: t);
       await p.setInt(_lastKey, t.millisecondsSinceEpoch);
@@ -141,13 +193,23 @@ class ZebShield {
     final List<ShieldRoot> out = <ShieldRoot>[];
     try {
       out.add(ShieldRoot(await getTemporaryDirectory(), quarantine: true));
-    } on Object {/* not available */}
+    } on Object {
+      /* not available */
+    }
     try {
-      out.add(ShieldRoot(await getApplicationDocumentsDirectory(), quarantine: false));
-    } on Object {/* not available */}
+      out.add(
+        ShieldRoot(await getApplicationDocumentsDirectory(), quarantine: false),
+      );
+    } on Object {
+      /* not available */
+    }
     try {
-      out.add(ShieldRoot(await getApplicationSupportDirectory(), quarantine: false));
-    } on Object {/* not available */}
+      out.add(
+        ShieldRoot(await getApplicationSupportDirectory(), quarantine: false),
+      );
+    } on Object {
+      /* not available */
+    }
     return out;
   }
 
@@ -167,7 +229,10 @@ class ZebShield {
     for (final ShieldRoot root in roots) {
       if (!await root.dir.exists()) continue;
       try {
-        await for (final FileSystemEntity e in root.dir.list(recursive: true, followLinks: false)) {
+        await for (final FileSystemEntity e in root.dir.list(
+          recursive: true,
+          followLinks: false,
+        )) {
           if (e is! File) continue;
           if (_inNeverEnter(e.path)) continue;
           if (!seen.add(e.path)) continue;
@@ -176,13 +241,16 @@ class ZebShield {
             limited = true;
             break;
           }
-          if (scanned % 200 == 0) await Future<void>.delayed(Duration.zero); // let the UI breathe
+          if (scanned % 200 == 0)
+            await Future<void>.delayed(Duration.zero); // let the UI breathe
           final String? kind = await _suspicious(e);
           if (kind == null) continue;
           String action = 'reported';
           if (root.quarantine) {
             try {
-              action = await _quarantine(e, quarantine) ? 'quarantined' : 'reported';
+              action = await _quarantine(e, quarantine)
+                  ? 'quarantined'
+                  : 'reported';
             } on Object {
               action = 'reported';
             }
@@ -201,11 +269,20 @@ class ZebShield {
     } on Object {
       /* signals are optional */
     }
-    return ShieldReport(at: now ?? DateTime.now(), scanned: scanned, findings: found, signals: sig, limited: limited);
+    return ShieldReport(
+      at: now ?? DateTime.now(),
+      scanned: scanned,
+      findings: found,
+      signals: sig,
+      limited: limited,
+    );
   }
 
   static bool _inNeverEnter(String path) {
-    final List<String> parts = path.replaceAll('\\', '/').toLowerCase().split('/');
+    final List<String> parts = path
+        .replaceAll('\\', '/')
+        .toLowerCase()
+        .split('/');
     // every folder name on the way (not the file name itself)
     for (int i = 0; i < parts.length - 1; i++) {
       for (final String n in _neverEnter) {
@@ -219,25 +296,36 @@ class ZebShield {
     final String name = f.path.split(RegExp(r'[\\/]')).last.toLowerCase();
     final int dot = name.lastIndexOf('.');
     final String ext = dot < 0 ? '' : name.substring(dot + 1);
-    final String? byExt = _badExt.contains(ext) ? 'dangerous file type (.$ext)' : null;
+    final String? byExt = _badExt.contains(ext)
+        ? 'dangerous file type (.$ext)'
+        : null;
     RandomAccessFile? raf;
     try {
       raf = await f.open();
       final List<int> h = await raf.read(8);
       if (h.length >= 4) {
-        if (h[0] == 0x7F && h[1] == 0x45 && h[2] == 0x4C && h[3] == 0x46) return 'ELF program / native library';
-        if (h[0] == 0x64 && h[1] == 0x65 && h[2] == 0x78 && h[3] == 0x0A) return 'DEX (Android code)';
+        if (h[0] == 0x7F && h[1] == 0x45 && h[2] == 0x4C && h[3] == 0x46)
+          return 'ELF program / native library';
+        if (h[0] == 0x64 && h[1] == 0x65 && h[2] == 0x78 && h[3] == 0x0A)
+          return 'DEX (Android code)';
         if (h[0] == 0x23 && h[1] == 0x21) return 'script with a #! start line';
         if (h[0] == 0x4D && h[1] == 0x5A) return 'Windows program (MZ)';
         // ZIP that is really an APK/JAR hiding under another name
-        if (h[0] == 0x50 && h[1] == 0x4B && h[2] == 0x03 && h[3] == 0x04 && (ext == 'apk' || ext == 'jar')) return 'APK/JAR package';
+        if (h[0] == 0x50 &&
+            h[1] == 0x4B &&
+            h[2] == 0x03 &&
+            h[3] == 0x04 &&
+            (ext == 'apk' || ext == 'jar'))
+          return 'APK/JAR package';
       }
     } on Object {
       /* unreadable: ignore */
     } finally {
       try {
         await raf?.close();
-      } on Object {/* ignore */}
+      } on Object {
+        /* ignore */
+      }
     }
     return byExt;
   }
@@ -245,7 +333,8 @@ class ZebShield {
   static Future<bool> _quarantine(File f, Directory q) async {
     await q.create(recursive: true);
     final String base = f.path.split(RegExp(r'[\\/]')).last;
-    final String target = '${q.path}/${DateTime.now().millisecondsSinceEpoch}_$base.quarantined';
+    final String target =
+        '${q.path}/${DateTime.now().millisecondsSinceEpoch}_$base.quarantined';
     try {
       await f.rename(target);
     } on FileSystemException {
@@ -258,30 +347,55 @@ class ZebShield {
   static Future<List<String>> _signals() async {
     final List<String> out = <String>[];
     const List<String> suPaths = <String>[
-      '/system/bin/su', '/system/xbin/su', '/sbin/su', '/system/su', '/data/local/xbin/su', '/data/local/bin/su',
-      '/su/bin/su', '/data/adb/magisk', '/sbin/.magisk',
+      '/system/bin/su',
+      '/system/xbin/su',
+      '/sbin/su',
+      '/system/su',
+      '/data/local/xbin/su',
+      '/data/local/bin/su',
+      '/su/bin/su',
+      '/data/adb/magisk',
+      '/sbin/.magisk',
     ];
     for (final String s in suPaths) {
       try {
         if (await File(s).exists() || await Directory(s).exists()) {
-          out.add('rooted device (found $s): other apps with root can read this app\'s data');
+          out.add(
+            'rooted device (found $s): other apps with root can read this app\'s data',
+          );
           break;
         }
-      } on Object {/* ignore */}
+      } on Object {
+        /* ignore */
+      }
     }
     try {
       final File maps = File('/proc/self/maps');
       if (await maps.exists()) {
         final String m = (await maps.readAsString()).toLowerCase();
-        if (m.contains('frida') || m.contains('gadget')) out.add('Frida-style hooking library is loaded in this app');
-        if (m.contains('xposed') || m.contains('lsposed') || m.contains('substrate')) out.add('Xposed/Substrate-style hooking framework is loaded in this app');
+        if (m.contains('frida') || m.contains('gadget'))
+          out.add('Frida-style hooking library is loaded in this app');
+        if (m.contains('xposed') ||
+            m.contains('lsposed') ||
+            m.contains('substrate'))
+          out.add(
+            'Xposed/Substrate-style hooking framework is loaded in this app',
+          );
       }
-    } on Object {/* ignore */}
+    } on Object {
+      /* ignore */
+    }
     try {
-      final Socket s = await Socket.connect('127.0.0.1', 27042, timeout: const Duration(milliseconds: 300));
+      final Socket s = await Socket.connect(
+        '127.0.0.1',
+        27042,
+        timeout: const Duration(milliseconds: 300),
+      );
       s.destroy();
       out.add('a Frida server is listening on this phone (port 27042)');
-    } on Object {/* nothing listening: good */}
+    } on Object {
+      /* nothing listening: good */
+    }
     return out;
   }
 }

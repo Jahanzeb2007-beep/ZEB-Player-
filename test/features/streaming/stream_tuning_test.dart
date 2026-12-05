@@ -13,17 +13,30 @@ void main() {
 
   test('a local file is never touched', () async {
     final List<String> calls = <String>[];
-    await StreamTuning.applyMpv('/storage/emulated/0/a.mp4', (String n, String v) async => calls.add(n));
+    await StreamTuning.applyMpv(
+      '/storage/emulated/0/a.mp4',
+      (String n, String v) async => calls.add(n),
+    );
     expect(calls, isEmpty);
   });
 
-  test('audio filter is added for a network link only when Audio Studio effects are off', () async {
-    final Map<String, String> on = <String, String>{};
-    await StreamTuning.applyMpv('https://example.com/a.m3u8', (String n, String v) async => on[n] = v);
-    expect(on['af'], StreamAudioPolicy.mpvFilter(QuietBoost.gentle));
+  test(
+    'audio filter is added for a network link only when Audio Studio effects are off',
+    () async {
+      final Map<String, String> on = <String, String>{};
+      await StreamTuning.applyMpv(
+        'https://example.com/a.m3u8',
+        (String n, String v) async => on[n] = v,
+      );
+      expect(on['af'], StreamAudioPolicy.mpvFilter(QuietBoost.gentle));
 
-    final Map<String, String> off = <String, String>{};
-    await StreamTuning.applyMpv('https://example.com/a.m3u8', (String n, String v) async => off[n] = v, audioFxActive: true);
-    expect(off.containsKey('af'), isFalse);
-  });
+      final Map<String, String> off = <String, String>{};
+      await StreamTuning.applyMpv(
+        'https://example.com/a.m3u8',
+        (String n, String v) async => off[n] = v,
+        audioFxActive: true,
+      );
+      expect(off.containsKey('af'), isFalse);
+    },
+  );
 }

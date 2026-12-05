@@ -17,21 +17,24 @@ class _FakeTransport implements GoogleCastMessageTransport {
 }
 
 void main() {
-  test('audio selection preserves explicitly supplied active subtitle IDs', () async {
-    final transport = _FakeTransport();
-    final controller = GoogleCastAudioTrackController(
-      transport: transport,
-      mediaSessionId: 10,
-    );
+  test(
+    'audio selection preserves explicitly supplied active subtitle IDs',
+    () async {
+      final transport = _FakeTransport();
+      final controller = GoogleCastAudioTrackController(
+        transport: transport,
+        mediaSessionId: 10,
+      );
 
-    await controller.selectAudioTrack(
-      audioTrackId: 4,
-      activeTrackIds: const <int>[2],
-    );
+      await controller.selectAudioTrack(
+        audioTrackId: 4,
+        activeTrackIds: const <int>[2],
+      );
 
-    expect(transport.messages.single['type'], 'EDIT_TRACKS_INFO');
-    expect(transport.messages.single['activeTrackIds'], <int>[2, 4]);
-  });
+      expect(transport.messages.single['type'], 'EDIT_TRACKS_INFO');
+      expect(transport.messages.single['activeTrackIds'], <int>[2, 4]);
+    },
+  );
 
   test('audio track metadata uses AUDIO track type', () {
     const track = GoogleCastAudioTrack(

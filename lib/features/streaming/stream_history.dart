@@ -13,14 +13,18 @@ class StreamHistory {
 
   static Future<void> add(String url) async {
     final p = await SharedPreferences.getInstance();
-    final list = (p.getStringList(_key) ?? <String>[]).where((e) => e != url).toList();
+    final list = (p.getStringList(_key) ?? <String>[])
+        .where((e) => e != url)
+        .toList();
     list.insert(0, url);
     await p.setStringList(_key, list.take(maxItems).toList());
   }
 
   static Future<void> remove(String url) async {
     final p = await SharedPreferences.getInstance();
-    final list = (p.getStringList(_key) ?? <String>[]).where((e) => e != url).toList();
+    final list = (p.getStringList(_key) ?? <String>[])
+        .where((e) => e != url)
+        .toList();
     await p.setStringList(_key, list);
   }
 

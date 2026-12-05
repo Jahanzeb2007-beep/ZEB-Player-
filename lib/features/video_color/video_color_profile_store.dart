@@ -15,7 +15,9 @@ class VideoColorProfileStore {
       if (raw == null) return <String, dynamic>{};
       final decoded = jsonDecode(raw);
       if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    } on Object catch (caught) { ignoredError('video_color_profile_store._read', caught); }
+    } on Object catch (caught) {
+      ignoredError('video_color_profile_store._read', caught);
+    }
     return <String, dynamic>{};
   }
 

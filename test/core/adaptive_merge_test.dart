@@ -15,14 +15,22 @@ void main() {
     expect(AdaptiveDecision.safe.effects, 0);
   });
 
-  test('adaptive system is not live in tests, so existing behaviour is unchanged', () {
-    expect(ZebAdaptive.isLive, false);
-  });
+  test(
+    'adaptive system is not live in tests, so existing behaviour is unchanged',
+    () {
+      expect(ZebAdaptive.isLive, false);
+    },
+  );
 
   test('merge only lowers: a flagship decision changes nothing', () {
     const flagship = AdaptiveDecision(<String, dynamic>{
-      'demux_mb': 128, 'readahead_s': 30, 'vlc_caching_ms': 2000, 'decode_threads': 0,
-      'fast_decode': false, 'prefer_light_engine': false, 'frame_pacing_fps': 60,
+      'demux_mb': 128,
+      'readahead_s': 30,
+      'vlc_caching_ms': 2000,
+      'decode_threads': 0,
+      'fast_decode': false,
+      'prefer_light_engine': false,
+      'frame_pacing_fps': 60,
     });
     final m = PlaybackTuning.mergeAdaptive(normal, flagship);
     expect(m.demuxerMaxMb, normal.demuxerMaxMb);
@@ -36,8 +44,13 @@ void main() {
 
   test('merge takes the more careful value for a weak phone', () {
     const weak = AdaptiveDecision(<String, dynamic>{
-      'demux_mb': 16, 'readahead_s': 8, 'vlc_caching_ms': 800, 'decode_threads': 1,
-      'fast_decode': true, 'prefer_light_engine': true, 'frame_pacing_fps': 30,
+      'demux_mb': 16,
+      'readahead_s': 8,
+      'vlc_caching_ms': 800,
+      'decode_threads': 1,
+      'fast_decode': true,
+      'prefer_light_engine': true,
+      'frame_pacing_fps': 30,
     });
     final m = PlaybackTuning.mergeAdaptive(normal, weak);
     expect(m.demuxerMaxMb, 16);
@@ -55,7 +68,10 @@ void main() {
     final m = PlaybackTuning.mergeAdaptive(normal, a);
     expect(m.decoderThreads, 3);
     final constrained = PlaybackTuning.from(const DeviceState(powerSave: true));
-    final m2 = PlaybackTuning.mergeAdaptive(constrained, const AdaptiveDecision(<String, dynamic>{'decode_threads': 0}));
+    final m2 = PlaybackTuning.mergeAdaptive(
+      constrained,
+      const AdaptiveDecision(<String, dynamic>{'decode_threads': 0}),
+    );
     expect(m2.decoderThreads, constrained.decoderThreads);
   });
 }

@@ -7,19 +7,23 @@ import 'package:zeb_player/features/music/ui/widgets/music_scope.dart';
 import 'package:zeb_player/features/music/ui/widgets/song_list_tile.dart';
 import 'package:zeb_player/features/music/ui/widgets/waveform_seekbar.dart';
 
-SongItem _song({String title = 'Song One', bool lossless = false, bool hidden = false}) => SongItem(
-      mediaKey: 'k1',
-      uri: '',
-      path: '',
-      fileName: lossless ? 'one.flac' : 'one.mp3',
-      folderPath: '',
-      folderName: '',
-      title: title,
-      artist: 'Artist A',
-      durationMs: 185000,
-      isLossless: lossless,
-      isHidden: hidden,
-    );
+SongItem _song({
+  String title = 'Song One',
+  bool lossless = false,
+  bool hidden = false,
+}) => SongItem(
+  mediaKey: 'k1',
+  uri: '',
+  path: '',
+  fileName: lossless ? 'one.flac' : 'one.mp3',
+  folderPath: '',
+  folderName: '',
+  title: title,
+  artist: 'Artist A',
+  durationMs: 185000,
+  isLossless: lossless,
+  isHidden: hidden,
+);
 
 void main() {
   group('formatDurationMs (music_scope.dart)', () {
@@ -39,37 +43,46 @@ void main() {
   group('WaveformSeekBar (waveform_seekbar.dart)', () {
     Future<List<Duration>> tapMiddle(WidgetTester t, List<double> peaks) async {
       final List<Duration> seeks = <Duration>[];
-      await t.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 400,
-              child: WaveformSeekBar(
-                position: Duration.zero,
-                duration: const Duration(seconds: 100),
-                peaks: peaks,
-                abLoop: const AbLoopState(),
-                bookmarks: const <SongBookmark>[],
-                onSeek: seeks.add,
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 400,
+                child: WaveformSeekBar(
+                  position: Duration.zero,
+                  duration: const Duration(seconds: 100),
+                  peaks: peaks,
+                  abLoop: const AbLoopState(),
+                  bookmarks: const <SongBookmark>[],
+                  onSeek: seeks.add,
+                ),
               ),
             ),
           ),
         ),
-      ));
+      );
       await t.tapAt(t.getCenter(find.byType(WaveformSeekBar)));
       await t.pump();
       return seeks;
     }
 
-    testWidgets('without a waveform it is a plain slider that seeks', (WidgetTester t) async {
+    testWidgets('without a waveform it is a plain slider that seeks', (
+      WidgetTester t,
+    ) async {
       final List<Duration> seeks = await tapMiddle(t, const <double>[]);
       expect(find.byType(Slider), findsOneWidget);
       expect(seeks, isNotEmpty);
       expect(seeks.last.inMilliseconds, closeTo(50000, 3000));
     });
 
-    testWidgets('with a waveform, tapping the middle seeks to the middle', (WidgetTester t) async {
-      final List<Duration> seeks = await tapMiddle(t, List<double>.generate(60, (int i) => (i % 10) / 10));
+    testWidgets('with a waveform, tapping the middle seeks to the middle', (
+      WidgetTester t,
+    ) async {
+      final List<Duration> seeks = await tapMiddle(
+        t,
+        List<double>.generate(60, (int i) => (i % 10) / 10),
+      );
       expect(find.byType(Slider), findsNothing);
       expect(seeks, hasLength(1));
       expect(seeks.single.inMilliseconds, closeTo(50000, 1500));
@@ -80,27 +93,29 @@ void main() {
     final List<String> calls = <String>[];
 
     Widget tile(SongItem song, {bool current = false}) => MaterialApp(
-          home: Scaffold(
-            body: SongListTile(
-              song: song,
-              cache: ArtworkThumbnailCache(),
-              isCurrent: current,
-              onTap: () => calls.add('tap'),
-              onPlayNext: () => calls.add('next'),
-              onAddToQueue: () => calls.add('queue'),
-              onPickPlaylists: () => calls.add('playlists'),
-              onEditTags: () => calls.add('tags'),
-              onShowInfo: () => calls.add('info'),
-              onToggleHidden: () => calls.add('hide'),
-              onMoveToVault: () => calls.add('vault'),
-              onDelete: () => calls.add('delete'),
-            ),
-          ),
-        );
+      home: Scaffold(
+        body: SongListTile(
+          song: song,
+          cache: ArtworkThumbnailCache(),
+          isCurrent: current,
+          onTap: () => calls.add('tap'),
+          onPlayNext: () => calls.add('next'),
+          onAddToQueue: () => calls.add('queue'),
+          onPickPlaylists: () => calls.add('playlists'),
+          onEditTags: () => calls.add('tags'),
+          onShowInfo: () => calls.add('info'),
+          onToggleHidden: () => calls.add('hide'),
+          onMoveToVault: () => calls.add('vault'),
+          onDelete: () => calls.add('delete'),
+        ),
+      ),
+    );
 
     setUp(calls.clear);
 
-    testWidgets('shows the title, artist and length, and taps through', (WidgetTester t) async {
+    testWidgets('shows the title, artist and length, and taps through', (
+      WidgetTester t,
+    ) async {
       await t.pumpWidget(tile(_song()));
       await t.pump();
       expect(find.text('Song One'), findsOneWidget);

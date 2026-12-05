@@ -23,8 +23,7 @@ class SmartKeys {
   static const String glowOn = 'sm_glow_on';
   static const String glowIntensity = 'sm_glow_intensity';
   static const String glowThickness = 'sm_glow_thickness';
-  static const String glowOffInBatterySaver =
-      'sm_glow_off_in_battery_saver';
+  static const String glowOffInBatterySaver = 'sm_glow_off_in_battery_saver';
 
   static const Set<String> all = {
     sleepOn,
@@ -170,11 +169,7 @@ class SmartSettings extends ChangeNotifier {
     // Wait for the first load (only if it has not finished) so it cannot overwrite this change.
     if (!_loaded) await load();
 
-    final Object normalized = _normalize(
-      key,
-      value,
-      _defaults[key]!,
-    );
+    final Object normalized = _normalize(key, value, _defaults[key]!);
 
     // Change the value in memory first so the switch flips at once, then save it.
     _assign(key, normalized);
@@ -193,8 +188,8 @@ class SmartSettings extends ChangeNotifier {
       final int? number = value is int
           ? value
           : value is num
-              ? value.toInt()
-              : null;
+          ? value.toInt()
+          : null;
 
       if (number == null) return fallback;
 

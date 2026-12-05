@@ -35,7 +35,9 @@ class MusicPersistenceStore {
         await AppDatabases.instance.user.putMusicKv(fileName, content);
         return;
       } on Object catch (e) {
-        debugPrint('MusicPersistenceStore db write($fileName) failed, using file: $e');
+        debugPrint(
+          'MusicPersistenceStore db write($fileName) failed, using file: $e',
+        );
       }
     }
     try {
@@ -55,10 +57,14 @@ class MusicPersistenceStore {
   static Future<String?> _readSafe(String fileName) async {
     if (!_fileOnly.contains(fileName)) {
       try {
-        final String? fromDb = await AppDatabases.instance.user.getMusicKv(fileName);
+        final String? fromDb = await AppDatabases.instance.user.getMusicKv(
+          fileName,
+        );
         if (fromDb != null) return fromDb;
       } on Object catch (e) {
-        debugPrint('MusicPersistenceStore db read($fileName) failed, trying file: $e');
+        debugPrint(
+          'MusicPersistenceStore db read($fileName) failed, trying file: $e',
+        );
       }
     }
     // Older builds (or a database that could not open) kept these as files: still read them.
@@ -92,8 +98,9 @@ class MusicPersistenceStore {
   }
 
   static Future<void> saveSongsCache(List<SongItem> songs) async {
-    final String jsonStr =
-        jsonEncode(songs.map((SongItem s) => s.toJson()).toList());
+    final String jsonStr = jsonEncode(
+      songs.map((SongItem s) => s.toJson()).toList(),
+    );
     await _writeAtomic('library_songs.json', jsonStr);
   }
 
@@ -129,17 +136,20 @@ class MusicPersistenceStore {
     }
   }
 
-  static Future<void> saveSmartRules(List<SmartRuleSet> rules) =>
-      _writeAtomic(
-        'smart_rules.json',
-        jsonEncode(rules
-            .map((SmartRuleSet r) => <String, dynamic>{
-                  'id': r.id,
-                  'name': r.name,
-                  'ruleJson': r.toRuleJson(),
-                })
-            .toList()),
-      );
+  static Future<void> saveSmartRules(List<SmartRuleSet> rules) => _writeAtomic(
+    'smart_rules.json',
+    jsonEncode(
+      rules
+          .map(
+            (SmartRuleSet r) => <String, dynamic>{
+              'id': r.id,
+              'name': r.name,
+              'ruleJson': r.toRuleJson(),
+            },
+          )
+          .toList(),
+    ),
+  );
 
   static Future<List<SmartRuleSet>> loadSmartRules() async {
     final String? raw = await _readSafe('smart_rules.json');
@@ -160,43 +170,43 @@ class MusicPersistenceStore {
   }
 
   static List<SmartRuleSet> _defaultSmartRules() => const <SmartRuleSet>[
-        SmartRuleSet(
-          id: 'auto_recent',
-          name: 'Recently Added',
-          presetType: 'recently_added',
-          limit: 100,
-        ),
-        SmartRuleSet(
-          id: 'auto_most_played',
-          name: 'Most Played',
-          presetType: 'most_played',
-          limit: 100,
-        ),
-        SmartRuleSet(
-          id: 'auto_never_played',
-          name: 'Never Played',
-          presetType: 'never_played',
-          limit: 200,
-        ),
-        SmartRuleSet(
-          id: 'auto_favorites',
-          name: 'Favorites',
-          presetType: 'favorites',
-          limit: 200,
-        ),
-        SmartRuleSet(
-          id: 'auto_forgotten',
-          name: 'Forgotten Favorites',
-          presetType: 'forgotten_favorites',
-          limit: 50,
-        ),
-        SmartRuleSet(
-          id: 'auto_on_this_day',
-          name: 'On This Day',
-          presetType: 'on_this_day',
-          limit: 50,
-        ),
-      ];
+    SmartRuleSet(
+      id: 'auto_recent',
+      name: 'Recently Added',
+      presetType: 'recently_added',
+      limit: 100,
+    ),
+    SmartRuleSet(
+      id: 'auto_most_played',
+      name: 'Most Played',
+      presetType: 'most_played',
+      limit: 100,
+    ),
+    SmartRuleSet(
+      id: 'auto_never_played',
+      name: 'Never Played',
+      presetType: 'never_played',
+      limit: 200,
+    ),
+    SmartRuleSet(
+      id: 'auto_favorites',
+      name: 'Favorites',
+      presetType: 'favorites',
+      limit: 200,
+    ),
+    SmartRuleSet(
+      id: 'auto_forgotten',
+      name: 'Forgotten Favorites',
+      presetType: 'forgotten_favorites',
+      limit: 50,
+    ),
+    SmartRuleSet(
+      id: 'auto_on_this_day',
+      name: 'On This Day',
+      presetType: 'on_this_day',
+      limit: 50,
+    ),
+  ];
 
   static Future<void> saveBookmarks(List<SongBookmark> bookmarks) =>
       _writeAtomic(
@@ -220,9 +230,12 @@ class MusicPersistenceStore {
   static Future<void> saveEqProfiles(Map<String, DeviceEqProfile> profiles) =>
       _writeAtomic(
         'eq_profiles.json',
-        jsonEncode(profiles.map(
-          (String k, DeviceEqProfile v) => MapEntry<String, dynamic>(k, v.toJson()),
-        )),
+        jsonEncode(
+          profiles.map(
+            (String k, DeviceEqProfile v) =>
+                MapEntry<String, dynamic>(k, v.toJson()),
+          ),
+        ),
       );
 
   static Future<Map<String, DeviceEqProfile>> loadEqProfiles() async {
@@ -230,18 +243,21 @@ class MusicPersistenceStore {
     if (raw == null || raw.isEmpty) return <String, DeviceEqProfile>{};
     try {
       final Map<String, dynamic> m = jsonDecode(raw) as Map<String, dynamic>;
-      return m.map((String k, dynamic v) =>
-          MapEntry<String, DeviceEqProfile>(
-              k, DeviceEqProfile.fromJson(v as Map<String, dynamic>)));
+      return m.map(
+        (String k, dynamic v) => MapEntry<String, DeviceEqProfile>(
+          k,
+          DeviceEqProfile.fromJson(v as Map<String, dynamic>),
+        ),
+      );
     } on Object catch (_) {
       return <String, DeviceEqProfile>{};
     }
   }
 
   static Future<void> savePlayLogs(List<PlayLogEntry> logs) => _writeAtomic(
-        'play_logs.json',
-        jsonEncode(logs.map((PlayLogEntry l) => l.toJson()).toList()),
-      );
+    'play_logs.json',
+    jsonEncode(logs.map((PlayLogEntry l) => l.toJson()).toList()),
+  );
 
   static Future<List<PlayLogEntry>> loadPlayLogs() async {
     final String? raw = await _readSafe('play_logs.json');
@@ -260,8 +276,9 @@ class MusicPersistenceStore {
     final int cutoff = DateTime.now()
         .subtract(const Duration(days: 30))
         .millisecondsSinceEpoch;
-    final List<TagHistoryEntry> pruned =
-        entries.where((TagHistoryEntry e) => e.editedAtMs >= cutoff).toList();
+    final List<TagHistoryEntry> pruned = entries
+        .where((TagHistoryEntry e) => e.editedAtMs >= cutoff)
+        .toList();
     return _writeAtomic(
       'tag_history.json',
       jsonEncode(pruned.map((TagHistoryEntry t) => t.toJson()).toList()),
@@ -274,7 +291,9 @@ class MusicPersistenceStore {
     try {
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
       return list
-          .map((dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>))
+          .map(
+            (dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>),
+          )
           .toList();
     } on Object catch (_) {
       return <TagHistoryEntry>[];

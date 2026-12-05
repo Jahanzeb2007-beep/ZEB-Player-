@@ -30,9 +30,29 @@ class ScanProgress {
 
 class MusicLibraryScanner {
   static const Set<String> _supportedAudioExts = <String>{
-    'mp3', 'm4a', 'aac', 'wma', 'flac', 'opus', 'ogg', 'wav',
-    'alac', 'ape', 'dsf', 'dff', 'wv', 'tta', 'mpc', 'ac3',
-    'eac3', 'dts', 'truehd', 'amr', 'mid', 'midi', 'm4b',
+    'mp3',
+    'm4a',
+    'aac',
+    'wma',
+    'flac',
+    'opus',
+    'ogg',
+    'wav',
+    'alac',
+    'ape',
+    'dsf',
+    'dff',
+    'wv',
+    'tta',
+    'mpc',
+    'ac3',
+    'eac3',
+    'dts',
+    'truehd',
+    'amr',
+    'mid',
+    'midi',
+    'm4b',
   };
 
   bool _cancelRequested = false;
@@ -54,11 +74,9 @@ class MusicLibraryScanner {
 
     for (int i = 0; i < rawRows.length; i++) {
       if (_cancelRequested) {
-        onProgress?.call(ScanProgress(
-          scanned: i,
-          total: rawRows.length,
-          cancelled: true,
-        ));
+        onProgress?.call(
+          ScanProgress(scanned: i, total: rawRows.length, cancelled: true),
+        );
         break;
       }
 
@@ -93,11 +111,19 @@ class MusicLibraryScanner {
       final String reason = playable
           ? ''
           : size <= 0
-              ? 'Empty or unreadable 0-byte file'
-              : 'Unsupported container .$ext';
+          ? 'Empty or unreadable 0-byte file'
+          : 'Unsupported container .$ext';
 
-      final bool lossless = <String>{'flac', 'alac', 'wav', 'ape', 'dsf', 'dff', 'wv', 'tta'}
-          .contains(ext);
+      final bool lossless = <String>{
+        'flac',
+        'alac',
+        'wav',
+        'ape',
+        'dsf',
+        'dff',
+        'wv',
+        'tta',
+      }.contains(ext);
 
       String lyricsPath = '';
       if (path.isNotEmpty) {
@@ -116,51 +142,56 @@ class MusicLibraryScanner {
 
       final String fpLite = '${size}_${durationMs ~/ 1000}_$ext';
 
-      songs.add(SongItem(
-        mediaKey: mediaKey,
-        uri: uri,
-        path: path,
-        fileName: fileName,
-        folderPath: folderPath,
-        folderName: folderName,
-        title: title,
-        artist: artist,
-        album: album,
-        albumArtist: (row['albumArtist'] as String?) ?? '',
-        genre: ((row['genre'] as String?) ?? '').isNotEmpty
-            ? row['genre'] as String
-            : 'Unknown Genre',
-        composer: (row['composer'] as String?) ?? '',
-        trackNo: (row['trackNo'] as num?)?.toInt() ?? 0,
-        discNo: (row['discNo'] as num?)?.toInt() ?? 1,
-        year: (row['year'] as num?)?.toInt() ?? 0,
-        durationMs: durationMs,
-        sizeBytes: size,
-        bitrateKbps: (row['bitrateKbps'] as num?)?.toInt() ?? 0,
-        sampleRateHz: (row['sampleRateHz'] as num?)?.toInt() ?? 44100,
-        bitDepth: (row['bitDepth'] as num?)?.toInt() ?? 16,
-        channels: (row['channels'] as num?)?.toInt() ?? 2,
-        container: ext,
-        codec: (row['codec'] as String?) ?? ext,
-        isLossless: lossless,
-        isPlayable: playable,
-        playabilityReason: reason,
-        artworkPath: (row['artworkPath'] as String?) ?? '',
-        lyricsPath: lyricsPath,
-        addedAtMs: (row['addedAtMs'] as num?)?.toInt() ??
-            DateTime.now().millisecondsSinceEpoch,
-        modifiedAtMs: (row['modifiedAtMs'] as num?)?.toInt() ?? 0,
-        fingerprintLite: fpLite,
-        mojibakeHint: mojibake,
-      ));
+      songs.add(
+        SongItem(
+          mediaKey: mediaKey,
+          uri: uri,
+          path: path,
+          fileName: fileName,
+          folderPath: folderPath,
+          folderName: folderName,
+          title: title,
+          artist: artist,
+          album: album,
+          albumArtist: (row['albumArtist'] as String?) ?? '',
+          genre: ((row['genre'] as String?) ?? '').isNotEmpty
+              ? row['genre'] as String
+              : 'Unknown Genre',
+          composer: (row['composer'] as String?) ?? '',
+          trackNo: (row['trackNo'] as num?)?.toInt() ?? 0,
+          discNo: (row['discNo'] as num?)?.toInt() ?? 1,
+          year: (row['year'] as num?)?.toInt() ?? 0,
+          durationMs: durationMs,
+          sizeBytes: size,
+          bitrateKbps: (row['bitrateKbps'] as num?)?.toInt() ?? 0,
+          sampleRateHz: (row['sampleRateHz'] as num?)?.toInt() ?? 44100,
+          bitDepth: (row['bitDepth'] as num?)?.toInt() ?? 16,
+          channels: (row['channels'] as num?)?.toInt() ?? 2,
+          container: ext,
+          codec: (row['codec'] as String?) ?? ext,
+          isLossless: lossless,
+          isPlayable: playable,
+          playabilityReason: reason,
+          artworkPath: (row['artworkPath'] as String?) ?? '',
+          lyricsPath: lyricsPath,
+          addedAtMs:
+              (row['addedAtMs'] as num?)?.toInt() ??
+              DateTime.now().millisecondsSinceEpoch,
+          modifiedAtMs: (row['modifiedAtMs'] as num?)?.toInt() ?? 0,
+          fingerprintLite: fpLite,
+          mojibakeHint: mojibake,
+        ),
+      );
 
       if (i % 40 == 0 || i == rawRows.length - 1) {
-        onProgress?.call(ScanProgress(
-          scanned: i + 1,
-          total: rawRows.length,
-          currentFile: fileName,
-          completed: i == rawRows.length - 1,
-        ));
+        onProgress?.call(
+          ScanProgress(
+            scanned: i + 1,
+            total: rawRows.length,
+            currentFile: fileName,
+            completed: i == rawRows.length - 1,
+          ),
+        );
         // Yield to UI event loop on large libraries
         await Future<void>.delayed(Duration.zero);
       }
@@ -172,7 +203,9 @@ class MusicLibraryScanner {
       try {
         final Directory d = Directory(dirPath);
         if (!await d.exists()) continue;
-        await for (final FileSystemEntity entity in d.list(followLinks: false)) {
+        await for (final FileSystemEntity entity in d.list(
+          followLinks: false,
+        )) {
           if (entity is File && entity.path.toLowerCase().endsWith('.cue')) {
             final String content = await entity.readAsString();
             cues.add(CueParser.parse(content));
@@ -195,32 +228,40 @@ class MusicLibraryScanner {
     int mojibake = 0;
 
     final List<LibraryHealthIssueItem> issues = <LibraryHealthIssueItem>[];
-    final Map<String, List<SongItem>> byTagDuration = <String, List<SongItem>>{};
-    final Map<String, List<SongItem>> byFingerprint = <String, List<SongItem>>{};
+    final Map<String, List<SongItem>> byTagDuration =
+        <String, List<SongItem>>{};
+    final Map<String, List<SongItem>> byFingerprint =
+        <String, List<SongItem>>{};
 
     for (final SongItem s in songs) {
       if (!s.isPlayable) {
         unplayable++;
-        issues.add(LibraryHealthIssueItem(
-          mediaKey: s.mediaKey,
-          filePath: s.path,
-          issueType: 'unplayable',
-          detail: s.playabilityReason,
-        ));
+        issues.add(
+          LibraryHealthIssueItem(
+            mediaKey: s.mediaKey,
+            filePath: s.path,
+            issueType: 'unplayable',
+            detail: s.playabilityReason,
+          ),
+        );
       }
       if (s.artworkPath.isEmpty) missingArt++;
       if (!s.hasLyrics) missingLyrics++;
-      if (s.artist == 'Unknown Artist' || s.album == 'Unknown Album' || s.year == 0) {
+      if (s.artist == 'Unknown Artist' ||
+          s.album == 'Unknown Album' ||
+          s.year == 0) {
         missingTags++;
       }
       if (s.mojibakeHint.isNotEmpty) {
         mojibake++;
-        issues.add(LibraryHealthIssueItem(
-          mediaKey: s.mediaKey,
-          filePath: s.path,
-          issueType: 'mojibake',
-          detail: 'Possible corrupted text encoding in "${s.title}"',
-        ));
+        issues.add(
+          LibraryHealthIssueItem(
+            mediaKey: s.mediaKey,
+            filePath: s.path,
+            issueType: 'mojibake',
+            detail: 'Possible corrupted text encoding in "${s.title}"',
+          ),
+        );
       }
 
       final String tagKey =
@@ -239,10 +280,12 @@ class MusicLibraryScanner {
       if (list.length > 1) {
         final String sig = list.map((SongItem s) => s.mediaKey).join(',');
         if (reportedPairs.add(sig)) {
-          duplicates.add(DuplicateGroup(
-            reason: 'Matching Title + Artist + Duration',
-            songs: list,
-          ));
+          duplicates.add(
+            DuplicateGroup(
+              reason: 'Matching Title + Artist + Duration',
+              songs: list,
+            ),
+          );
         }
       }
     });
@@ -251,10 +294,12 @@ class MusicLibraryScanner {
       if (list.length > 1) {
         final String sig = list.map((SongItem s) => s.mediaKey).join(',');
         if (reportedPairs.add(sig)) {
-          duplicates.add(DuplicateGroup(
-            reason: 'Matching File Size + Duration + Codec',
-            songs: list,
-          ));
+          duplicates.add(
+            DuplicateGroup(
+              reason: 'Matching File Size + Duration + Codec',
+              songs: list,
+            ),
+          );
         }
       }
     });

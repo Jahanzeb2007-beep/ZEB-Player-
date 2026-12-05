@@ -11,59 +11,92 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, FolderRow> {
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _pathMeta = const VerificationMeta('path');
   @override
   late final GeneratedColumn<String> path = GeneratedColumn<String>(
-      'path', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _parentIdMeta =
-      const VerificationMeta('parentId');
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
   @override
   late final GeneratedColumn<int> parentId = GeneratedColumn<int>(
-      'parent_id', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _itemCountMeta =
-      const VerificationMeta('itemCount');
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _itemCountMeta = const VerificationMeta(
+    'itemCount',
+  );
   @override
   late final GeneratedColumn<int> itemCount = GeneratedColumn<int>(
-      'item_count', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _isHiddenMeta =
-      const VerificationMeta('isHidden');
+    'item_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
   @override
   late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
-      'is_hidden', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_hidden" IN (0, 1))'),
-      defaultValue: const Constant(false));
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, path, name, parentId, itemCount, isHidden];
+  List<GeneratedColumn> get $columns => [
+    id,
+    path,
+    name,
+    parentId,
+    itemCount,
+    isHidden,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'folders';
   @override
-  VerificationContext validateIntegrity(Insertable<FolderRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<FolderRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -71,27 +104,37 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, FolderRow> {
     }
     if (data.containsKey('path')) {
       context.handle(
-          _pathMeta, path.isAcceptableOrUnknown(data['path']!, _pathMeta));
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
     } else if (isInserting) {
       context.missing(_pathMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('parent_id')) {
-      context.handle(_parentIdMeta,
-          parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta));
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
     }
     if (data.containsKey('item_count')) {
-      context.handle(_itemCountMeta,
-          itemCount.isAcceptableOrUnknown(data['item_count']!, _itemCountMeta));
+      context.handle(
+        _itemCountMeta,
+        itemCount.isAcceptableOrUnknown(data['item_count']!, _itemCountMeta),
+      );
     }
     if (data.containsKey('is_hidden')) {
-      context.handle(_isHiddenMeta,
-          isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta));
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
     }
     return context;
   }
@@ -102,18 +145,30 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, FolderRow> {
   FolderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return FolderRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      path: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}path'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      parentId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}parent_id']),
-      itemCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}item_count'])!,
-      isHidden: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_hidden'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parent_id'],
+      ),
+      itemCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_count'],
+      )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
     );
   }
 
@@ -130,13 +185,14 @@ class FolderRow extends DataClass implements Insertable<FolderRow> {
   final int? parentId;
   final int itemCount;
   final bool isHidden;
-  const FolderRow(
-      {required this.id,
-      required this.path,
-      required this.name,
-      this.parentId,
-      required this.itemCount,
-      required this.isHidden});
+  const FolderRow({
+    required this.id,
+    required this.path,
+    required this.name,
+    this.parentId,
+    required this.itemCount,
+    required this.isHidden,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -164,8 +220,10 @@ class FolderRow extends DataClass implements Insertable<FolderRow> {
     );
   }
 
-  factory FolderRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory FolderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FolderRow(
       id: serializer.fromJson<int>(json['id']),
@@ -189,21 +247,21 @@ class FolderRow extends DataClass implements Insertable<FolderRow> {
     };
   }
 
-  FolderRow copyWith(
-          {int? id,
-          String? path,
-          String? name,
-          Value<int?> parentId = const Value.absent(),
-          int? itemCount,
-          bool? isHidden}) =>
-      FolderRow(
-        id: id ?? this.id,
-        path: path ?? this.path,
-        name: name ?? this.name,
-        parentId: parentId.present ? parentId.value : this.parentId,
-        itemCount: itemCount ?? this.itemCount,
-        isHidden: isHidden ?? this.isHidden,
-      );
+  FolderRow copyWith({
+    int? id,
+    String? path,
+    String? name,
+    Value<int?> parentId = const Value.absent(),
+    int? itemCount,
+    bool? isHidden,
+  }) => FolderRow(
+    id: id ?? this.id,
+    path: path ?? this.path,
+    name: name ?? this.name,
+    parentId: parentId.present ? parentId.value : this.parentId,
+    itemCount: itemCount ?? this.itemCount,
+    isHidden: isHidden ?? this.isHidden,
+  );
   FolderRow copyWithCompanion(FoldersCompanion data) {
     return FolderRow(
       id: data.id.present ? data.id.value : this.id,
@@ -265,8 +323,8 @@ class FoldersCompanion extends UpdateCompanion<FolderRow> {
     this.parentId = const Value.absent(),
     this.itemCount = const Value.absent(),
     this.isHidden = const Value.absent(),
-  })  : path = Value(path),
-        name = Value(name);
+  }) : path = Value(path),
+       name = Value(name);
   static Insertable<FolderRow> custom({
     Expression<int>? id,
     Expression<String>? path,
@@ -285,13 +343,14 @@ class FoldersCompanion extends UpdateCompanion<FolderRow> {
     });
   }
 
-  FoldersCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? path,
-      Value<String>? name,
-      Value<int?>? parentId,
-      Value<int>? itemCount,
-      Value<bool>? isHidden}) {
+  FoldersCompanion copyWith({
+    Value<int>? id,
+    Value<String>? path,
+    Value<String>? name,
+    Value<int?>? parentId,
+    Value<int>? itemCount,
+    Value<bool>? isHidden,
+  }) {
     return FoldersCompanion(
       id: id ?? this.id,
       path: path ?? this.path,
@@ -349,210 +408,299 @@ class $MediaItemsTable extends MediaItems
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _mediaKeyMeta =
-      const VerificationMeta('mediaKey');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mediaKeyMeta = const VerificationMeta(
+    'mediaKey',
+  );
   @override
   late final GeneratedColumn<String> mediaKey = GeneratedColumn<String>(
-      'media_key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'media_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _uriMeta = const VerificationMeta('uri');
   @override
   late final GeneratedColumn<String> uri = GeneratedColumn<String>(
-      'uri', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
-  static const VerificationMeta _fileNameMeta =
-      const VerificationMeta('fileName');
+    'uri',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
   @override
   late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
-      'file_name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _folderIdMeta =
-      const VerificationMeta('folderId');
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
   @override
   late final GeneratedColumn<int> folderId = GeneratedColumn<int>(
-      'folder_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES folders (id)'));
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES folders (id)',
+    ),
+  );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
-      'type', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('video'));
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('video'),
+  );
   static const VerificationMeta _sizeMeta = const VerificationMeta('size');
   @override
   late final GeneratedColumn<int> size = GeneratedColumn<int>(
-      'size', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _durationMsMeta =
-      const VerificationMeta('durationMs');
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
   @override
   late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
-      'duration_ms', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _modifiedAtMeta =
-      const VerificationMeta('modifiedAt');
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
   @override
   late final GeneratedColumn<int> modifiedAt = GeneratedColumn<int>(
-      'modified_at', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _addedAtMeta =
-      const VerificationMeta('addedAt');
+    'modified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
   @override
   late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
-      'added_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   static const VerificationMeta _mimeMeta = const VerificationMeta('mime');
   @override
   late final GeneratedColumn<String> mime = GeneratedColumn<String>(
-      'mime', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _containerMeta =
-      const VerificationMeta('container');
+    'mime',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _containerMeta = const VerificationMeta(
+    'container',
+  );
   @override
   late final GeneratedColumn<String> container = GeneratedColumn<String>(
-      'container', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _bitrateMeta =
-      const VerificationMeta('bitrate');
+    'container',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bitrateMeta = const VerificationMeta(
+    'bitrate',
+  );
   @override
   late final GeneratedColumn<int> bitrate = GeneratedColumn<int>(
-      'bitrate', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _isMissingMeta =
-      const VerificationMeta('isMissing');
+    'bitrate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isMissingMeta = const VerificationMeta(
+    'isMissing',
+  );
   @override
   late final GeneratedColumn<bool> isMissing = GeneratedColumn<bool>(
-      'is_missing', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_missing" IN (0, 1))'),
-      defaultValue: const Constant(false));
+    'is_missing',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_missing" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _isNewMeta = const VerificationMeta('isNew');
   @override
   late final GeneratedColumn<bool> isNew = GeneratedColumn<bool>(
-      'is_new', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_new" IN (0, 1))'),
-      defaultValue: const Constant(true));
+    'is_new',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_new" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        id,
-        mediaKey,
-        uri,
-        fileName,
-        folderId,
-        type,
-        size,
-        durationMs,
-        modifiedAt,
-        addedAt,
-        mime,
-        container,
-        bitrate,
-        isMissing,
-        isNew
-      ];
+    id,
+    mediaKey,
+    uri,
+    fileName,
+    folderId,
+    type,
+    size,
+    durationMs,
+    modifiedAt,
+    addedAt,
+    mime,
+    container,
+    bitrate,
+    isMissing,
+    isNew,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'media_items';
   @override
-  VerificationContext validateIntegrity(Insertable<MediaItemRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<MediaItemRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('media_key')) {
-      context.handle(_mediaKeyMeta,
-          mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta));
+      context.handle(
+        _mediaKeyMeta,
+        mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaKeyMeta);
     }
     if (data.containsKey('uri')) {
       context.handle(
-          _uriMeta, uri.isAcceptableOrUnknown(data['uri']!, _uriMeta));
+        _uriMeta,
+        uri.isAcceptableOrUnknown(data['uri']!, _uriMeta),
+      );
     } else if (isInserting) {
       context.missing(_uriMeta);
     }
     if (data.containsKey('file_name')) {
-      context.handle(_fileNameMeta,
-          fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta));
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
     } else if (isInserting) {
       context.missing(_fileNameMeta);
     }
     if (data.containsKey('folder_id')) {
-      context.handle(_folderIdMeta,
-          folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta));
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
     }
     if (data.containsKey('type')) {
       context.handle(
-          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
     }
     if (data.containsKey('size')) {
       context.handle(
-          _sizeMeta, size.isAcceptableOrUnknown(data['size']!, _sizeMeta));
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
     }
     if (data.containsKey('duration_ms')) {
       context.handle(
-          _durationMsMeta,
-          durationMs.isAcceptableOrUnknown(
-              data['duration_ms']!, _durationMsMeta));
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
     }
     if (data.containsKey('modified_at')) {
       context.handle(
-          _modifiedAtMeta,
-          modifiedAt.isAcceptableOrUnknown(
-              data['modified_at']!, _modifiedAtMeta));
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
     }
     if (data.containsKey('added_at')) {
-      context.handle(_addedAtMeta,
-          addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta));
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
     }
     if (data.containsKey('mime')) {
       context.handle(
-          _mimeMeta, mime.isAcceptableOrUnknown(data['mime']!, _mimeMeta));
+        _mimeMeta,
+        mime.isAcceptableOrUnknown(data['mime']!, _mimeMeta),
+      );
     }
     if (data.containsKey('container')) {
-      context.handle(_containerMeta,
-          container.isAcceptableOrUnknown(data['container']!, _containerMeta));
+      context.handle(
+        _containerMeta,
+        container.isAcceptableOrUnknown(data['container']!, _containerMeta),
+      );
     }
     if (data.containsKey('bitrate')) {
-      context.handle(_bitrateMeta,
-          bitrate.isAcceptableOrUnknown(data['bitrate']!, _bitrateMeta));
+      context.handle(
+        _bitrateMeta,
+        bitrate.isAcceptableOrUnknown(data['bitrate']!, _bitrateMeta),
+      );
     }
     if (data.containsKey('is_missing')) {
-      context.handle(_isMissingMeta,
-          isMissing.isAcceptableOrUnknown(data['is_missing']!, _isMissingMeta));
+      context.handle(
+        _isMissingMeta,
+        isMissing.isAcceptableOrUnknown(data['is_missing']!, _isMissingMeta),
+      );
     }
     if (data.containsKey('is_new')) {
       context.handle(
-          _isNewMeta, isNew.isAcceptableOrUnknown(data['is_new']!, _isNewMeta));
+        _isNewMeta,
+        isNew.isAcceptableOrUnknown(data['is_new']!, _isNewMeta),
+      );
     }
     return context;
   }
@@ -563,36 +711,66 @@ class $MediaItemsTable extends MediaItems
   MediaItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MediaItemRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      mediaKey: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}media_key'])!,
-      uri: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}uri'])!,
-      fileName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}file_name'])!,
-      folderId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}folder_id']),
-      type: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
-      size: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}size'])!,
-      durationMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}duration_ms'])!,
-      modifiedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}modified_at'])!,
-      addedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}added_at'])!,
-      mime: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}mime']),
-      container: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}container']),
-      bitrate: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}bitrate']),
-      isMissing: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_missing'])!,
-      isNew: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_new'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_key'],
+      )!,
+      uri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uri'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}folder_id'],
+      ),
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}modified_at'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+      mime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime'],
+      ),
+      container: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}container'],
+      ),
+      bitrate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bitrate'],
+      ),
+      isMissing: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_missing'],
+      )!,
+      isNew: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_new'],
+      )!,
     );
   }
 
@@ -624,22 +802,23 @@ class MediaItemRow extends DataClass implements Insertable<MediaItemRow> {
   final int? bitrate;
   final bool isMissing;
   final bool isNew;
-  const MediaItemRow(
-      {required this.id,
-      required this.mediaKey,
-      required this.uri,
-      required this.fileName,
-      this.folderId,
-      required this.type,
-      required this.size,
-      required this.durationMs,
-      required this.modifiedAt,
-      required this.addedAt,
-      this.mime,
-      this.container,
-      this.bitrate,
-      required this.isMissing,
-      required this.isNew});
+  const MediaItemRow({
+    required this.id,
+    required this.mediaKey,
+    required this.uri,
+    required this.fileName,
+    this.folderId,
+    required this.type,
+    required this.size,
+    required this.durationMs,
+    required this.modifiedAt,
+    required this.addedAt,
+    this.mime,
+    this.container,
+    this.bitrate,
+    required this.isMissing,
+    required this.isNew,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -695,8 +874,10 @@ class MediaItemRow extends DataClass implements Insertable<MediaItemRow> {
     );
   }
 
-  factory MediaItemRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory MediaItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MediaItemRow(
       id: serializer.fromJson<int>(json['id']),
@@ -738,39 +919,39 @@ class MediaItemRow extends DataClass implements Insertable<MediaItemRow> {
     };
   }
 
-  MediaItemRow copyWith(
-          {int? id,
-          String? mediaKey,
-          String? uri,
-          String? fileName,
-          Value<int?> folderId = const Value.absent(),
-          String? type,
-          int? size,
-          int? durationMs,
-          int? modifiedAt,
-          DateTime? addedAt,
-          Value<String?> mime = const Value.absent(),
-          Value<String?> container = const Value.absent(),
-          Value<int?> bitrate = const Value.absent(),
-          bool? isMissing,
-          bool? isNew}) =>
-      MediaItemRow(
-        id: id ?? this.id,
-        mediaKey: mediaKey ?? this.mediaKey,
-        uri: uri ?? this.uri,
-        fileName: fileName ?? this.fileName,
-        folderId: folderId.present ? folderId.value : this.folderId,
-        type: type ?? this.type,
-        size: size ?? this.size,
-        durationMs: durationMs ?? this.durationMs,
-        modifiedAt: modifiedAt ?? this.modifiedAt,
-        addedAt: addedAt ?? this.addedAt,
-        mime: mime.present ? mime.value : this.mime,
-        container: container.present ? container.value : this.container,
-        bitrate: bitrate.present ? bitrate.value : this.bitrate,
-        isMissing: isMissing ?? this.isMissing,
-        isNew: isNew ?? this.isNew,
-      );
+  MediaItemRow copyWith({
+    int? id,
+    String? mediaKey,
+    String? uri,
+    String? fileName,
+    Value<int?> folderId = const Value.absent(),
+    String? type,
+    int? size,
+    int? durationMs,
+    int? modifiedAt,
+    DateTime? addedAt,
+    Value<String?> mime = const Value.absent(),
+    Value<String?> container = const Value.absent(),
+    Value<int?> bitrate = const Value.absent(),
+    bool? isMissing,
+    bool? isNew,
+  }) => MediaItemRow(
+    id: id ?? this.id,
+    mediaKey: mediaKey ?? this.mediaKey,
+    uri: uri ?? this.uri,
+    fileName: fileName ?? this.fileName,
+    folderId: folderId.present ? folderId.value : this.folderId,
+    type: type ?? this.type,
+    size: size ?? this.size,
+    durationMs: durationMs ?? this.durationMs,
+    modifiedAt: modifiedAt ?? this.modifiedAt,
+    addedAt: addedAt ?? this.addedAt,
+    mime: mime.present ? mime.value : this.mime,
+    container: container.present ? container.value : this.container,
+    bitrate: bitrate.present ? bitrate.value : this.bitrate,
+    isMissing: isMissing ?? this.isMissing,
+    isNew: isNew ?? this.isNew,
+  );
   MediaItemRow copyWithCompanion(MediaItemsCompanion data) {
     return MediaItemRow(
       id: data.id.present ? data.id.value : this.id,
@@ -780,10 +961,12 @@ class MediaItemRow extends DataClass implements Insertable<MediaItemRow> {
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       type: data.type.present ? data.type.value : this.type,
       size: data.size.present ? data.size.value : this.size,
-      durationMs:
-          data.durationMs.present ? data.durationMs.value : this.durationMs,
-      modifiedAt:
-          data.modifiedAt.present ? data.modifiedAt.value : this.modifiedAt,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
       mime: data.mime.present ? data.mime.value : this.mime,
       container: data.container.present ? data.container.value : this.container,
@@ -817,21 +1000,22 @@ class MediaItemRow extends DataClass implements Insertable<MediaItemRow> {
 
   @override
   int get hashCode => Object.hash(
-      id,
-      mediaKey,
-      uri,
-      fileName,
-      folderId,
-      type,
-      size,
-      durationMs,
-      modifiedAt,
-      addedAt,
-      mime,
-      container,
-      bitrate,
-      isMissing,
-      isNew);
+    id,
+    mediaKey,
+    uri,
+    fileName,
+    folderId,
+    type,
+    size,
+    durationMs,
+    modifiedAt,
+    addedAt,
+    mime,
+    container,
+    bitrate,
+    isMissing,
+    isNew,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -902,9 +1086,9 @@ class MediaItemsCompanion extends UpdateCompanion<MediaItemRow> {
     this.bitrate = const Value.absent(),
     this.isMissing = const Value.absent(),
     this.isNew = const Value.absent(),
-  })  : mediaKey = Value(mediaKey),
-        uri = Value(uri),
-        fileName = Value(fileName);
+  }) : mediaKey = Value(mediaKey),
+       uri = Value(uri),
+       fileName = Value(fileName);
   static Insertable<MediaItemRow> custom({
     Expression<int>? id,
     Expression<String>? mediaKey,
@@ -941,22 +1125,23 @@ class MediaItemsCompanion extends UpdateCompanion<MediaItemRow> {
     });
   }
 
-  MediaItemsCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? mediaKey,
-      Value<String>? uri,
-      Value<String>? fileName,
-      Value<int?>? folderId,
-      Value<String>? type,
-      Value<int>? size,
-      Value<int>? durationMs,
-      Value<int>? modifiedAt,
-      Value<DateTime>? addedAt,
-      Value<String?>? mime,
-      Value<String?>? container,
-      Value<int?>? bitrate,
-      Value<bool>? isMissing,
-      Value<bool>? isNew}) {
+  MediaItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? mediaKey,
+    Value<String>? uri,
+    Value<String>? fileName,
+    Value<int?>? folderId,
+    Value<String>? type,
+    Value<int>? size,
+    Value<int>? durationMs,
+    Value<int>? modifiedAt,
+    Value<DateTime>? addedAt,
+    Value<String?>? mime,
+    Value<String?>? container,
+    Value<int?>? bitrate,
+    Value<bool>? isMissing,
+    Value<bool>? isNew,
+  }) {
     return MediaItemsCompanion(
       id: id ?? this.id,
       mediaKey: mediaKey ?? this.mediaKey,
@@ -1059,148 +1244,215 @@ class $MediaTracksTable extends MediaTracks
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES media_items (id) ON DELETE CASCADE'));
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_items (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-      'kind', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _codecMeta = const VerificationMeta('codec');
   @override
   late final GeneratedColumn<String> codec = GeneratedColumn<String>(
-      'codec', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _languageMeta =
-      const VerificationMeta('language');
+    'codec',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
   @override
   late final GeneratedColumn<String> language = GeneratedColumn<String>(
-      'language', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _widthMeta = const VerificationMeta('width');
   @override
   late final GeneratedColumn<int> width = GeneratedColumn<int>(
-      'width', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _heightMeta = const VerificationMeta('height');
   @override
   late final GeneratedColumn<int> height = GeneratedColumn<int>(
-      'height', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fpsMeta = const VerificationMeta('fps');
   @override
   late final GeneratedColumn<double> fps = GeneratedColumn<double>(
-      'fps', aliasedName, true,
-      type: DriftSqlType.double, requiredDuringInsert: false);
-  static const VerificationMeta _channelsMeta =
-      const VerificationMeta('channels');
+    'fps',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _channelsMeta = const VerificationMeta(
+    'channels',
+  );
   @override
   late final GeneratedColumn<int> channels = GeneratedColumn<int>(
-      'channels', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _sampleRateMeta =
-      const VerificationMeta('sampleRate');
+    'channels',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sampleRateMeta = const VerificationMeta(
+    'sampleRate',
+  );
   @override
   late final GeneratedColumn<int> sampleRate = GeneratedColumn<int>(
-      'sample_rate', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _isExternalMeta =
-      const VerificationMeta('isExternal');
+    'sample_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isExternalMeta = const VerificationMeta(
+    'isExternal',
+  );
   @override
   late final GeneratedColumn<bool> isExternal = GeneratedColumn<bool>(
-      'is_external', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_external" IN (0, 1))'),
-      defaultValue: const Constant(false));
+    'is_external',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_external" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        id,
-        mediaId,
-        kind,
-        codec,
-        language,
-        width,
-        height,
-        fps,
-        channels,
-        sampleRate,
-        isExternal
-      ];
+    id,
+    mediaId,
+    kind,
+    codec,
+    language,
+    width,
+    height,
+    fps,
+    channels,
+    sampleRate,
+    isExternal,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'media_tracks';
   @override
-  VerificationContext validateIntegrity(Insertable<MediaTrackRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<MediaTrackRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaIdMeta);
     }
     if (data.containsKey('kind')) {
       context.handle(
-          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('codec')) {
       context.handle(
-          _codecMeta, codec.isAcceptableOrUnknown(data['codec']!, _codecMeta));
+        _codecMeta,
+        codec.isAcceptableOrUnknown(data['codec']!, _codecMeta),
+      );
     }
     if (data.containsKey('language')) {
-      context.handle(_languageMeta,
-          language.isAcceptableOrUnknown(data['language']!, _languageMeta));
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
     }
     if (data.containsKey('width')) {
       context.handle(
-          _widthMeta, width.isAcceptableOrUnknown(data['width']!, _widthMeta));
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
     }
     if (data.containsKey('height')) {
-      context.handle(_heightMeta,
-          height.isAcceptableOrUnknown(data['height']!, _heightMeta));
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
     }
     if (data.containsKey('fps')) {
       context.handle(
-          _fpsMeta, fps.isAcceptableOrUnknown(data['fps']!, _fpsMeta));
+        _fpsMeta,
+        fps.isAcceptableOrUnknown(data['fps']!, _fpsMeta),
+      );
     }
     if (data.containsKey('channels')) {
-      context.handle(_channelsMeta,
-          channels.isAcceptableOrUnknown(data['channels']!, _channelsMeta));
+      context.handle(
+        _channelsMeta,
+        channels.isAcceptableOrUnknown(data['channels']!, _channelsMeta),
+      );
     }
     if (data.containsKey('sample_rate')) {
       context.handle(
-          _sampleRateMeta,
-          sampleRate.isAcceptableOrUnknown(
-              data['sample_rate']!, _sampleRateMeta));
+        _sampleRateMeta,
+        sampleRate.isAcceptableOrUnknown(data['sample_rate']!, _sampleRateMeta),
+      );
     }
     if (data.containsKey('is_external')) {
       context.handle(
-          _isExternalMeta,
-          isExternal.isAcceptableOrUnknown(
-              data['is_external']!, _isExternalMeta));
+        _isExternalMeta,
+        isExternal.isAcceptableOrUnknown(data['is_external']!, _isExternalMeta),
+      );
     }
     return context;
   }
@@ -1211,28 +1463,50 @@ class $MediaTracksTable extends MediaTracks
   MediaTrackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MediaTrackRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      kind: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
-      codec: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}codec']),
-      language: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}language']),
-      width: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}width']),
-      height: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}height']),
-      fps: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}fps']),
-      channels: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}channels']),
-      sampleRate: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}sample_rate']),
-      isExternal: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_external'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      codec: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}codec'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      fps: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fps'],
+      ),
+      channels: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}channels'],
+      ),
+      sampleRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sample_rate'],
+      ),
+      isExternal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_external'],
+      )!,
     );
   }
 
@@ -1256,18 +1530,19 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
   final int? channels;
   final int? sampleRate;
   final bool isExternal;
-  const MediaTrackRow(
-      {required this.id,
-      required this.mediaId,
-      required this.kind,
-      this.codec,
-      this.language,
-      this.width,
-      this.height,
-      this.fps,
-      this.channels,
-      this.sampleRate,
-      required this.isExternal});
+  const MediaTrackRow({
+    required this.id,
+    required this.mediaId,
+    required this.kind,
+    this.codec,
+    this.language,
+    this.width,
+    this.height,
+    this.fps,
+    this.channels,
+    this.sampleRate,
+    required this.isExternal,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1304,15 +1579,18 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
       id: Value(id),
       mediaId: Value(mediaId),
       kind: Value(kind),
-      codec:
-          codec == null && nullToAbsent ? const Value.absent() : Value(codec),
+      codec: codec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(codec),
       language: language == null && nullToAbsent
           ? const Value.absent()
           : Value(language),
-      width:
-          width == null && nullToAbsent ? const Value.absent() : Value(width),
-      height:
-          height == null && nullToAbsent ? const Value.absent() : Value(height),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
       fps: fps == null && nullToAbsent ? const Value.absent() : Value(fps),
       channels: channels == null && nullToAbsent
           ? const Value.absent()
@@ -1324,8 +1602,10 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
     );
   }
 
-  factory MediaTrackRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory MediaTrackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MediaTrackRow(
       id: serializer.fromJson<int>(json['id']),
@@ -1359,31 +1639,31 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
     };
   }
 
-  MediaTrackRow copyWith(
-          {int? id,
-          int? mediaId,
-          String? kind,
-          Value<String?> codec = const Value.absent(),
-          Value<String?> language = const Value.absent(),
-          Value<int?> width = const Value.absent(),
-          Value<int?> height = const Value.absent(),
-          Value<double?> fps = const Value.absent(),
-          Value<int?> channels = const Value.absent(),
-          Value<int?> sampleRate = const Value.absent(),
-          bool? isExternal}) =>
-      MediaTrackRow(
-        id: id ?? this.id,
-        mediaId: mediaId ?? this.mediaId,
-        kind: kind ?? this.kind,
-        codec: codec.present ? codec.value : this.codec,
-        language: language.present ? language.value : this.language,
-        width: width.present ? width.value : this.width,
-        height: height.present ? height.value : this.height,
-        fps: fps.present ? fps.value : this.fps,
-        channels: channels.present ? channels.value : this.channels,
-        sampleRate: sampleRate.present ? sampleRate.value : this.sampleRate,
-        isExternal: isExternal ?? this.isExternal,
-      );
+  MediaTrackRow copyWith({
+    int? id,
+    int? mediaId,
+    String? kind,
+    Value<String?> codec = const Value.absent(),
+    Value<String?> language = const Value.absent(),
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    Value<double?> fps = const Value.absent(),
+    Value<int?> channels = const Value.absent(),
+    Value<int?> sampleRate = const Value.absent(),
+    bool? isExternal,
+  }) => MediaTrackRow(
+    id: id ?? this.id,
+    mediaId: mediaId ?? this.mediaId,
+    kind: kind ?? this.kind,
+    codec: codec.present ? codec.value : this.codec,
+    language: language.present ? language.value : this.language,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    fps: fps.present ? fps.value : this.fps,
+    channels: channels.present ? channels.value : this.channels,
+    sampleRate: sampleRate.present ? sampleRate.value : this.sampleRate,
+    isExternal: isExternal ?? this.isExternal,
+  );
   MediaTrackRow copyWithCompanion(MediaTracksCompanion data) {
     return MediaTrackRow(
       id: data.id.present ? data.id.value : this.id,
@@ -1395,10 +1675,12 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
       height: data.height.present ? data.height.value : this.height,
       fps: data.fps.present ? data.fps.value : this.fps,
       channels: data.channels.present ? data.channels.value : this.channels,
-      sampleRate:
-          data.sampleRate.present ? data.sampleRate.value : this.sampleRate,
-      isExternal:
-          data.isExternal.present ? data.isExternal.value : this.isExternal,
+      sampleRate: data.sampleRate.present
+          ? data.sampleRate.value
+          : this.sampleRate,
+      isExternal: data.isExternal.present
+          ? data.isExternal.value
+          : this.isExternal,
     );
   }
 
@@ -1421,8 +1703,19 @@ class MediaTrackRow extends DataClass implements Insertable<MediaTrackRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, mediaId, kind, codec, language, width,
-      height, fps, channels, sampleRate, isExternal);
+  int get hashCode => Object.hash(
+    id,
+    mediaId,
+    kind,
+    codec,
+    language,
+    width,
+    height,
+    fps,
+    channels,
+    sampleRate,
+    isExternal,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1477,8 +1770,8 @@ class MediaTracksCompanion extends UpdateCompanion<MediaTrackRow> {
     this.channels = const Value.absent(),
     this.sampleRate = const Value.absent(),
     this.isExternal = const Value.absent(),
-  })  : mediaId = Value(mediaId),
-        kind = Value(kind);
+  }) : mediaId = Value(mediaId),
+       kind = Value(kind);
   static Insertable<MediaTrackRow> custom({
     Expression<int>? id,
     Expression<int>? mediaId,
@@ -1507,18 +1800,19 @@ class MediaTracksCompanion extends UpdateCompanion<MediaTrackRow> {
     });
   }
 
-  MediaTracksCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? mediaId,
-      Value<String>? kind,
-      Value<String?>? codec,
-      Value<String?>? language,
-      Value<int?>? width,
-      Value<int?>? height,
-      Value<double?>? fps,
-      Value<int?>? channels,
-      Value<int?>? sampleRate,
-      Value<bool>? isExternal}) {
+  MediaTracksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? mediaId,
+    Value<String>? kind,
+    Value<String?>? codec,
+    Value<String?>? language,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<double?>? fps,
+    Value<int?>? channels,
+    Value<int?>? sampleRate,
+    Value<bool>? isExternal,
+  }) {
     return MediaTracksCompanion(
       id: id ?? this.id,
       mediaId: mediaId ?? this.mediaId,
@@ -1601,82 +1895,127 @@ class $SubtitleFilesTable extends SubtitleFiles
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES media_items (id) ON DELETE CASCADE'));
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_items (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _pathMeta = const VerificationMeta('path');
   @override
   late final GeneratedColumn<String> path = GeneratedColumn<String>(
-      'path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _formatMeta = const VerificationMeta('format');
   @override
   late final GeneratedColumn<String> format = GeneratedColumn<String>(
-      'format', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _languageMeta =
-      const VerificationMeta('language');
+    'format',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
   @override
   late final GeneratedColumn<String> language = GeneratedColumn<String>(
-      'language', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _encodingMeta =
-      const VerificationMeta('encoding');
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _encodingMeta = const VerificationMeta(
+    'encoding',
+  );
   @override
   late final GeneratedColumn<String> encoding = GeneratedColumn<String>(
-      'encoding', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'encoding',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, mediaId, path, format, language, encoding];
+  List<GeneratedColumn> get $columns => [
+    id,
+    mediaId,
+    path,
+    format,
+    language,
+    encoding,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'subtitle_files';
   @override
-  VerificationContext validateIntegrity(Insertable<SubtitleFileRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<SubtitleFileRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaIdMeta);
     }
     if (data.containsKey('path')) {
       context.handle(
-          _pathMeta, path.isAcceptableOrUnknown(data['path']!, _pathMeta));
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
     } else if (isInserting) {
       context.missing(_pathMeta);
     }
     if (data.containsKey('format')) {
-      context.handle(_formatMeta,
-          format.isAcceptableOrUnknown(data['format']!, _formatMeta));
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
     }
     if (data.containsKey('language')) {
-      context.handle(_languageMeta,
-          language.isAcceptableOrUnknown(data['language']!, _languageMeta));
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
     }
     if (data.containsKey('encoding')) {
-      context.handle(_encodingMeta,
-          encoding.isAcceptableOrUnknown(data['encoding']!, _encodingMeta));
+      context.handle(
+        _encodingMeta,
+        encoding.isAcceptableOrUnknown(data['encoding']!, _encodingMeta),
+      );
     }
     return context;
   }
@@ -1687,18 +2026,30 @@ class $SubtitleFilesTable extends SubtitleFiles
   SubtitleFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SubtitleFileRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      path: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}path'])!,
-      format: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}format']),
-      language: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}language']),
-      encoding: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}encoding']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      encoding: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encoding'],
+      ),
     );
   }
 
@@ -1715,13 +2066,14 @@ class SubtitleFileRow extends DataClass implements Insertable<SubtitleFileRow> {
   final String? format;
   final String? language;
   final String? encoding;
-  const SubtitleFileRow(
-      {required this.id,
-      required this.mediaId,
-      required this.path,
-      this.format,
-      this.language,
-      this.encoding});
+  const SubtitleFileRow({
+    required this.id,
+    required this.mediaId,
+    required this.path,
+    this.format,
+    this.language,
+    this.encoding,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1745,8 +2097,9 @@ class SubtitleFileRow extends DataClass implements Insertable<SubtitleFileRow> {
       id: Value(id),
       mediaId: Value(mediaId),
       path: Value(path),
-      format:
-          format == null && nullToAbsent ? const Value.absent() : Value(format),
+      format: format == null && nullToAbsent
+          ? const Value.absent()
+          : Value(format),
       language: language == null && nullToAbsent
           ? const Value.absent()
           : Value(language),
@@ -1756,8 +2109,10 @@ class SubtitleFileRow extends DataClass implements Insertable<SubtitleFileRow> {
     );
   }
 
-  factory SubtitleFileRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory SubtitleFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SubtitleFileRow(
       id: serializer.fromJson<int>(json['id']),
@@ -1781,21 +2136,21 @@ class SubtitleFileRow extends DataClass implements Insertable<SubtitleFileRow> {
     };
   }
 
-  SubtitleFileRow copyWith(
-          {int? id,
-          int? mediaId,
-          String? path,
-          Value<String?> format = const Value.absent(),
-          Value<String?> language = const Value.absent(),
-          Value<String?> encoding = const Value.absent()}) =>
-      SubtitleFileRow(
-        id: id ?? this.id,
-        mediaId: mediaId ?? this.mediaId,
-        path: path ?? this.path,
-        format: format.present ? format.value : this.format,
-        language: language.present ? language.value : this.language,
-        encoding: encoding.present ? encoding.value : this.encoding,
-      );
+  SubtitleFileRow copyWith({
+    int? id,
+    int? mediaId,
+    String? path,
+    Value<String?> format = const Value.absent(),
+    Value<String?> language = const Value.absent(),
+    Value<String?> encoding = const Value.absent(),
+  }) => SubtitleFileRow(
+    id: id ?? this.id,
+    mediaId: mediaId ?? this.mediaId,
+    path: path ?? this.path,
+    format: format.present ? format.value : this.format,
+    language: language.present ? language.value : this.language,
+    encoding: encoding.present ? encoding.value : this.encoding,
+  );
   SubtitleFileRow copyWithCompanion(SubtitleFilesCompanion data) {
     return SubtitleFileRow(
       id: data.id.present ? data.id.value : this.id,
@@ -1857,8 +2212,8 @@ class SubtitleFilesCompanion extends UpdateCompanion<SubtitleFileRow> {
     this.format = const Value.absent(),
     this.language = const Value.absent(),
     this.encoding = const Value.absent(),
-  })  : mediaId = Value(mediaId),
-        path = Value(path);
+  }) : mediaId = Value(mediaId),
+       path = Value(path);
   static Insertable<SubtitleFileRow> custom({
     Expression<int>? id,
     Expression<int>? mediaId,
@@ -1877,13 +2232,14 @@ class SubtitleFilesCompanion extends UpdateCompanion<SubtitleFileRow> {
     });
   }
 
-  SubtitleFilesCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? mediaId,
-      Value<String>? path,
-      Value<String?>? format,
-      Value<String?>? language,
-      Value<String?>? encoding}) {
+  SubtitleFilesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? mediaId,
+    Value<String>? path,
+    Value<String?>? format,
+    Value<String?>? language,
+    Value<String?>? encoding,
+  }) {
     return SubtitleFilesCompanion(
       id: id ?? this.id,
       mediaId: mediaId ?? this.mediaId,
@@ -1941,49 +2297,79 @@ class $SubtitleCuesTable extends SubtitleCues
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _subtitleFileIdMeta =
-      const VerificationMeta('subtitleFileId');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _subtitleFileIdMeta = const VerificationMeta(
+    'subtitleFileId',
+  );
   @override
   late final GeneratedColumn<int> subtitleFileId = GeneratedColumn<int>(
-      'subtitle_file_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES subtitle_files (id) ON DELETE CASCADE'));
-  static const VerificationMeta _startMsMeta =
-      const VerificationMeta('startMs');
+    'subtitle_file_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES subtitle_files (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
   @override
   late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
-      'start_ms', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
   @override
   late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
-      'end_ms', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _cueTextMeta =
-      const VerificationMeta('cueText');
+    'end_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cueTextMeta = const VerificationMeta(
+    'cueText',
+  );
   @override
   late final GeneratedColumn<String> cueText = GeneratedColumn<String>(
-      'text', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, subtitleFileId, startMs, endMs, cueText];
+  List<GeneratedColumn> get $columns => [
+    id,
+    subtitleFileId,
+    startMs,
+    endMs,
+    cueText,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'subtitle_cues';
   @override
-  VerificationContext validateIntegrity(Insertable<SubtitleCueRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<SubtitleCueRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -1991,27 +2377,36 @@ class $SubtitleCuesTable extends SubtitleCues
     }
     if (data.containsKey('subtitle_file_id')) {
       context.handle(
+        _subtitleFileIdMeta,
+        subtitleFileId.isAcceptableOrUnknown(
+          data['subtitle_file_id']!,
           _subtitleFileIdMeta,
-          subtitleFileId.isAcceptableOrUnknown(
-              data['subtitle_file_id']!, _subtitleFileIdMeta));
+        ),
+      );
     } else if (isInserting) {
       context.missing(_subtitleFileIdMeta);
     }
     if (data.containsKey('start_ms')) {
-      context.handle(_startMsMeta,
-          startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta));
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
     } else if (isInserting) {
       context.missing(_startMsMeta);
     }
     if (data.containsKey('end_ms')) {
       context.handle(
-          _endMsMeta, endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta));
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
     } else if (isInserting) {
       context.missing(_endMsMeta);
     }
     if (data.containsKey('text')) {
-      context.handle(_cueTextMeta,
-          cueText.isAcceptableOrUnknown(data['text']!, _cueTextMeta));
+      context.handle(
+        _cueTextMeta,
+        cueText.isAcceptableOrUnknown(data['text']!, _cueTextMeta),
+      );
     } else if (isInserting) {
       context.missing(_cueTextMeta);
     }
@@ -2024,16 +2419,26 @@ class $SubtitleCuesTable extends SubtitleCues
   SubtitleCueRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SubtitleCueRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      subtitleFileId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}subtitle_file_id'])!,
-      startMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}start_ms'])!,
-      endMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}end_ms'])!,
-      cueText: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}text'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      subtitleFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtitle_file_id'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      )!,
+      cueText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
     );
   }
 
@@ -2049,12 +2454,13 @@ class SubtitleCueRow extends DataClass implements Insertable<SubtitleCueRow> {
   final int startMs;
   final int endMs;
   final String cueText;
-  const SubtitleCueRow(
-      {required this.id,
-      required this.subtitleFileId,
-      required this.startMs,
-      required this.endMs,
-      required this.cueText});
+  const SubtitleCueRow({
+    required this.id,
+    required this.subtitleFileId,
+    required this.startMs,
+    required this.endMs,
+    required this.cueText,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2076,8 +2482,10 @@ class SubtitleCueRow extends DataClass implements Insertable<SubtitleCueRow> {
     );
   }
 
-  factory SubtitleCueRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory SubtitleCueRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SubtitleCueRow(
       id: serializer.fromJson<int>(json['id']),
@@ -2099,19 +2507,19 @@ class SubtitleCueRow extends DataClass implements Insertable<SubtitleCueRow> {
     };
   }
 
-  SubtitleCueRow copyWith(
-          {int? id,
-          int? subtitleFileId,
-          int? startMs,
-          int? endMs,
-          String? cueText}) =>
-      SubtitleCueRow(
-        id: id ?? this.id,
-        subtitleFileId: subtitleFileId ?? this.subtitleFileId,
-        startMs: startMs ?? this.startMs,
-        endMs: endMs ?? this.endMs,
-        cueText: cueText ?? this.cueText,
-      );
+  SubtitleCueRow copyWith({
+    int? id,
+    int? subtitleFileId,
+    int? startMs,
+    int? endMs,
+    String? cueText,
+  }) => SubtitleCueRow(
+    id: id ?? this.id,
+    subtitleFileId: subtitleFileId ?? this.subtitleFileId,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+    cueText: cueText ?? this.cueText,
+  );
   SubtitleCueRow copyWithCompanion(SubtitleCuesCompanion data) {
     return SubtitleCueRow(
       id: data.id.present ? data.id.value : this.id,
@@ -2168,10 +2576,10 @@ class SubtitleCuesCompanion extends UpdateCompanion<SubtitleCueRow> {
     required int startMs,
     required int endMs,
     required String cueText,
-  })  : subtitleFileId = Value(subtitleFileId),
-        startMs = Value(startMs),
-        endMs = Value(endMs),
-        cueText = Value(cueText);
+  }) : subtitleFileId = Value(subtitleFileId),
+       startMs = Value(startMs),
+       endMs = Value(endMs),
+       cueText = Value(cueText);
   static Insertable<SubtitleCueRow> custom({
     Expression<int>? id,
     Expression<int>? subtitleFileId,
@@ -2188,12 +2596,13 @@ class SubtitleCuesCompanion extends UpdateCompanion<SubtitleCueRow> {
     });
   }
 
-  SubtitleCuesCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? subtitleFileId,
-      Value<int>? startMs,
-      Value<int>? endMs,
-      Value<String>? cueText}) {
+  SubtitleCuesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? subtitleFileId,
+    Value<int>? startMs,
+    Value<int>? endMs,
+    Value<String>? cueText,
+  }) {
     return SubtitleCuesCompanion(
       id: id ?? this.id,
       subtitleFileId: subtitleFileId ?? this.subtitleFileId,
@@ -2246,95 +2655,147 @@ class $SceneMarkersTable extends SceneMarkers
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES media_items (id) ON DELETE CASCADE'));
-  static const VerificationMeta _startMsMeta =
-      const VerificationMeta('startMs');
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
   @override
   late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
-      'start_ms', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
   @override
   late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
-      'end_ms', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'end_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
-      'source', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('chapter'));
-  static const VerificationMeta _thumbnailPathMeta =
-      const VerificationMeta('thumbnailPath');
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('chapter'),
+  );
+  static const VerificationMeta _thumbnailPathMeta = const VerificationMeta(
+    'thumbnailPath',
+  );
   @override
   late final GeneratedColumn<String> thumbnailPath = GeneratedColumn<String>(
-      'thumbnail_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'thumbnail_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, mediaId, startMs, endMs, title, source, thumbnailPath];
+  List<GeneratedColumn> get $columns => [
+    id,
+    mediaId,
+    startMs,
+    endMs,
+    title,
+    source,
+    thumbnailPath,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'scene_markers';
   @override
-  VerificationContext validateIntegrity(Insertable<SceneMarkerRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<SceneMarkerRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaIdMeta);
     }
     if (data.containsKey('start_ms')) {
-      context.handle(_startMsMeta,
-          startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta));
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
     } else if (isInserting) {
       context.missing(_startMsMeta);
     }
     if (data.containsKey('end_ms')) {
       context.handle(
-          _endMsMeta, endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta));
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
     }
     if (data.containsKey('title')) {
       context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
     }
     if (data.containsKey('source')) {
-      context.handle(_sourceMeta,
-          source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
     }
     if (data.containsKey('thumbnail_path')) {
       context.handle(
+        _thumbnailPathMeta,
+        thumbnailPath.isAcceptableOrUnknown(
+          data['thumbnail_path']!,
           _thumbnailPathMeta,
-          thumbnailPath.isAcceptableOrUnknown(
-              data['thumbnail_path']!, _thumbnailPathMeta));
+        ),
+      );
     }
     return context;
   }
@@ -2345,20 +2806,34 @@ class $SceneMarkersTable extends SceneMarkers
   SceneMarkerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SceneMarkerRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      startMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}start_ms'])!,
-      endMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}end_ms']),
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title']),
-      source: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}source'])!,
-      thumbnailPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}thumbnail_path']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      thumbnailPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_path'],
+      ),
     );
   }
 
@@ -2378,14 +2853,15 @@ class SceneMarkerRow extends DataClass implements Insertable<SceneMarkerRow> {
   /// 'chapter' (stored in the file) or 'auto' (detected by ZEB).
   final String source;
   final String? thumbnailPath;
-  const SceneMarkerRow(
-      {required this.id,
-      required this.mediaId,
-      required this.startMs,
-      this.endMs,
-      this.title,
-      required this.source,
-      this.thumbnailPath});
+  const SceneMarkerRow({
+    required this.id,
+    required this.mediaId,
+    required this.startMs,
+    this.endMs,
+    this.title,
+    required this.source,
+    this.thumbnailPath,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2410,10 +2886,12 @@ class SceneMarkerRow extends DataClass implements Insertable<SceneMarkerRow> {
       id: Value(id),
       mediaId: Value(mediaId),
       startMs: Value(startMs),
-      endMs:
-          endMs == null && nullToAbsent ? const Value.absent() : Value(endMs),
-      title:
-          title == null && nullToAbsent ? const Value.absent() : Value(title),
+      endMs: endMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endMs),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
       source: Value(source),
       thumbnailPath: thumbnailPath == null && nullToAbsent
           ? const Value.absent()
@@ -2421,8 +2899,10 @@ class SceneMarkerRow extends DataClass implements Insertable<SceneMarkerRow> {
     );
   }
 
-  factory SceneMarkerRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory SceneMarkerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SceneMarkerRow(
       id: serializer.fromJson<int>(json['id']),
@@ -2448,24 +2928,25 @@ class SceneMarkerRow extends DataClass implements Insertable<SceneMarkerRow> {
     };
   }
 
-  SceneMarkerRow copyWith(
-          {int? id,
-          int? mediaId,
-          int? startMs,
-          Value<int?> endMs = const Value.absent(),
-          Value<String?> title = const Value.absent(),
-          String? source,
-          Value<String?> thumbnailPath = const Value.absent()}) =>
-      SceneMarkerRow(
-        id: id ?? this.id,
-        mediaId: mediaId ?? this.mediaId,
-        startMs: startMs ?? this.startMs,
-        endMs: endMs.present ? endMs.value : this.endMs,
-        title: title.present ? title.value : this.title,
-        source: source ?? this.source,
-        thumbnailPath:
-            thumbnailPath.present ? thumbnailPath.value : this.thumbnailPath,
-      );
+  SceneMarkerRow copyWith({
+    int? id,
+    int? mediaId,
+    int? startMs,
+    Value<int?> endMs = const Value.absent(),
+    Value<String?> title = const Value.absent(),
+    String? source,
+    Value<String?> thumbnailPath = const Value.absent(),
+  }) => SceneMarkerRow(
+    id: id ?? this.id,
+    mediaId: mediaId ?? this.mediaId,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs.present ? endMs.value : this.endMs,
+    title: title.present ? title.value : this.title,
+    source: source ?? this.source,
+    thumbnailPath: thumbnailPath.present
+        ? thumbnailPath.value
+        : this.thumbnailPath,
+  );
   SceneMarkerRow copyWithCompanion(SceneMarkersCompanion data) {
     return SceneMarkerRow(
       id: data.id.present ? data.id.value : this.id,
@@ -2535,8 +3016,8 @@ class SceneMarkersCompanion extends UpdateCompanion<SceneMarkerRow> {
     this.title = const Value.absent(),
     this.source = const Value.absent(),
     this.thumbnailPath = const Value.absent(),
-  })  : mediaId = Value(mediaId),
-        startMs = Value(startMs);
+  }) : mediaId = Value(mediaId),
+       startMs = Value(startMs);
   static Insertable<SceneMarkerRow> custom({
     Expression<int>? id,
     Expression<int>? mediaId,
@@ -2557,14 +3038,15 @@ class SceneMarkersCompanion extends UpdateCompanion<SceneMarkerRow> {
     });
   }
 
-  SceneMarkersCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? mediaId,
-      Value<int>? startMs,
-      Value<int?>? endMs,
-      Value<String?>? title,
-      Value<String>? source,
-      Value<String?>? thumbnailPath}) {
+  SceneMarkersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? mediaId,
+    Value<int>? startMs,
+    Value<int?>? endMs,
+    Value<String?>? title,
+    Value<String>? source,
+    Value<String?>? thumbnailPath,
+  }) {
     return SceneMarkersCompanion(
       id: id ?? this.id,
       mediaId: mediaId ?? this.mediaId,
@@ -2624,33 +3106,50 @@ class $ThumbnailsTable extends Thumbnails
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ThumbnailsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES media_items (id) ON DELETE CASCADE'));
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_items (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-      'kind', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _pathMeta = const VerificationMeta('path');
   @override
   late final GeneratedColumn<String> path = GeneratedColumn<String>(
-      'path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _generatedAtMeta =
-      const VerificationMeta('generatedAt');
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _generatedAtMeta = const VerificationMeta(
+    'generatedAt',
+  );
   @override
   late final GeneratedColumn<DateTime> generatedAt = GeneratedColumn<DateTime>(
-      'generated_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
+    'generated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [mediaId, kind, path, generatedAt];
   @override
@@ -2659,33 +3158,44 @@ class $ThumbnailsTable extends Thumbnails
   String get actualTableName => $name;
   static const String $name = 'thumbnails';
   @override
-  VerificationContext validateIntegrity(Insertable<ThumbnailRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ThumbnailRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaIdMeta);
     }
     if (data.containsKey('kind')) {
       context.handle(
-          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('path')) {
       context.handle(
-          _pathMeta, path.isAcceptableOrUnknown(data['path']!, _pathMeta));
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
     } else if (isInserting) {
       context.missing(_pathMeta);
     }
     if (data.containsKey('generated_at')) {
       context.handle(
+        _generatedAtMeta,
+        generatedAt.isAcceptableOrUnknown(
+          data['generated_at']!,
           _generatedAtMeta,
-          generatedAt.isAcceptableOrUnknown(
-              data['generated_at']!, _generatedAtMeta));
+        ),
+      );
     }
     return context;
   }
@@ -2696,14 +3206,22 @@ class $ThumbnailsTable extends Thumbnails
   ThumbnailRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ThumbnailRow(
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      kind: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
-      path: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}path'])!,
-      generatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}generated_at'])!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      generatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}generated_at'],
+      )!,
     );
   }
 
@@ -2722,11 +3240,12 @@ class ThumbnailRow extends DataClass implements Insertable<ThumbnailRow> {
   /// File on disk. Images are never stored as blobs in the database.
   final String path;
   final DateTime generatedAt;
-  const ThumbnailRow(
-      {required this.mediaId,
-      required this.kind,
-      required this.path,
-      required this.generatedAt});
+  const ThumbnailRow({
+    required this.mediaId,
+    required this.kind,
+    required this.path,
+    required this.generatedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2746,8 +3265,10 @@ class ThumbnailRow extends DataClass implements Insertable<ThumbnailRow> {
     );
   }
 
-  factory ThumbnailRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory ThumbnailRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ThumbnailRow(
       mediaId: serializer.fromJson<int>(json['mediaId']),
@@ -2767,21 +3288,25 @@ class ThumbnailRow extends DataClass implements Insertable<ThumbnailRow> {
     };
   }
 
-  ThumbnailRow copyWith(
-          {int? mediaId, String? kind, String? path, DateTime? generatedAt}) =>
-      ThumbnailRow(
-        mediaId: mediaId ?? this.mediaId,
-        kind: kind ?? this.kind,
-        path: path ?? this.path,
-        generatedAt: generatedAt ?? this.generatedAt,
-      );
+  ThumbnailRow copyWith({
+    int? mediaId,
+    String? kind,
+    String? path,
+    DateTime? generatedAt,
+  }) => ThumbnailRow(
+    mediaId: mediaId ?? this.mediaId,
+    kind: kind ?? this.kind,
+    path: path ?? this.path,
+    generatedAt: generatedAt ?? this.generatedAt,
+  );
   ThumbnailRow copyWithCompanion(ThumbnailsCompanion data) {
     return ThumbnailRow(
       mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
       kind: data.kind.present ? data.kind.value : this.kind,
       path: data.path.present ? data.path.value : this.path,
-      generatedAt:
-          data.generatedAt.present ? data.generatedAt.value : this.generatedAt,
+      generatedAt: data.generatedAt.present
+          ? data.generatedAt.value
+          : this.generatedAt,
     );
   }
 
@@ -2827,9 +3352,9 @@ class ThumbnailsCompanion extends UpdateCompanion<ThumbnailRow> {
     required String path,
     this.generatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  })  : mediaId = Value(mediaId),
-        kind = Value(kind),
-        path = Value(path);
+  }) : mediaId = Value(mediaId),
+       kind = Value(kind),
+       path = Value(path);
   static Insertable<ThumbnailRow> custom({
     Expression<int>? mediaId,
     Expression<String>? kind,
@@ -2846,12 +3371,13 @@ class ThumbnailsCompanion extends UpdateCompanion<ThumbnailRow> {
     });
   }
 
-  ThumbnailsCompanion copyWith(
-      {Value<int>? mediaId,
-      Value<String>? kind,
-      Value<String>? path,
-      Value<DateTime>? generatedAt,
-      Value<int>? rowid}) {
+  ThumbnailsCompanion copyWith({
+    Value<int>? mediaId,
+    Value<String>? kind,
+    Value<String>? path,
+    Value<DateTime>? generatedAt,
+    Value<int>? rowid,
+  }) {
     return ThumbnailsCompanion(
       mediaId: mediaId ?? this.mediaId,
       kind: kind ?? this.kind,
@@ -2903,19 +3429,26 @@ class $ArtistsTable extends Artists with TableInfo<$ArtistsTable, ArtistRow> {
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   @override
   List<GeneratedColumn> get $columns => [id, name];
   @override
@@ -2924,8 +3457,10 @@ class $ArtistsTable extends Artists with TableInfo<$ArtistsTable, ArtistRow> {
   String get actualTableName => $name;
   static const String $name = 'artists';
   @override
-  VerificationContext validateIntegrity(Insertable<ArtistRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<ArtistRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -2933,7 +3468,9 @@ class $ArtistsTable extends Artists with TableInfo<$ArtistsTable, ArtistRow> {
     }
     if (data.containsKey('name')) {
       context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
@@ -2946,10 +3483,14 @@ class $ArtistsTable extends Artists with TableInfo<$ArtistsTable, ArtistRow> {
   ArtistRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ArtistRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
     );
   }
 
@@ -2972,14 +3513,13 @@ class ArtistRow extends DataClass implements Insertable<ArtistRow> {
   }
 
   ArtistsCompanion toCompanion(bool nullToAbsent) {
-    return ArtistsCompanion(
-      id: Value(id),
-      name: Value(name),
-    );
+    return ArtistsCompanion(id: Value(id), name: Value(name));
   }
 
-  factory ArtistRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory ArtistRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ArtistRow(
       id: serializer.fromJson<int>(json['id']),
@@ -2995,10 +3535,8 @@ class ArtistRow extends DataClass implements Insertable<ArtistRow> {
     };
   }
 
-  ArtistRow copyWith({int? id, String? name}) => ArtistRow(
-        id: id ?? this.id,
-        name: name ?? this.name,
-      );
+  ArtistRow copyWith({int? id, String? name}) =>
+      ArtistRow(id: id ?? this.id, name: name ?? this.name);
   ArtistRow copyWithCompanion(ArtistsCompanion data) {
     return ArtistRow(
       id: data.id.present ? data.id.value : this.id,
@@ -3045,10 +3583,7 @@ class ArtistsCompanion extends UpdateCompanion<ArtistRow> {
   }
 
   ArtistsCompanion copyWith({Value<int>? id, Value<String>? name}) {
-    return ArtistsCompanion(
-      id: id ?? this.id,
-      name: name ?? this.name,
-    );
+    return ArtistsCompanion(id: id ?? this.id, name: name ?? this.name);
   }
 
   @override
@@ -3081,19 +3616,26 @@ class $GenresTable extends Genres with TableInfo<$GenresTable, GenreRow> {
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   @override
   List<GeneratedColumn> get $columns => [id, name];
   @override
@@ -3102,8 +3644,10 @@ class $GenresTable extends Genres with TableInfo<$GenresTable, GenreRow> {
   String get actualTableName => $name;
   static const String $name = 'genres';
   @override
-  VerificationContext validateIntegrity(Insertable<GenreRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<GenreRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -3111,7 +3655,9 @@ class $GenresTable extends Genres with TableInfo<$GenresTable, GenreRow> {
     }
     if (data.containsKey('name')) {
       context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
@@ -3124,10 +3670,14 @@ class $GenresTable extends Genres with TableInfo<$GenresTable, GenreRow> {
   GenreRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return GenreRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
     );
   }
 
@@ -3150,14 +3700,13 @@ class GenreRow extends DataClass implements Insertable<GenreRow> {
   }
 
   GenresCompanion toCompanion(bool nullToAbsent) {
-    return GenresCompanion(
-      id: Value(id),
-      name: Value(name),
-    );
+    return GenresCompanion(id: Value(id), name: Value(name));
   }
 
-  factory GenreRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory GenreRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return GenreRow(
       id: serializer.fromJson<int>(json['id']),
@@ -3173,10 +3722,8 @@ class GenreRow extends DataClass implements Insertable<GenreRow> {
     };
   }
 
-  GenreRow copyWith({int? id, String? name}) => GenreRow(
-        id: id ?? this.id,
-        name: name ?? this.name,
-      );
+  GenreRow copyWith({int? id, String? name}) =>
+      GenreRow(id: id ?? this.id, name: name ?? this.name);
   GenreRow copyWithCompanion(GenresCompanion data) {
     return GenreRow(
       id: data.id.present ? data.id.value : this.id,
@@ -3208,10 +3755,8 @@ class GenresCompanion extends UpdateCompanion<GenreRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
   });
-  GenresCompanion.insert({
-    this.id = const Value.absent(),
-    required String name,
-  }) : name = Value(name);
+  GenresCompanion.insert({this.id = const Value.absent(), required String name})
+    : name = Value(name);
   static Insertable<GenreRow> custom({
     Expression<int>? id,
     Expression<String>? name,
@@ -3223,10 +3768,7 @@ class GenresCompanion extends UpdateCompanion<GenreRow> {
   }
 
   GenresCompanion copyWith({Value<int>? id, Value<String>? name}) {
-    return GenresCompanion(
-      id: id ?? this.id,
-      name: name ?? this.name,
-    );
+    return GenresCompanion(id: id ?? this.id, name: name ?? this.name);
   }
 
   @override
@@ -3259,48 +3801,77 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, AlbumRow> {
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _artistIdMeta =
-      const VerificationMeta('artistId');
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _artistIdMeta = const VerificationMeta(
+    'artistId',
+  );
   @override
   late final GeneratedColumn<int> artistId = GeneratedColumn<int>(
-      'artist_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES artists (id)'));
+    'artist_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES artists (id)',
+    ),
+  );
   static const VerificationMeta _yearMeta = const VerificationMeta('year');
   @override
   late final GeneratedColumn<int> year = GeneratedColumn<int>(
-      'year', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _artworkPathMeta =
-      const VerificationMeta('artworkPath');
+    'year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artworkPathMeta = const VerificationMeta(
+    'artworkPath',
+  );
   @override
   late final GeneratedColumn<String> artworkPath = GeneratedColumn<String>(
-      'artwork_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'artwork_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, title, artistId, year, artworkPath];
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    artistId,
+    year,
+    artworkPath,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'albums';
   @override
-  VerificationContext validateIntegrity(Insertable<AlbumRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<AlbumRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -3308,23 +3879,32 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, AlbumRow> {
     }
     if (data.containsKey('title')) {
       context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
     if (data.containsKey('artist_id')) {
-      context.handle(_artistIdMeta,
-          artistId.isAcceptableOrUnknown(data['artist_id']!, _artistIdMeta));
+      context.handle(
+        _artistIdMeta,
+        artistId.isAcceptableOrUnknown(data['artist_id']!, _artistIdMeta),
+      );
     }
     if (data.containsKey('year')) {
       context.handle(
-          _yearMeta, year.isAcceptableOrUnknown(data['year']!, _yearMeta));
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
     }
     if (data.containsKey('artwork_path')) {
       context.handle(
+        _artworkPathMeta,
+        artworkPath.isAcceptableOrUnknown(
+          data['artwork_path']!,
           _artworkPathMeta,
-          artworkPath.isAcceptableOrUnknown(
-              data['artwork_path']!, _artworkPathMeta));
+        ),
+      );
     }
     return context;
   }
@@ -3335,16 +3915,26 @@ class $AlbumsTable extends Albums with TableInfo<$AlbumsTable, AlbumRow> {
   AlbumRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AlbumRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
-      artistId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}artist_id']),
-      year: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}year']),
-      artworkPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}artwork_path']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      artistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}artist_id'],
+      ),
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      ),
+      artworkPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_path'],
+      ),
     );
   }
 
@@ -3360,12 +3950,13 @@ class AlbumRow extends DataClass implements Insertable<AlbumRow> {
   final int? artistId;
   final int? year;
   final String? artworkPath;
-  const AlbumRow(
-      {required this.id,
-      required this.title,
-      this.artistId,
-      this.year,
-      this.artworkPath});
+  const AlbumRow({
+    required this.id,
+    required this.title,
+    this.artistId,
+    this.year,
+    this.artworkPath,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3397,8 +3988,10 @@ class AlbumRow extends DataClass implements Insertable<AlbumRow> {
     );
   }
 
-  factory AlbumRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory AlbumRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AlbumRow(
       id: serializer.fromJson<int>(json['id']),
@@ -3420,27 +4013,28 @@ class AlbumRow extends DataClass implements Insertable<AlbumRow> {
     };
   }
 
-  AlbumRow copyWith(
-          {int? id,
-          String? title,
-          Value<int?> artistId = const Value.absent(),
-          Value<int?> year = const Value.absent(),
-          Value<String?> artworkPath = const Value.absent()}) =>
-      AlbumRow(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        artistId: artistId.present ? artistId.value : this.artistId,
-        year: year.present ? year.value : this.year,
-        artworkPath: artworkPath.present ? artworkPath.value : this.artworkPath,
-      );
+  AlbumRow copyWith({
+    int? id,
+    String? title,
+    Value<int?> artistId = const Value.absent(),
+    Value<int?> year = const Value.absent(),
+    Value<String?> artworkPath = const Value.absent(),
+  }) => AlbumRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    artistId: artistId.present ? artistId.value : this.artistId,
+    year: year.present ? year.value : this.year,
+    artworkPath: artworkPath.present ? artworkPath.value : this.artworkPath,
+  );
   AlbumRow copyWithCompanion(AlbumsCompanion data) {
     return AlbumRow(
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       artistId: data.artistId.present ? data.artistId.value : this.artistId,
       year: data.year.present ? data.year.value : this.year,
-      artworkPath:
-          data.artworkPath.present ? data.artworkPath.value : this.artworkPath,
+      artworkPath: data.artworkPath.present
+          ? data.artworkPath.value
+          : this.artworkPath,
     );
   }
 
@@ -3505,12 +4099,13 @@ class AlbumsCompanion extends UpdateCompanion<AlbumRow> {
     });
   }
 
-  AlbumsCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? title,
-      Value<int?>? artistId,
-      Value<int?>? year,
-      Value<String?>? artworkPath}) {
+  AlbumsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int?>? artistId,
+    Value<int?>? year,
+    Value<String?>? artworkPath,
+  }) {
     return AlbumsCompanion(
       id: id ?? this.id,
       title: title ?? this.title,
@@ -3559,141 +4154,209 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, SongRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $SongsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES media_items (id) ON DELETE CASCADE'));
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_items (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _albumIdMeta =
-      const VerificationMeta('albumId');
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _albumIdMeta = const VerificationMeta(
+    'albumId',
+  );
   @override
   late final GeneratedColumn<int> albumId = GeneratedColumn<int>(
-      'album_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES albums (id)'));
-  static const VerificationMeta _artistIdMeta =
-      const VerificationMeta('artistId');
+    'album_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES albums (id)',
+    ),
+  );
+  static const VerificationMeta _artistIdMeta = const VerificationMeta(
+    'artistId',
+  );
   @override
   late final GeneratedColumn<int> artistId = GeneratedColumn<int>(
-      'artist_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES artists (id)'));
-  static const VerificationMeta _genreIdMeta =
-      const VerificationMeta('genreId');
+    'artist_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES artists (id)',
+    ),
+  );
+  static const VerificationMeta _genreIdMeta = const VerificationMeta(
+    'genreId',
+  );
   @override
   late final GeneratedColumn<int> genreId = GeneratedColumn<int>(
-      'genre_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES genres (id)'));
-  static const VerificationMeta _trackNoMeta =
-      const VerificationMeta('trackNo');
+    'genre_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES genres (id)',
+    ),
+  );
+  static const VerificationMeta _trackNoMeta = const VerificationMeta(
+    'trackNo',
+  );
   @override
   late final GeneratedColumn<int> trackNo = GeneratedColumn<int>(
-      'track_no', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'track_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _discNoMeta = const VerificationMeta('discNo');
   @override
   late final GeneratedColumn<int> discNo = GeneratedColumn<int>(
-      'disc_no', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'disc_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _yearMeta = const VerificationMeta('year');
   @override
   late final GeneratedColumn<int> year = GeneratedColumn<int>(
-      'year', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _artworkPathMeta =
-      const VerificationMeta('artworkPath');
+    'year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artworkPathMeta = const VerificationMeta(
+    'artworkPath',
+  );
   @override
   late final GeneratedColumn<String> artworkPath = GeneratedColumn<String>(
-      'artwork_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _lyricsPathMeta =
-      const VerificationMeta('lyricsPath');
+    'artwork_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lyricsPathMeta = const VerificationMeta(
+    'lyricsPath',
+  );
   @override
   late final GeneratedColumn<String> lyricsPath = GeneratedColumn<String>(
-      'lyrics_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'lyrics_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        mediaId,
-        title,
-        albumId,
-        artistId,
-        genreId,
-        trackNo,
-        discNo,
-        year,
-        artworkPath,
-        lyricsPath
-      ];
+    mediaId,
+    title,
+    albumId,
+    artistId,
+    genreId,
+    trackNo,
+    discNo,
+    year,
+    artworkPath,
+    lyricsPath,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'songs';
   @override
-  VerificationContext validateIntegrity(Insertable<SongRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<SongRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     }
     if (data.containsKey('title')) {
       context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
     }
     if (data.containsKey('album_id')) {
-      context.handle(_albumIdMeta,
-          albumId.isAcceptableOrUnknown(data['album_id']!, _albumIdMeta));
+      context.handle(
+        _albumIdMeta,
+        albumId.isAcceptableOrUnknown(data['album_id']!, _albumIdMeta),
+      );
     }
     if (data.containsKey('artist_id')) {
-      context.handle(_artistIdMeta,
-          artistId.isAcceptableOrUnknown(data['artist_id']!, _artistIdMeta));
+      context.handle(
+        _artistIdMeta,
+        artistId.isAcceptableOrUnknown(data['artist_id']!, _artistIdMeta),
+      );
     }
     if (data.containsKey('genre_id')) {
-      context.handle(_genreIdMeta,
-          genreId.isAcceptableOrUnknown(data['genre_id']!, _genreIdMeta));
+      context.handle(
+        _genreIdMeta,
+        genreId.isAcceptableOrUnknown(data['genre_id']!, _genreIdMeta),
+      );
     }
     if (data.containsKey('track_no')) {
-      context.handle(_trackNoMeta,
-          trackNo.isAcceptableOrUnknown(data['track_no']!, _trackNoMeta));
+      context.handle(
+        _trackNoMeta,
+        trackNo.isAcceptableOrUnknown(data['track_no']!, _trackNoMeta),
+      );
     }
     if (data.containsKey('disc_no')) {
-      context.handle(_discNoMeta,
-          discNo.isAcceptableOrUnknown(data['disc_no']!, _discNoMeta));
+      context.handle(
+        _discNoMeta,
+        discNo.isAcceptableOrUnknown(data['disc_no']!, _discNoMeta),
+      );
     }
     if (data.containsKey('year')) {
       context.handle(
-          _yearMeta, year.isAcceptableOrUnknown(data['year']!, _yearMeta));
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
     }
     if (data.containsKey('artwork_path')) {
       context.handle(
+        _artworkPathMeta,
+        artworkPath.isAcceptableOrUnknown(
+          data['artwork_path']!,
           _artworkPathMeta,
-          artworkPath.isAcceptableOrUnknown(
-              data['artwork_path']!, _artworkPathMeta));
+        ),
+      );
     }
     if (data.containsKey('lyrics_path')) {
       context.handle(
-          _lyricsPathMeta,
-          lyricsPath.isAcceptableOrUnknown(
-              data['lyrics_path']!, _lyricsPathMeta));
+        _lyricsPathMeta,
+        lyricsPath.isAcceptableOrUnknown(data['lyrics_path']!, _lyricsPathMeta),
+      );
     }
     return context;
   }
@@ -3704,26 +4367,46 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, SongRow> {
   SongRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SongRow(
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title']),
-      albumId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}album_id']),
-      artistId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}artist_id']),
-      genreId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}genre_id']),
-      trackNo: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}track_no']),
-      discNo: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}disc_no']),
-      year: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}year']),
-      artworkPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}artwork_path']),
-      lyricsPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}lyrics_path']),
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      albumId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}album_id'],
+      ),
+      artistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}artist_id'],
+      ),
+      genreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}genre_id'],
+      ),
+      trackNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}track_no'],
+      ),
+      discNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}disc_no'],
+      ),
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      ),
+      artworkPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_path'],
+      ),
+      lyricsPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lyrics_path'],
+      ),
     );
   }
 
@@ -3744,17 +4427,18 @@ class SongRow extends DataClass implements Insertable<SongRow> {
   final int? year;
   final String? artworkPath;
   final String? lyricsPath;
-  const SongRow(
-      {required this.mediaId,
-      this.title,
-      this.albumId,
-      this.artistId,
-      this.genreId,
-      this.trackNo,
-      this.discNo,
-      this.year,
-      this.artworkPath,
-      this.lyricsPath});
+  const SongRow({
+    required this.mediaId,
+    this.title,
+    this.albumId,
+    this.artistId,
+    this.genreId,
+    this.trackNo,
+    this.discNo,
+    this.year,
+    this.artworkPath,
+    this.lyricsPath,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3792,8 +4476,9 @@ class SongRow extends DataClass implements Insertable<SongRow> {
   SongsCompanion toCompanion(bool nullToAbsent) {
     return SongsCompanion(
       mediaId: Value(mediaId),
-      title:
-          title == null && nullToAbsent ? const Value.absent() : Value(title),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
       albumId: albumId == null && nullToAbsent
           ? const Value.absent()
           : Value(albumId),
@@ -3806,8 +4491,9 @@ class SongRow extends DataClass implements Insertable<SongRow> {
       trackNo: trackNo == null && nullToAbsent
           ? const Value.absent()
           : Value(trackNo),
-      discNo:
-          discNo == null && nullToAbsent ? const Value.absent() : Value(discNo),
+      discNo: discNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discNo),
       year: year == null && nullToAbsent ? const Value.absent() : Value(year),
       artworkPath: artworkPath == null && nullToAbsent
           ? const Value.absent()
@@ -3818,8 +4504,10 @@ class SongRow extends DataClass implements Insertable<SongRow> {
     );
   }
 
-  factory SongRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory SongRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SongRow(
       mediaId: serializer.fromJson<int>(json['mediaId']),
@@ -3851,29 +4539,29 @@ class SongRow extends DataClass implements Insertable<SongRow> {
     };
   }
 
-  SongRow copyWith(
-          {int? mediaId,
-          Value<String?> title = const Value.absent(),
-          Value<int?> albumId = const Value.absent(),
-          Value<int?> artistId = const Value.absent(),
-          Value<int?> genreId = const Value.absent(),
-          Value<int?> trackNo = const Value.absent(),
-          Value<int?> discNo = const Value.absent(),
-          Value<int?> year = const Value.absent(),
-          Value<String?> artworkPath = const Value.absent(),
-          Value<String?> lyricsPath = const Value.absent()}) =>
-      SongRow(
-        mediaId: mediaId ?? this.mediaId,
-        title: title.present ? title.value : this.title,
-        albumId: albumId.present ? albumId.value : this.albumId,
-        artistId: artistId.present ? artistId.value : this.artistId,
-        genreId: genreId.present ? genreId.value : this.genreId,
-        trackNo: trackNo.present ? trackNo.value : this.trackNo,
-        discNo: discNo.present ? discNo.value : this.discNo,
-        year: year.present ? year.value : this.year,
-        artworkPath: artworkPath.present ? artworkPath.value : this.artworkPath,
-        lyricsPath: lyricsPath.present ? lyricsPath.value : this.lyricsPath,
-      );
+  SongRow copyWith({
+    int? mediaId,
+    Value<String?> title = const Value.absent(),
+    Value<int?> albumId = const Value.absent(),
+    Value<int?> artistId = const Value.absent(),
+    Value<int?> genreId = const Value.absent(),
+    Value<int?> trackNo = const Value.absent(),
+    Value<int?> discNo = const Value.absent(),
+    Value<int?> year = const Value.absent(),
+    Value<String?> artworkPath = const Value.absent(),
+    Value<String?> lyricsPath = const Value.absent(),
+  }) => SongRow(
+    mediaId: mediaId ?? this.mediaId,
+    title: title.present ? title.value : this.title,
+    albumId: albumId.present ? albumId.value : this.albumId,
+    artistId: artistId.present ? artistId.value : this.artistId,
+    genreId: genreId.present ? genreId.value : this.genreId,
+    trackNo: trackNo.present ? trackNo.value : this.trackNo,
+    discNo: discNo.present ? discNo.value : this.discNo,
+    year: year.present ? year.value : this.year,
+    artworkPath: artworkPath.present ? artworkPath.value : this.artworkPath,
+    lyricsPath: lyricsPath.present ? lyricsPath.value : this.lyricsPath,
+  );
   SongRow copyWithCompanion(SongsCompanion data) {
     return SongRow(
       mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
@@ -3884,10 +4572,12 @@ class SongRow extends DataClass implements Insertable<SongRow> {
       trackNo: data.trackNo.present ? data.trackNo.value : this.trackNo,
       discNo: data.discNo.present ? data.discNo.value : this.discNo,
       year: data.year.present ? data.year.value : this.year,
-      artworkPath:
-          data.artworkPath.present ? data.artworkPath.value : this.artworkPath,
-      lyricsPath:
-          data.lyricsPath.present ? data.lyricsPath.value : this.lyricsPath,
+      artworkPath: data.artworkPath.present
+          ? data.artworkPath.value
+          : this.artworkPath,
+      lyricsPath: data.lyricsPath.present
+          ? data.lyricsPath.value
+          : this.lyricsPath,
     );
   }
 
@@ -3909,8 +4599,18 @@ class SongRow extends DataClass implements Insertable<SongRow> {
   }
 
   @override
-  int get hashCode => Object.hash(mediaId, title, albumId, artistId, genreId,
-      trackNo, discNo, year, artworkPath, lyricsPath);
+  int get hashCode => Object.hash(
+    mediaId,
+    title,
+    albumId,
+    artistId,
+    genreId,
+    trackNo,
+    discNo,
+    year,
+    artworkPath,
+    lyricsPath,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3988,17 +4688,18 @@ class SongsCompanion extends UpdateCompanion<SongRow> {
     });
   }
 
-  SongsCompanion copyWith(
-      {Value<int>? mediaId,
-      Value<String?>? title,
-      Value<int?>? albumId,
-      Value<int?>? artistId,
-      Value<int?>? genreId,
-      Value<int?>? trackNo,
-      Value<int?>? discNo,
-      Value<int?>? year,
-      Value<String?>? artworkPath,
-      Value<String?>? lyricsPath}) {
+  SongsCompanion copyWith({
+    Value<int>? mediaId,
+    Value<String?>? title,
+    Value<int?>? albumId,
+    Value<int?>? artistId,
+    Value<int?>? genreId,
+    Value<int?>? trackNo,
+    Value<int?>? discNo,
+    Value<int?>? year,
+    Value<String?>? artworkPath,
+    Value<String?>? lyricsPath,
+  }) {
     return SongsCompanion(
       mediaId: mediaId ?? this.mediaId,
       title: title ?? this.title,
@@ -4076,13 +4777,21 @@ class $LibraryMetaTable extends LibraryMeta
   static const VerificationMeta _keyMeta = const VerificationMeta('key');
   @override
   late final GeneratedColumn<String> key = GeneratedColumn<String>(
-      'key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _valueMeta = const VerificationMeta('value');
   @override
   late final GeneratedColumn<String> value = GeneratedColumn<String>(
-      'value', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
   List<GeneratedColumn> get $columns => [key, value];
   @override
@@ -4091,19 +4800,25 @@ class $LibraryMetaTable extends LibraryMeta
   String get actualTableName => $name;
   static const String $name = 'library_meta';
   @override
-  VerificationContext validateIntegrity(Insertable<LibraryMetaRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<LibraryMetaRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('key')) {
       context.handle(
-          _keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
     } else if (isInserting) {
       context.missing(_keyMeta);
     }
     if (data.containsKey('value')) {
       context.handle(
-          _valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
     } else if (isInserting) {
       context.missing(_valueMeta);
     }
@@ -4116,10 +4831,14 @@ class $LibraryMetaTable extends LibraryMeta
   LibraryMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LibraryMetaRow(
-      key: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}key'])!,
-      value: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}value'])!,
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
     );
   }
 
@@ -4142,14 +4861,13 @@ class LibraryMetaRow extends DataClass implements Insertable<LibraryMetaRow> {
   }
 
   LibraryMetaCompanion toCompanion(bool nullToAbsent) {
-    return LibraryMetaCompanion(
-      key: Value(key),
-      value: Value(value),
-    );
+    return LibraryMetaCompanion(key: Value(key), value: Value(value));
   }
 
-  factory LibraryMetaRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory LibraryMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LibraryMetaRow(
       key: serializer.fromJson<String>(json['key']),
@@ -4165,10 +4883,8 @@ class LibraryMetaRow extends DataClass implements Insertable<LibraryMetaRow> {
     };
   }
 
-  LibraryMetaRow copyWith({String? key, String? value}) => LibraryMetaRow(
-        key: key ?? this.key,
-        value: value ?? this.value,
-      );
+  LibraryMetaRow copyWith({String? key, String? value}) =>
+      LibraryMetaRow(key: key ?? this.key, value: value ?? this.value);
   LibraryMetaRow copyWithCompanion(LibraryMetaCompanion data) {
     return LibraryMetaRow(
       key: data.key.present ? data.key.value : this.key,
@@ -4208,8 +4924,8 @@ class LibraryMetaCompanion extends UpdateCompanion<LibraryMetaRow> {
     required String key,
     required String value,
     this.rowid = const Value.absent(),
-  })  : key = Value(key),
-        value = Value(value);
+  }) : key = Value(key),
+       value = Value(value);
   static Insertable<LibraryMetaRow> custom({
     Expression<String>? key,
     Expression<String>? value,
@@ -4222,8 +4938,11 @@ class LibraryMetaCompanion extends UpdateCompanion<LibraryMetaRow> {
     });
   }
 
-  LibraryMetaCompanion copyWith(
-      {Value<String>? key, Value<String>? value, Value<int>? rowid}) {
+  LibraryMetaCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
     return LibraryMetaCompanion(
       key: key ?? this.key,
       value: value ?? this.value,
@@ -4263,279 +4982,397 @@ class $MusicTrackMetaTable extends MusicTrackMeta
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MusicTrackMetaTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _mediaIdMeta =
-      const VerificationMeta('mediaId');
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
   @override
   late final GeneratedColumn<int> mediaId = GeneratedColumn<int>(
-      'media_id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _mediaKeyMeta =
-      const VerificationMeta('mediaKey');
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mediaKeyMeta = const VerificationMeta(
+    'mediaKey',
+  );
   @override
   late final GeneratedColumn<String> mediaKey = GeneratedColumn<String>(
-      'media_key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _albumArtistMeta =
-      const VerificationMeta('albumArtist');
+    'media_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _albumArtistMeta = const VerificationMeta(
+    'albumArtist',
+  );
   @override
   late final GeneratedColumn<String> albumArtist = GeneratedColumn<String>(
-      'album_artist', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _composerMeta =
-      const VerificationMeta('composer');
+    'album_artist',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _composerMeta = const VerificationMeta(
+    'composer',
+  );
   @override
   late final GeneratedColumn<String> composer = GeneratedColumn<String>(
-      'composer', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _commentMeta =
-      const VerificationMeta('comment');
+    'composer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _commentMeta = const VerificationMeta(
+    'comment',
+  );
   @override
   late final GeneratedColumn<String> comment = GeneratedColumn<String>(
-      'comment', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
+    'comment',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _codecMeta = const VerificationMeta('codec');
   @override
   late final GeneratedColumn<String> codec = GeneratedColumn<String>(
-      'codec', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _sampleRateHzMeta =
-      const VerificationMeta('sampleRateHz');
+    'codec',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sampleRateHzMeta = const VerificationMeta(
+    'sampleRateHz',
+  );
   @override
   late final GeneratedColumn<int> sampleRateHz = GeneratedColumn<int>(
-      'sample_rate_hz', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _bitDepthMeta =
-      const VerificationMeta('bitDepth');
+    'sample_rate_hz',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bitDepthMeta = const VerificationMeta(
+    'bitDepth',
+  );
   @override
   late final GeneratedColumn<int> bitDepth = GeneratedColumn<int>(
-      'bit_depth', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _channelsMeta =
-      const VerificationMeta('channels');
+    'bit_depth',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _channelsMeta = const VerificationMeta(
+    'channels',
+  );
   @override
   late final GeneratedColumn<int> channels = GeneratedColumn<int>(
-      'channels', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(2));
-  static const VerificationMeta _isLosslessMeta =
-      const VerificationMeta('isLossless');
+    'channels',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _isLosslessMeta = const VerificationMeta(
+    'isLossless',
+  );
   @override
   late final GeneratedColumn<bool> isLossless = GeneratedColumn<bool>(
-      'is_lossless', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_lossless" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _isPlayableMeta =
-      const VerificationMeta('isPlayable');
+    'is_lossless',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_lossless" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isPlayableMeta = const VerificationMeta(
+    'isPlayable',
+  );
   @override
   late final GeneratedColumn<bool> isPlayable = GeneratedColumn<bool>(
-      'is_playable', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_playable" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  static const VerificationMeta _playabilityReasonMeta =
-      const VerificationMeta('playabilityReason');
+    'is_playable',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_playable" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _playabilityReasonMeta = const VerificationMeta(
+    'playabilityReason',
+  );
   @override
   late final GeneratedColumn<String> playabilityReason =
-      GeneratedColumn<String>('playability_reason', aliasedName, false,
-          type: DriftSqlType.string,
-          requiredDuringInsert: false,
-          defaultValue: const Constant(''));
-  static const VerificationMeta _fingerprintLiteMeta =
-      const VerificationMeta('fingerprintLite');
+      GeneratedColumn<String>(
+        'playability_reason',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _fingerprintLiteMeta = const VerificationMeta(
+    'fingerprintLite',
+  );
   @override
   late final GeneratedColumn<String> fingerprintLite = GeneratedColumn<String>(
-      'fingerprint_lite', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _hasEmbeddedArtMeta =
-      const VerificationMeta('hasEmbeddedArt');
+    'fingerprint_lite',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _hasEmbeddedArtMeta = const VerificationMeta(
+    'hasEmbeddedArt',
+  );
   @override
   late final GeneratedColumn<bool> hasEmbeddedArt = GeneratedColumn<bool>(
-      'has_embedded_art', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("has_embedded_art" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _hasLyricsMeta =
-      const VerificationMeta('hasLyrics');
+    'has_embedded_art',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_embedded_art" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _hasLyricsMeta = const VerificationMeta(
+    'hasLyrics',
+  );
   @override
   late final GeneratedColumn<bool> hasLyrics = GeneratedColumn<bool>(
-      'has_lyrics', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("has_lyrics" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _isHiddenMeta =
-      const VerificationMeta('isHidden');
+    'has_lyrics',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_lyrics" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
   @override
   late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
-      'is_hidden', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_hidden" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _isInVaultMeta =
-      const VerificationMeta('isInVault');
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isInVaultMeta = const VerificationMeta(
+    'isInVault',
+  );
   @override
   late final GeneratedColumn<bool> isInVault = GeneratedColumn<bool>(
-      'is_in_vault', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_in_vault" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _mojibakeHintMeta =
-      const VerificationMeta('mojibakeHint');
+    'is_in_vault',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_in_vault" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _mojibakeHintMeta = const VerificationMeta(
+    'mojibakeHint',
+  );
   @override
   late final GeneratedColumn<String> mojibakeHint = GeneratedColumn<String>(
-      'mojibake_hint', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
+    'mojibake_hint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        mediaId,
-        mediaKey,
-        albumArtist,
-        composer,
-        comment,
-        codec,
-        sampleRateHz,
-        bitDepth,
-        channels,
-        isLossless,
-        isPlayable,
-        playabilityReason,
-        fingerprintLite,
-        hasEmbeddedArt,
-        hasLyrics,
-        isHidden,
-        isInVault,
-        mojibakeHint
-      ];
+    mediaId,
+    mediaKey,
+    albumArtist,
+    composer,
+    comment,
+    codec,
+    sampleRateHz,
+    bitDepth,
+    channels,
+    isLossless,
+    isPlayable,
+    playabilityReason,
+    fingerprintLite,
+    hasEmbeddedArt,
+    hasLyrics,
+    isHidden,
+    isInVault,
+    mojibakeHint,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'music_track_meta';
   @override
-  VerificationContext validateIntegrity(Insertable<MusicTrackMetaData> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<MusicTrackMetaData> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('media_id')) {
-      context.handle(_mediaIdMeta,
-          mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta));
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
     }
     if (data.containsKey('media_key')) {
-      context.handle(_mediaKeyMeta,
-          mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta));
+      context.handle(
+        _mediaKeyMeta,
+        mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaKeyMeta);
     }
     if (data.containsKey('album_artist')) {
       context.handle(
+        _albumArtistMeta,
+        albumArtist.isAcceptableOrUnknown(
+          data['album_artist']!,
           _albumArtistMeta,
-          albumArtist.isAcceptableOrUnknown(
-              data['album_artist']!, _albumArtistMeta));
+        ),
+      );
     }
     if (data.containsKey('composer')) {
-      context.handle(_composerMeta,
-          composer.isAcceptableOrUnknown(data['composer']!, _composerMeta));
+      context.handle(
+        _composerMeta,
+        composer.isAcceptableOrUnknown(data['composer']!, _composerMeta),
+      );
     }
     if (data.containsKey('comment')) {
-      context.handle(_commentMeta,
-          comment.isAcceptableOrUnknown(data['comment']!, _commentMeta));
+      context.handle(
+        _commentMeta,
+        comment.isAcceptableOrUnknown(data['comment']!, _commentMeta),
+      );
     }
     if (data.containsKey('codec')) {
       context.handle(
-          _codecMeta, codec.isAcceptableOrUnknown(data['codec']!, _codecMeta));
+        _codecMeta,
+        codec.isAcceptableOrUnknown(data['codec']!, _codecMeta),
+      );
     }
     if (data.containsKey('sample_rate_hz')) {
       context.handle(
+        _sampleRateHzMeta,
+        sampleRateHz.isAcceptableOrUnknown(
+          data['sample_rate_hz']!,
           _sampleRateHzMeta,
-          sampleRateHz.isAcceptableOrUnknown(
-              data['sample_rate_hz']!, _sampleRateHzMeta));
+        ),
+      );
     }
     if (data.containsKey('bit_depth')) {
-      context.handle(_bitDepthMeta,
-          bitDepth.isAcceptableOrUnknown(data['bit_depth']!, _bitDepthMeta));
+      context.handle(
+        _bitDepthMeta,
+        bitDepth.isAcceptableOrUnknown(data['bit_depth']!, _bitDepthMeta),
+      );
     }
     if (data.containsKey('channels')) {
-      context.handle(_channelsMeta,
-          channels.isAcceptableOrUnknown(data['channels']!, _channelsMeta));
+      context.handle(
+        _channelsMeta,
+        channels.isAcceptableOrUnknown(data['channels']!, _channelsMeta),
+      );
     }
     if (data.containsKey('is_lossless')) {
       context.handle(
-          _isLosslessMeta,
-          isLossless.isAcceptableOrUnknown(
-              data['is_lossless']!, _isLosslessMeta));
+        _isLosslessMeta,
+        isLossless.isAcceptableOrUnknown(data['is_lossless']!, _isLosslessMeta),
+      );
     }
     if (data.containsKey('is_playable')) {
       context.handle(
-          _isPlayableMeta,
-          isPlayable.isAcceptableOrUnknown(
-              data['is_playable']!, _isPlayableMeta));
+        _isPlayableMeta,
+        isPlayable.isAcceptableOrUnknown(data['is_playable']!, _isPlayableMeta),
+      );
     }
     if (data.containsKey('playability_reason')) {
       context.handle(
+        _playabilityReasonMeta,
+        playabilityReason.isAcceptableOrUnknown(
+          data['playability_reason']!,
           _playabilityReasonMeta,
-          playabilityReason.isAcceptableOrUnknown(
-              data['playability_reason']!, _playabilityReasonMeta));
+        ),
+      );
     }
     if (data.containsKey('fingerprint_lite')) {
       context.handle(
+        _fingerprintLiteMeta,
+        fingerprintLite.isAcceptableOrUnknown(
+          data['fingerprint_lite']!,
           _fingerprintLiteMeta,
-          fingerprintLite.isAcceptableOrUnknown(
-              data['fingerprint_lite']!, _fingerprintLiteMeta));
+        ),
+      );
     }
     if (data.containsKey('has_embedded_art')) {
       context.handle(
+        _hasEmbeddedArtMeta,
+        hasEmbeddedArt.isAcceptableOrUnknown(
+          data['has_embedded_art']!,
           _hasEmbeddedArtMeta,
-          hasEmbeddedArt.isAcceptableOrUnknown(
-              data['has_embedded_art']!, _hasEmbeddedArtMeta));
+        ),
+      );
     }
     if (data.containsKey('has_lyrics')) {
-      context.handle(_hasLyricsMeta,
-          hasLyrics.isAcceptableOrUnknown(data['has_lyrics']!, _hasLyricsMeta));
+      context.handle(
+        _hasLyricsMeta,
+        hasLyrics.isAcceptableOrUnknown(data['has_lyrics']!, _hasLyricsMeta),
+      );
     }
     if (data.containsKey('is_hidden')) {
-      context.handle(_isHiddenMeta,
-          isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta));
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
     }
     if (data.containsKey('is_in_vault')) {
       context.handle(
-          _isInVaultMeta,
-          isInVault.isAcceptableOrUnknown(
-              data['is_in_vault']!, _isInVaultMeta));
+        _isInVaultMeta,
+        isInVault.isAcceptableOrUnknown(data['is_in_vault']!, _isInVaultMeta),
+      );
     }
     if (data.containsKey('mojibake_hint')) {
       context.handle(
+        _mojibakeHintMeta,
+        mojibakeHint.isAcceptableOrUnknown(
+          data['mojibake_hint']!,
           _mojibakeHintMeta,
-          mojibakeHint.isAcceptableOrUnknown(
-              data['mojibake_hint']!, _mojibakeHintMeta));
+        ),
+      );
     }
     return context;
   }
@@ -4546,42 +5383,78 @@ class $MusicTrackMetaTable extends MusicTrackMeta
   MusicTrackMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MusicTrackMetaData(
-      mediaId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}media_id'])!,
-      mediaKey: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}media_key'])!,
-      albumArtist: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}album_artist'])!,
-      composer: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}composer'])!,
-      comment: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}comment'])!,
-      codec: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}codec'])!,
-      sampleRateHz: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}sample_rate_hz'])!,
-      bitDepth: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}bit_depth'])!,
-      channels: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}channels'])!,
-      isLossless: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_lossless'])!,
-      isPlayable: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_playable'])!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}media_id'],
+      )!,
+      mediaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_key'],
+      )!,
+      albumArtist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_artist'],
+      )!,
+      composer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}composer'],
+      )!,
+      comment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}comment'],
+      )!,
+      codec: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}codec'],
+      )!,
+      sampleRateHz: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sample_rate_hz'],
+      )!,
+      bitDepth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bit_depth'],
+      )!,
+      channels: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}channels'],
+      )!,
+      isLossless: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_lossless'],
+      )!,
+      isPlayable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_playable'],
+      )!,
       playabilityReason: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}playability_reason'])!,
+        DriftSqlType.string,
+        data['${effectivePrefix}playability_reason'],
+      )!,
       fingerprintLite: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}fingerprint_lite'])!,
-      hasEmbeddedArt: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}has_embedded_art'])!,
-      hasLyrics: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}has_lyrics'])!,
-      isHidden: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_hidden'])!,
-      isInVault: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_in_vault'])!,
-      mojibakeHint: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}mojibake_hint'])!,
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint_lite'],
+      )!,
+      hasEmbeddedArt: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_embedded_art'],
+      )!,
+      hasLyrics: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_lyrics'],
+      )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
+      isInVault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_in_vault'],
+      )!,
+      mojibakeHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mojibake_hint'],
+      )!,
     );
   }
 
@@ -4611,25 +5484,26 @@ class MusicTrackMetaData extends DataClass
   final bool isHidden;
   final bool isInVault;
   final String mojibakeHint;
-  const MusicTrackMetaData(
-      {required this.mediaId,
-      required this.mediaKey,
-      required this.albumArtist,
-      required this.composer,
-      required this.comment,
-      required this.codec,
-      required this.sampleRateHz,
-      required this.bitDepth,
-      required this.channels,
-      required this.isLossless,
-      required this.isPlayable,
-      required this.playabilityReason,
-      required this.fingerprintLite,
-      required this.hasEmbeddedArt,
-      required this.hasLyrics,
-      required this.isHidden,
-      required this.isInVault,
-      required this.mojibakeHint});
+  const MusicTrackMetaData({
+    required this.mediaId,
+    required this.mediaKey,
+    required this.albumArtist,
+    required this.composer,
+    required this.comment,
+    required this.codec,
+    required this.sampleRateHz,
+    required this.bitDepth,
+    required this.channels,
+    required this.isLossless,
+    required this.isPlayable,
+    required this.playabilityReason,
+    required this.fingerprintLite,
+    required this.hasEmbeddedArt,
+    required this.hasLyrics,
+    required this.isHidden,
+    required this.isInVault,
+    required this.mojibakeHint,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4677,8 +5551,10 @@ class MusicTrackMetaData extends DataClass
     );
   }
 
-  factory MusicTrackMetaData.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory MusicTrackMetaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MusicTrackMetaData(
       mediaId: serializer.fromJson<int>(json['mediaId']),
@@ -4726,51 +5602,52 @@ class MusicTrackMetaData extends DataClass
     };
   }
 
-  MusicTrackMetaData copyWith(
-          {int? mediaId,
-          String? mediaKey,
-          String? albumArtist,
-          String? composer,
-          String? comment,
-          String? codec,
-          int? sampleRateHz,
-          int? bitDepth,
-          int? channels,
-          bool? isLossless,
-          bool? isPlayable,
-          String? playabilityReason,
-          String? fingerprintLite,
-          bool? hasEmbeddedArt,
-          bool? hasLyrics,
-          bool? isHidden,
-          bool? isInVault,
-          String? mojibakeHint}) =>
-      MusicTrackMetaData(
-        mediaId: mediaId ?? this.mediaId,
-        mediaKey: mediaKey ?? this.mediaKey,
-        albumArtist: albumArtist ?? this.albumArtist,
-        composer: composer ?? this.composer,
-        comment: comment ?? this.comment,
-        codec: codec ?? this.codec,
-        sampleRateHz: sampleRateHz ?? this.sampleRateHz,
-        bitDepth: bitDepth ?? this.bitDepth,
-        channels: channels ?? this.channels,
-        isLossless: isLossless ?? this.isLossless,
-        isPlayable: isPlayable ?? this.isPlayable,
-        playabilityReason: playabilityReason ?? this.playabilityReason,
-        fingerprintLite: fingerprintLite ?? this.fingerprintLite,
-        hasEmbeddedArt: hasEmbeddedArt ?? this.hasEmbeddedArt,
-        hasLyrics: hasLyrics ?? this.hasLyrics,
-        isHidden: isHidden ?? this.isHidden,
-        isInVault: isInVault ?? this.isInVault,
-        mojibakeHint: mojibakeHint ?? this.mojibakeHint,
-      );
+  MusicTrackMetaData copyWith({
+    int? mediaId,
+    String? mediaKey,
+    String? albumArtist,
+    String? composer,
+    String? comment,
+    String? codec,
+    int? sampleRateHz,
+    int? bitDepth,
+    int? channels,
+    bool? isLossless,
+    bool? isPlayable,
+    String? playabilityReason,
+    String? fingerprintLite,
+    bool? hasEmbeddedArt,
+    bool? hasLyrics,
+    bool? isHidden,
+    bool? isInVault,
+    String? mojibakeHint,
+  }) => MusicTrackMetaData(
+    mediaId: mediaId ?? this.mediaId,
+    mediaKey: mediaKey ?? this.mediaKey,
+    albumArtist: albumArtist ?? this.albumArtist,
+    composer: composer ?? this.composer,
+    comment: comment ?? this.comment,
+    codec: codec ?? this.codec,
+    sampleRateHz: sampleRateHz ?? this.sampleRateHz,
+    bitDepth: bitDepth ?? this.bitDepth,
+    channels: channels ?? this.channels,
+    isLossless: isLossless ?? this.isLossless,
+    isPlayable: isPlayable ?? this.isPlayable,
+    playabilityReason: playabilityReason ?? this.playabilityReason,
+    fingerprintLite: fingerprintLite ?? this.fingerprintLite,
+    hasEmbeddedArt: hasEmbeddedArt ?? this.hasEmbeddedArt,
+    hasLyrics: hasLyrics ?? this.hasLyrics,
+    isHidden: isHidden ?? this.isHidden,
+    isInVault: isInVault ?? this.isInVault,
+    mojibakeHint: mojibakeHint ?? this.mojibakeHint,
+  );
   MusicTrackMetaData copyWithCompanion(MusicTrackMetaCompanion data) {
     return MusicTrackMetaData(
       mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
       mediaKey: data.mediaKey.present ? data.mediaKey.value : this.mediaKey,
-      albumArtist:
-          data.albumArtist.present ? data.albumArtist.value : this.albumArtist,
+      albumArtist: data.albumArtist.present
+          ? data.albumArtist.value
+          : this.albumArtist,
       composer: data.composer.present ? data.composer.value : this.composer,
       comment: data.comment.present ? data.comment.value : this.comment,
       codec: data.codec.present ? data.codec.value : this.codec,
@@ -4779,10 +5656,12 @@ class MusicTrackMetaData extends DataClass
           : this.sampleRateHz,
       bitDepth: data.bitDepth.present ? data.bitDepth.value : this.bitDepth,
       channels: data.channels.present ? data.channels.value : this.channels,
-      isLossless:
-          data.isLossless.present ? data.isLossless.value : this.isLossless,
-      isPlayable:
-          data.isPlayable.present ? data.isPlayable.value : this.isPlayable,
+      isLossless: data.isLossless.present
+          ? data.isLossless.value
+          : this.isLossless,
+      isPlayable: data.isPlayable.present
+          ? data.isPlayable.value
+          : this.isPlayable,
       playabilityReason: data.playabilityReason.present
           ? data.playabilityReason.value
           : this.playabilityReason,
@@ -4828,24 +5707,25 @@ class MusicTrackMetaData extends DataClass
 
   @override
   int get hashCode => Object.hash(
-      mediaId,
-      mediaKey,
-      albumArtist,
-      composer,
-      comment,
-      codec,
-      sampleRateHz,
-      bitDepth,
-      channels,
-      isLossless,
-      isPlayable,
-      playabilityReason,
-      fingerprintLite,
-      hasEmbeddedArt,
-      hasLyrics,
-      isHidden,
-      isInVault,
-      mojibakeHint);
+    mediaId,
+    mediaKey,
+    albumArtist,
+    composer,
+    comment,
+    codec,
+    sampleRateHz,
+    bitDepth,
+    channels,
+    isLossless,
+    isPlayable,
+    playabilityReason,
+    fingerprintLite,
+    hasEmbeddedArt,
+    hasLyrics,
+    isHidden,
+    isInVault,
+    mojibakeHint,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4971,25 +5851,26 @@ class MusicTrackMetaCompanion extends UpdateCompanion<MusicTrackMetaData> {
     });
   }
 
-  MusicTrackMetaCompanion copyWith(
-      {Value<int>? mediaId,
-      Value<String>? mediaKey,
-      Value<String>? albumArtist,
-      Value<String>? composer,
-      Value<String>? comment,
-      Value<String>? codec,
-      Value<int>? sampleRateHz,
-      Value<int>? bitDepth,
-      Value<int>? channels,
-      Value<bool>? isLossless,
-      Value<bool>? isPlayable,
-      Value<String>? playabilityReason,
-      Value<String>? fingerprintLite,
-      Value<bool>? hasEmbeddedArt,
-      Value<bool>? hasLyrics,
-      Value<bool>? isHidden,
-      Value<bool>? isInVault,
-      Value<String>? mojibakeHint}) {
+  MusicTrackMetaCompanion copyWith({
+    Value<int>? mediaId,
+    Value<String>? mediaKey,
+    Value<String>? albumArtist,
+    Value<String>? composer,
+    Value<String>? comment,
+    Value<String>? codec,
+    Value<int>? sampleRateHz,
+    Value<int>? bitDepth,
+    Value<int>? channels,
+    Value<bool>? isLossless,
+    Value<bool>? isPlayable,
+    Value<String>? playabilityReason,
+    Value<String>? fingerprintLite,
+    Value<bool>? hasEmbeddedArt,
+    Value<bool>? hasLyrics,
+    Value<bool>? isHidden,
+    Value<bool>? isInVault,
+    Value<String>? mojibakeHint,
+  }) {
     return MusicTrackMetaCompanion(
       mediaId: mediaId ?? this.mediaId,
       mediaKey: mediaKey ?? this.mediaKey,
@@ -5107,103 +5988,150 @@ class $CueSheetsTable extends CueSheets
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _cuePathMeta =
-      const VerificationMeta('cuePath');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _cuePathMeta = const VerificationMeta(
+    'cuePath',
+  );
   @override
   late final GeneratedColumn<String> cuePath = GeneratedColumn<String>(
-      'cue_path', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
-  static const VerificationMeta _audioPathMeta =
-      const VerificationMeta('audioPath');
+    'cue_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _audioPathMeta = const VerificationMeta(
+    'audioPath',
+  );
   @override
   late final GeneratedColumn<String> audioPath = GeneratedColumn<String>(
-      'audio_path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _albumTitleMeta =
-      const VerificationMeta('albumTitle');
+    'audio_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _albumTitleMeta = const VerificationMeta(
+    'albumTitle',
+  );
   @override
   late final GeneratedColumn<String> albumTitle = GeneratedColumn<String>(
-      'album_title', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _albumPerformerMeta =
-      const VerificationMeta('albumPerformer');
+    'album_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _albumPerformerMeta = const VerificationMeta(
+    'albumPerformer',
+  );
   @override
   late final GeneratedColumn<String> albumPerformer = GeneratedColumn<String>(
-      'album_performer', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
+    'album_performer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _yearMeta = const VerificationMeta('year');
   @override
   late final GeneratedColumn<int> year = GeneratedColumn<int>(
-      'year', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
+    'year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _genreMeta = const VerificationMeta('genre');
   @override
   late final GeneratedColumn<String> genre = GeneratedColumn<String>(
-      'genre', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
+    'genre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, cuePath, audioPath, albumTitle, albumPerformer, year, genre];
+  List<GeneratedColumn> get $columns => [
+    id,
+    cuePath,
+    audioPath,
+    albumTitle,
+    albumPerformer,
+    year,
+    genre,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'cue_sheets';
   @override
-  VerificationContext validateIntegrity(Insertable<CueSheet> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<CueSheet> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('cue_path')) {
-      context.handle(_cuePathMeta,
-          cuePath.isAcceptableOrUnknown(data['cue_path']!, _cuePathMeta));
+      context.handle(
+        _cuePathMeta,
+        cuePath.isAcceptableOrUnknown(data['cue_path']!, _cuePathMeta),
+      );
     } else if (isInserting) {
       context.missing(_cuePathMeta);
     }
     if (data.containsKey('audio_path')) {
-      context.handle(_audioPathMeta,
-          audioPath.isAcceptableOrUnknown(data['audio_path']!, _audioPathMeta));
+      context.handle(
+        _audioPathMeta,
+        audioPath.isAcceptableOrUnknown(data['audio_path']!, _audioPathMeta),
+      );
     } else if (isInserting) {
       context.missing(_audioPathMeta);
     }
     if (data.containsKey('album_title')) {
       context.handle(
-          _albumTitleMeta,
-          albumTitle.isAcceptableOrUnknown(
-              data['album_title']!, _albumTitleMeta));
+        _albumTitleMeta,
+        albumTitle.isAcceptableOrUnknown(data['album_title']!, _albumTitleMeta),
+      );
     }
     if (data.containsKey('album_performer')) {
       context.handle(
+        _albumPerformerMeta,
+        albumPerformer.isAcceptableOrUnknown(
+          data['album_performer']!,
           _albumPerformerMeta,
-          albumPerformer.isAcceptableOrUnknown(
-              data['album_performer']!, _albumPerformerMeta));
+        ),
+      );
     }
     if (data.containsKey('year')) {
       context.handle(
-          _yearMeta, year.isAcceptableOrUnknown(data['year']!, _yearMeta));
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
     }
     if (data.containsKey('genre')) {
       context.handle(
-          _genreMeta, genre.isAcceptableOrUnknown(data['genre']!, _genreMeta));
+        _genreMeta,
+        genre.isAcceptableOrUnknown(data['genre']!, _genreMeta),
+      );
     }
     return context;
   }
@@ -5214,20 +6142,34 @@ class $CueSheetsTable extends CueSheets
   CueSheet map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CueSheet(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      cuePath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}cue_path'])!,
-      audioPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}audio_path'])!,
-      albumTitle: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}album_title'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      cuePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cue_path'],
+      )!,
+      audioPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_path'],
+      )!,
+      albumTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_title'],
+      )!,
       albumPerformer: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}album_performer'])!,
-      year: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}year'])!,
-      genre: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}genre'])!,
+        DriftSqlType.string,
+        data['${effectivePrefix}album_performer'],
+      )!,
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      )!,
+      genre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre'],
+      )!,
     );
   }
 
@@ -5245,14 +6187,15 @@ class CueSheet extends DataClass implements Insertable<CueSheet> {
   final String albumPerformer;
   final int year;
   final String genre;
-  const CueSheet(
-      {required this.id,
-      required this.cuePath,
-      required this.audioPath,
-      required this.albumTitle,
-      required this.albumPerformer,
-      required this.year,
-      required this.genre});
+  const CueSheet({
+    required this.id,
+    required this.cuePath,
+    required this.audioPath,
+    required this.albumTitle,
+    required this.albumPerformer,
+    required this.year,
+    required this.genre,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5278,8 +6221,10 @@ class CueSheet extends DataClass implements Insertable<CueSheet> {
     );
   }
 
-  factory CueSheet.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory CueSheet.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CueSheet(
       id: serializer.fromJson<int>(json['id']),
@@ -5305,30 +6250,31 @@ class CueSheet extends DataClass implements Insertable<CueSheet> {
     };
   }
 
-  CueSheet copyWith(
-          {int? id,
-          String? cuePath,
-          String? audioPath,
-          String? albumTitle,
-          String? albumPerformer,
-          int? year,
-          String? genre}) =>
-      CueSheet(
-        id: id ?? this.id,
-        cuePath: cuePath ?? this.cuePath,
-        audioPath: audioPath ?? this.audioPath,
-        albumTitle: albumTitle ?? this.albumTitle,
-        albumPerformer: albumPerformer ?? this.albumPerformer,
-        year: year ?? this.year,
-        genre: genre ?? this.genre,
-      );
+  CueSheet copyWith({
+    int? id,
+    String? cuePath,
+    String? audioPath,
+    String? albumTitle,
+    String? albumPerformer,
+    int? year,
+    String? genre,
+  }) => CueSheet(
+    id: id ?? this.id,
+    cuePath: cuePath ?? this.cuePath,
+    audioPath: audioPath ?? this.audioPath,
+    albumTitle: albumTitle ?? this.albumTitle,
+    albumPerformer: albumPerformer ?? this.albumPerformer,
+    year: year ?? this.year,
+    genre: genre ?? this.genre,
+  );
   CueSheet copyWithCompanion(CueSheetsCompanion data) {
     return CueSheet(
       id: data.id.present ? data.id.value : this.id,
       cuePath: data.cuePath.present ? data.cuePath.value : this.cuePath,
       audioPath: data.audioPath.present ? data.audioPath.value : this.audioPath,
-      albumTitle:
-          data.albumTitle.present ? data.albumTitle.value : this.albumTitle,
+      albumTitle: data.albumTitle.present
+          ? data.albumTitle.value
+          : this.albumTitle,
       albumPerformer: data.albumPerformer.present
           ? data.albumPerformer.value
           : this.albumPerformer,
@@ -5353,7 +6299,14 @@ class CueSheet extends DataClass implements Insertable<CueSheet> {
 
   @override
   int get hashCode => Object.hash(
-      id, cuePath, audioPath, albumTitle, albumPerformer, year, genre);
+    id,
+    cuePath,
+    audioPath,
+    albumTitle,
+    albumPerformer,
+    year,
+    genre,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5392,8 +6345,8 @@ class CueSheetsCompanion extends UpdateCompanion<CueSheet> {
     this.albumPerformer = const Value.absent(),
     this.year = const Value.absent(),
     this.genre = const Value.absent(),
-  })  : cuePath = Value(cuePath),
-        audioPath = Value(audioPath);
+  }) : cuePath = Value(cuePath),
+       audioPath = Value(audioPath);
   static Insertable<CueSheet> custom({
     Expression<int>? id,
     Expression<String>? cuePath,
@@ -5414,14 +6367,15 @@ class CueSheetsCompanion extends UpdateCompanion<CueSheet> {
     });
   }
 
-  CueSheetsCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? cuePath,
-      Value<String>? audioPath,
-      Value<String>? albumTitle,
-      Value<String>? albumPerformer,
-      Value<int>? year,
-      Value<String>? genre}) {
+  CueSheetsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? cuePath,
+    Value<String>? audioPath,
+    Value<String>? albumTitle,
+    Value<String>? albumPerformer,
+    Value<int>? year,
+    Value<String>? genre,
+  }) {
     return CueSheetsCompanion(
       id: id ?? this.id,
       cuePath: cuePath ?? this.cuePath,
@@ -5484,61 +6438,100 @@ class $CueTracksTable extends CueTracks
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _cueSheetIdMeta =
-      const VerificationMeta('cueSheetId');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _cueSheetIdMeta = const VerificationMeta(
+    'cueSheetId',
+  );
   @override
   late final GeneratedColumn<int> cueSheetId = GeneratedColumn<int>(
-      'cue_sheet_id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _trackNumberMeta =
-      const VerificationMeta('trackNumber');
+    'cue_sheet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackNumberMeta = const VerificationMeta(
+    'trackNumber',
+  );
   @override
   late final GeneratedColumn<int> trackNumber = GeneratedColumn<int>(
-      'track_number', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'track_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _performerMeta =
-      const VerificationMeta('performer');
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _performerMeta = const VerificationMeta(
+    'performer',
+  );
   @override
   late final GeneratedColumn<String> performer = GeneratedColumn<String>(
-      'performer', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _startMsMeta =
-      const VerificationMeta('startMs');
+    'performer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
   @override
   late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
-      'start_ms', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
   @override
   late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
-      'end_ms', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
+    'end_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, cueSheetId, trackNumber, title, performer, startMs, endMs];
+  List<GeneratedColumn> get $columns => [
+    id,
+    cueSheetId,
+    trackNumber,
+    title,
+    performer,
+    startMs,
+    endMs,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'cue_tracks';
   @override
-  VerificationContext validateIntegrity(Insertable<CueTrack> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<CueTrack> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -5546,39 +6539,53 @@ class $CueTracksTable extends CueTracks
     }
     if (data.containsKey('cue_sheet_id')) {
       context.handle(
+        _cueSheetIdMeta,
+        cueSheetId.isAcceptableOrUnknown(
+          data['cue_sheet_id']!,
           _cueSheetIdMeta,
-          cueSheetId.isAcceptableOrUnknown(
-              data['cue_sheet_id']!, _cueSheetIdMeta));
+        ),
+      );
     } else if (isInserting) {
       context.missing(_cueSheetIdMeta);
     }
     if (data.containsKey('track_number')) {
       context.handle(
+        _trackNumberMeta,
+        trackNumber.isAcceptableOrUnknown(
+          data['track_number']!,
           _trackNumberMeta,
-          trackNumber.isAcceptableOrUnknown(
-              data['track_number']!, _trackNumberMeta));
+        ),
+      );
     } else if (isInserting) {
       context.missing(_trackNumberMeta);
     }
     if (data.containsKey('title')) {
       context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
     if (data.containsKey('performer')) {
-      context.handle(_performerMeta,
-          performer.isAcceptableOrUnknown(data['performer']!, _performerMeta));
+      context.handle(
+        _performerMeta,
+        performer.isAcceptableOrUnknown(data['performer']!, _performerMeta),
+      );
     }
     if (data.containsKey('start_ms')) {
-      context.handle(_startMsMeta,
-          startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta));
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
     } else if (isInserting) {
       context.missing(_startMsMeta);
     }
     if (data.containsKey('end_ms')) {
       context.handle(
-          _endMsMeta, endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta));
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
     }
     return context;
   }
@@ -5589,20 +6596,34 @@ class $CueTracksTable extends CueTracks
   CueTrack map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CueTrack(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      cueSheetId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}cue_sheet_id'])!,
-      trackNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}track_number'])!,
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
-      performer: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}performer'])!,
-      startMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}start_ms'])!,
-      endMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}end_ms'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      cueSheetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cue_sheet_id'],
+      )!,
+      trackNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}track_number'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      performer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}performer'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      )!,
     );
   }
 
@@ -5620,14 +6641,15 @@ class CueTrack extends DataClass implements Insertable<CueTrack> {
   final String performer;
   final int startMs;
   final int endMs;
-  const CueTrack(
-      {required this.id,
-      required this.cueSheetId,
-      required this.trackNumber,
-      required this.title,
-      required this.performer,
-      required this.startMs,
-      required this.endMs});
+  const CueTrack({
+    required this.id,
+    required this.cueSheetId,
+    required this.trackNumber,
+    required this.title,
+    required this.performer,
+    required this.startMs,
+    required this.endMs,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5653,8 +6675,10 @@ class CueTrack extends DataClass implements Insertable<CueTrack> {
     );
   }
 
-  factory CueTrack.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory CueTrack.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CueTrack(
       id: serializer.fromJson<int>(json['id']),
@@ -5680,30 +6704,32 @@ class CueTrack extends DataClass implements Insertable<CueTrack> {
     };
   }
 
-  CueTrack copyWith(
-          {int? id,
-          int? cueSheetId,
-          int? trackNumber,
-          String? title,
-          String? performer,
-          int? startMs,
-          int? endMs}) =>
-      CueTrack(
-        id: id ?? this.id,
-        cueSheetId: cueSheetId ?? this.cueSheetId,
-        trackNumber: trackNumber ?? this.trackNumber,
-        title: title ?? this.title,
-        performer: performer ?? this.performer,
-        startMs: startMs ?? this.startMs,
-        endMs: endMs ?? this.endMs,
-      );
+  CueTrack copyWith({
+    int? id,
+    int? cueSheetId,
+    int? trackNumber,
+    String? title,
+    String? performer,
+    int? startMs,
+    int? endMs,
+  }) => CueTrack(
+    id: id ?? this.id,
+    cueSheetId: cueSheetId ?? this.cueSheetId,
+    trackNumber: trackNumber ?? this.trackNumber,
+    title: title ?? this.title,
+    performer: performer ?? this.performer,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+  );
   CueTrack copyWithCompanion(CueTracksCompanion data) {
     return CueTrack(
       id: data.id.present ? data.id.value : this.id,
-      cueSheetId:
-          data.cueSheetId.present ? data.cueSheetId.value : this.cueSheetId,
-      trackNumber:
-          data.trackNumber.present ? data.trackNumber.value : this.trackNumber,
+      cueSheetId: data.cueSheetId.present
+          ? data.cueSheetId.value
+          : this.cueSheetId,
+      trackNumber: data.trackNumber.present
+          ? data.trackNumber.value
+          : this.trackNumber,
       title: data.title.present ? data.title.value : this.title,
       performer: data.performer.present ? data.performer.value : this.performer,
       startMs: data.startMs.present ? data.startMs.value : this.startMs,
@@ -5727,7 +6753,14 @@ class CueTrack extends DataClass implements Insertable<CueTrack> {
 
   @override
   int get hashCode => Object.hash(
-      id, cueSheetId, trackNumber, title, performer, startMs, endMs);
+    id,
+    cueSheetId,
+    trackNumber,
+    title,
+    performer,
+    startMs,
+    endMs,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5766,10 +6799,10 @@ class CueTracksCompanion extends UpdateCompanion<CueTrack> {
     this.performer = const Value.absent(),
     required int startMs,
     this.endMs = const Value.absent(),
-  })  : cueSheetId = Value(cueSheetId),
-        trackNumber = Value(trackNumber),
-        title = Value(title),
-        startMs = Value(startMs);
+  }) : cueSheetId = Value(cueSheetId),
+       trackNumber = Value(trackNumber),
+       title = Value(title),
+       startMs = Value(startMs);
   static Insertable<CueTrack> custom({
     Expression<int>? id,
     Expression<int>? cueSheetId,
@@ -5790,14 +6823,15 @@ class CueTracksCompanion extends UpdateCompanion<CueTrack> {
     });
   }
 
-  CueTracksCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? cueSheetId,
-      Value<int>? trackNumber,
-      Value<String>? title,
-      Value<String>? performer,
-      Value<int>? startMs,
-      Value<int>? endMs}) {
+  CueTracksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? cueSheetId,
+    Value<int>? trackNumber,
+    Value<String>? title,
+    Value<String>? performer,
+    Value<int>? startMs,
+    Value<int>? endMs,
+  }) {
     return CueTracksCompanion(
       id: id ?? this.id,
       cueSheetId: cueSheetId ?? this.cueSheetId,
@@ -5857,24 +6891,39 @@ class $WaveformPeaksTable extends WaveformPeaks
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $WaveformPeaksTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _mediaKeyMeta =
-      const VerificationMeta('mediaKey');
+  static const VerificationMeta _mediaKeyMeta = const VerificationMeta(
+    'mediaKey',
+  );
   @override
   late final GeneratedColumn<String> mediaKey = GeneratedColumn<String>(
-      'media_key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _peaksCsvMeta =
-      const VerificationMeta('peaksCsv');
+    'media_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _peaksCsvMeta = const VerificationMeta(
+    'peaksCsv',
+  );
   @override
   late final GeneratedColumn<String> peaksCsv = GeneratedColumn<String>(
-      'peaks_csv', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _updatedAtMeta =
-      const VerificationMeta('updatedAt');
+    'peaks_csv',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
   late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-      'updated_at', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   @override
   List<GeneratedColumn> get $columns => [mediaKey, peaksCsv, updatedAt];
   @override
@@ -5883,25 +6932,33 @@ class $WaveformPeaksTable extends WaveformPeaks
   String get actualTableName => $name;
   static const String $name = 'waveform_peaks';
   @override
-  VerificationContext validateIntegrity(Insertable<WaveformPeak> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<WaveformPeak> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('media_key')) {
-      context.handle(_mediaKeyMeta,
-          mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta));
+      context.handle(
+        _mediaKeyMeta,
+        mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaKeyMeta);
     }
     if (data.containsKey('peaks_csv')) {
-      context.handle(_peaksCsvMeta,
-          peaksCsv.isAcceptableOrUnknown(data['peaks_csv']!, _peaksCsvMeta));
+      context.handle(
+        _peaksCsvMeta,
+        peaksCsv.isAcceptableOrUnknown(data['peaks_csv']!, _peaksCsvMeta),
+      );
     } else if (isInserting) {
       context.missing(_peaksCsvMeta);
     }
     if (data.containsKey('updated_at')) {
-      context.handle(_updatedAtMeta,
-          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
@@ -5914,12 +6971,18 @@ class $WaveformPeaksTable extends WaveformPeaks
   WaveformPeak map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return WaveformPeak(
-      mediaKey: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}media_key'])!,
-      peaksCsv: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}peaks_csv'])!,
-      updatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      mediaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_key'],
+      )!,
+      peaksCsv: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}peaks_csv'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -5933,10 +6996,11 @@ class WaveformPeak extends DataClass implements Insertable<WaveformPeak> {
   final String mediaKey;
   final String peaksCsv;
   final int updatedAt;
-  const WaveformPeak(
-      {required this.mediaKey,
-      required this.peaksCsv,
-      required this.updatedAt});
+  const WaveformPeak({
+    required this.mediaKey,
+    required this.peaksCsv,
+    required this.updatedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5954,8 +7018,10 @@ class WaveformPeak extends DataClass implements Insertable<WaveformPeak> {
     );
   }
 
-  factory WaveformPeak.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory WaveformPeak.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return WaveformPeak(
       mediaKey: serializer.fromJson<String>(json['mediaKey']),
@@ -6024,9 +7090,9 @@ class WaveformPeaksCompanion extends UpdateCompanion<WaveformPeak> {
     required String peaksCsv,
     required int updatedAt,
     this.rowid = const Value.absent(),
-  })  : mediaKey = Value(mediaKey),
-        peaksCsv = Value(peaksCsv),
-        updatedAt = Value(updatedAt);
+  }) : mediaKey = Value(mediaKey),
+       peaksCsv = Value(peaksCsv),
+       updatedAt = Value(updatedAt);
   static Insertable<WaveformPeak> custom({
     Expression<String>? mediaKey,
     Expression<String>? peaksCsv,
@@ -6041,11 +7107,12 @@ class WaveformPeaksCompanion extends UpdateCompanion<WaveformPeak> {
     });
   }
 
-  WaveformPeaksCompanion copyWith(
-      {Value<String>? mediaKey,
-      Value<String>? peaksCsv,
-      Value<int>? updatedAt,
-      Value<int>? rowid}) {
+  WaveformPeaksCompanion copyWith({
+    Value<String>? mediaKey,
+    Value<String>? peaksCsv,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
     return WaveformPeaksCompanion(
       mediaKey: mediaKey ?? this.mediaKey,
       peaksCsv: peaksCsv ?? this.peaksCsv,
@@ -6093,86 +7160,130 @@ class $LibraryHealthIssuesTable extends LibraryHealthIssues
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _mediaKeyMeta =
-      const VerificationMeta('mediaKey');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _mediaKeyMeta = const VerificationMeta(
+    'mediaKey',
+  );
   @override
   late final GeneratedColumn<String> mediaKey = GeneratedColumn<String>(
-      'media_key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _filePathMeta =
-      const VerificationMeta('filePath');
+    'media_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _filePathMeta = const VerificationMeta(
+    'filePath',
+  );
   @override
   late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
-      'file_path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _issueTypeMeta =
-      const VerificationMeta('issueType');
+    'file_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issueTypeMeta = const VerificationMeta(
+    'issueType',
+  );
   @override
   late final GeneratedColumn<String> issueType = GeneratedColumn<String>(
-      'issue_type', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'issue_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _detailMeta = const VerificationMeta('detail');
   @override
   late final GeneratedColumn<String> detail = GeneratedColumn<String>(
-      'detail', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _detectedAtMeta =
-      const VerificationMeta('detectedAt');
+    'detail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detectedAtMeta = const VerificationMeta(
+    'detectedAt',
+  );
   @override
   late final GeneratedColumn<int> detectedAt = GeneratedColumn<int>(
-      'detected_at', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+    'detected_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, mediaKey, filePath, issueType, detail, detectedAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    mediaKey,
+    filePath,
+    issueType,
+    detail,
+    detectedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'library_health_issues';
   @override
-  VerificationContext validateIntegrity(Insertable<LibraryHealthIssue> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<LibraryHealthIssue> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('media_key')) {
-      context.handle(_mediaKeyMeta,
-          mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta));
+      context.handle(
+        _mediaKeyMeta,
+        mediaKey.isAcceptableOrUnknown(data['media_key']!, _mediaKeyMeta),
+      );
     } else if (isInserting) {
       context.missing(_mediaKeyMeta);
     }
     if (data.containsKey('file_path')) {
-      context.handle(_filePathMeta,
-          filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta));
+      context.handle(
+        _filePathMeta,
+        filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta),
+      );
     } else if (isInserting) {
       context.missing(_filePathMeta);
     }
     if (data.containsKey('issue_type')) {
-      context.handle(_issueTypeMeta,
-          issueType.isAcceptableOrUnknown(data['issue_type']!, _issueTypeMeta));
+      context.handle(
+        _issueTypeMeta,
+        issueType.isAcceptableOrUnknown(data['issue_type']!, _issueTypeMeta),
+      );
     } else if (isInserting) {
       context.missing(_issueTypeMeta);
     }
     if (data.containsKey('detail')) {
-      context.handle(_detailMeta,
-          detail.isAcceptableOrUnknown(data['detail']!, _detailMeta));
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
     } else if (isInserting) {
       context.missing(_detailMeta);
     }
     if (data.containsKey('detected_at')) {
       context.handle(
-          _detectedAtMeta,
-          detectedAt.isAcceptableOrUnknown(
-              data['detected_at']!, _detectedAtMeta));
+        _detectedAtMeta,
+        detectedAt.isAcceptableOrUnknown(data['detected_at']!, _detectedAtMeta),
+      );
     } else if (isInserting) {
       context.missing(_detectedAtMeta);
     }
@@ -6185,18 +7296,30 @@ class $LibraryHealthIssuesTable extends LibraryHealthIssues
   LibraryHealthIssue map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LibraryHealthIssue(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      mediaKey: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}media_key'])!,
-      filePath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}file_path'])!,
-      issueType: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}issue_type'])!,
-      detail: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}detail'])!,
-      detectedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}detected_at'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_key'],
+      )!,
+      filePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_path'],
+      )!,
+      issueType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issue_type'],
+      )!,
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      )!,
+      detectedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}detected_at'],
+      )!,
     );
   }
 
@@ -6214,13 +7337,14 @@ class LibraryHealthIssue extends DataClass
   final String issueType;
   final String detail;
   final int detectedAt;
-  const LibraryHealthIssue(
-      {required this.id,
-      required this.mediaKey,
-      required this.filePath,
-      required this.issueType,
-      required this.detail,
-      required this.detectedAt});
+  const LibraryHealthIssue({
+    required this.id,
+    required this.mediaKey,
+    required this.filePath,
+    required this.issueType,
+    required this.detail,
+    required this.detectedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -6244,8 +7368,10 @@ class LibraryHealthIssue extends DataClass
     );
   }
 
-  factory LibraryHealthIssue.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory LibraryHealthIssue.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LibraryHealthIssue(
       id: serializer.fromJson<int>(json['id']),
@@ -6269,21 +7395,21 @@ class LibraryHealthIssue extends DataClass
     };
   }
 
-  LibraryHealthIssue copyWith(
-          {int? id,
-          String? mediaKey,
-          String? filePath,
-          String? issueType,
-          String? detail,
-          int? detectedAt}) =>
-      LibraryHealthIssue(
-        id: id ?? this.id,
-        mediaKey: mediaKey ?? this.mediaKey,
-        filePath: filePath ?? this.filePath,
-        issueType: issueType ?? this.issueType,
-        detail: detail ?? this.detail,
-        detectedAt: detectedAt ?? this.detectedAt,
-      );
+  LibraryHealthIssue copyWith({
+    int? id,
+    String? mediaKey,
+    String? filePath,
+    String? issueType,
+    String? detail,
+    int? detectedAt,
+  }) => LibraryHealthIssue(
+    id: id ?? this.id,
+    mediaKey: mediaKey ?? this.mediaKey,
+    filePath: filePath ?? this.filePath,
+    issueType: issueType ?? this.issueType,
+    detail: detail ?? this.detail,
+    detectedAt: detectedAt ?? this.detectedAt,
+  );
   LibraryHealthIssue copyWithCompanion(LibraryHealthIssuesCompanion data) {
     return LibraryHealthIssue(
       id: data.id.present ? data.id.value : this.id,
@@ -6291,8 +7417,9 @@ class LibraryHealthIssue extends DataClass
       filePath: data.filePath.present ? data.filePath.value : this.filePath,
       issueType: data.issueType.present ? data.issueType.value : this.issueType,
       detail: data.detail.present ? data.detail.value : this.detail,
-      detectedAt:
-          data.detectedAt.present ? data.detectedAt.value : this.detectedAt,
+      detectedAt: data.detectedAt.present
+          ? data.detectedAt.value
+          : this.detectedAt,
     );
   }
 
@@ -6346,11 +7473,11 @@ class LibraryHealthIssuesCompanion extends UpdateCompanion<LibraryHealthIssue> {
     required String issueType,
     required String detail,
     required int detectedAt,
-  })  : mediaKey = Value(mediaKey),
-        filePath = Value(filePath),
-        issueType = Value(issueType),
-        detail = Value(detail),
-        detectedAt = Value(detectedAt);
+  }) : mediaKey = Value(mediaKey),
+       filePath = Value(filePath),
+       issueType = Value(issueType),
+       detail = Value(detail),
+       detectedAt = Value(detectedAt);
   static Insertable<LibraryHealthIssue> custom({
     Expression<int>? id,
     Expression<String>? mediaKey,
@@ -6369,13 +7496,14 @@ class LibraryHealthIssuesCompanion extends UpdateCompanion<LibraryHealthIssue> {
     });
   }
 
-  LibraryHealthIssuesCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? mediaKey,
-      Value<String>? filePath,
-      Value<String>? issueType,
-      Value<String>? detail,
-      Value<int>? detectedAt}) {
+  LibraryHealthIssuesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? mediaKey,
+    Value<String>? filePath,
+    Value<String>? issueType,
+    Value<String>? detail,
+    Value<int>? detectedAt,
+  }) {
     return LibraryHealthIssuesCompanion(
       id: id ?? this.id,
       mediaKey: mediaKey ?? this.mediaKey,
@@ -6445,154 +7573,185 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $WaveformPeaksTable waveformPeaks = $WaveformPeaksTable(this);
   late final $LibraryHealthIssuesTable libraryHealthIssues =
       $LibraryHealthIssuesTable(this);
-  late final Index idxFoldersParent = Index('idx_folders_parent',
-      'CREATE INDEX idx_folders_parent ON folders (parent_id)');
+  late final Index idxFoldersParent = Index(
+    'idx_folders_parent',
+    'CREATE INDEX idx_folders_parent ON folders (parent_id)',
+  );
   late final Index idxMediaKey = Index(
-      'idx_media_key', 'CREATE INDEX idx_media_key ON media_items (media_key)');
-  late final Index idxMediaFolder = Index('idx_media_folder',
-      'CREATE INDEX idx_media_folder ON media_items (folder_id)');
-  late final Index idxMediaAdded = Index('idx_media_added',
-      'CREATE INDEX idx_media_added ON media_items (added_at)');
-  late final Index idxMediaName = Index('idx_media_name',
-      'CREATE INDEX idx_media_name ON media_items (file_name)');
-  late final Index idxMediaTypeMissing = Index('idx_media_type_missing',
-      'CREATE INDEX idx_media_type_missing ON media_items (type, is_missing)');
-  late final Index idxTracksMedia = Index('idx_tracks_media',
-      'CREATE INDEX idx_tracks_media ON media_tracks (media_id)');
-  late final Index idxSubfilesMedia = Index('idx_subfiles_media',
-      'CREATE INDEX idx_subfiles_media ON subtitle_files (media_id)');
-  late final Index idxCuesFileStart = Index('idx_cues_file_start',
-      'CREATE INDEX idx_cues_file_start ON subtitle_cues (subtitle_file_id, start_ms)');
-  late final Index idxScenesMedia = Index('idx_scenes_media',
-      'CREATE INDEX idx_scenes_media ON scene_markers (media_id, start_ms)');
-  late final Index idxAlbumsArtist = Index('idx_albums_artist',
-      'CREATE INDEX idx_albums_artist ON albums (artist_id)');
+    'idx_media_key',
+    'CREATE INDEX idx_media_key ON media_items (media_key)',
+  );
+  late final Index idxMediaFolder = Index(
+    'idx_media_folder',
+    'CREATE INDEX idx_media_folder ON media_items (folder_id)',
+  );
+  late final Index idxMediaAdded = Index(
+    'idx_media_added',
+    'CREATE INDEX idx_media_added ON media_items (added_at)',
+  );
+  late final Index idxMediaName = Index(
+    'idx_media_name',
+    'CREATE INDEX idx_media_name ON media_items (file_name)',
+  );
+  late final Index idxMediaTypeMissing = Index(
+    'idx_media_type_missing',
+    'CREATE INDEX idx_media_type_missing ON media_items (type, is_missing)',
+  );
+  late final Index idxTracksMedia = Index(
+    'idx_tracks_media',
+    'CREATE INDEX idx_tracks_media ON media_tracks (media_id)',
+  );
+  late final Index idxSubfilesMedia = Index(
+    'idx_subfiles_media',
+    'CREATE INDEX idx_subfiles_media ON subtitle_files (media_id)',
+  );
+  late final Index idxCuesFileStart = Index(
+    'idx_cues_file_start',
+    'CREATE INDEX idx_cues_file_start ON subtitle_cues (subtitle_file_id, start_ms)',
+  );
+  late final Index idxScenesMedia = Index(
+    'idx_scenes_media',
+    'CREATE INDEX idx_scenes_media ON scene_markers (media_id, start_ms)',
+  );
+  late final Index idxAlbumsArtist = Index(
+    'idx_albums_artist',
+    'CREATE INDEX idx_albums_artist ON albums (artist_id)',
+  );
   late final Index idxSongsAlbum = Index(
-      'idx_songs_album', 'CREATE INDEX idx_songs_album ON songs (album_id)');
+    'idx_songs_album',
+    'CREATE INDEX idx_songs_album ON songs (album_id)',
+  );
   late final Index idxSongsArtist = Index(
-      'idx_songs_artist', 'CREATE INDEX idx_songs_artist ON songs (artist_id)');
+    'idx_songs_artist',
+    'CREATE INDEX idx_songs_artist ON songs (artist_id)',
+  );
   late final Index idxSongsGenre = Index(
-      'idx_songs_genre', 'CREATE INDEX idx_songs_genre ON songs (genre_id)');
+    'idx_songs_genre',
+    'CREATE INDEX idx_songs_genre ON songs (genre_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-        folders,
-        mediaItems,
-        mediaTracks,
-        subtitleFiles,
-        subtitleCues,
-        sceneMarkers,
-        thumbnails,
-        artists,
-        genres,
-        albums,
-        songs,
-        libraryMeta,
-        musicTrackMeta,
-        cueSheets,
-        cueTracks,
-        waveformPeaks,
-        libraryHealthIssues,
-        idxFoldersParent,
-        idxMediaKey,
-        idxMediaFolder,
-        idxMediaAdded,
-        idxMediaName,
-        idxMediaTypeMissing,
-        idxTracksMedia,
-        idxSubfilesMedia,
-        idxCuesFileStart,
-        idxScenesMedia,
-        idxAlbumsArtist,
-        idxSongsAlbum,
-        idxSongsArtist,
-        idxSongsGenre
-      ];
+    folders,
+    mediaItems,
+    mediaTracks,
+    subtitleFiles,
+    subtitleCues,
+    sceneMarkers,
+    thumbnails,
+    artists,
+    genres,
+    albums,
+    songs,
+    libraryMeta,
+    musicTrackMeta,
+    cueSheets,
+    cueTracks,
+    waveformPeaks,
+    libraryHealthIssues,
+    idxFoldersParent,
+    idxMediaKey,
+    idxMediaFolder,
+    idxMediaAdded,
+    idxMediaName,
+    idxMediaTypeMissing,
+    idxTracksMedia,
+    idxSubfilesMedia,
+    idxCuesFileStart,
+    idxScenesMedia,
+    idxAlbumsArtist,
+    idxSongsAlbum,
+    idxSongsArtist,
+    idxSongsGenre,
+  ];
   @override
-  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
-        [
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('media_items',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('media_tracks', kind: UpdateKind.delete),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('media_items',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('subtitle_files', kind: UpdateKind.delete),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('subtitle_files',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('subtitle_cues', kind: UpdateKind.delete),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('media_items',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('scene_markers', kind: UpdateKind.delete),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('media_items',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('thumbnails', kind: UpdateKind.delete),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('media_items',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('songs', kind: UpdateKind.delete),
-            ],
-          ),
-        ],
-      );
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'media_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('media_tracks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'media_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('subtitle_files', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subtitle_files',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('subtitle_cues', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'media_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('scene_markers', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'media_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('thumbnails', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'media_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('songs', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
-typedef $$FoldersTableCreateCompanionBuilder = FoldersCompanion Function({
-  Value<int> id,
-  required String path,
-  required String name,
-  Value<int?> parentId,
-  Value<int> itemCount,
-  Value<bool> isHidden,
-});
-typedef $$FoldersTableUpdateCompanionBuilder = FoldersCompanion Function({
-  Value<int> id,
-  Value<String> path,
-  Value<String> name,
-  Value<int?> parentId,
-  Value<int> itemCount,
-  Value<bool> isHidden,
-});
+typedef $$FoldersTableCreateCompanionBuilder =
+    FoldersCompanion Function({
+      Value<int> id,
+      required String path,
+      required String name,
+      Value<int?> parentId,
+      Value<int> itemCount,
+      Value<bool> isHidden,
+    });
+typedef $$FoldersTableUpdateCompanionBuilder =
+    FoldersCompanion Function({
+      Value<int> id,
+      Value<String> path,
+      Value<String> name,
+      Value<int?> parentId,
+      Value<int> itemCount,
+      Value<bool> isHidden,
+    });
 
 final class $$FoldersTableReferences
     extends BaseReferences<_$LibraryDatabase, $FoldersTable, FolderRow> {
   $$FoldersTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$MediaItemsTable, List<MediaItemRow>>
-      _mediaItemsRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.mediaItems,
-              aliasName:
-                  $_aliasNameGenerator(db.folders.id, db.mediaItems.folderId));
+  _mediaItemsRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.mediaItems,
+    aliasName: $_aliasNameGenerator(db.folders.id, db.mediaItems.folderId),
+  );
 
   $$MediaItemsTableProcessedTableManager get mediaItemsRefs {
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.folderId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.folderId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_mediaItemsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -6606,41 +7765,57 @@ class $$FoldersTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnFilters(column));
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get parentId => $composableBuilder(
-      column: $table.parentId, builder: (column) => ColumnFilters(column));
+    column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get itemCount => $composableBuilder(
-      column: $table.itemCount, builder: (column) => ColumnFilters(column));
+    column: $table.itemCount,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isHidden => $composableBuilder(
-      column: $table.isHidden, builder: (column) => ColumnFilters(column));
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> mediaItemsRefs(
-      Expression<bool> Function($$MediaItemsTableFilterComposer f) f) {
+    Expression<bool> Function($$MediaItemsTableFilterComposer f) f,
+  ) {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.folderId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -6655,22 +7830,34 @@ class $$FoldersTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnOrderings(column));
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get parentId => $composableBuilder(
-      column: $table.parentId, builder: (column) => ColumnOrderings(column));
+    column: $table.parentId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get itemCount => $composableBuilder(
-      column: $table.itemCount, builder: (column) => ColumnOrderings(column));
+    column: $table.itemCount,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isHidden => $composableBuilder(
-      column: $table.isHidden, builder: (column) => ColumnOrderings(column));
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoldersTableAnnotationComposer
@@ -6701,41 +7888,49 @@ class $$FoldersTableAnnotationComposer
       $composableBuilder(column: $table.isHidden, builder: (column) => column);
 
   Expression<T> mediaItemsRefs<T extends Object>(
-      Expression<T> Function($$MediaItemsTableAnnotationComposer a) f) {
+    Expression<T> Function($$MediaItemsTableAnnotationComposer a) f,
+  ) {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.folderId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$FoldersTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $FoldersTable,
-    FolderRow,
-    $$FoldersTableFilterComposer,
-    $$FoldersTableOrderingComposer,
-    $$FoldersTableAnnotationComposer,
-    $$FoldersTableCreateCompanionBuilder,
-    $$FoldersTableUpdateCompanionBuilder,
-    (FolderRow, $$FoldersTableReferences),
-    FolderRow,
-    PrefetchHooks Function({bool mediaItemsRefs})> {
+class $$FoldersTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $FoldersTable,
+          FolderRow,
+          $$FoldersTableFilterComposer,
+          $$FoldersTableOrderingComposer,
+          $$FoldersTableAnnotationComposer,
+          $$FoldersTableCreateCompanionBuilder,
+          $$FoldersTableUpdateCompanionBuilder,
+          (FolderRow, $$FoldersTableReferences),
+          FolderRow,
+          PrefetchHooks Function({bool mediaItemsRefs})
+        > {
   $$FoldersTableTableManager(_$LibraryDatabase db, $FoldersTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -6744,41 +7939,45 @@ class $$FoldersTableTableManager extends RootTableManager<
               $$FoldersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$FoldersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> path = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<int?> parentId = const Value.absent(),
-            Value<int> itemCount = const Value.absent(),
-            Value<bool> isHidden = const Value.absent(),
-          }) =>
-              FoldersCompanion(
-            id: id,
-            path: path,
-            name: name,
-            parentId: parentId,
-            itemCount: itemCount,
-            isHidden: isHidden,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String path,
-            required String name,
-            Value<int?> parentId = const Value.absent(),
-            Value<int> itemCount = const Value.absent(),
-            Value<bool> isHidden = const Value.absent(),
-          }) =>
-              FoldersCompanion.insert(
-            id: id,
-            path: path,
-            name: name,
-            parentId: parentId,
-            itemCount: itemCount,
-            isHidden: isHidden,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> parentId = const Value.absent(),
+                Value<int> itemCount = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+              }) => FoldersCompanion(
+                id: id,
+                path: path,
+                name: name,
+                parentId: parentId,
+                itemCount: itemCount,
+                isHidden: isHidden,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String path,
+                required String name,
+                Value<int?> parentId = const Value.absent(),
+                Value<int> itemCount = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+              }) => FoldersCompanion.insert(
+                id: id,
+                path: path,
+                name: name,
+                parentId: parentId,
+                itemCount: itemCount,
+                isHidden: isHidden,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$FoldersTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FoldersTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({mediaItemsRefs = false}) {
             return PrefetchHooks(
@@ -6788,71 +7987,81 @@ class $$FoldersTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (mediaItemsRefs)
-                    await $_getPrefetchedData<FolderRow, $FoldersTable,
-                            MediaItemRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$FoldersTableReferences._mediaItemsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$FoldersTableReferences(db, table, p0)
-                                .mediaItemsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.folderId == item.id),
-                        typedResults: items)
+                    await $_getPrefetchedData<
+                      FolderRow,
+                      $FoldersTable,
+                      MediaItemRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FoldersTableReferences
+                          ._mediaItemsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$FoldersTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).mediaItemsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.folderId == item.id),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$FoldersTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $FoldersTable,
-    FolderRow,
-    $$FoldersTableFilterComposer,
-    $$FoldersTableOrderingComposer,
-    $$FoldersTableAnnotationComposer,
-    $$FoldersTableCreateCompanionBuilder,
-    $$FoldersTableUpdateCompanionBuilder,
-    (FolderRow, $$FoldersTableReferences),
-    FolderRow,
-    PrefetchHooks Function({bool mediaItemsRefs})>;
-typedef $$MediaItemsTableCreateCompanionBuilder = MediaItemsCompanion Function({
-  Value<int> id,
-  required String mediaKey,
-  required String uri,
-  required String fileName,
-  Value<int?> folderId,
-  Value<String> type,
-  Value<int> size,
-  Value<int> durationMs,
-  Value<int> modifiedAt,
-  Value<DateTime> addedAt,
-  Value<String?> mime,
-  Value<String?> container,
-  Value<int?> bitrate,
-  Value<bool> isMissing,
-  Value<bool> isNew,
-});
-typedef $$MediaItemsTableUpdateCompanionBuilder = MediaItemsCompanion Function({
-  Value<int> id,
-  Value<String> mediaKey,
-  Value<String> uri,
-  Value<String> fileName,
-  Value<int?> folderId,
-  Value<String> type,
-  Value<int> size,
-  Value<int> durationMs,
-  Value<int> modifiedAt,
-  Value<DateTime> addedAt,
-  Value<String?> mime,
-  Value<String?> container,
-  Value<int?> bitrate,
-  Value<bool> isMissing,
-  Value<bool> isNew,
-});
+typedef $$FoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $FoldersTable,
+      FolderRow,
+      $$FoldersTableFilterComposer,
+      $$FoldersTableOrderingComposer,
+      $$FoldersTableAnnotationComposer,
+      $$FoldersTableCreateCompanionBuilder,
+      $$FoldersTableUpdateCompanionBuilder,
+      (FolderRow, $$FoldersTableReferences),
+      FolderRow,
+      PrefetchHooks Function({bool mediaItemsRefs})
+    >;
+typedef $$MediaItemsTableCreateCompanionBuilder =
+    MediaItemsCompanion Function({
+      Value<int> id,
+      required String mediaKey,
+      required String uri,
+      required String fileName,
+      Value<int?> folderId,
+      Value<String> type,
+      Value<int> size,
+      Value<int> durationMs,
+      Value<int> modifiedAt,
+      Value<DateTime> addedAt,
+      Value<String?> mime,
+      Value<String?> container,
+      Value<int?> bitrate,
+      Value<bool> isMissing,
+      Value<bool> isNew,
+    });
+typedef $$MediaItemsTableUpdateCompanionBuilder =
+    MediaItemsCompanion Function({
+      Value<int> id,
+      Value<String> mediaKey,
+      Value<String> uri,
+      Value<String> fileName,
+      Value<int?> folderId,
+      Value<String> type,
+      Value<int> size,
+      Value<int> durationMs,
+      Value<int> modifiedAt,
+      Value<DateTime> addedAt,
+      Value<String?> mime,
+      Value<String?> container,
+      Value<int?> bitrate,
+      Value<bool> isMissing,
+      Value<bool> isNew,
+    });
 
 final class $$MediaItemsTableReferences
     extends BaseReferences<_$LibraryDatabase, $MediaItemsTable, MediaItemRow> {
@@ -6864,86 +8073,110 @@ final class $$MediaItemsTableReferences
   $$FoldersTableProcessedTableManager? get folderId {
     final $_column = $_itemColumn<int>('folder_id');
     if ($_column == null) return null;
-    final manager = $$FoldersTableTableManager($_db, $_db.folders)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$FoldersTableTableManager(
+      $_db,
+      $_db.folders,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_folderIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static MultiTypedResultKey<$MediaTracksTable, List<MediaTrackRow>>
-      _mediaTracksRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.mediaTracks,
-              aliasName: $_aliasNameGenerator(
-                  db.mediaItems.id, db.mediaTracks.mediaId));
+  _mediaTracksRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.mediaTracks,
+    aliasName: $_aliasNameGenerator(db.mediaItems.id, db.mediaTracks.mediaId),
+  );
 
   $$MediaTracksTableProcessedTableManager get mediaTracksRefs {
-    final manager = $$MediaTracksTableTableManager($_db, $_db.mediaTracks)
-        .filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$MediaTracksTableTableManager(
+      $_db,
+      $_db.mediaTracks,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_mediaTracksRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
   static MultiTypedResultKey<$SubtitleFilesTable, List<SubtitleFileRow>>
-      _subtitleFilesRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.subtitleFiles,
-              aliasName: $_aliasNameGenerator(
-                  db.mediaItems.id, db.subtitleFiles.mediaId));
+  _subtitleFilesRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.subtitleFiles,
+        aliasName: $_aliasNameGenerator(
+          db.mediaItems.id,
+          db.subtitleFiles.mediaId,
+        ),
+      );
 
   $$SubtitleFilesTableProcessedTableManager get subtitleFilesRefs {
-    final manager = $$SubtitleFilesTableTableManager($_db, $_db.subtitleFiles)
-        .filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SubtitleFilesTableTableManager(
+      $_db,
+      $_db.subtitleFiles,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_subtitleFilesRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
   static MultiTypedResultKey<$SceneMarkersTable, List<SceneMarkerRow>>
-      _sceneMarkersRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.sceneMarkers,
-              aliasName: $_aliasNameGenerator(
-                  db.mediaItems.id, db.sceneMarkers.mediaId));
+  _sceneMarkersRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.sceneMarkers,
+    aliasName: $_aliasNameGenerator(db.mediaItems.id, db.sceneMarkers.mediaId),
+  );
 
   $$SceneMarkersTableProcessedTableManager get sceneMarkersRefs {
-    final manager = $$SceneMarkersTableTableManager($_db, $_db.sceneMarkers)
-        .filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SceneMarkersTableTableManager(
+      $_db,
+      $_db.sceneMarkers,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_sceneMarkersRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
   static MultiTypedResultKey<$ThumbnailsTable, List<ThumbnailRow>>
-      _thumbnailsRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.thumbnails,
-              aliasName: $_aliasNameGenerator(
-                  db.mediaItems.id, db.thumbnails.mediaId));
+  _thumbnailsRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.thumbnails,
+    aliasName: $_aliasNameGenerator(db.mediaItems.id, db.thumbnails.mediaId),
+  );
 
   $$ThumbnailsTableProcessedTableManager get thumbnailsRefs {
-    final manager = $$ThumbnailsTableTableManager($_db, $_db.thumbnails)
-        .filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$ThumbnailsTableTableManager(
+      $_db,
+      $_db.thumbnails,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_thumbnailsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
   static MultiTypedResultKey<$SongsTable, List<SongRow>> _songsRefsTable(
-          _$LibraryDatabase db) =>
-      MultiTypedResultKey.fromTable(db.songs,
-          aliasName: $_aliasNameGenerator(db.mediaItems.id, db.songs.mediaId));
+    _$LibraryDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.songs,
+    aliasName: $_aliasNameGenerator(db.mediaItems.id, db.songs.mediaId),
+  );
 
   $$SongsTableProcessedTableManager get songsRefs {
-    final manager = $$SongsTableTableManager($_db, $_db.songs)
-        .filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_songsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -6957,169 +8190,220 @@ class $$MediaItemsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnFilters(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get uri => $composableBuilder(
-      column: $table.uri, builder: (column) => ColumnFilters(column));
+    column: $table.uri,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get fileName => $composableBuilder(
-      column: $table.fileName, builder: (column) => ColumnFilters(column));
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnFilters(column));
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get size => $composableBuilder(
-      column: $table.size, builder: (column) => ColumnFilters(column));
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get durationMs => $composableBuilder(
-      column: $table.durationMs, builder: (column) => ColumnFilters(column));
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get modifiedAt => $composableBuilder(
-      column: $table.modifiedAt, builder: (column) => ColumnFilters(column));
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get addedAt => $composableBuilder(
-      column: $table.addedAt, builder: (column) => ColumnFilters(column));
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get mime => $composableBuilder(
-      column: $table.mime, builder: (column) => ColumnFilters(column));
+    column: $table.mime,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get container => $composableBuilder(
-      column: $table.container, builder: (column) => ColumnFilters(column));
+    column: $table.container,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get bitrate => $composableBuilder(
-      column: $table.bitrate, builder: (column) => ColumnFilters(column));
+    column: $table.bitrate,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isMissing => $composableBuilder(
-      column: $table.isMissing, builder: (column) => ColumnFilters(column));
+    column: $table.isMissing,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isNew => $composableBuilder(
-      column: $table.isNew, builder: (column) => ColumnFilters(column));
+    column: $table.isNew,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$FoldersTableFilterComposer get folderId {
     final $$FoldersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.folders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FoldersTableFilterComposer(
-              $db: $db,
-              $table: $db.folders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.folders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoldersTableFilterComposer(
+            $db: $db,
+            $table: $db.folders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<bool> mediaTracksRefs(
-      Expression<bool> Function($$MediaTracksTableFilterComposer f) f) {
+    Expression<bool> Function($$MediaTracksTableFilterComposer f) f,
+  ) {
     final $$MediaTracksTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.mediaTracks,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaTracksTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaTracks,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mediaTracks,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaTracksTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaTracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<bool> subtitleFilesRefs(
-      Expression<bool> Function($$SubtitleFilesTableFilterComposer f) f) {
+    Expression<bool> Function($$SubtitleFilesTableFilterComposer f) f,
+  ) {
     final $$SubtitleFilesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.subtitleFiles,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleFilesTableFilterComposer(
-              $db: $db,
-              $table: $db.subtitleFiles,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subtitleFiles,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.subtitleFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<bool> sceneMarkersRefs(
-      Expression<bool> Function($$SceneMarkersTableFilterComposer f) f) {
+    Expression<bool> Function($$SceneMarkersTableFilterComposer f) f,
+  ) {
     final $$SceneMarkersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.sceneMarkers,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SceneMarkersTableFilterComposer(
-              $db: $db,
-              $table: $db.sceneMarkers,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneMarkers,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneMarkersTableFilterComposer(
+            $db: $db,
+            $table: $db.sceneMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<bool> thumbnailsRefs(
-      Expression<bool> Function($$ThumbnailsTableFilterComposer f) f) {
+    Expression<bool> Function($$ThumbnailsTableFilterComposer f) f,
+  ) {
     final $$ThumbnailsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.thumbnails,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ThumbnailsTableFilterComposer(
-              $db: $db,
-              $table: $db.thumbnails,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.thumbnails,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ThumbnailsTableFilterComposer(
+            $db: $db,
+            $table: $db.thumbnails,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<bool> songsRefs(
-      Expression<bool> Function($$SongsTableFilterComposer f) f) {
+    Expression<bool> Function($$SongsTableFilterComposer f) f,
+  ) {
     final $$SongsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableFilterComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -7134,64 +8418,95 @@ class $$MediaItemsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnOrderings(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get uri => $composableBuilder(
-      column: $table.uri, builder: (column) => ColumnOrderings(column));
+    column: $table.uri,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get fileName => $composableBuilder(
-      column: $table.fileName, builder: (column) => ColumnOrderings(column));
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnOrderings(column));
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get size => $composableBuilder(
-      column: $table.size, builder: (column) => ColumnOrderings(column));
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get durationMs => $composableBuilder(
-      column: $table.durationMs, builder: (column) => ColumnOrderings(column));
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get modifiedAt => $composableBuilder(
-      column: $table.modifiedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<DateTime> get addedAt => $composableBuilder(
-      column: $table.addedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get mime => $composableBuilder(
-      column: $table.mime, builder: (column) => ColumnOrderings(column));
+    column: $table.mime,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get container => $composableBuilder(
-      column: $table.container, builder: (column) => ColumnOrderings(column));
+    column: $table.container,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get bitrate => $composableBuilder(
-      column: $table.bitrate, builder: (column) => ColumnOrderings(column));
+    column: $table.bitrate,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isMissing => $composableBuilder(
-      column: $table.isMissing, builder: (column) => ColumnOrderings(column));
+    column: $table.isMissing,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isNew => $composableBuilder(
-      column: $table.isNew, builder: (column) => ColumnOrderings(column));
+    column: $table.isNew,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$FoldersTableOrderingComposer get folderId {
     final $$FoldersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.folders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FoldersTableOrderingComposer(
-              $db: $db,
-              $table: $db.folders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.folders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoldersTableOrderingComposer(
+            $db: $db,
+            $table: $db.folders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -7224,10 +8539,14 @@ class $$MediaItemsTableAnnotationComposer
       $composableBuilder(column: $table.size, builder: (column) => column);
 
   GeneratedColumn<int> get durationMs => $composableBuilder(
-      column: $table.durationMs, builder: (column) => column);
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get modifiedAt => $composableBuilder(
-      column: $table.modifiedAt, builder: (column) => column);
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
@@ -7249,150 +8568,178 @@ class $$MediaItemsTableAnnotationComposer
 
   $$FoldersTableAnnotationComposer get folderId {
     final $$FoldersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.folders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$FoldersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.folders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.folders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoldersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.folders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<T> mediaTracksRefs<T extends Object>(
-      Expression<T> Function($$MediaTracksTableAnnotationComposer a) f) {
+    Expression<T> Function($$MediaTracksTableAnnotationComposer a) f,
+  ) {
     final $$MediaTracksTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.mediaTracks,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaTracksTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaTracks,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.mediaTracks,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaTracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaTracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<T> subtitleFilesRefs<T extends Object>(
-      Expression<T> Function($$SubtitleFilesTableAnnotationComposer a) f) {
+    Expression<T> Function($$SubtitleFilesTableAnnotationComposer a) f,
+  ) {
     final $$SubtitleFilesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.subtitleFiles,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleFilesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.subtitleFiles,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subtitleFiles,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subtitleFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<T> sceneMarkersRefs<T extends Object>(
-      Expression<T> Function($$SceneMarkersTableAnnotationComposer a) f) {
+    Expression<T> Function($$SceneMarkersTableAnnotationComposer a) f,
+  ) {
     final $$SceneMarkersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.sceneMarkers,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SceneMarkersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.sceneMarkers,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneMarkers,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneMarkersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sceneMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<T> thumbnailsRefs<T extends Object>(
-      Expression<T> Function($$ThumbnailsTableAnnotationComposer a) f) {
+    Expression<T> Function($$ThumbnailsTableAnnotationComposer a) f,
+  ) {
     final $$ThumbnailsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.thumbnails,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ThumbnailsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.thumbnails,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.thumbnails,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ThumbnailsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.thumbnails,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<T> songsRefs<T extends Object>(
-      Expression<T> Function($$SongsTableAnnotationComposer a) f) {
+    Expression<T> Function($$SongsTableAnnotationComposer a) f,
+  ) {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.mediaId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.mediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$MediaItemsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $MediaItemsTable,
-    MediaItemRow,
-    $$MediaItemsTableFilterComposer,
-    $$MediaItemsTableOrderingComposer,
-    $$MediaItemsTableAnnotationComposer,
-    $$MediaItemsTableCreateCompanionBuilder,
-    $$MediaItemsTableUpdateCompanionBuilder,
-    (MediaItemRow, $$MediaItemsTableReferences),
-    MediaItemRow,
-    PrefetchHooks Function(
-        {bool folderId,
-        bool mediaTracksRefs,
-        bool subtitleFilesRefs,
-        bool sceneMarkersRefs,
-        bool thumbnailsRefs,
-        bool songsRefs})> {
+class $$MediaItemsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $MediaItemsTable,
+          MediaItemRow,
+          $$MediaItemsTableFilterComposer,
+          $$MediaItemsTableOrderingComposer,
+          $$MediaItemsTableAnnotationComposer,
+          $$MediaItemsTableCreateCompanionBuilder,
+          $$MediaItemsTableUpdateCompanionBuilder,
+          (MediaItemRow, $$MediaItemsTableReferences),
+          MediaItemRow,
+          PrefetchHooks Function({
+            bool folderId,
+            bool mediaTracksRefs,
+            bool subtitleFilesRefs,
+            bool sceneMarkersRefs,
+            bool thumbnailsRefs,
+            bool songsRefs,
+          })
+        > {
   $$MediaItemsTableTableManager(_$LibraryDatabase db, $MediaItemsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -7401,260 +8748,320 @@ class $$MediaItemsTableTableManager extends RootTableManager<
               $$MediaItemsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$MediaItemsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> mediaKey = const Value.absent(),
-            Value<String> uri = const Value.absent(),
-            Value<String> fileName = const Value.absent(),
-            Value<int?> folderId = const Value.absent(),
-            Value<String> type = const Value.absent(),
-            Value<int> size = const Value.absent(),
-            Value<int> durationMs = const Value.absent(),
-            Value<int> modifiedAt = const Value.absent(),
-            Value<DateTime> addedAt = const Value.absent(),
-            Value<String?> mime = const Value.absent(),
-            Value<String?> container = const Value.absent(),
-            Value<int?> bitrate = const Value.absent(),
-            Value<bool> isMissing = const Value.absent(),
-            Value<bool> isNew = const Value.absent(),
-          }) =>
-              MediaItemsCompanion(
-            id: id,
-            mediaKey: mediaKey,
-            uri: uri,
-            fileName: fileName,
-            folderId: folderId,
-            type: type,
-            size: size,
-            durationMs: durationMs,
-            modifiedAt: modifiedAt,
-            addedAt: addedAt,
-            mime: mime,
-            container: container,
-            bitrate: bitrate,
-            isMissing: isMissing,
-            isNew: isNew,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String mediaKey,
-            required String uri,
-            required String fileName,
-            Value<int?> folderId = const Value.absent(),
-            Value<String> type = const Value.absent(),
-            Value<int> size = const Value.absent(),
-            Value<int> durationMs = const Value.absent(),
-            Value<int> modifiedAt = const Value.absent(),
-            Value<DateTime> addedAt = const Value.absent(),
-            Value<String?> mime = const Value.absent(),
-            Value<String?> container = const Value.absent(),
-            Value<int?> bitrate = const Value.absent(),
-            Value<bool> isMissing = const Value.absent(),
-            Value<bool> isNew = const Value.absent(),
-          }) =>
-              MediaItemsCompanion.insert(
-            id: id,
-            mediaKey: mediaKey,
-            uri: uri,
-            fileName: fileName,
-            folderId: folderId,
-            type: type,
-            size: size,
-            durationMs: durationMs,
-            modifiedAt: modifiedAt,
-            addedAt: addedAt,
-            mime: mime,
-            container: container,
-            bitrate: bitrate,
-            isMissing: isMissing,
-            isNew: isNew,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> mediaKey = const Value.absent(),
+                Value<String> uri = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int?> folderId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<int> modifiedAt = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<String?> mime = const Value.absent(),
+                Value<String?> container = const Value.absent(),
+                Value<int?> bitrate = const Value.absent(),
+                Value<bool> isMissing = const Value.absent(),
+                Value<bool> isNew = const Value.absent(),
+              }) => MediaItemsCompanion(
+                id: id,
+                mediaKey: mediaKey,
+                uri: uri,
+                fileName: fileName,
+                folderId: folderId,
+                type: type,
+                size: size,
+                durationMs: durationMs,
+                modifiedAt: modifiedAt,
+                addedAt: addedAt,
+                mime: mime,
+                container: container,
+                bitrate: bitrate,
+                isMissing: isMissing,
+                isNew: isNew,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String mediaKey,
+                required String uri,
+                required String fileName,
+                Value<int?> folderId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<int> modifiedAt = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<String?> mime = const Value.absent(),
+                Value<String?> container = const Value.absent(),
+                Value<int?> bitrate = const Value.absent(),
+                Value<bool> isMissing = const Value.absent(),
+                Value<bool> isNew = const Value.absent(),
+              }) => MediaItemsCompanion.insert(
+                id: id,
+                mediaKey: mediaKey,
+                uri: uri,
+                fileName: fileName,
+                folderId: folderId,
+                type: type,
+                size: size,
+                durationMs: durationMs,
+                modifiedAt: modifiedAt,
+                addedAt: addedAt,
+                mime: mime,
+                container: container,
+                bitrate: bitrate,
+                isMissing: isMissing,
+                isNew: isNew,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$MediaItemsTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$MediaItemsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: (
-              {folderId = false,
-              mediaTracksRefs = false,
-              subtitleFilesRefs = false,
-              sceneMarkersRefs = false,
-              thumbnailsRefs = false,
-              songsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (mediaTracksRefs) db.mediaTracks,
-                if (subtitleFilesRefs) db.subtitleFiles,
-                if (sceneMarkersRefs) db.sceneMarkers,
-                if (thumbnailsRefs) db.thumbnails,
-                if (songsRefs) db.songs
-              ],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (folderId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.folderId,
-                    referencedTable:
-                        $$MediaItemsTableReferences._folderIdTable(db),
-                    referencedColumn:
-                        $$MediaItemsTableReferences._folderIdTable(db).id,
-                  ) as T;
-                }
+          prefetchHooksCallback:
+              ({
+                folderId = false,
+                mediaTracksRefs = false,
+                subtitleFilesRefs = false,
+                sceneMarkersRefs = false,
+                thumbnailsRefs = false,
+                songsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (mediaTracksRefs) db.mediaTracks,
+                    if (subtitleFilesRefs) db.subtitleFiles,
+                    if (sceneMarkersRefs) db.sceneMarkers,
+                    if (thumbnailsRefs) db.thumbnails,
+                    if (songsRefs) db.songs,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (folderId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.folderId,
+                                    referencedTable: $$MediaItemsTableReferences
+                                        ._folderIdTable(db),
+                                    referencedColumn:
+                                        $$MediaItemsTableReferences
+                                            ._folderIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (mediaTracksRefs)
+                        await $_getPrefetchedData<
+                          MediaItemRow,
+                          $MediaItemsTable,
+                          MediaTrackRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaItemsTableReferences
+                              ._mediaTracksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).mediaTracksRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (subtitleFilesRefs)
+                        await $_getPrefetchedData<
+                          MediaItemRow,
+                          $MediaItemsTable,
+                          SubtitleFileRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaItemsTableReferences
+                              ._subtitleFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).subtitleFilesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (sceneMarkersRefs)
+                        await $_getPrefetchedData<
+                          MediaItemRow,
+                          $MediaItemsTable,
+                          SceneMarkerRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaItemsTableReferences
+                              ._sceneMarkersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sceneMarkersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (thumbnailsRefs)
+                        await $_getPrefetchedData<
+                          MediaItemRow,
+                          $MediaItemsTable,
+                          ThumbnailRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaItemsTableReferences
+                              ._thumbnailsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).thumbnailsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (songsRefs)
+                        await $_getPrefetchedData<
+                          MediaItemRow,
+                          $MediaItemsTable,
+                          SongRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaItemsTableReferences
+                              ._songsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).songsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (mediaTracksRefs)
-                    await $_getPrefetchedData<MediaItemRow, $MediaItemsTable,
-                            MediaTrackRow>(
-                        currentTable: table,
-                        referencedTable: $$MediaItemsTableReferences
-                            ._mediaTracksRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$MediaItemsTableReferences(db, table, p0)
-                                .mediaTracksRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.mediaId == item.id),
-                        typedResults: items),
-                  if (subtitleFilesRefs)
-                    await $_getPrefetchedData<MediaItemRow, $MediaItemsTable,
-                            SubtitleFileRow>(
-                        currentTable: table,
-                        referencedTable: $$MediaItemsTableReferences
-                            ._subtitleFilesRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$MediaItemsTableReferences(db, table, p0)
-                                .subtitleFilesRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.mediaId == item.id),
-                        typedResults: items),
-                  if (sceneMarkersRefs)
-                    await $_getPrefetchedData<MediaItemRow, $MediaItemsTable,
-                            SceneMarkerRow>(
-                        currentTable: table,
-                        referencedTable: $$MediaItemsTableReferences
-                            ._sceneMarkersRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$MediaItemsTableReferences(db, table, p0)
-                                .sceneMarkersRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.mediaId == item.id),
-                        typedResults: items),
-                  if (thumbnailsRefs)
-                    await $_getPrefetchedData<MediaItemRow, $MediaItemsTable,
-                            ThumbnailRow>(
-                        currentTable: table,
-                        referencedTable: $$MediaItemsTableReferences
-                            ._thumbnailsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$MediaItemsTableReferences(db, table, p0)
-                                .thumbnailsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.mediaId == item.id),
-                        typedResults: items),
-                  if (songsRefs)
-                    await $_getPrefetchedData<MediaItemRow, $MediaItemsTable,
-                            SongRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$MediaItemsTableReferences._songsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$MediaItemsTableReferences(db, table, p0)
-                                .songsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.mediaId == item.id),
-                        typedResults: items)
-                ];
-              },
-            );
-          },
-        ));
+        ),
+      );
 }
 
-typedef $$MediaItemsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $MediaItemsTable,
-    MediaItemRow,
-    $$MediaItemsTableFilterComposer,
-    $$MediaItemsTableOrderingComposer,
-    $$MediaItemsTableAnnotationComposer,
-    $$MediaItemsTableCreateCompanionBuilder,
-    $$MediaItemsTableUpdateCompanionBuilder,
-    (MediaItemRow, $$MediaItemsTableReferences),
-    MediaItemRow,
-    PrefetchHooks Function(
-        {bool folderId,
+typedef $$MediaItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $MediaItemsTable,
+      MediaItemRow,
+      $$MediaItemsTableFilterComposer,
+      $$MediaItemsTableOrderingComposer,
+      $$MediaItemsTableAnnotationComposer,
+      $$MediaItemsTableCreateCompanionBuilder,
+      $$MediaItemsTableUpdateCompanionBuilder,
+      (MediaItemRow, $$MediaItemsTableReferences),
+      MediaItemRow,
+      PrefetchHooks Function({
+        bool folderId,
         bool mediaTracksRefs,
         bool subtitleFilesRefs,
         bool sceneMarkersRefs,
         bool thumbnailsRefs,
-        bool songsRefs})>;
-typedef $$MediaTracksTableCreateCompanionBuilder = MediaTracksCompanion
-    Function({
-  Value<int> id,
-  required int mediaId,
-  required String kind,
-  Value<String?> codec,
-  Value<String?> language,
-  Value<int?> width,
-  Value<int?> height,
-  Value<double?> fps,
-  Value<int?> channels,
-  Value<int?> sampleRate,
-  Value<bool> isExternal,
-});
-typedef $$MediaTracksTableUpdateCompanionBuilder = MediaTracksCompanion
-    Function({
-  Value<int> id,
-  Value<int> mediaId,
-  Value<String> kind,
-  Value<String?> codec,
-  Value<String?> language,
-  Value<int?> width,
-  Value<int?> height,
-  Value<double?> fps,
-  Value<int?> channels,
-  Value<int?> sampleRate,
-  Value<bool> isExternal,
-});
+        bool songsRefs,
+      })
+    >;
+typedef $$MediaTracksTableCreateCompanionBuilder =
+    MediaTracksCompanion Function({
+      Value<int> id,
+      required int mediaId,
+      required String kind,
+      Value<String?> codec,
+      Value<String?> language,
+      Value<int?> width,
+      Value<int?> height,
+      Value<double?> fps,
+      Value<int?> channels,
+      Value<int?> sampleRate,
+      Value<bool> isExternal,
+    });
+typedef $$MediaTracksTableUpdateCompanionBuilder =
+    MediaTracksCompanion Function({
+      Value<int> id,
+      Value<int> mediaId,
+      Value<String> kind,
+      Value<String?> codec,
+      Value<String?> language,
+      Value<int?> width,
+      Value<int?> height,
+      Value<double?> fps,
+      Value<int?> channels,
+      Value<int?> sampleRate,
+      Value<bool> isExternal,
+    });
 
-final class $$MediaTracksTableReferences extends BaseReferences<
-    _$LibraryDatabase, $MediaTracksTable, MediaTrackRow> {
+final class $$MediaTracksTableReferences
+    extends
+        BaseReferences<_$LibraryDatabase, $MediaTracksTable, MediaTrackRow> {
   $$MediaTracksTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $MediaItemsTable _mediaIdTable(_$LibraryDatabase db) =>
       db.mediaItems.createAlias(
-          $_aliasNameGenerator(db.mediaTracks.mediaId, db.mediaItems.id));
+        $_aliasNameGenerator(db.mediaTracks.mediaId, db.mediaItems.id),
+      );
 
   $$MediaItemsTableProcessedTableManager get mediaId {
     final $_column = $_itemColumn<int>('media_id')!;
 
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -7668,52 +9075,75 @@ class $$MediaTracksTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnFilters(column));
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get codec => $composableBuilder(
-      column: $table.codec, builder: (column) => ColumnFilters(column));
+    column: $table.codec,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get language => $composableBuilder(
-      column: $table.language, builder: (column) => ColumnFilters(column));
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get width => $composableBuilder(
-      column: $table.width, builder: (column) => ColumnFilters(column));
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get height => $composableBuilder(
-      column: $table.height, builder: (column) => ColumnFilters(column));
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<double> get fps => $composableBuilder(
-      column: $table.fps, builder: (column) => ColumnFilters(column));
+    column: $table.fps,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get channels => $composableBuilder(
-      column: $table.channels, builder: (column) => ColumnFilters(column));
+    column: $table.channels,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get sampleRate => $composableBuilder(
-      column: $table.sampleRate, builder: (column) => ColumnFilters(column));
+    column: $table.sampleRate,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isExternal => $composableBuilder(
-      column: $table.isExternal, builder: (column) => ColumnFilters(column));
+    column: $table.isExternal,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$MediaItemsTableFilterComposer get mediaId {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -7728,52 +9158,75 @@ class $$MediaTracksTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnOrderings(column));
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get codec => $composableBuilder(
-      column: $table.codec, builder: (column) => ColumnOrderings(column));
+    column: $table.codec,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get language => $composableBuilder(
-      column: $table.language, builder: (column) => ColumnOrderings(column));
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get width => $composableBuilder(
-      column: $table.width, builder: (column) => ColumnOrderings(column));
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get height => $composableBuilder(
-      column: $table.height, builder: (column) => ColumnOrderings(column));
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<double> get fps => $composableBuilder(
-      column: $table.fps, builder: (column) => ColumnOrderings(column));
+    column: $table.fps,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get channels => $composableBuilder(
-      column: $table.channels, builder: (column) => ColumnOrderings(column));
+    column: $table.channels,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get sampleRate => $composableBuilder(
-      column: $table.sampleRate, builder: (column) => ColumnOrderings(column));
+    column: $table.sampleRate,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isExternal => $composableBuilder(
-      column: $table.isExternal, builder: (column) => ColumnOrderings(column));
+    column: $table.isExternal,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$MediaItemsTableOrderingComposer get mediaId {
     final $$MediaItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -7812,46 +9265,57 @@ class $$MediaTracksTableAnnotationComposer
       $composableBuilder(column: $table.channels, builder: (column) => column);
 
   GeneratedColumn<int> get sampleRate => $composableBuilder(
-      column: $table.sampleRate, builder: (column) => column);
+    column: $table.sampleRate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isExternal => $composableBuilder(
-      column: $table.isExternal, builder: (column) => column);
+    column: $table.isExternal,
+    builder: (column) => column,
+  );
 
   $$MediaItemsTableAnnotationComposer get mediaId {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$MediaTracksTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $MediaTracksTable,
-    MediaTrackRow,
-    $$MediaTracksTableFilterComposer,
-    $$MediaTracksTableOrderingComposer,
-    $$MediaTracksTableAnnotationComposer,
-    $$MediaTracksTableCreateCompanionBuilder,
-    $$MediaTracksTableUpdateCompanionBuilder,
-    (MediaTrackRow, $$MediaTracksTableReferences),
-    MediaTrackRow,
-    PrefetchHooks Function({bool mediaId})> {
+class $$MediaTracksTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $MediaTracksTable,
+          MediaTrackRow,
+          $$MediaTracksTableFilterComposer,
+          $$MediaTracksTableOrderingComposer,
+          $$MediaTracksTableAnnotationComposer,
+          $$MediaTracksTableCreateCompanionBuilder,
+          $$MediaTracksTableUpdateCompanionBuilder,
+          (MediaTrackRow, $$MediaTracksTableReferences),
+          MediaTrackRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
   $$MediaTracksTableTableManager(_$LibraryDatabase db, $MediaTracksTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -7860,70 +9324,73 @@ class $$MediaTracksTableTableManager extends RootTableManager<
               $$MediaTracksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$MediaTracksTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> mediaId = const Value.absent(),
-            Value<String> kind = const Value.absent(),
-            Value<String?> codec = const Value.absent(),
-            Value<String?> language = const Value.absent(),
-            Value<int?> width = const Value.absent(),
-            Value<int?> height = const Value.absent(),
-            Value<double?> fps = const Value.absent(),
-            Value<int?> channels = const Value.absent(),
-            Value<int?> sampleRate = const Value.absent(),
-            Value<bool> isExternal = const Value.absent(),
-          }) =>
-              MediaTracksCompanion(
-            id: id,
-            mediaId: mediaId,
-            kind: kind,
-            codec: codec,
-            language: language,
-            width: width,
-            height: height,
-            fps: fps,
-            channels: channels,
-            sampleRate: sampleRate,
-            isExternal: isExternal,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required int mediaId,
-            required String kind,
-            Value<String?> codec = const Value.absent(),
-            Value<String?> language = const Value.absent(),
-            Value<int?> width = const Value.absent(),
-            Value<int?> height = const Value.absent(),
-            Value<double?> fps = const Value.absent(),
-            Value<int?> channels = const Value.absent(),
-            Value<int?> sampleRate = const Value.absent(),
-            Value<bool> isExternal = const Value.absent(),
-          }) =>
-              MediaTracksCompanion.insert(
-            id: id,
-            mediaId: mediaId,
-            kind: kind,
-            codec: codec,
-            language: language,
-            width: width,
-            height: height,
-            fps: fps,
-            channels: channels,
-            sampleRate: sampleRate,
-            isExternal: isExternal,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> mediaId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> codec = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<double?> fps = const Value.absent(),
+                Value<int?> channels = const Value.absent(),
+                Value<int?> sampleRate = const Value.absent(),
+                Value<bool> isExternal = const Value.absent(),
+              }) => MediaTracksCompanion(
+                id: id,
+                mediaId: mediaId,
+                kind: kind,
+                codec: codec,
+                language: language,
+                width: width,
+                height: height,
+                fps: fps,
+                channels: channels,
+                sampleRate: sampleRate,
+                isExternal: isExternal,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int mediaId,
+                required String kind,
+                Value<String?> codec = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<double?> fps = const Value.absent(),
+                Value<int?> channels = const Value.absent(),
+                Value<int?> sampleRate = const Value.absent(),
+                Value<bool> isExternal = const Value.absent(),
+              }) => MediaTracksCompanion.insert(
+                id: id,
+                mediaId: mediaId,
+                kind: kind,
+                codec: codec,
+                language: language,
+                width: width,
+                height: height,
+                fps: fps,
+                channels: channels,
+                sampleRate: sampleRate,
+                isExternal: isExternal,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$MediaTracksTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$MediaTracksTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({mediaId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -7934,92 +9401,118 @@ class $$MediaTracksTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (mediaId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.mediaId,
-                    referencedTable:
-                        $$MediaTracksTableReferences._mediaIdTable(db),
-                    referencedColumn:
-                        $$MediaTracksTableReferences._mediaIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable: $$MediaTracksTableReferences
+                                    ._mediaIdTable(db),
+                                referencedColumn: $$MediaTracksTableReferences
+                                    ._mediaIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$MediaTracksTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $MediaTracksTable,
-    MediaTrackRow,
-    $$MediaTracksTableFilterComposer,
-    $$MediaTracksTableOrderingComposer,
-    $$MediaTracksTableAnnotationComposer,
-    $$MediaTracksTableCreateCompanionBuilder,
-    $$MediaTracksTableUpdateCompanionBuilder,
-    (MediaTrackRow, $$MediaTracksTableReferences),
-    MediaTrackRow,
-    PrefetchHooks Function({bool mediaId})>;
-typedef $$SubtitleFilesTableCreateCompanionBuilder = SubtitleFilesCompanion
-    Function({
-  Value<int> id,
-  required int mediaId,
-  required String path,
-  Value<String?> format,
-  Value<String?> language,
-  Value<String?> encoding,
-});
-typedef $$SubtitleFilesTableUpdateCompanionBuilder = SubtitleFilesCompanion
-    Function({
-  Value<int> id,
-  Value<int> mediaId,
-  Value<String> path,
-  Value<String?> format,
-  Value<String?> language,
-  Value<String?> encoding,
-});
+typedef $$MediaTracksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $MediaTracksTable,
+      MediaTrackRow,
+      $$MediaTracksTableFilterComposer,
+      $$MediaTracksTableOrderingComposer,
+      $$MediaTracksTableAnnotationComposer,
+      $$MediaTracksTableCreateCompanionBuilder,
+      $$MediaTracksTableUpdateCompanionBuilder,
+      (MediaTrackRow, $$MediaTracksTableReferences),
+      MediaTrackRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$SubtitleFilesTableCreateCompanionBuilder =
+    SubtitleFilesCompanion Function({
+      Value<int> id,
+      required int mediaId,
+      required String path,
+      Value<String?> format,
+      Value<String?> language,
+      Value<String?> encoding,
+    });
+typedef $$SubtitleFilesTableUpdateCompanionBuilder =
+    SubtitleFilesCompanion Function({
+      Value<int> id,
+      Value<int> mediaId,
+      Value<String> path,
+      Value<String?> format,
+      Value<String?> language,
+      Value<String?> encoding,
+    });
 
-final class $$SubtitleFilesTableReferences extends BaseReferences<
-    _$LibraryDatabase, $SubtitleFilesTable, SubtitleFileRow> {
+final class $$SubtitleFilesTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $SubtitleFilesTable,
+          SubtitleFileRow
+        > {
   $$SubtitleFilesTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
 
   static $MediaItemsTable _mediaIdTable(_$LibraryDatabase db) =>
       db.mediaItems.createAlias(
-          $_aliasNameGenerator(db.subtitleFiles.mediaId, db.mediaItems.id));
+        $_aliasNameGenerator(db.subtitleFiles.mediaId, db.mediaItems.id),
+      );
 
   $$MediaItemsTableProcessedTableManager get mediaId {
     final $_column = $_itemColumn<int>('media_id')!;
 
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static MultiTypedResultKey<$SubtitleCuesTable, List<SubtitleCueRow>>
-      _subtitleCuesRefsTable(_$LibraryDatabase db) =>
-          MultiTypedResultKey.fromTable(db.subtitleCues,
-              aliasName: $_aliasNameGenerator(
-                  db.subtitleFiles.id, db.subtitleCues.subtitleFileId));
+  _subtitleCuesRefsTable(_$LibraryDatabase db) => MultiTypedResultKey.fromTable(
+    db.subtitleCues,
+    aliasName: $_aliasNameGenerator(
+      db.subtitleFiles.id,
+      db.subtitleCues.subtitleFileId,
+    ),
+  );
 
   $$SubtitleCuesTableProcessedTableManager get subtitleCuesRefs {
-    final manager = $$SubtitleCuesTableTableManager($_db, $_db.subtitleCues)
-        .filter((f) => f.subtitleFileId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SubtitleCuesTableTableManager(
+      $_db,
+      $_db.subtitleCues,
+    ).filter((f) => f.subtitleFileId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_subtitleCuesRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -8033,58 +9526,75 @@ class $$SubtitleFilesTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnFilters(column));
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get format => $composableBuilder(
-      column: $table.format, builder: (column) => ColumnFilters(column));
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get language => $composableBuilder(
-      column: $table.language, builder: (column) => ColumnFilters(column));
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get encoding => $composableBuilder(
-      column: $table.encoding, builder: (column) => ColumnFilters(column));
+    column: $table.encoding,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$MediaItemsTableFilterComposer get mediaId {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<bool> subtitleCuesRefs(
-      Expression<bool> Function($$SubtitleCuesTableFilterComposer f) f) {
+    Expression<bool> Function($$SubtitleCuesTableFilterComposer f) f,
+  ) {
     final $$SubtitleCuesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.subtitleCues,
-        getReferencedColumn: (t) => t.subtitleFileId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleCuesTableFilterComposer(
-              $db: $db,
-              $table: $db.subtitleCues,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subtitleCues,
+      getReferencedColumn: (t) => t.subtitleFileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleCuesTableFilterComposer(
+            $db: $db,
+            $table: $db.subtitleCues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -8099,37 +9609,50 @@ class $$SubtitleFilesTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnOrderings(column));
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get format => $composableBuilder(
-      column: $table.format, builder: (column) => ColumnOrderings(column));
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get language => $composableBuilder(
-      column: $table.language, builder: (column) => ColumnOrderings(column));
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get encoding => $composableBuilder(
-      column: $table.encoding, builder: (column) => ColumnOrderings(column));
+    column: $table.encoding,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$MediaItemsTableOrderingComposer get mediaId {
     final $$MediaItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8160,61 +9683,73 @@ class $$SubtitleFilesTableAnnotationComposer
 
   $$MediaItemsTableAnnotationComposer get mediaId {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<T> subtitleCuesRefs<T extends Object>(
-      Expression<T> Function($$SubtitleCuesTableAnnotationComposer a) f) {
+    Expression<T> Function($$SubtitleCuesTableAnnotationComposer a) f,
+  ) {
     final $$SubtitleCuesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.subtitleCues,
-        getReferencedColumn: (t) => t.subtitleFileId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleCuesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.subtitleCues,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subtitleCues,
+      getReferencedColumn: (t) => t.subtitleFileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleCuesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subtitleCues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$SubtitleFilesTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $SubtitleFilesTable,
-    SubtitleFileRow,
-    $$SubtitleFilesTableFilterComposer,
-    $$SubtitleFilesTableOrderingComposer,
-    $$SubtitleFilesTableAnnotationComposer,
-    $$SubtitleFilesTableCreateCompanionBuilder,
-    $$SubtitleFilesTableUpdateCompanionBuilder,
-    (SubtitleFileRow, $$SubtitleFilesTableReferences),
-    SubtitleFileRow,
-    PrefetchHooks Function({bool mediaId, bool subtitleCuesRefs})> {
+class $$SubtitleFilesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SubtitleFilesTable,
+          SubtitleFileRow,
+          $$SubtitleFilesTableFilterComposer,
+          $$SubtitleFilesTableOrderingComposer,
+          $$SubtitleFilesTableAnnotationComposer,
+          $$SubtitleFilesTableCreateCompanionBuilder,
+          $$SubtitleFilesTableUpdateCompanionBuilder,
+          (SubtitleFileRow, $$SubtitleFilesTableReferences),
+          SubtitleFileRow,
+          PrefetchHooks Function({bool mediaId, bool subtitleCuesRefs})
+        > {
   $$SubtitleFilesTableTableManager(
-      _$LibraryDatabase db, $SubtitleFilesTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $SubtitleFilesTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -8223,50 +9758,53 @@ class $$SubtitleFilesTableTableManager extends RootTableManager<
               $$SubtitleFilesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SubtitleFilesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> mediaId = const Value.absent(),
-            Value<String> path = const Value.absent(),
-            Value<String?> format = const Value.absent(),
-            Value<String?> language = const Value.absent(),
-            Value<String?> encoding = const Value.absent(),
-          }) =>
-              SubtitleFilesCompanion(
-            id: id,
-            mediaId: mediaId,
-            path: path,
-            format: format,
-            language: language,
-            encoding: encoding,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required int mediaId,
-            required String path,
-            Value<String?> format = const Value.absent(),
-            Value<String?> language = const Value.absent(),
-            Value<String?> encoding = const Value.absent(),
-          }) =>
-              SubtitleFilesCompanion.insert(
-            id: id,
-            mediaId: mediaId,
-            path: path,
-            format: format,
-            language: language,
-            encoding: encoding,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> mediaId = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String?> format = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> encoding = const Value.absent(),
+              }) => SubtitleFilesCompanion(
+                id: id,
+                mediaId: mediaId,
+                path: path,
+                format: format,
+                language: language,
+                encoding: encoding,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int mediaId,
+                required String path,
+                Value<String?> format = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> encoding = const Value.absent(),
+              }) => SubtitleFilesCompanion.insert(
+                id: id,
+                mediaId: mediaId,
+                path: path,
+                format: format,
+                language: language,
+                encoding: encoding,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$SubtitleFilesTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SubtitleFilesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({mediaId = false, subtitleCuesRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (subtitleCuesRefs) db.subtitleCues],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -8277,88 +9815,112 @@ class $$SubtitleFilesTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (mediaId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.mediaId,
-                    referencedTable:
-                        $$SubtitleFilesTableReferences._mediaIdTable(db),
-                    referencedColumn:
-                        $$SubtitleFilesTableReferences._mediaIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable: $$SubtitleFilesTableReferences
+                                    ._mediaIdTable(db),
+                                referencedColumn: $$SubtitleFilesTableReferences
+                                    ._mediaIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (subtitleCuesRefs)
-                    await $_getPrefetchedData<SubtitleFileRow,
-                            $SubtitleFilesTable, SubtitleCueRow>(
-                        currentTable: table,
-                        referencedTable: $$SubtitleFilesTableReferences
-                            ._subtitleCuesRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$SubtitleFilesTableReferences(db, table, p0)
-                                .subtitleCuesRefs,
-                        referencedItemsForCurrentItem:
-                            (item, referencedItems) => referencedItems
-                                .where((e) => e.subtitleFileId == item.id),
-                        typedResults: items)
+                    await $_getPrefetchedData<
+                      SubtitleFileRow,
+                      $SubtitleFilesTable,
+                      SubtitleCueRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SubtitleFilesTableReferences
+                          ._subtitleCuesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SubtitleFilesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).subtitleCuesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where(
+                            (e) => e.subtitleFileId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$SubtitleFilesTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $SubtitleFilesTable,
-    SubtitleFileRow,
-    $$SubtitleFilesTableFilterComposer,
-    $$SubtitleFilesTableOrderingComposer,
-    $$SubtitleFilesTableAnnotationComposer,
-    $$SubtitleFilesTableCreateCompanionBuilder,
-    $$SubtitleFilesTableUpdateCompanionBuilder,
-    (SubtitleFileRow, $$SubtitleFilesTableReferences),
-    SubtitleFileRow,
-    PrefetchHooks Function({bool mediaId, bool subtitleCuesRefs})>;
-typedef $$SubtitleCuesTableCreateCompanionBuilder = SubtitleCuesCompanion
-    Function({
-  Value<int> id,
-  required int subtitleFileId,
-  required int startMs,
-  required int endMs,
-  required String cueText,
-});
-typedef $$SubtitleCuesTableUpdateCompanionBuilder = SubtitleCuesCompanion
-    Function({
-  Value<int> id,
-  Value<int> subtitleFileId,
-  Value<int> startMs,
-  Value<int> endMs,
-  Value<String> cueText,
-});
+typedef $$SubtitleFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SubtitleFilesTable,
+      SubtitleFileRow,
+      $$SubtitleFilesTableFilterComposer,
+      $$SubtitleFilesTableOrderingComposer,
+      $$SubtitleFilesTableAnnotationComposer,
+      $$SubtitleFilesTableCreateCompanionBuilder,
+      $$SubtitleFilesTableUpdateCompanionBuilder,
+      (SubtitleFileRow, $$SubtitleFilesTableReferences),
+      SubtitleFileRow,
+      PrefetchHooks Function({bool mediaId, bool subtitleCuesRefs})
+    >;
+typedef $$SubtitleCuesTableCreateCompanionBuilder =
+    SubtitleCuesCompanion Function({
+      Value<int> id,
+      required int subtitleFileId,
+      required int startMs,
+      required int endMs,
+      required String cueText,
+    });
+typedef $$SubtitleCuesTableUpdateCompanionBuilder =
+    SubtitleCuesCompanion Function({
+      Value<int> id,
+      Value<int> subtitleFileId,
+      Value<int> startMs,
+      Value<int> endMs,
+      Value<String> cueText,
+    });
 
-final class $$SubtitleCuesTableReferences extends BaseReferences<
-    _$LibraryDatabase, $SubtitleCuesTable, SubtitleCueRow> {
+final class $$SubtitleCuesTableReferences
+    extends
+        BaseReferences<_$LibraryDatabase, $SubtitleCuesTable, SubtitleCueRow> {
   $$SubtitleCuesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SubtitleFilesTable _subtitleFileIdTable(_$LibraryDatabase db) =>
-      db.subtitleFiles.createAlias($_aliasNameGenerator(
-          db.subtitleCues.subtitleFileId, db.subtitleFiles.id));
+      db.subtitleFiles.createAlias(
+        $_aliasNameGenerator(
+          db.subtitleCues.subtitleFileId,
+          db.subtitleFiles.id,
+        ),
+      );
 
   $$SubtitleFilesTableProcessedTableManager get subtitleFileId {
     final $_column = $_itemColumn<int>('subtitle_file_id')!;
 
-    final manager = $$SubtitleFilesTableTableManager($_db, $_db.subtitleFiles)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$SubtitleFilesTableTableManager(
+      $_db,
+      $_db.subtitleFiles,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_subtitleFileIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -8372,34 +9934,45 @@ class $$SubtitleCuesTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnFilters(column));
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnFilters(column));
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get cueText => $composableBuilder(
-      column: $table.cueText, builder: (column) => ColumnFilters(column));
+    column: $table.cueText,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$SubtitleFilesTableFilterComposer get subtitleFileId {
     final $$SubtitleFilesTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.subtitleFileId,
-        referencedTable: $db.subtitleFiles,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleFilesTableFilterComposer(
-              $db: $db,
-              $table: $db.subtitleFiles,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.subtitleFileId,
+      referencedTable: $db.subtitleFiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.subtitleFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8414,34 +9987,45 @@ class $$SubtitleCuesTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnOrderings(column));
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnOrderings(column));
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get cueText => $composableBuilder(
-      column: $table.cueText, builder: (column) => ColumnOrderings(column));
+    column: $table.cueText,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$SubtitleFilesTableOrderingComposer get subtitleFileId {
     final $$SubtitleFilesTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.subtitleFileId,
-        referencedTable: $db.subtitleFiles,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleFilesTableOrderingComposer(
-              $db: $db,
-              $table: $db.subtitleFiles,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.subtitleFileId,
+      referencedTable: $db.subtitleFiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleFilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.subtitleFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8469,40 +10053,48 @@ class $$SubtitleCuesTableAnnotationComposer
 
   $$SubtitleFilesTableAnnotationComposer get subtitleFileId {
     final $$SubtitleFilesTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.subtitleFileId,
-        referencedTable: $db.subtitleFiles,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SubtitleFilesTableAnnotationComposer(
-              $db: $db,
-              $table: $db.subtitleFiles,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.subtitleFileId,
+      referencedTable: $db.subtitleFiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubtitleFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subtitleFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$SubtitleCuesTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $SubtitleCuesTable,
-    SubtitleCueRow,
-    $$SubtitleCuesTableFilterComposer,
-    $$SubtitleCuesTableOrderingComposer,
-    $$SubtitleCuesTableAnnotationComposer,
-    $$SubtitleCuesTableCreateCompanionBuilder,
-    $$SubtitleCuesTableUpdateCompanionBuilder,
-    (SubtitleCueRow, $$SubtitleCuesTableReferences),
-    SubtitleCueRow,
-    PrefetchHooks Function({bool subtitleFileId})> {
+class $$SubtitleCuesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SubtitleCuesTable,
+          SubtitleCueRow,
+          $$SubtitleCuesTableFilterComposer,
+          $$SubtitleCuesTableOrderingComposer,
+          $$SubtitleCuesTableAnnotationComposer,
+          $$SubtitleCuesTableCreateCompanionBuilder,
+          $$SubtitleCuesTableUpdateCompanionBuilder,
+          (SubtitleCueRow, $$SubtitleCuesTableReferences),
+          SubtitleCueRow,
+          PrefetchHooks Function({bool subtitleFileId})
+        > {
   $$SubtitleCuesTableTableManager(
-      _$LibraryDatabase db, $SubtitleCuesTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $SubtitleCuesTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -8511,46 +10103,49 @@ class $$SubtitleCuesTableTableManager extends RootTableManager<
               $$SubtitleCuesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SubtitleCuesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> subtitleFileId = const Value.absent(),
-            Value<int> startMs = const Value.absent(),
-            Value<int> endMs = const Value.absent(),
-            Value<String> cueText = const Value.absent(),
-          }) =>
-              SubtitleCuesCompanion(
-            id: id,
-            subtitleFileId: subtitleFileId,
-            startMs: startMs,
-            endMs: endMs,
-            cueText: cueText,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required int subtitleFileId,
-            required int startMs,
-            required int endMs,
-            required String cueText,
-          }) =>
-              SubtitleCuesCompanion.insert(
-            id: id,
-            subtitleFileId: subtitleFileId,
-            startMs: startMs,
-            endMs: endMs,
-            cueText: cueText,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> subtitleFileId = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> endMs = const Value.absent(),
+                Value<String> cueText = const Value.absent(),
+              }) => SubtitleCuesCompanion(
+                id: id,
+                subtitleFileId: subtitleFileId,
+                startMs: startMs,
+                endMs: endMs,
+                cueText: cueText,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int subtitleFileId,
+                required int startMs,
+                required int endMs,
+                required String cueText,
+              }) => SubtitleCuesCompanion.insert(
+                id: id,
+                subtitleFileId: subtitleFileId,
+                startMs: startMs,
+                endMs: endMs,
+                cueText: cueText,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$SubtitleCuesTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SubtitleCuesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({subtitleFileId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -8561,79 +10156,91 @@ class $$SubtitleCuesTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (subtitleFileId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.subtitleFileId,
-                    referencedTable:
-                        $$SubtitleCuesTableReferences._subtitleFileIdTable(db),
-                    referencedColumn: $$SubtitleCuesTableReferences
-                        ._subtitleFileIdTable(db)
-                        .id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (subtitleFileId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.subtitleFileId,
+                                referencedTable: $$SubtitleCuesTableReferences
+                                    ._subtitleFileIdTable(db),
+                                referencedColumn: $$SubtitleCuesTableReferences
+                                    ._subtitleFileIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$SubtitleCuesTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $SubtitleCuesTable,
-    SubtitleCueRow,
-    $$SubtitleCuesTableFilterComposer,
-    $$SubtitleCuesTableOrderingComposer,
-    $$SubtitleCuesTableAnnotationComposer,
-    $$SubtitleCuesTableCreateCompanionBuilder,
-    $$SubtitleCuesTableUpdateCompanionBuilder,
-    (SubtitleCueRow, $$SubtitleCuesTableReferences),
-    SubtitleCueRow,
-    PrefetchHooks Function({bool subtitleFileId})>;
-typedef $$SceneMarkersTableCreateCompanionBuilder = SceneMarkersCompanion
-    Function({
-  Value<int> id,
-  required int mediaId,
-  required int startMs,
-  Value<int?> endMs,
-  Value<String?> title,
-  Value<String> source,
-  Value<String?> thumbnailPath,
-});
-typedef $$SceneMarkersTableUpdateCompanionBuilder = SceneMarkersCompanion
-    Function({
-  Value<int> id,
-  Value<int> mediaId,
-  Value<int> startMs,
-  Value<int?> endMs,
-  Value<String?> title,
-  Value<String> source,
-  Value<String?> thumbnailPath,
-});
+typedef $$SubtitleCuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SubtitleCuesTable,
+      SubtitleCueRow,
+      $$SubtitleCuesTableFilterComposer,
+      $$SubtitleCuesTableOrderingComposer,
+      $$SubtitleCuesTableAnnotationComposer,
+      $$SubtitleCuesTableCreateCompanionBuilder,
+      $$SubtitleCuesTableUpdateCompanionBuilder,
+      (SubtitleCueRow, $$SubtitleCuesTableReferences),
+      SubtitleCueRow,
+      PrefetchHooks Function({bool subtitleFileId})
+    >;
+typedef $$SceneMarkersTableCreateCompanionBuilder =
+    SceneMarkersCompanion Function({
+      Value<int> id,
+      required int mediaId,
+      required int startMs,
+      Value<int?> endMs,
+      Value<String?> title,
+      Value<String> source,
+      Value<String?> thumbnailPath,
+    });
+typedef $$SceneMarkersTableUpdateCompanionBuilder =
+    SceneMarkersCompanion Function({
+      Value<int> id,
+      Value<int> mediaId,
+      Value<int> startMs,
+      Value<int?> endMs,
+      Value<String?> title,
+      Value<String> source,
+      Value<String?> thumbnailPath,
+    });
 
-final class $$SceneMarkersTableReferences extends BaseReferences<
-    _$LibraryDatabase, $SceneMarkersTable, SceneMarkerRow> {
+final class $$SceneMarkersTableReferences
+    extends
+        BaseReferences<_$LibraryDatabase, $SceneMarkersTable, SceneMarkerRow> {
   $$SceneMarkersTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $MediaItemsTable _mediaIdTable(_$LibraryDatabase db) =>
       db.mediaItems.createAlias(
-          $_aliasNameGenerator(db.sceneMarkers.mediaId, db.mediaItems.id));
+        $_aliasNameGenerator(db.sceneMarkers.mediaId, db.mediaItems.id),
+      );
 
   $$MediaItemsTableProcessedTableManager get mediaId {
     final $_column = $_itemColumn<int>('media_id')!;
 
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -8647,40 +10254,55 @@ class $$SceneMarkersTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnFilters(column));
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnFilters(column));
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get source => $composableBuilder(
-      column: $table.source, builder: (column) => ColumnFilters(column));
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get thumbnailPath => $composableBuilder(
-      column: $table.thumbnailPath, builder: (column) => ColumnFilters(column));
+    column: $table.thumbnailPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$MediaItemsTableFilterComposer get mediaId {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8695,41 +10317,55 @@ class $$SceneMarkersTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnOrderings(column));
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnOrderings(column));
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get source => $composableBuilder(
-      column: $table.source, builder: (column) => ColumnOrderings(column));
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get thumbnailPath => $composableBuilder(
-      column: $table.thumbnailPath,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.thumbnailPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$MediaItemsTableOrderingComposer get mediaId {
     final $$MediaItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8759,44 +10395,54 @@ class $$SceneMarkersTableAnnotationComposer
       $composableBuilder(column: $table.source, builder: (column) => column);
 
   GeneratedColumn<String> get thumbnailPath => $composableBuilder(
-      column: $table.thumbnailPath, builder: (column) => column);
+    column: $table.thumbnailPath,
+    builder: (column) => column,
+  );
 
   $$MediaItemsTableAnnotationComposer get mediaId {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$SceneMarkersTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $SceneMarkersTable,
-    SceneMarkerRow,
-    $$SceneMarkersTableFilterComposer,
-    $$SceneMarkersTableOrderingComposer,
-    $$SceneMarkersTableAnnotationComposer,
-    $$SceneMarkersTableCreateCompanionBuilder,
-    $$SceneMarkersTableUpdateCompanionBuilder,
-    (SceneMarkerRow, $$SceneMarkersTableReferences),
-    SceneMarkerRow,
-    PrefetchHooks Function({bool mediaId})> {
+class $$SceneMarkersTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SceneMarkersTable,
+          SceneMarkerRow,
+          $$SceneMarkersTableFilterComposer,
+          $$SceneMarkersTableOrderingComposer,
+          $$SceneMarkersTableAnnotationComposer,
+          $$SceneMarkersTableCreateCompanionBuilder,
+          $$SceneMarkersTableUpdateCompanionBuilder,
+          (SceneMarkerRow, $$SceneMarkersTableReferences),
+          SceneMarkerRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
   $$SceneMarkersTableTableManager(
-      _$LibraryDatabase db, $SceneMarkersTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $SceneMarkersTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -8805,54 +10451,57 @@ class $$SceneMarkersTableTableManager extends RootTableManager<
               $$SceneMarkersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SceneMarkersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> mediaId = const Value.absent(),
-            Value<int> startMs = const Value.absent(),
-            Value<int?> endMs = const Value.absent(),
-            Value<String?> title = const Value.absent(),
-            Value<String> source = const Value.absent(),
-            Value<String?> thumbnailPath = const Value.absent(),
-          }) =>
-              SceneMarkersCompanion(
-            id: id,
-            mediaId: mediaId,
-            startMs: startMs,
-            endMs: endMs,
-            title: title,
-            source: source,
-            thumbnailPath: thumbnailPath,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required int mediaId,
-            required int startMs,
-            Value<int?> endMs = const Value.absent(),
-            Value<String?> title = const Value.absent(),
-            Value<String> source = const Value.absent(),
-            Value<String?> thumbnailPath = const Value.absent(),
-          }) =>
-              SceneMarkersCompanion.insert(
-            id: id,
-            mediaId: mediaId,
-            startMs: startMs,
-            endMs: endMs,
-            title: title,
-            source: source,
-            thumbnailPath: thumbnailPath,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> mediaId = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int?> endMs = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> thumbnailPath = const Value.absent(),
+              }) => SceneMarkersCompanion(
+                id: id,
+                mediaId: mediaId,
+                startMs: startMs,
+                endMs: endMs,
+                title: title,
+                source: source,
+                thumbnailPath: thumbnailPath,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int mediaId,
+                required int startMs,
+                Value<int?> endMs = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> thumbnailPath = const Value.absent(),
+              }) => SceneMarkersCompanion.insert(
+                id: id,
+                mediaId: mediaId,
+                startMs: startMs,
+                endMs: endMs,
+                title: title,
+                source: source,
+                thumbnailPath: thumbnailPath,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$SceneMarkersTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SceneMarkersTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({mediaId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -8863,54 +10512,64 @@ class $$SceneMarkersTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (mediaId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.mediaId,
-                    referencedTable:
-                        $$SceneMarkersTableReferences._mediaIdTable(db),
-                    referencedColumn:
-                        $$SceneMarkersTableReferences._mediaIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable: $$SceneMarkersTableReferences
+                                    ._mediaIdTable(db),
+                                referencedColumn: $$SceneMarkersTableReferences
+                                    ._mediaIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$SceneMarkersTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $SceneMarkersTable,
-    SceneMarkerRow,
-    $$SceneMarkersTableFilterComposer,
-    $$SceneMarkersTableOrderingComposer,
-    $$SceneMarkersTableAnnotationComposer,
-    $$SceneMarkersTableCreateCompanionBuilder,
-    $$SceneMarkersTableUpdateCompanionBuilder,
-    (SceneMarkerRow, $$SceneMarkersTableReferences),
-    SceneMarkerRow,
-    PrefetchHooks Function({bool mediaId})>;
-typedef $$ThumbnailsTableCreateCompanionBuilder = ThumbnailsCompanion Function({
-  required int mediaId,
-  required String kind,
-  required String path,
-  Value<DateTime> generatedAt,
-  Value<int> rowid,
-});
-typedef $$ThumbnailsTableUpdateCompanionBuilder = ThumbnailsCompanion Function({
-  Value<int> mediaId,
-  Value<String> kind,
-  Value<String> path,
-  Value<DateTime> generatedAt,
-  Value<int> rowid,
-});
+typedef $$SceneMarkersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SceneMarkersTable,
+      SceneMarkerRow,
+      $$SceneMarkersTableFilterComposer,
+      $$SceneMarkersTableOrderingComposer,
+      $$SceneMarkersTableAnnotationComposer,
+      $$SceneMarkersTableCreateCompanionBuilder,
+      $$SceneMarkersTableUpdateCompanionBuilder,
+      (SceneMarkerRow, $$SceneMarkersTableReferences),
+      SceneMarkerRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$ThumbnailsTableCreateCompanionBuilder =
+    ThumbnailsCompanion Function({
+      required int mediaId,
+      required String kind,
+      required String path,
+      Value<DateTime> generatedAt,
+      Value<int> rowid,
+    });
+typedef $$ThumbnailsTableUpdateCompanionBuilder =
+    ThumbnailsCompanion Function({
+      Value<int> mediaId,
+      Value<String> kind,
+      Value<String> path,
+      Value<DateTime> generatedAt,
+      Value<int> rowid,
+    });
 
 final class $$ThumbnailsTableReferences
     extends BaseReferences<_$LibraryDatabase, $ThumbnailsTable, ThumbnailRow> {
@@ -8918,17 +10577,21 @@ final class $$ThumbnailsTableReferences
 
   static $MediaItemsTable _mediaIdTable(_$LibraryDatabase db) =>
       db.mediaItems.createAlias(
-          $_aliasNameGenerator(db.thumbnails.mediaId, db.mediaItems.id));
+        $_aliasNameGenerator(db.thumbnails.mediaId, db.mediaItems.id),
+      );
 
   $$MediaItemsTableProcessedTableManager get mediaId {
     final $_column = $_itemColumn<int>('media_id')!;
 
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -8942,31 +10605,40 @@ class $$ThumbnailsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnFilters(column));
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnFilters(column));
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get generatedAt => $composableBuilder(
-      column: $table.generatedAt, builder: (column) => ColumnFilters(column));
+    column: $table.generatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$MediaItemsTableFilterComposer get mediaId {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -8981,31 +10653,40 @@ class $$ThumbnailsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnOrderings(column));
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get path => $composableBuilder(
-      column: $table.path, builder: (column) => ColumnOrderings(column));
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<DateTime> get generatedAt => $composableBuilder(
-      column: $table.generatedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.generatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$MediaItemsTableOrderingComposer get mediaId {
     final $$MediaItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -9026,43 +10707,52 @@ class $$ThumbnailsTableAnnotationComposer
       $composableBuilder(column: $table.path, builder: (column) => column);
 
   GeneratedColumn<DateTime> get generatedAt => $composableBuilder(
-      column: $table.generatedAt, builder: (column) => column);
+    column: $table.generatedAt,
+    builder: (column) => column,
+  );
 
   $$MediaItemsTableAnnotationComposer get mediaId {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$ThumbnailsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $ThumbnailsTable,
-    ThumbnailRow,
-    $$ThumbnailsTableFilterComposer,
-    $$ThumbnailsTableOrderingComposer,
-    $$ThumbnailsTableAnnotationComposer,
-    $$ThumbnailsTableCreateCompanionBuilder,
-    $$ThumbnailsTableUpdateCompanionBuilder,
-    (ThumbnailRow, $$ThumbnailsTableReferences),
-    ThumbnailRow,
-    PrefetchHooks Function({bool mediaId})> {
+class $$ThumbnailsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $ThumbnailsTable,
+          ThumbnailRow,
+          $$ThumbnailsTableFilterComposer,
+          $$ThumbnailsTableOrderingComposer,
+          $$ThumbnailsTableAnnotationComposer,
+          $$ThumbnailsTableCreateCompanionBuilder,
+          $$ThumbnailsTableUpdateCompanionBuilder,
+          (ThumbnailRow, $$ThumbnailsTableReferences),
+          ThumbnailRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
   $$ThumbnailsTableTableManager(_$LibraryDatabase db, $ThumbnailsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -9071,46 +10761,49 @@ class $$ThumbnailsTableTableManager extends RootTableManager<
               $$ThumbnailsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$ThumbnailsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> mediaId = const Value.absent(),
-            Value<String> kind = const Value.absent(),
-            Value<String> path = const Value.absent(),
-            Value<DateTime> generatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              ThumbnailsCompanion(
-            mediaId: mediaId,
-            kind: kind,
-            path: path,
-            generatedAt: generatedAt,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required int mediaId,
-            required String kind,
-            required String path,
-            Value<DateTime> generatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              ThumbnailsCompanion.insert(
-            mediaId: mediaId,
-            kind: kind,
-            path: path,
-            generatedAt: generatedAt,
-            rowid: rowid,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> mediaId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<DateTime> generatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ThumbnailsCompanion(
+                mediaId: mediaId,
+                kind: kind,
+                path: path,
+                generatedAt: generatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int mediaId,
+                required String kind,
+                required String path,
+                Value<DateTime> generatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ThumbnailsCompanion.insert(
+                mediaId: mediaId,
+                kind: kind,
+                path: path,
+                generatedAt: generatedAt,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$ThumbnailsTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ThumbnailsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({mediaId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -9121,79 +10814,93 @@ class $$ThumbnailsTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (mediaId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.mediaId,
-                    referencedTable:
-                        $$ThumbnailsTableReferences._mediaIdTable(db),
-                    referencedColumn:
-                        $$ThumbnailsTableReferences._mediaIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable: $$ThumbnailsTableReferences
+                                    ._mediaIdTable(db),
+                                referencedColumn: $$ThumbnailsTableReferences
+                                    ._mediaIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$ThumbnailsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $ThumbnailsTable,
-    ThumbnailRow,
-    $$ThumbnailsTableFilterComposer,
-    $$ThumbnailsTableOrderingComposer,
-    $$ThumbnailsTableAnnotationComposer,
-    $$ThumbnailsTableCreateCompanionBuilder,
-    $$ThumbnailsTableUpdateCompanionBuilder,
-    (ThumbnailRow, $$ThumbnailsTableReferences),
-    ThumbnailRow,
-    PrefetchHooks Function({bool mediaId})>;
-typedef $$ArtistsTableCreateCompanionBuilder = ArtistsCompanion Function({
-  Value<int> id,
-  required String name,
-});
-typedef $$ArtistsTableUpdateCompanionBuilder = ArtistsCompanion Function({
-  Value<int> id,
-  Value<String> name,
-});
+typedef $$ThumbnailsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $ThumbnailsTable,
+      ThumbnailRow,
+      $$ThumbnailsTableFilterComposer,
+      $$ThumbnailsTableOrderingComposer,
+      $$ThumbnailsTableAnnotationComposer,
+      $$ThumbnailsTableCreateCompanionBuilder,
+      $$ThumbnailsTableUpdateCompanionBuilder,
+      (ThumbnailRow, $$ThumbnailsTableReferences),
+      ThumbnailRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$ArtistsTableCreateCompanionBuilder =
+    ArtistsCompanion Function({Value<int> id, required String name});
+typedef $$ArtistsTableUpdateCompanionBuilder =
+    ArtistsCompanion Function({Value<int> id, Value<String> name});
 
 final class $$ArtistsTableReferences
     extends BaseReferences<_$LibraryDatabase, $ArtistsTable, ArtistRow> {
   $$ArtistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$AlbumsTable, List<AlbumRow>> _albumsRefsTable(
-          _$LibraryDatabase db) =>
-      MultiTypedResultKey.fromTable(db.albums,
-          aliasName: $_aliasNameGenerator(db.artists.id, db.albums.artistId));
+    _$LibraryDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.albums,
+    aliasName: $_aliasNameGenerator(db.artists.id, db.albums.artistId),
+  );
 
   $$AlbumsTableProcessedTableManager get albumsRefs {
-    final manager = $$AlbumsTableTableManager($_db, $_db.albums)
-        .filter((f) => f.artistId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$AlbumsTableTableManager(
+      $_db,
+      $_db.albums,
+    ).filter((f) => f.artistId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_albumsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 
   static MultiTypedResultKey<$SongsTable, List<SongRow>> _songsRefsTable(
-          _$LibraryDatabase db) =>
-      MultiTypedResultKey.fromTable(db.songs,
-          aliasName: $_aliasNameGenerator(db.artists.id, db.songs.artistId));
+    _$LibraryDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.songs,
+    aliasName: $_aliasNameGenerator(db.artists.id, db.songs.artistId),
+  );
 
   $$SongsTableProcessedTableManager get songsRefs {
-    final manager = $$SongsTableTableManager($_db, $_db.songs)
-        .filter((f) => f.artistId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.artistId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_songsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -9207,50 +10914,62 @@ class $$ArtistsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> albumsRefs(
-      Expression<bool> Function($$AlbumsTableFilterComposer f) f) {
+    Expression<bool> Function($$AlbumsTableFilterComposer f) f,
+  ) {
     final $$AlbumsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.albums,
-        getReferencedColumn: (t) => t.artistId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AlbumsTableFilterComposer(
-              $db: $db,
-              $table: $db.albums,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.albums,
+      getReferencedColumn: (t) => t.artistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlbumsTableFilterComposer(
+            $db: $db,
+            $table: $db.albums,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<bool> songsRefs(
-      Expression<bool> Function($$SongsTableFilterComposer f) f) {
+    Expression<bool> Function($$SongsTableFilterComposer f) f,
+  ) {
     final $$SongsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.artistId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableFilterComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.artistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -9265,10 +10984,14 @@ class $$ArtistsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ArtistsTableAnnotationComposer
@@ -9287,62 +11010,74 @@ class $$ArtistsTableAnnotationComposer
       $composableBuilder(column: $table.name, builder: (column) => column);
 
   Expression<T> albumsRefs<T extends Object>(
-      Expression<T> Function($$AlbumsTableAnnotationComposer a) f) {
+    Expression<T> Function($$AlbumsTableAnnotationComposer a) f,
+  ) {
     final $$AlbumsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.albums,
-        getReferencedColumn: (t) => t.artistId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AlbumsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.albums,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.albums,
+      getReferencedColumn: (t) => t.artistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlbumsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.albums,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
   Expression<T> songsRefs<T extends Object>(
-      Expression<T> Function($$SongsTableAnnotationComposer a) f) {
+    Expression<T> Function($$SongsTableAnnotationComposer a) f,
+  ) {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.artistId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.artistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$ArtistsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $ArtistsTable,
-    ArtistRow,
-    $$ArtistsTableFilterComposer,
-    $$ArtistsTableOrderingComposer,
-    $$ArtistsTableAnnotationComposer,
-    $$ArtistsTableCreateCompanionBuilder,
-    $$ArtistsTableUpdateCompanionBuilder,
-    (ArtistRow, $$ArtistsTableReferences),
-    ArtistRow,
-    PrefetchHooks Function({bool albumsRefs, bool songsRefs})> {
+class $$ArtistsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $ArtistsTable,
+          ArtistRow,
+          $$ArtistsTableFilterComposer,
+          $$ArtistsTableOrderingComposer,
+          $$ArtistsTableAnnotationComposer,
+          $$ArtistsTableCreateCompanionBuilder,
+          $$ArtistsTableUpdateCompanionBuilder,
+          (ArtistRow, $$ArtistsTableReferences),
+          ArtistRow,
+          PrefetchHooks Function({bool albumsRefs, bool songsRefs})
+        > {
   $$ArtistsTableTableManager(_$LibraryDatabase db, $ArtistsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -9351,104 +11086,111 @@ class $$ArtistsTableTableManager extends RootTableManager<
               $$ArtistsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$ArtistsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-          }) =>
-              ArtistsCompanion(
-            id: id,
-            name: name,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-          }) =>
-              ArtistsCompanion.insert(
-            id: id,
-            name: name,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+              }) => ArtistsCompanion(id: id, name: name),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required String name}) =>
+                  ArtistsCompanion.insert(id: id, name: name),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$ArtistsTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ArtistsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({albumsRefs = false, songsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (albumsRefs) db.albums,
-                if (songsRefs) db.songs
+                if (songsRefs) db.songs,
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (albumsRefs)
-                    await $_getPrefetchedData<ArtistRow, $ArtistsTable,
-                            AlbumRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$ArtistsTableReferences._albumsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ArtistsTableReferences(db, table, p0).albumsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.artistId == item.id),
-                        typedResults: items),
+                    await $_getPrefetchedData<
+                      ArtistRow,
+                      $ArtistsTable,
+                      AlbumRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ArtistsTableReferences
+                          ._albumsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ArtistsTableReferences(db, table, p0).albumsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.artistId == item.id),
+                      typedResults: items,
+                    ),
                   if (songsRefs)
-                    await $_getPrefetchedData<ArtistRow, $ArtistsTable,
-                            SongRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$ArtistsTableReferences._songsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ArtistsTableReferences(db, table, p0).songsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.artistId == item.id),
-                        typedResults: items)
+                    await $_getPrefetchedData<
+                      ArtistRow,
+                      $ArtistsTable,
+                      SongRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ArtistsTableReferences._songsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$ArtistsTableReferences(db, table, p0).songsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.artistId == item.id),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$ArtistsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $ArtistsTable,
-    ArtistRow,
-    $$ArtistsTableFilterComposer,
-    $$ArtistsTableOrderingComposer,
-    $$ArtistsTableAnnotationComposer,
-    $$ArtistsTableCreateCompanionBuilder,
-    $$ArtistsTableUpdateCompanionBuilder,
-    (ArtistRow, $$ArtistsTableReferences),
-    ArtistRow,
-    PrefetchHooks Function({bool albumsRefs, bool songsRefs})>;
-typedef $$GenresTableCreateCompanionBuilder = GenresCompanion Function({
-  Value<int> id,
-  required String name,
-});
-typedef $$GenresTableUpdateCompanionBuilder = GenresCompanion Function({
-  Value<int> id,
-  Value<String> name,
-});
+typedef $$ArtistsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $ArtistsTable,
+      ArtistRow,
+      $$ArtistsTableFilterComposer,
+      $$ArtistsTableOrderingComposer,
+      $$ArtistsTableAnnotationComposer,
+      $$ArtistsTableCreateCompanionBuilder,
+      $$ArtistsTableUpdateCompanionBuilder,
+      (ArtistRow, $$ArtistsTableReferences),
+      ArtistRow,
+      PrefetchHooks Function({bool albumsRefs, bool songsRefs})
+    >;
+typedef $$GenresTableCreateCompanionBuilder =
+    GenresCompanion Function({Value<int> id, required String name});
+typedef $$GenresTableUpdateCompanionBuilder =
+    GenresCompanion Function({Value<int> id, Value<String> name});
 
 final class $$GenresTableReferences
     extends BaseReferences<_$LibraryDatabase, $GenresTable, GenreRow> {
   $$GenresTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$SongsTable, List<SongRow>> _songsRefsTable(
-          _$LibraryDatabase db) =>
-      MultiTypedResultKey.fromTable(db.songs,
-          aliasName: $_aliasNameGenerator(db.genres.id, db.songs.genreId));
+    _$LibraryDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.songs,
+    aliasName: $_aliasNameGenerator(db.genres.id, db.songs.genreId),
+  );
 
   $$SongsTableProcessedTableManager get songsRefs {
-    final manager = $$SongsTableTableManager($_db, $_db.songs)
-        .filter((f) => f.genreId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.genreId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_songsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -9462,29 +11204,37 @@ class $$GenresTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> songsRefs(
-      Expression<bool> Function($$SongsTableFilterComposer f) f) {
+    Expression<bool> Function($$SongsTableFilterComposer f) f,
+  ) {
     final $$SongsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.genreId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableFilterComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.genreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -9499,10 +11249,14 @@ class $$GenresTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GenresTableAnnotationComposer
@@ -9521,41 +11275,49 @@ class $$GenresTableAnnotationComposer
       $composableBuilder(column: $table.name, builder: (column) => column);
 
   Expression<T> songsRefs<T extends Object>(
-      Expression<T> Function($$SongsTableAnnotationComposer a) f) {
+    Expression<T> Function($$SongsTableAnnotationComposer a) f,
+  ) {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.genreId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.genreId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$GenresTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $GenresTable,
-    GenreRow,
-    $$GenresTableFilterComposer,
-    $$GenresTableOrderingComposer,
-    $$GenresTableAnnotationComposer,
-    $$GenresTableCreateCompanionBuilder,
-    $$GenresTableUpdateCompanionBuilder,
-    (GenreRow, $$GenresTableReferences),
-    GenreRow,
-    PrefetchHooks Function({bool songsRefs})> {
+class $$GenresTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $GenresTable,
+          GenreRow,
+          $$GenresTableFilterComposer,
+          $$GenresTableOrderingComposer,
+          $$GenresTableAnnotationComposer,
+          $$GenresTableCreateCompanionBuilder,
+          $$GenresTableUpdateCompanionBuilder,
+          (GenreRow, $$GenresTableReferences),
+          GenreRow,
+          PrefetchHooks Function({bool songsRefs})
+        > {
   $$GenresTableTableManager(_$LibraryDatabase db, $GenresTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -9564,25 +11326,19 @@ class $$GenresTableTableManager extends RootTableManager<
               $$GenresTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$GenresTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-          }) =>
-              GenresCompanion(
-            id: id,
-            name: name,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-          }) =>
-              GenresCompanion.insert(
-            id: id,
-            name: name,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+              }) => GenresCompanion(id: id, name: name),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required String name}) =>
+                  GenresCompanion.insert(id: id, name: name),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$GenresTableReferences(db, table, e)))
+              .map(
+                (e) =>
+                    (e.readTable(table), $$GenresTableReferences(db, table, e)),
+              )
               .toList(),
           prefetchHooksCallback: ({songsRefs = false}) {
             return PrefetchHooks(
@@ -9593,48 +11349,54 @@ class $$GenresTableTableManager extends RootTableManager<
                 return [
                   if (songsRefs)
                     await $_getPrefetchedData<GenreRow, $GenresTable, SongRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$GenresTableReferences._songsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$GenresTableReferences(db, table, p0).songsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.genreId == item.id),
-                        typedResults: items)
+                      currentTable: table,
+                      referencedTable: $$GenresTableReferences._songsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$GenresTableReferences(db, table, p0).songsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.genreId == item.id),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$GenresTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $GenresTable,
-    GenreRow,
-    $$GenresTableFilterComposer,
-    $$GenresTableOrderingComposer,
-    $$GenresTableAnnotationComposer,
-    $$GenresTableCreateCompanionBuilder,
-    $$GenresTableUpdateCompanionBuilder,
-    (GenreRow, $$GenresTableReferences),
-    GenreRow,
-    PrefetchHooks Function({bool songsRefs})>;
-typedef $$AlbumsTableCreateCompanionBuilder = AlbumsCompanion Function({
-  Value<int> id,
-  required String title,
-  Value<int?> artistId,
-  Value<int?> year,
-  Value<String?> artworkPath,
-});
-typedef $$AlbumsTableUpdateCompanionBuilder = AlbumsCompanion Function({
-  Value<int> id,
-  Value<String> title,
-  Value<int?> artistId,
-  Value<int?> year,
-  Value<String?> artworkPath,
-});
+typedef $$GenresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $GenresTable,
+      GenreRow,
+      $$GenresTableFilterComposer,
+      $$GenresTableOrderingComposer,
+      $$GenresTableAnnotationComposer,
+      $$GenresTableCreateCompanionBuilder,
+      $$GenresTableUpdateCompanionBuilder,
+      (GenreRow, $$GenresTableReferences),
+      GenreRow,
+      PrefetchHooks Function({bool songsRefs})
+    >;
+typedef $$AlbumsTableCreateCompanionBuilder =
+    AlbumsCompanion Function({
+      Value<int> id,
+      required String title,
+      Value<int?> artistId,
+      Value<int?> year,
+      Value<String?> artworkPath,
+    });
+typedef $$AlbumsTableUpdateCompanionBuilder =
+    AlbumsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<int?> artistId,
+      Value<int?> year,
+      Value<String?> artworkPath,
+    });
 
 final class $$AlbumsTableReferences
     extends BaseReferences<_$LibraryDatabase, $AlbumsTable, AlbumRow> {
@@ -9646,26 +11408,34 @@ final class $$AlbumsTableReferences
   $$ArtistsTableProcessedTableManager? get artistId {
     final $_column = $_itemColumn<int>('artist_id');
     if ($_column == null) return null;
-    final manager = $$ArtistsTableTableManager($_db, $_db.artists)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$ArtistsTableTableManager(
+      $_db,
+      $_db.artists,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_artistIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static MultiTypedResultKey<$SongsTable, List<SongRow>> _songsRefsTable(
-          _$LibraryDatabase db) =>
-      MultiTypedResultKey.fromTable(db.songs,
-          aliasName: $_aliasNameGenerator(db.albums.id, db.songs.albumId));
+    _$LibraryDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.songs,
+    aliasName: $_aliasNameGenerator(db.albums.id, db.songs.albumId),
+  );
 
   $$SongsTableProcessedTableManager get songsRefs {
-    final manager = $$SongsTableTableManager($_db, $_db.songs)
-        .filter((f) => f.albumId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.albumId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_songsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -9679,55 +11449,70 @@ class $$AlbumsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnFilters(column));
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => ColumnFilters(column));
+    column: $table.artworkPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$ArtistsTableFilterComposer get artistId {
     final $$ArtistsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableFilterComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableFilterComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<bool> songsRefs(
-      Expression<bool> Function($$SongsTableFilterComposer f) f) {
+    Expression<bool> Function($$SongsTableFilterComposer f) f,
+  ) {
     final $$SongsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.albumId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableFilterComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.albumId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -9742,34 +11527,45 @@ class $$AlbumsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnOrderings(column));
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => ColumnOrderings(column));
+    column: $table.artworkPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$ArtistsTableOrderingComposer get artistId {
     final $$ArtistsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableOrderingComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableOrderingComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -9793,64 +11589,77 @@ class $$AlbumsTableAnnotationComposer
       $composableBuilder(column: $table.year, builder: (column) => column);
 
   GeneratedColumn<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => column);
+    column: $table.artworkPath,
+    builder: (column) => column,
+  );
 
   $$ArtistsTableAnnotationComposer get artistId {
     final $$ArtistsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   Expression<T> songsRefs<T extends Object>(
-      Expression<T> Function($$SongsTableAnnotationComposer a) f) {
+    Expression<T> Function($$SongsTableAnnotationComposer a) f,
+  ) {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.songs,
-        getReferencedColumn: (t) => t.albumId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SongsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.songs,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.albumId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$AlbumsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $AlbumsTable,
-    AlbumRow,
-    $$AlbumsTableFilterComposer,
-    $$AlbumsTableOrderingComposer,
-    $$AlbumsTableAnnotationComposer,
-    $$AlbumsTableCreateCompanionBuilder,
-    $$AlbumsTableUpdateCompanionBuilder,
-    (AlbumRow, $$AlbumsTableReferences),
-    AlbumRow,
-    PrefetchHooks Function({bool artistId, bool songsRefs})> {
+class $$AlbumsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $AlbumsTable,
+          AlbumRow,
+          $$AlbumsTableFilterComposer,
+          $$AlbumsTableOrderingComposer,
+          $$AlbumsTableAnnotationComposer,
+          $$AlbumsTableCreateCompanionBuilder,
+          $$AlbumsTableUpdateCompanionBuilder,
+          (AlbumRow, $$AlbumsTableReferences),
+          AlbumRow,
+          PrefetchHooks Function({bool artistId, bool songsRefs})
+        > {
   $$AlbumsTableTableManager(_$LibraryDatabase db, $AlbumsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -9859,44 +11668,47 @@ class $$AlbumsTableTableManager extends RootTableManager<
               $$AlbumsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$AlbumsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> title = const Value.absent(),
-            Value<int?> artistId = const Value.absent(),
-            Value<int?> year = const Value.absent(),
-            Value<String?> artworkPath = const Value.absent(),
-          }) =>
-              AlbumsCompanion(
-            id: id,
-            title: title,
-            artistId: artistId,
-            year: year,
-            artworkPath: artworkPath,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String title,
-            Value<int?> artistId = const Value.absent(),
-            Value<int?> year = const Value.absent(),
-            Value<String?> artworkPath = const Value.absent(),
-          }) =>
-              AlbumsCompanion.insert(
-            id: id,
-            title: title,
-            artistId: artistId,
-            year: year,
-            artworkPath: artworkPath,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int?> artistId = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+              }) => AlbumsCompanion(
+                id: id,
+                title: title,
+                artistId: artistId,
+                year: year,
+                artworkPath: artworkPath,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                Value<int?> artistId = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+              }) => AlbumsCompanion.insert(
+                id: id,
+                title: title,
+                artistId: artistId,
+                year: year,
+                artworkPath: artworkPath,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$AlbumsTableReferences(db, table, e)))
+              .map(
+                (e) =>
+                    (e.readTable(table), $$AlbumsTableReferences(db, table, e)),
+              )
               .toList(),
           prefetchHooksCallback: ({artistId = false, songsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (songsRefs) db.songs],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -9907,75 +11719,87 @@ class $$AlbumsTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (artistId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.artistId,
-                    referencedTable: $$AlbumsTableReferences._artistIdTable(db),
-                    referencedColumn:
-                        $$AlbumsTableReferences._artistIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (artistId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.artistId,
+                                referencedTable: $$AlbumsTableReferences
+                                    ._artistIdTable(db),
+                                referencedColumn: $$AlbumsTableReferences
+                                    ._artistIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (songsRefs)
                     await $_getPrefetchedData<AlbumRow, $AlbumsTable, SongRow>(
-                        currentTable: table,
-                        referencedTable:
-                            $$AlbumsTableReferences._songsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$AlbumsTableReferences(db, table, p0).songsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.albumId == item.id),
-                        typedResults: items)
+                      currentTable: table,
+                      referencedTable: $$AlbumsTableReferences._songsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$AlbumsTableReferences(db, table, p0).songsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.albumId == item.id),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$AlbumsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $AlbumsTable,
-    AlbumRow,
-    $$AlbumsTableFilterComposer,
-    $$AlbumsTableOrderingComposer,
-    $$AlbumsTableAnnotationComposer,
-    $$AlbumsTableCreateCompanionBuilder,
-    $$AlbumsTableUpdateCompanionBuilder,
-    (AlbumRow, $$AlbumsTableReferences),
-    AlbumRow,
-    PrefetchHooks Function({bool artistId, bool songsRefs})>;
-typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
-  Value<int> mediaId,
-  Value<String?> title,
-  Value<int?> albumId,
-  Value<int?> artistId,
-  Value<int?> genreId,
-  Value<int?> trackNo,
-  Value<int?> discNo,
-  Value<int?> year,
-  Value<String?> artworkPath,
-  Value<String?> lyricsPath,
-});
-typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
-  Value<int> mediaId,
-  Value<String?> title,
-  Value<int?> albumId,
-  Value<int?> artistId,
-  Value<int?> genreId,
-  Value<int?> trackNo,
-  Value<int?> discNo,
-  Value<int?> year,
-  Value<String?> artworkPath,
-  Value<String?> lyricsPath,
-});
+typedef $$AlbumsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $AlbumsTable,
+      AlbumRow,
+      $$AlbumsTableFilterComposer,
+      $$AlbumsTableOrderingComposer,
+      $$AlbumsTableAnnotationComposer,
+      $$AlbumsTableCreateCompanionBuilder,
+      $$AlbumsTableUpdateCompanionBuilder,
+      (AlbumRow, $$AlbumsTableReferences),
+      AlbumRow,
+      PrefetchHooks Function({bool artistId, bool songsRefs})
+    >;
+typedef $$SongsTableCreateCompanionBuilder =
+    SongsCompanion Function({
+      Value<int> mediaId,
+      Value<String?> title,
+      Value<int?> albumId,
+      Value<int?> artistId,
+      Value<int?> genreId,
+      Value<int?> trackNo,
+      Value<int?> discNo,
+      Value<int?> year,
+      Value<String?> artworkPath,
+      Value<String?> lyricsPath,
+    });
+typedef $$SongsTableUpdateCompanionBuilder =
+    SongsCompanion Function({
+      Value<int> mediaId,
+      Value<String?> title,
+      Value<int?> albumId,
+      Value<int?> artistId,
+      Value<int?> genreId,
+      Value<int?> trackNo,
+      Value<int?> discNo,
+      Value<int?> year,
+      Value<String?> artworkPath,
+      Value<String?> lyricsPath,
+    });
 
 final class $$SongsTableReferences
     extends BaseReferences<_$LibraryDatabase, $SongsTable, SongRow> {
@@ -9987,12 +11811,15 @@ final class $$SongsTableReferences
   $$MediaItemsTableProcessedTableManager get mediaId {
     final $_column = $_itemColumn<int>('media_id')!;
 
-    final manager = $$MediaItemsTableTableManager($_db, $_db.mediaItems)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$MediaItemsTableTableManager(
+      $_db,
+      $_db.mediaItems,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static $AlbumsTable _albumIdTable(_$LibraryDatabase db) => db.albums
@@ -10001,12 +11828,15 @@ final class $$SongsTableReferences
   $$AlbumsTableProcessedTableManager? get albumId {
     final $_column = $_itemColumn<int>('album_id');
     if ($_column == null) return null;
-    final manager = $$AlbumsTableTableManager($_db, $_db.albums)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$AlbumsTableTableManager(
+      $_db,
+      $_db.albums,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_albumIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static $ArtistsTable _artistIdTable(_$LibraryDatabase db) => db.artists
@@ -10015,12 +11845,15 @@ final class $$SongsTableReferences
   $$ArtistsTableProcessedTableManager? get artistId {
     final $_column = $_itemColumn<int>('artist_id');
     if ($_column == null) return null;
-    final manager = $$ArtistsTableTableManager($_db, $_db.artists)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$ArtistsTableTableManager(
+      $_db,
+      $_db.artists,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_artistIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 
   static $GenresTable _genreIdTable(_$LibraryDatabase db) => db.genres
@@ -10029,12 +11862,15 @@ final class $$SongsTableReferences
   $$GenresTableProcessedTableManager? get genreId {
     final $_column = $_itemColumn<int>('genre_id');
     if ($_column == null) return null;
-    final manager = $$GenresTableTableManager($_db, $_db.genres)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$GenresTableTableManager(
+      $_db,
+      $_db.genres,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_genreIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -10048,100 +11884,124 @@ class $$SongsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get trackNo => $composableBuilder(
-      column: $table.trackNo, builder: (column) => ColumnFilters(column));
+    column: $table.trackNo,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get discNo => $composableBuilder(
-      column: $table.discNo, builder: (column) => ColumnFilters(column));
+    column: $table.discNo,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnFilters(column));
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => ColumnFilters(column));
+    column: $table.artworkPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get lyricsPath => $composableBuilder(
-      column: $table.lyricsPath, builder: (column) => ColumnFilters(column));
+    column: $table.lyricsPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$MediaItemsTableFilterComposer get mediaId {
     final $$MediaItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$AlbumsTableFilterComposer get albumId {
     final $$AlbumsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.albumId,
-        referencedTable: $db.albums,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AlbumsTableFilterComposer(
-              $db: $db,
-              $table: $db.albums,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.albumId,
+      referencedTable: $db.albums,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlbumsTableFilterComposer(
+            $db: $db,
+            $table: $db.albums,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$ArtistsTableFilterComposer get artistId {
     final $$ArtistsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableFilterComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableFilterComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$GenresTableFilterComposer get genreId {
     final $$GenresTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.genreId,
-        referencedTable: $db.genres,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$GenresTableFilterComposer(
-              $db: $db,
-              $table: $db.genres,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenresTableFilterComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -10156,100 +12016,124 @@ class $$SongsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get trackNo => $composableBuilder(
-      column: $table.trackNo, builder: (column) => ColumnOrderings(column));
+    column: $table.trackNo,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get discNo => $composableBuilder(
-      column: $table.discNo, builder: (column) => ColumnOrderings(column));
+    column: $table.discNo,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnOrderings(column));
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => ColumnOrderings(column));
+    column: $table.artworkPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get lyricsPath => $composableBuilder(
-      column: $table.lyricsPath, builder: (column) => ColumnOrderings(column));
+    column: $table.lyricsPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$MediaItemsTableOrderingComposer get mediaId {
     final $$MediaItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$AlbumsTableOrderingComposer get albumId {
     final $$AlbumsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.albumId,
-        referencedTable: $db.albums,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AlbumsTableOrderingComposer(
-              $db: $db,
-              $table: $db.albums,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.albumId,
+      referencedTable: $db.albums,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlbumsTableOrderingComposer(
+            $db: $db,
+            $table: $db.albums,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$ArtistsTableOrderingComposer get artistId {
     final $$ArtistsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableOrderingComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableOrderingComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$GenresTableOrderingComposer get genreId {
     final $$GenresTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.genreId,
-        referencedTable: $db.genres,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$GenresTableOrderingComposer(
-              $db: $db,
-              $table: $db.genres,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenresTableOrderingComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -10276,107 +12160,131 @@ class $$SongsTableAnnotationComposer
       $composableBuilder(column: $table.year, builder: (column) => column);
 
   GeneratedColumn<String> get artworkPath => $composableBuilder(
-      column: $table.artworkPath, builder: (column) => column);
+    column: $table.artworkPath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get lyricsPath => $composableBuilder(
-      column: $table.lyricsPath, builder: (column) => column);
+    column: $table.lyricsPath,
+    builder: (column) => column,
+  );
 
   $$MediaItemsTableAnnotationComposer get mediaId {
     final $$MediaItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.mediaId,
-        referencedTable: $db.mediaItems,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$MediaItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.mediaItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$AlbumsTableAnnotationComposer get albumId {
     final $$AlbumsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.albumId,
-        referencedTable: $db.albums,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AlbumsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.albums,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.albumId,
+      referencedTable: $db.albums,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlbumsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.albums,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$ArtistsTableAnnotationComposer get artistId {
     final $$ArtistsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.artistId,
-        referencedTable: $db.artists,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ArtistsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.artists,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.artistId,
+      referencedTable: $db.artists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ArtistsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.artists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 
   $$GenresTableAnnotationComposer get genreId {
     final $$GenresTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.genreId,
-        referencedTable: $db.genres,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$GenresTableAnnotationComposer(
-              $db: $db,
-              $table: $db.genres,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$SongsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $SongsTable,
-    SongRow,
-    $$SongsTableFilterComposer,
-    $$SongsTableOrderingComposer,
-    $$SongsTableAnnotationComposer,
-    $$SongsTableCreateCompanionBuilder,
-    $$SongsTableUpdateCompanionBuilder,
-    (SongRow, $$SongsTableReferences),
-    SongRow,
-    PrefetchHooks Function(
-        {bool mediaId, bool albumId, bool artistId, bool genreId})> {
+class $$SongsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SongsTable,
+          SongRow,
+          $$SongsTableFilterComposer,
+          $$SongsTableOrderingComposer,
+          $$SongsTableAnnotationComposer,
+          $$SongsTableCreateCompanionBuilder,
+          $$SongsTableUpdateCompanionBuilder,
+          (SongRow, $$SongsTableReferences),
+          SongRow,
+          PrefetchHooks Function({
+            bool mediaId,
+            bool albumId,
+            bool artistId,
+            bool genreId,
+          })
+        > {
   $$SongsTableTableManager(_$LibraryDatabase db, $SongsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -10385,151 +12293,181 @@ class $$SongsTableTableManager extends RootTableManager<
               $$SongsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SongsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> mediaId = const Value.absent(),
-            Value<String?> title = const Value.absent(),
-            Value<int?> albumId = const Value.absent(),
-            Value<int?> artistId = const Value.absent(),
-            Value<int?> genreId = const Value.absent(),
-            Value<int?> trackNo = const Value.absent(),
-            Value<int?> discNo = const Value.absent(),
-            Value<int?> year = const Value.absent(),
-            Value<String?> artworkPath = const Value.absent(),
-            Value<String?> lyricsPath = const Value.absent(),
-          }) =>
-              SongsCompanion(
-            mediaId: mediaId,
-            title: title,
-            albumId: albumId,
-            artistId: artistId,
-            genreId: genreId,
-            trackNo: trackNo,
-            discNo: discNo,
-            year: year,
-            artworkPath: artworkPath,
-            lyricsPath: lyricsPath,
-          ),
-          createCompanionCallback: ({
-            Value<int> mediaId = const Value.absent(),
-            Value<String?> title = const Value.absent(),
-            Value<int?> albumId = const Value.absent(),
-            Value<int?> artistId = const Value.absent(),
-            Value<int?> genreId = const Value.absent(),
-            Value<int?> trackNo = const Value.absent(),
-            Value<int?> discNo = const Value.absent(),
-            Value<int?> year = const Value.absent(),
-            Value<String?> artworkPath = const Value.absent(),
-            Value<String?> lyricsPath = const Value.absent(),
-          }) =>
-              SongsCompanion.insert(
-            mediaId: mediaId,
-            title: title,
-            albumId: albumId,
-            artistId: artistId,
-            genreId: genreId,
-            trackNo: trackNo,
-            discNo: discNo,
-            year: year,
-            artworkPath: artworkPath,
-            lyricsPath: lyricsPath,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> mediaId = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<int?> albumId = const Value.absent(),
+                Value<int?> artistId = const Value.absent(),
+                Value<int?> genreId = const Value.absent(),
+                Value<int?> trackNo = const Value.absent(),
+                Value<int?> discNo = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+                Value<String?> lyricsPath = const Value.absent(),
+              }) => SongsCompanion(
+                mediaId: mediaId,
+                title: title,
+                albumId: albumId,
+                artistId: artistId,
+                genreId: genreId,
+                trackNo: trackNo,
+                discNo: discNo,
+                year: year,
+                artworkPath: artworkPath,
+                lyricsPath: lyricsPath,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> mediaId = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<int?> albumId = const Value.absent(),
+                Value<int?> artistId = const Value.absent(),
+                Value<int?> genreId = const Value.absent(),
+                Value<int?> trackNo = const Value.absent(),
+                Value<int?> discNo = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<String?> artworkPath = const Value.absent(),
+                Value<String?> lyricsPath = const Value.absent(),
+              }) => SongsCompanion.insert(
+                mediaId: mediaId,
+                title: title,
+                albumId: albumId,
+                artistId: artistId,
+                genreId: genreId,
+                trackNo: trackNo,
+                discNo: discNo,
+                year: year,
+                artworkPath: artworkPath,
+                lyricsPath: lyricsPath,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$SongsTableReferences(db, table, e)))
+              .map(
+                (e) =>
+                    (e.readTable(table), $$SongsTableReferences(db, table, e)),
+              )
               .toList(),
-          prefetchHooksCallback: (
-              {mediaId = false,
-              albumId = false,
-              artistId = false,
-              genreId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (mediaId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.mediaId,
-                    referencedTable: $$SongsTableReferences._mediaIdTable(db),
-                    referencedColumn:
-                        $$SongsTableReferences._mediaIdTable(db).id,
-                  ) as T;
-                }
-                if (albumId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.albumId,
-                    referencedTable: $$SongsTableReferences._albumIdTable(db),
-                    referencedColumn:
-                        $$SongsTableReferences._albumIdTable(db).id,
-                  ) as T;
-                }
-                if (artistId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.artistId,
-                    referencedTable: $$SongsTableReferences._artistIdTable(db),
-                    referencedColumn:
-                        $$SongsTableReferences._artistIdTable(db).id,
-                  ) as T;
-                }
-                if (genreId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.genreId,
-                    referencedTable: $$SongsTableReferences._genreIdTable(db),
-                    referencedColumn:
-                        $$SongsTableReferences._genreIdTable(db).id,
-                  ) as T;
-                }
+          prefetchHooksCallback:
+              ({
+                mediaId = false,
+                albumId = false,
+                artistId = false,
+                genreId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (mediaId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.mediaId,
+                                    referencedTable: $$SongsTableReferences
+                                        ._mediaIdTable(db),
+                                    referencedColumn: $$SongsTableReferences
+                                        ._mediaIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (albumId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.albumId,
+                                    referencedTable: $$SongsTableReferences
+                                        ._albumIdTable(db),
+                                    referencedColumn: $$SongsTableReferences
+                                        ._albumIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (artistId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.artistId,
+                                    referencedTable: $$SongsTableReferences
+                                        ._artistIdTable(db),
+                                    referencedColumn: $$SongsTableReferences
+                                        ._artistIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (genreId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.genreId,
+                                    referencedTable: $$SongsTableReferences
+                                        ._genreIdTable(db),
+                                    referencedColumn: $$SongsTableReferences
+                                        ._genreIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
-                return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
               },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
+        ),
+      );
 }
 
-typedef $$SongsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $SongsTable,
-    SongRow,
-    $$SongsTableFilterComposer,
-    $$SongsTableOrderingComposer,
-    $$SongsTableAnnotationComposer,
-    $$SongsTableCreateCompanionBuilder,
-    $$SongsTableUpdateCompanionBuilder,
-    (SongRow, $$SongsTableReferences),
-    SongRow,
-    PrefetchHooks Function(
-        {bool mediaId, bool albumId, bool artistId, bool genreId})>;
-typedef $$LibraryMetaTableCreateCompanionBuilder = LibraryMetaCompanion
-    Function({
-  required String key,
-  required String value,
-  Value<int> rowid,
-});
-typedef $$LibraryMetaTableUpdateCompanionBuilder = LibraryMetaCompanion
-    Function({
-  Value<String> key,
-  Value<String> value,
-  Value<int> rowid,
-});
+typedef $$SongsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SongsTable,
+      SongRow,
+      $$SongsTableFilterComposer,
+      $$SongsTableOrderingComposer,
+      $$SongsTableAnnotationComposer,
+      $$SongsTableCreateCompanionBuilder,
+      $$SongsTableUpdateCompanionBuilder,
+      (SongRow, $$SongsTableReferences),
+      SongRow,
+      PrefetchHooks Function({
+        bool mediaId,
+        bool albumId,
+        bool artistId,
+        bool genreId,
+      })
+    >;
+typedef $$LibraryMetaTableCreateCompanionBuilder =
+    LibraryMetaCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$LibraryMetaTableUpdateCompanionBuilder =
+    LibraryMetaCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
 
 class $$LibraryMetaTableFilterComposer
     extends Composer<_$LibraryDatabase, $LibraryMetaTable> {
@@ -10541,10 +12479,14 @@ class $$LibraryMetaTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get key => $composableBuilder(
-      column: $table.key, builder: (column) => ColumnFilters(column));
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get value => $composableBuilder(
-      column: $table.value, builder: (column) => ColumnFilters(column));
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$LibraryMetaTableOrderingComposer
@@ -10557,10 +12499,14 @@ class $$LibraryMetaTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<String> get key => $composableBuilder(
-      column: $table.key, builder: (column) => ColumnOrderings(column));
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get value => $composableBuilder(
-      column: $table.value, builder: (column) => ColumnOrderings(column));
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LibraryMetaTableAnnotationComposer
@@ -10579,23 +12525,31 @@ class $$LibraryMetaTableAnnotationComposer
       $composableBuilder(column: $table.value, builder: (column) => column);
 }
 
-class $$LibraryMetaTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $LibraryMetaTable,
-    LibraryMetaRow,
-    $$LibraryMetaTableFilterComposer,
-    $$LibraryMetaTableOrderingComposer,
-    $$LibraryMetaTableAnnotationComposer,
-    $$LibraryMetaTableCreateCompanionBuilder,
-    $$LibraryMetaTableUpdateCompanionBuilder,
-    (
-      LibraryMetaRow,
-      BaseReferences<_$LibraryDatabase, $LibraryMetaTable, LibraryMetaRow>
-    ),
-    LibraryMetaRow,
-    PrefetchHooks Function()> {
+class $$LibraryMetaTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $LibraryMetaTable,
+          LibraryMetaRow,
+          $$LibraryMetaTableFilterComposer,
+          $$LibraryMetaTableOrderingComposer,
+          $$LibraryMetaTableAnnotationComposer,
+          $$LibraryMetaTableCreateCompanionBuilder,
+          $$LibraryMetaTableUpdateCompanionBuilder,
+          (
+            LibraryMetaRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $LibraryMetaTable,
+              LibraryMetaRow
+            >,
+          ),
+          LibraryMetaRow,
+          PrefetchHooks Function()
+        > {
   $$LibraryMetaTableTableManager(_$LibraryDatabase db, $LibraryMetaTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -10604,90 +12558,89 @@ class $$LibraryMetaTableTableManager extends RootTableManager<
               $$LibraryMetaTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$LibraryMetaTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> key = const Value.absent(),
-            Value<String> value = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              LibraryMetaCompanion(
-            key: key,
-            value: value,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String key,
-            required String value,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              LibraryMetaCompanion.insert(
-            key: key,
-            value: value,
-            rowid: rowid,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryMetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryMetaCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$LibraryMetaTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $LibraryMetaTable,
-    LibraryMetaRow,
-    $$LibraryMetaTableFilterComposer,
-    $$LibraryMetaTableOrderingComposer,
-    $$LibraryMetaTableAnnotationComposer,
-    $$LibraryMetaTableCreateCompanionBuilder,
-    $$LibraryMetaTableUpdateCompanionBuilder,
-    (
+typedef $$LibraryMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $LibraryMetaTable,
       LibraryMetaRow,
-      BaseReferences<_$LibraryDatabase, $LibraryMetaTable, LibraryMetaRow>
-    ),
-    LibraryMetaRow,
-    PrefetchHooks Function()>;
-typedef $$MusicTrackMetaTableCreateCompanionBuilder = MusicTrackMetaCompanion
-    Function({
-  Value<int> mediaId,
-  required String mediaKey,
-  Value<String> albumArtist,
-  Value<String> composer,
-  Value<String> comment,
-  Value<String> codec,
-  Value<int> sampleRateHz,
-  Value<int> bitDepth,
-  Value<int> channels,
-  Value<bool> isLossless,
-  Value<bool> isPlayable,
-  Value<String> playabilityReason,
-  Value<String> fingerprintLite,
-  Value<bool> hasEmbeddedArt,
-  Value<bool> hasLyrics,
-  Value<bool> isHidden,
-  Value<bool> isInVault,
-  Value<String> mojibakeHint,
-});
-typedef $$MusicTrackMetaTableUpdateCompanionBuilder = MusicTrackMetaCompanion
-    Function({
-  Value<int> mediaId,
-  Value<String> mediaKey,
-  Value<String> albumArtist,
-  Value<String> composer,
-  Value<String> comment,
-  Value<String> codec,
-  Value<int> sampleRateHz,
-  Value<int> bitDepth,
-  Value<int> channels,
-  Value<bool> isLossless,
-  Value<bool> isPlayable,
-  Value<String> playabilityReason,
-  Value<String> fingerprintLite,
-  Value<bool> hasEmbeddedArt,
-  Value<bool> hasLyrics,
-  Value<bool> isHidden,
-  Value<bool> isInVault,
-  Value<String> mojibakeHint,
-});
+      $$LibraryMetaTableFilterComposer,
+      $$LibraryMetaTableOrderingComposer,
+      $$LibraryMetaTableAnnotationComposer,
+      $$LibraryMetaTableCreateCompanionBuilder,
+      $$LibraryMetaTableUpdateCompanionBuilder,
+      (
+        LibraryMetaRow,
+        BaseReferences<_$LibraryDatabase, $LibraryMetaTable, LibraryMetaRow>,
+      ),
+      LibraryMetaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MusicTrackMetaTableCreateCompanionBuilder =
+    MusicTrackMetaCompanion Function({
+      Value<int> mediaId,
+      required String mediaKey,
+      Value<String> albumArtist,
+      Value<String> composer,
+      Value<String> comment,
+      Value<String> codec,
+      Value<int> sampleRateHz,
+      Value<int> bitDepth,
+      Value<int> channels,
+      Value<bool> isLossless,
+      Value<bool> isPlayable,
+      Value<String> playabilityReason,
+      Value<String> fingerprintLite,
+      Value<bool> hasEmbeddedArt,
+      Value<bool> hasLyrics,
+      Value<bool> isHidden,
+      Value<bool> isInVault,
+      Value<String> mojibakeHint,
+    });
+typedef $$MusicTrackMetaTableUpdateCompanionBuilder =
+    MusicTrackMetaCompanion Function({
+      Value<int> mediaId,
+      Value<String> mediaKey,
+      Value<String> albumArtist,
+      Value<String> composer,
+      Value<String> comment,
+      Value<String> codec,
+      Value<int> sampleRateHz,
+      Value<int> bitDepth,
+      Value<int> channels,
+      Value<bool> isLossless,
+      Value<bool> isPlayable,
+      Value<String> playabilityReason,
+      Value<String> fingerprintLite,
+      Value<bool> hasEmbeddedArt,
+      Value<bool> hasLyrics,
+      Value<bool> isHidden,
+      Value<bool> isInVault,
+      Value<String> mojibakeHint,
+    });
 
 class $$MusicTrackMetaTableFilterComposer
     extends Composer<_$LibraryDatabase, $MusicTrackMetaTable> {
@@ -10699,61 +12652,94 @@ class $$MusicTrackMetaTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get mediaId => $composableBuilder(
-      column: $table.mediaId, builder: (column) => ColumnFilters(column));
+    column: $table.mediaId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnFilters(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get albumArtist => $composableBuilder(
-      column: $table.albumArtist, builder: (column) => ColumnFilters(column));
+    column: $table.albumArtist,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get composer => $composableBuilder(
-      column: $table.composer, builder: (column) => ColumnFilters(column));
+    column: $table.composer,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get comment => $composableBuilder(
-      column: $table.comment, builder: (column) => ColumnFilters(column));
+    column: $table.comment,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get codec => $composableBuilder(
-      column: $table.codec, builder: (column) => ColumnFilters(column));
+    column: $table.codec,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get sampleRateHz => $composableBuilder(
-      column: $table.sampleRateHz, builder: (column) => ColumnFilters(column));
+    column: $table.sampleRateHz,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get bitDepth => $composableBuilder(
-      column: $table.bitDepth, builder: (column) => ColumnFilters(column));
+    column: $table.bitDepth,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get channels => $composableBuilder(
-      column: $table.channels, builder: (column) => ColumnFilters(column));
+    column: $table.channels,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isLossless => $composableBuilder(
-      column: $table.isLossless, builder: (column) => ColumnFilters(column));
+    column: $table.isLossless,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isPlayable => $composableBuilder(
-      column: $table.isPlayable, builder: (column) => ColumnFilters(column));
+    column: $table.isPlayable,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get playabilityReason => $composableBuilder(
-      column: $table.playabilityReason,
-      builder: (column) => ColumnFilters(column));
+    column: $table.playabilityReason,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get fingerprintLite => $composableBuilder(
-      column: $table.fingerprintLite,
-      builder: (column) => ColumnFilters(column));
+    column: $table.fingerprintLite,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get hasEmbeddedArt => $composableBuilder(
-      column: $table.hasEmbeddedArt,
-      builder: (column) => ColumnFilters(column));
+    column: $table.hasEmbeddedArt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get hasLyrics => $composableBuilder(
-      column: $table.hasLyrics, builder: (column) => ColumnFilters(column));
+    column: $table.hasLyrics,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isHidden => $composableBuilder(
-      column: $table.isHidden, builder: (column) => ColumnFilters(column));
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<bool> get isInVault => $composableBuilder(
-      column: $table.isInVault, builder: (column) => ColumnFilters(column));
+    column: $table.isInVault,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get mojibakeHint => $composableBuilder(
-      column: $table.mojibakeHint, builder: (column) => ColumnFilters(column));
+    column: $table.mojibakeHint,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MusicTrackMetaTableOrderingComposer
@@ -10766,63 +12752,94 @@ class $$MusicTrackMetaTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get mediaId => $composableBuilder(
-      column: $table.mediaId, builder: (column) => ColumnOrderings(column));
+    column: $table.mediaId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnOrderings(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get albumArtist => $composableBuilder(
-      column: $table.albumArtist, builder: (column) => ColumnOrderings(column));
+    column: $table.albumArtist,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get composer => $composableBuilder(
-      column: $table.composer, builder: (column) => ColumnOrderings(column));
+    column: $table.composer,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get comment => $composableBuilder(
-      column: $table.comment, builder: (column) => ColumnOrderings(column));
+    column: $table.comment,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get codec => $composableBuilder(
-      column: $table.codec, builder: (column) => ColumnOrderings(column));
+    column: $table.codec,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get sampleRateHz => $composableBuilder(
-      column: $table.sampleRateHz,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.sampleRateHz,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get bitDepth => $composableBuilder(
-      column: $table.bitDepth, builder: (column) => ColumnOrderings(column));
+    column: $table.bitDepth,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get channels => $composableBuilder(
-      column: $table.channels, builder: (column) => ColumnOrderings(column));
+    column: $table.channels,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isLossless => $composableBuilder(
-      column: $table.isLossless, builder: (column) => ColumnOrderings(column));
+    column: $table.isLossless,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isPlayable => $composableBuilder(
-      column: $table.isPlayable, builder: (column) => ColumnOrderings(column));
+    column: $table.isPlayable,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get playabilityReason => $composableBuilder(
-      column: $table.playabilityReason,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.playabilityReason,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get fingerprintLite => $composableBuilder(
-      column: $table.fingerprintLite,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.fingerprintLite,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get hasEmbeddedArt => $composableBuilder(
-      column: $table.hasEmbeddedArt,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.hasEmbeddedArt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get hasLyrics => $composableBuilder(
-      column: $table.hasLyrics, builder: (column) => ColumnOrderings(column));
+    column: $table.hasLyrics,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isHidden => $composableBuilder(
-      column: $table.isHidden, builder: (column) => ColumnOrderings(column));
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<bool> get isInVault => $composableBuilder(
-      column: $table.isInVault, builder: (column) => ColumnOrderings(column));
+    column: $table.isInVault,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get mojibakeHint => $composableBuilder(
-      column: $table.mojibakeHint,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.mojibakeHint,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MusicTrackMetaTableAnnotationComposer
@@ -10841,7 +12858,9 @@ class $$MusicTrackMetaTableAnnotationComposer
       $composableBuilder(column: $table.mediaKey, builder: (column) => column);
 
   GeneratedColumn<String> get albumArtist => $composableBuilder(
-      column: $table.albumArtist, builder: (column) => column);
+    column: $table.albumArtist,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get composer =>
       $composableBuilder(column: $table.composer, builder: (column) => column);
@@ -10853,7 +12872,9 @@ class $$MusicTrackMetaTableAnnotationComposer
       $composableBuilder(column: $table.codec, builder: (column) => column);
 
   GeneratedColumn<int> get sampleRateHz => $composableBuilder(
-      column: $table.sampleRateHz, builder: (column) => column);
+    column: $table.sampleRateHz,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get bitDepth =>
       $composableBuilder(column: $table.bitDepth, builder: (column) => column);
@@ -10862,19 +12883,29 @@ class $$MusicTrackMetaTableAnnotationComposer
       $composableBuilder(column: $table.channels, builder: (column) => column);
 
   GeneratedColumn<bool> get isLossless => $composableBuilder(
-      column: $table.isLossless, builder: (column) => column);
+    column: $table.isLossless,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isPlayable => $composableBuilder(
-      column: $table.isPlayable, builder: (column) => column);
+    column: $table.isPlayable,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get playabilityReason => $composableBuilder(
-      column: $table.playabilityReason, builder: (column) => column);
+    column: $table.playabilityReason,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get fingerprintLite => $composableBuilder(
-      column: $table.fingerprintLite, builder: (column) => column);
+    column: $table.fingerprintLite,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get hasEmbeddedArt => $composableBuilder(
-      column: $table.hasEmbeddedArt, builder: (column) => column);
+    column: $table.hasEmbeddedArt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get hasLyrics =>
       $composableBuilder(column: $table.hasLyrics, builder: (column) => column);
@@ -10886,28 +12917,38 @@ class $$MusicTrackMetaTableAnnotationComposer
       $composableBuilder(column: $table.isInVault, builder: (column) => column);
 
   GeneratedColumn<String> get mojibakeHint => $composableBuilder(
-      column: $table.mojibakeHint, builder: (column) => column);
+    column: $table.mojibakeHint,
+    builder: (column) => column,
+  );
 }
 
-class $$MusicTrackMetaTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $MusicTrackMetaTable,
-    MusicTrackMetaData,
-    $$MusicTrackMetaTableFilterComposer,
-    $$MusicTrackMetaTableOrderingComposer,
-    $$MusicTrackMetaTableAnnotationComposer,
-    $$MusicTrackMetaTableCreateCompanionBuilder,
-    $$MusicTrackMetaTableUpdateCompanionBuilder,
-    (
-      MusicTrackMetaData,
-      BaseReferences<_$LibraryDatabase, $MusicTrackMetaTable,
-          MusicTrackMetaData>
-    ),
-    MusicTrackMetaData,
-    PrefetchHooks Function()> {
+class $$MusicTrackMetaTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $MusicTrackMetaTable,
+          MusicTrackMetaData,
+          $$MusicTrackMetaTableFilterComposer,
+          $$MusicTrackMetaTableOrderingComposer,
+          $$MusicTrackMetaTableAnnotationComposer,
+          $$MusicTrackMetaTableCreateCompanionBuilder,
+          $$MusicTrackMetaTableUpdateCompanionBuilder,
+          (
+            MusicTrackMetaData,
+            BaseReferences<
+              _$LibraryDatabase,
+              $MusicTrackMetaTable,
+              MusicTrackMetaData
+            >,
+          ),
+          MusicTrackMetaData,
+          PrefetchHooks Function()
+        > {
   $$MusicTrackMetaTableTableManager(
-      _$LibraryDatabase db, $MusicTrackMetaTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $MusicTrackMetaTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -10916,127 +12957,135 @@ class $$MusicTrackMetaTableTableManager extends RootTableManager<
               $$MusicTrackMetaTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$MusicTrackMetaTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> mediaId = const Value.absent(),
-            Value<String> mediaKey = const Value.absent(),
-            Value<String> albumArtist = const Value.absent(),
-            Value<String> composer = const Value.absent(),
-            Value<String> comment = const Value.absent(),
-            Value<String> codec = const Value.absent(),
-            Value<int> sampleRateHz = const Value.absent(),
-            Value<int> bitDepth = const Value.absent(),
-            Value<int> channels = const Value.absent(),
-            Value<bool> isLossless = const Value.absent(),
-            Value<bool> isPlayable = const Value.absent(),
-            Value<String> playabilityReason = const Value.absent(),
-            Value<String> fingerprintLite = const Value.absent(),
-            Value<bool> hasEmbeddedArt = const Value.absent(),
-            Value<bool> hasLyrics = const Value.absent(),
-            Value<bool> isHidden = const Value.absent(),
-            Value<bool> isInVault = const Value.absent(),
-            Value<String> mojibakeHint = const Value.absent(),
-          }) =>
-              MusicTrackMetaCompanion(
-            mediaId: mediaId,
-            mediaKey: mediaKey,
-            albumArtist: albumArtist,
-            composer: composer,
-            comment: comment,
-            codec: codec,
-            sampleRateHz: sampleRateHz,
-            bitDepth: bitDepth,
-            channels: channels,
-            isLossless: isLossless,
-            isPlayable: isPlayable,
-            playabilityReason: playabilityReason,
-            fingerprintLite: fingerprintLite,
-            hasEmbeddedArt: hasEmbeddedArt,
-            hasLyrics: hasLyrics,
-            isHidden: isHidden,
-            isInVault: isInVault,
-            mojibakeHint: mojibakeHint,
-          ),
-          createCompanionCallback: ({
-            Value<int> mediaId = const Value.absent(),
-            required String mediaKey,
-            Value<String> albumArtist = const Value.absent(),
-            Value<String> composer = const Value.absent(),
-            Value<String> comment = const Value.absent(),
-            Value<String> codec = const Value.absent(),
-            Value<int> sampleRateHz = const Value.absent(),
-            Value<int> bitDepth = const Value.absent(),
-            Value<int> channels = const Value.absent(),
-            Value<bool> isLossless = const Value.absent(),
-            Value<bool> isPlayable = const Value.absent(),
-            Value<String> playabilityReason = const Value.absent(),
-            Value<String> fingerprintLite = const Value.absent(),
-            Value<bool> hasEmbeddedArt = const Value.absent(),
-            Value<bool> hasLyrics = const Value.absent(),
-            Value<bool> isHidden = const Value.absent(),
-            Value<bool> isInVault = const Value.absent(),
-            Value<String> mojibakeHint = const Value.absent(),
-          }) =>
-              MusicTrackMetaCompanion.insert(
-            mediaId: mediaId,
-            mediaKey: mediaKey,
-            albumArtist: albumArtist,
-            composer: composer,
-            comment: comment,
-            codec: codec,
-            sampleRateHz: sampleRateHz,
-            bitDepth: bitDepth,
-            channels: channels,
-            isLossless: isLossless,
-            isPlayable: isPlayable,
-            playabilityReason: playabilityReason,
-            fingerprintLite: fingerprintLite,
-            hasEmbeddedArt: hasEmbeddedArt,
-            hasLyrics: hasLyrics,
-            isHidden: isHidden,
-            isInVault: isInVault,
-            mojibakeHint: mojibakeHint,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> mediaId = const Value.absent(),
+                Value<String> mediaKey = const Value.absent(),
+                Value<String> albumArtist = const Value.absent(),
+                Value<String> composer = const Value.absent(),
+                Value<String> comment = const Value.absent(),
+                Value<String> codec = const Value.absent(),
+                Value<int> sampleRateHz = const Value.absent(),
+                Value<int> bitDepth = const Value.absent(),
+                Value<int> channels = const Value.absent(),
+                Value<bool> isLossless = const Value.absent(),
+                Value<bool> isPlayable = const Value.absent(),
+                Value<String> playabilityReason = const Value.absent(),
+                Value<String> fingerprintLite = const Value.absent(),
+                Value<bool> hasEmbeddedArt = const Value.absent(),
+                Value<bool> hasLyrics = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<bool> isInVault = const Value.absent(),
+                Value<String> mojibakeHint = const Value.absent(),
+              }) => MusicTrackMetaCompanion(
+                mediaId: mediaId,
+                mediaKey: mediaKey,
+                albumArtist: albumArtist,
+                composer: composer,
+                comment: comment,
+                codec: codec,
+                sampleRateHz: sampleRateHz,
+                bitDepth: bitDepth,
+                channels: channels,
+                isLossless: isLossless,
+                isPlayable: isPlayable,
+                playabilityReason: playabilityReason,
+                fingerprintLite: fingerprintLite,
+                hasEmbeddedArt: hasEmbeddedArt,
+                hasLyrics: hasLyrics,
+                isHidden: isHidden,
+                isInVault: isInVault,
+                mojibakeHint: mojibakeHint,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> mediaId = const Value.absent(),
+                required String mediaKey,
+                Value<String> albumArtist = const Value.absent(),
+                Value<String> composer = const Value.absent(),
+                Value<String> comment = const Value.absent(),
+                Value<String> codec = const Value.absent(),
+                Value<int> sampleRateHz = const Value.absent(),
+                Value<int> bitDepth = const Value.absent(),
+                Value<int> channels = const Value.absent(),
+                Value<bool> isLossless = const Value.absent(),
+                Value<bool> isPlayable = const Value.absent(),
+                Value<String> playabilityReason = const Value.absent(),
+                Value<String> fingerprintLite = const Value.absent(),
+                Value<bool> hasEmbeddedArt = const Value.absent(),
+                Value<bool> hasLyrics = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<bool> isInVault = const Value.absent(),
+                Value<String> mojibakeHint = const Value.absent(),
+              }) => MusicTrackMetaCompanion.insert(
+                mediaId: mediaId,
+                mediaKey: mediaKey,
+                albumArtist: albumArtist,
+                composer: composer,
+                comment: comment,
+                codec: codec,
+                sampleRateHz: sampleRateHz,
+                bitDepth: bitDepth,
+                channels: channels,
+                isLossless: isLossless,
+                isPlayable: isPlayable,
+                playabilityReason: playabilityReason,
+                fingerprintLite: fingerprintLite,
+                hasEmbeddedArt: hasEmbeddedArt,
+                hasLyrics: hasLyrics,
+                isHidden: isHidden,
+                isInVault: isInVault,
+                mojibakeHint: mojibakeHint,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$MusicTrackMetaTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $MusicTrackMetaTable,
-    MusicTrackMetaData,
-    $$MusicTrackMetaTableFilterComposer,
-    $$MusicTrackMetaTableOrderingComposer,
-    $$MusicTrackMetaTableAnnotationComposer,
-    $$MusicTrackMetaTableCreateCompanionBuilder,
-    $$MusicTrackMetaTableUpdateCompanionBuilder,
-    (
+typedef $$MusicTrackMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $MusicTrackMetaTable,
       MusicTrackMetaData,
-      BaseReferences<_$LibraryDatabase, $MusicTrackMetaTable,
-          MusicTrackMetaData>
-    ),
-    MusicTrackMetaData,
-    PrefetchHooks Function()>;
-typedef $$CueSheetsTableCreateCompanionBuilder = CueSheetsCompanion Function({
-  Value<int> id,
-  required String cuePath,
-  required String audioPath,
-  Value<String> albumTitle,
-  Value<String> albumPerformer,
-  Value<int> year,
-  Value<String> genre,
-});
-typedef $$CueSheetsTableUpdateCompanionBuilder = CueSheetsCompanion Function({
-  Value<int> id,
-  Value<String> cuePath,
-  Value<String> audioPath,
-  Value<String> albumTitle,
-  Value<String> albumPerformer,
-  Value<int> year,
-  Value<String> genre,
-});
+      $$MusicTrackMetaTableFilterComposer,
+      $$MusicTrackMetaTableOrderingComposer,
+      $$MusicTrackMetaTableAnnotationComposer,
+      $$MusicTrackMetaTableCreateCompanionBuilder,
+      $$MusicTrackMetaTableUpdateCompanionBuilder,
+      (
+        MusicTrackMetaData,
+        BaseReferences<
+          _$LibraryDatabase,
+          $MusicTrackMetaTable,
+          MusicTrackMetaData
+        >,
+      ),
+      MusicTrackMetaData,
+      PrefetchHooks Function()
+    >;
+typedef $$CueSheetsTableCreateCompanionBuilder =
+    CueSheetsCompanion Function({
+      Value<int> id,
+      required String cuePath,
+      required String audioPath,
+      Value<String> albumTitle,
+      Value<String> albumPerformer,
+      Value<int> year,
+      Value<String> genre,
+    });
+typedef $$CueSheetsTableUpdateCompanionBuilder =
+    CueSheetsCompanion Function({
+      Value<int> id,
+      Value<String> cuePath,
+      Value<String> audioPath,
+      Value<String> albumTitle,
+      Value<String> albumPerformer,
+      Value<int> year,
+      Value<String> genre,
+    });
 
 class $$CueSheetsTableFilterComposer
     extends Composer<_$LibraryDatabase, $CueSheetsTable> {
@@ -11048,26 +13097,39 @@ class $$CueSheetsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get cuePath => $composableBuilder(
-      column: $table.cuePath, builder: (column) => ColumnFilters(column));
+    column: $table.cuePath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get audioPath => $composableBuilder(
-      column: $table.audioPath, builder: (column) => ColumnFilters(column));
+    column: $table.audioPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get albumTitle => $composableBuilder(
-      column: $table.albumTitle, builder: (column) => ColumnFilters(column));
+    column: $table.albumTitle,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get albumPerformer => $composableBuilder(
-      column: $table.albumPerformer,
-      builder: (column) => ColumnFilters(column));
+    column: $table.albumPerformer,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnFilters(column));
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get genre => $composableBuilder(
-      column: $table.genre, builder: (column) => ColumnFilters(column));
+    column: $table.genre,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CueSheetsTableOrderingComposer
@@ -11080,26 +13142,39 @@ class $$CueSheetsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get cuePath => $composableBuilder(
-      column: $table.cuePath, builder: (column) => ColumnOrderings(column));
+    column: $table.cuePath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get audioPath => $composableBuilder(
-      column: $table.audioPath, builder: (column) => ColumnOrderings(column));
+    column: $table.audioPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get albumTitle => $composableBuilder(
-      column: $table.albumTitle, builder: (column) => ColumnOrderings(column));
+    column: $table.albumTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get albumPerformer => $composableBuilder(
-      column: $table.albumPerformer,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.albumPerformer,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get year => $composableBuilder(
-      column: $table.year, builder: (column) => ColumnOrderings(column));
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get genre => $composableBuilder(
-      column: $table.genre, builder: (column) => ColumnOrderings(column));
+    column: $table.genre,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CueSheetsTableAnnotationComposer
@@ -11121,10 +13196,14 @@ class $$CueSheetsTableAnnotationComposer
       $composableBuilder(column: $table.audioPath, builder: (column) => column);
 
   GeneratedColumn<String> get albumTitle => $composableBuilder(
-      column: $table.albumTitle, builder: (column) => column);
+    column: $table.albumTitle,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get albumPerformer => $composableBuilder(
-      column: $table.albumPerformer, builder: (column) => column);
+    column: $table.albumPerformer,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get year =>
       $composableBuilder(column: $table.year, builder: (column) => column);
@@ -11133,20 +13212,27 @@ class $$CueSheetsTableAnnotationComposer
       $composableBuilder(column: $table.genre, builder: (column) => column);
 }
 
-class $$CueSheetsTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $CueSheetsTable,
-    CueSheet,
-    $$CueSheetsTableFilterComposer,
-    $$CueSheetsTableOrderingComposer,
-    $$CueSheetsTableAnnotationComposer,
-    $$CueSheetsTableCreateCompanionBuilder,
-    $$CueSheetsTableUpdateCompanionBuilder,
-    (CueSheet, BaseReferences<_$LibraryDatabase, $CueSheetsTable, CueSheet>),
-    CueSheet,
-    PrefetchHooks Function()> {
+class $$CueSheetsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $CueSheetsTable,
+          CueSheet,
+          $$CueSheetsTableFilterComposer,
+          $$CueSheetsTableOrderingComposer,
+          $$CueSheetsTableAnnotationComposer,
+          $$CueSheetsTableCreateCompanionBuilder,
+          $$CueSheetsTableUpdateCompanionBuilder,
+          (
+            CueSheet,
+            BaseReferences<_$LibraryDatabase, $CueSheetsTable, CueSheet>,
+          ),
+          CueSheet,
+          PrefetchHooks Function()
+        > {
   $$CueSheetsTableTableManager(_$LibraryDatabase db, $CueSheetsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -11155,79 +13241,84 @@ class $$CueSheetsTableTableManager extends RootTableManager<
               $$CueSheetsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$CueSheetsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> cuePath = const Value.absent(),
-            Value<String> audioPath = const Value.absent(),
-            Value<String> albumTitle = const Value.absent(),
-            Value<String> albumPerformer = const Value.absent(),
-            Value<int> year = const Value.absent(),
-            Value<String> genre = const Value.absent(),
-          }) =>
-              CueSheetsCompanion(
-            id: id,
-            cuePath: cuePath,
-            audioPath: audioPath,
-            albumTitle: albumTitle,
-            albumPerformer: albumPerformer,
-            year: year,
-            genre: genre,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String cuePath,
-            required String audioPath,
-            Value<String> albumTitle = const Value.absent(),
-            Value<String> albumPerformer = const Value.absent(),
-            Value<int> year = const Value.absent(),
-            Value<String> genre = const Value.absent(),
-          }) =>
-              CueSheetsCompanion.insert(
-            id: id,
-            cuePath: cuePath,
-            audioPath: audioPath,
-            albumTitle: albumTitle,
-            albumPerformer: albumPerformer,
-            year: year,
-            genre: genre,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> cuePath = const Value.absent(),
+                Value<String> audioPath = const Value.absent(),
+                Value<String> albumTitle = const Value.absent(),
+                Value<String> albumPerformer = const Value.absent(),
+                Value<int> year = const Value.absent(),
+                Value<String> genre = const Value.absent(),
+              }) => CueSheetsCompanion(
+                id: id,
+                cuePath: cuePath,
+                audioPath: audioPath,
+                albumTitle: albumTitle,
+                albumPerformer: albumPerformer,
+                year: year,
+                genre: genre,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String cuePath,
+                required String audioPath,
+                Value<String> albumTitle = const Value.absent(),
+                Value<String> albumPerformer = const Value.absent(),
+                Value<int> year = const Value.absent(),
+                Value<String> genre = const Value.absent(),
+              }) => CueSheetsCompanion.insert(
+                id: id,
+                cuePath: cuePath,
+                audioPath: audioPath,
+                albumTitle: albumTitle,
+                albumPerformer: albumPerformer,
+                year: year,
+                genre: genre,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$CueSheetsTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $CueSheetsTable,
-    CueSheet,
-    $$CueSheetsTableFilterComposer,
-    $$CueSheetsTableOrderingComposer,
-    $$CueSheetsTableAnnotationComposer,
-    $$CueSheetsTableCreateCompanionBuilder,
-    $$CueSheetsTableUpdateCompanionBuilder,
-    (CueSheet, BaseReferences<_$LibraryDatabase, $CueSheetsTable, CueSheet>),
-    CueSheet,
-    PrefetchHooks Function()>;
-typedef $$CueTracksTableCreateCompanionBuilder = CueTracksCompanion Function({
-  Value<int> id,
-  required int cueSheetId,
-  required int trackNumber,
-  required String title,
-  Value<String> performer,
-  required int startMs,
-  Value<int> endMs,
-});
-typedef $$CueTracksTableUpdateCompanionBuilder = CueTracksCompanion Function({
-  Value<int> id,
-  Value<int> cueSheetId,
-  Value<int> trackNumber,
-  Value<String> title,
-  Value<String> performer,
-  Value<int> startMs,
-  Value<int> endMs,
-});
+typedef $$CueSheetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $CueSheetsTable,
+      CueSheet,
+      $$CueSheetsTableFilterComposer,
+      $$CueSheetsTableOrderingComposer,
+      $$CueSheetsTableAnnotationComposer,
+      $$CueSheetsTableCreateCompanionBuilder,
+      $$CueSheetsTableUpdateCompanionBuilder,
+      (CueSheet, BaseReferences<_$LibraryDatabase, $CueSheetsTable, CueSheet>),
+      CueSheet,
+      PrefetchHooks Function()
+    >;
+typedef $$CueTracksTableCreateCompanionBuilder =
+    CueTracksCompanion Function({
+      Value<int> id,
+      required int cueSheetId,
+      required int trackNumber,
+      required String title,
+      Value<String> performer,
+      required int startMs,
+      Value<int> endMs,
+    });
+typedef $$CueTracksTableUpdateCompanionBuilder =
+    CueTracksCompanion Function({
+      Value<int> id,
+      Value<int> cueSheetId,
+      Value<int> trackNumber,
+      Value<String> title,
+      Value<String> performer,
+      Value<int> startMs,
+      Value<int> endMs,
+    });
 
 class $$CueTracksTableFilterComposer
     extends Composer<_$LibraryDatabase, $CueTracksTable> {
@@ -11239,25 +13330,39 @@ class $$CueTracksTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get cueSheetId => $composableBuilder(
-      column: $table.cueSheetId, builder: (column) => ColumnFilters(column));
+    column: $table.cueSheetId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get trackNumber => $composableBuilder(
-      column: $table.trackNumber, builder: (column) => ColumnFilters(column));
+    column: $table.trackNumber,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get performer => $composableBuilder(
-      column: $table.performer, builder: (column) => ColumnFilters(column));
+    column: $table.performer,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnFilters(column));
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnFilters(column));
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CueTracksTableOrderingComposer
@@ -11270,25 +13375,39 @@ class $$CueTracksTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get cueSheetId => $composableBuilder(
-      column: $table.cueSheetId, builder: (column) => ColumnOrderings(column));
+    column: $table.cueSheetId,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get trackNumber => $composableBuilder(
-      column: $table.trackNumber, builder: (column) => ColumnOrderings(column));
+    column: $table.trackNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get performer => $composableBuilder(
-      column: $table.performer, builder: (column) => ColumnOrderings(column));
+    column: $table.performer,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get startMs => $composableBuilder(
-      column: $table.startMs, builder: (column) => ColumnOrderings(column));
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get endMs => $composableBuilder(
-      column: $table.endMs, builder: (column) => ColumnOrderings(column));
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CueTracksTableAnnotationComposer
@@ -11304,10 +13423,14 @@ class $$CueTracksTableAnnotationComposer
       $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumn<int> get cueSheetId => $composableBuilder(
-      column: $table.cueSheetId, builder: (column) => column);
+    column: $table.cueSheetId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get trackNumber => $composableBuilder(
-      column: $table.trackNumber, builder: (column) => column);
+    column: $table.trackNumber,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
@@ -11322,20 +13445,27 @@ class $$CueTracksTableAnnotationComposer
       $composableBuilder(column: $table.endMs, builder: (column) => column);
 }
 
-class $$CueTracksTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $CueTracksTable,
-    CueTrack,
-    $$CueTracksTableFilterComposer,
-    $$CueTracksTableOrderingComposer,
-    $$CueTracksTableAnnotationComposer,
-    $$CueTracksTableCreateCompanionBuilder,
-    $$CueTracksTableUpdateCompanionBuilder,
-    (CueTrack, BaseReferences<_$LibraryDatabase, $CueTracksTable, CueTrack>),
-    CueTrack,
-    PrefetchHooks Function()> {
+class $$CueTracksTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $CueTracksTable,
+          CueTrack,
+          $$CueTracksTableFilterComposer,
+          $$CueTracksTableOrderingComposer,
+          $$CueTracksTableAnnotationComposer,
+          $$CueTracksTableCreateCompanionBuilder,
+          $$CueTracksTableUpdateCompanionBuilder,
+          (
+            CueTrack,
+            BaseReferences<_$LibraryDatabase, $CueTracksTable, CueTrack>,
+          ),
+          CueTrack,
+          PrefetchHooks Function()
+        > {
   $$CueTracksTableTableManager(_$LibraryDatabase db, $CueTracksTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -11344,75 +13474,78 @@ class $$CueTracksTableTableManager extends RootTableManager<
               $$CueTracksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$CueTracksTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> cueSheetId = const Value.absent(),
-            Value<int> trackNumber = const Value.absent(),
-            Value<String> title = const Value.absent(),
-            Value<String> performer = const Value.absent(),
-            Value<int> startMs = const Value.absent(),
-            Value<int> endMs = const Value.absent(),
-          }) =>
-              CueTracksCompanion(
-            id: id,
-            cueSheetId: cueSheetId,
-            trackNumber: trackNumber,
-            title: title,
-            performer: performer,
-            startMs: startMs,
-            endMs: endMs,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required int cueSheetId,
-            required int trackNumber,
-            required String title,
-            Value<String> performer = const Value.absent(),
-            required int startMs,
-            Value<int> endMs = const Value.absent(),
-          }) =>
-              CueTracksCompanion.insert(
-            id: id,
-            cueSheetId: cueSheetId,
-            trackNumber: trackNumber,
-            title: title,
-            performer: performer,
-            startMs: startMs,
-            endMs: endMs,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> cueSheetId = const Value.absent(),
+                Value<int> trackNumber = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> performer = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> endMs = const Value.absent(),
+              }) => CueTracksCompanion(
+                id: id,
+                cueSheetId: cueSheetId,
+                trackNumber: trackNumber,
+                title: title,
+                performer: performer,
+                startMs: startMs,
+                endMs: endMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int cueSheetId,
+                required int trackNumber,
+                required String title,
+                Value<String> performer = const Value.absent(),
+                required int startMs,
+                Value<int> endMs = const Value.absent(),
+              }) => CueTracksCompanion.insert(
+                id: id,
+                cueSheetId: cueSheetId,
+                trackNumber: trackNumber,
+                title: title,
+                performer: performer,
+                startMs: startMs,
+                endMs: endMs,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$CueTracksTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $CueTracksTable,
-    CueTrack,
-    $$CueTracksTableFilterComposer,
-    $$CueTracksTableOrderingComposer,
-    $$CueTracksTableAnnotationComposer,
-    $$CueTracksTableCreateCompanionBuilder,
-    $$CueTracksTableUpdateCompanionBuilder,
-    (CueTrack, BaseReferences<_$LibraryDatabase, $CueTracksTable, CueTrack>),
-    CueTrack,
-    PrefetchHooks Function()>;
-typedef $$WaveformPeaksTableCreateCompanionBuilder = WaveformPeaksCompanion
-    Function({
-  required String mediaKey,
-  required String peaksCsv,
-  required int updatedAt,
-  Value<int> rowid,
-});
-typedef $$WaveformPeaksTableUpdateCompanionBuilder = WaveformPeaksCompanion
-    Function({
-  Value<String> mediaKey,
-  Value<String> peaksCsv,
-  Value<int> updatedAt,
-  Value<int> rowid,
-});
+typedef $$CueTracksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $CueTracksTable,
+      CueTrack,
+      $$CueTracksTableFilterComposer,
+      $$CueTracksTableOrderingComposer,
+      $$CueTracksTableAnnotationComposer,
+      $$CueTracksTableCreateCompanionBuilder,
+      $$CueTracksTableUpdateCompanionBuilder,
+      (CueTrack, BaseReferences<_$LibraryDatabase, $CueTracksTable, CueTrack>),
+      CueTrack,
+      PrefetchHooks Function()
+    >;
+typedef $$WaveformPeaksTableCreateCompanionBuilder =
+    WaveformPeaksCompanion Function({
+      required String mediaKey,
+      required String peaksCsv,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$WaveformPeaksTableUpdateCompanionBuilder =
+    WaveformPeaksCompanion Function({
+      Value<String> mediaKey,
+      Value<String> peaksCsv,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
 
 class $$WaveformPeaksTableFilterComposer
     extends Composer<_$LibraryDatabase, $WaveformPeaksTable> {
@@ -11424,13 +13557,19 @@ class $$WaveformPeaksTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnFilters(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get peaksCsv => $composableBuilder(
-      column: $table.peaksCsv, builder: (column) => ColumnFilters(column));
+    column: $table.peaksCsv,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$WaveformPeaksTableOrderingComposer
@@ -11443,13 +13582,19 @@ class $$WaveformPeaksTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnOrderings(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get peaksCsv => $composableBuilder(
-      column: $table.peaksCsv, builder: (column) => ColumnOrderings(column));
+    column: $table.peaksCsv,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WaveformPeaksTableAnnotationComposer
@@ -11471,24 +13616,33 @@ class $$WaveformPeaksTableAnnotationComposer
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$WaveformPeaksTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $WaveformPeaksTable,
-    WaveformPeak,
-    $$WaveformPeaksTableFilterComposer,
-    $$WaveformPeaksTableOrderingComposer,
-    $$WaveformPeaksTableAnnotationComposer,
-    $$WaveformPeaksTableCreateCompanionBuilder,
-    $$WaveformPeaksTableUpdateCompanionBuilder,
-    (
-      WaveformPeak,
-      BaseReferences<_$LibraryDatabase, $WaveformPeaksTable, WaveformPeak>
-    ),
-    WaveformPeak,
-    PrefetchHooks Function()> {
+class $$WaveformPeaksTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $WaveformPeaksTable,
+          WaveformPeak,
+          $$WaveformPeaksTableFilterComposer,
+          $$WaveformPeaksTableOrderingComposer,
+          $$WaveformPeaksTableAnnotationComposer,
+          $$WaveformPeaksTableCreateCompanionBuilder,
+          $$WaveformPeaksTableUpdateCompanionBuilder,
+          (
+            WaveformPeak,
+            BaseReferences<
+              _$LibraryDatabase,
+              $WaveformPeaksTable,
+              WaveformPeak
+            >,
+          ),
+          WaveformPeak,
+          PrefetchHooks Function()
+        > {
   $$WaveformPeaksTableTableManager(
-      _$LibraryDatabase db, $WaveformPeaksTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $WaveformPeaksTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -11497,70 +13651,73 @@ class $$WaveformPeaksTableTableManager extends RootTableManager<
               $$WaveformPeaksTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$WaveformPeaksTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> mediaKey = const Value.absent(),
-            Value<String> peaksCsv = const Value.absent(),
-            Value<int> updatedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              WaveformPeaksCompanion(
-            mediaKey: mediaKey,
-            peaksCsv: peaksCsv,
-            updatedAt: updatedAt,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String mediaKey,
-            required String peaksCsv,
-            required int updatedAt,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              WaveformPeaksCompanion.insert(
-            mediaKey: mediaKey,
-            peaksCsv: peaksCsv,
-            updatedAt: updatedAt,
-            rowid: rowid,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<String> mediaKey = const Value.absent(),
+                Value<String> peaksCsv = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WaveformPeaksCompanion(
+                mediaKey: mediaKey,
+                peaksCsv: peaksCsv,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String mediaKey,
+                required String peaksCsv,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WaveformPeaksCompanion.insert(
+                mediaKey: mediaKey,
+                peaksCsv: peaksCsv,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$WaveformPeaksTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $WaveformPeaksTable,
-    WaveformPeak,
-    $$WaveformPeaksTableFilterComposer,
-    $$WaveformPeaksTableOrderingComposer,
-    $$WaveformPeaksTableAnnotationComposer,
-    $$WaveformPeaksTableCreateCompanionBuilder,
-    $$WaveformPeaksTableUpdateCompanionBuilder,
-    (
+typedef $$WaveformPeaksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $WaveformPeaksTable,
       WaveformPeak,
-      BaseReferences<_$LibraryDatabase, $WaveformPeaksTable, WaveformPeak>
-    ),
-    WaveformPeak,
-    PrefetchHooks Function()>;
-typedef $$LibraryHealthIssuesTableCreateCompanionBuilder
-    = LibraryHealthIssuesCompanion Function({
-  Value<int> id,
-  required String mediaKey,
-  required String filePath,
-  required String issueType,
-  required String detail,
-  required int detectedAt,
-});
-typedef $$LibraryHealthIssuesTableUpdateCompanionBuilder
-    = LibraryHealthIssuesCompanion Function({
-  Value<int> id,
-  Value<String> mediaKey,
-  Value<String> filePath,
-  Value<String> issueType,
-  Value<String> detail,
-  Value<int> detectedAt,
-});
+      $$WaveformPeaksTableFilterComposer,
+      $$WaveformPeaksTableOrderingComposer,
+      $$WaveformPeaksTableAnnotationComposer,
+      $$WaveformPeaksTableCreateCompanionBuilder,
+      $$WaveformPeaksTableUpdateCompanionBuilder,
+      (
+        WaveformPeak,
+        BaseReferences<_$LibraryDatabase, $WaveformPeaksTable, WaveformPeak>,
+      ),
+      WaveformPeak,
+      PrefetchHooks Function()
+    >;
+typedef $$LibraryHealthIssuesTableCreateCompanionBuilder =
+    LibraryHealthIssuesCompanion Function({
+      Value<int> id,
+      required String mediaKey,
+      required String filePath,
+      required String issueType,
+      required String detail,
+      required int detectedAt,
+    });
+typedef $$LibraryHealthIssuesTableUpdateCompanionBuilder =
+    LibraryHealthIssuesCompanion Function({
+      Value<int> id,
+      Value<String> mediaKey,
+      Value<String> filePath,
+      Value<String> issueType,
+      Value<String> detail,
+      Value<int> detectedAt,
+    });
 
 class $$LibraryHealthIssuesTableFilterComposer
     extends Composer<_$LibraryDatabase, $LibraryHealthIssuesTable> {
@@ -11572,22 +13729,34 @@ class $$LibraryHealthIssuesTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnFilters(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get filePath => $composableBuilder(
-      column: $table.filePath, builder: (column) => ColumnFilters(column));
+    column: $table.filePath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get issueType => $composableBuilder(
-      column: $table.issueType, builder: (column) => ColumnFilters(column));
+    column: $table.issueType,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get detail => $composableBuilder(
-      column: $table.detail, builder: (column) => ColumnFilters(column));
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get detectedAt => $composableBuilder(
-      column: $table.detectedAt, builder: (column) => ColumnFilters(column));
+    column: $table.detectedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$LibraryHealthIssuesTableOrderingComposer
@@ -11600,22 +13769,34 @@ class $$LibraryHealthIssuesTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get mediaKey => $composableBuilder(
-      column: $table.mediaKey, builder: (column) => ColumnOrderings(column));
+    column: $table.mediaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get filePath => $composableBuilder(
-      column: $table.filePath, builder: (column) => ColumnOrderings(column));
+    column: $table.filePath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get issueType => $composableBuilder(
-      column: $table.issueType, builder: (column) => ColumnOrderings(column));
+    column: $table.issueType,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get detail => $composableBuilder(
-      column: $table.detail, builder: (column) => ColumnOrderings(column));
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get detectedAt => $composableBuilder(
-      column: $table.detectedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.detectedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LibraryHealthIssuesTableAnnotationComposer
@@ -11643,93 +13824,113 @@ class $$LibraryHealthIssuesTableAnnotationComposer
       $composableBuilder(column: $table.detail, builder: (column) => column);
 
   GeneratedColumn<int> get detectedAt => $composableBuilder(
-      column: $table.detectedAt, builder: (column) => column);
+    column: $table.detectedAt,
+    builder: (column) => column,
+  );
 }
 
-class $$LibraryHealthIssuesTableTableManager extends RootTableManager<
-    _$LibraryDatabase,
-    $LibraryHealthIssuesTable,
-    LibraryHealthIssue,
-    $$LibraryHealthIssuesTableFilterComposer,
-    $$LibraryHealthIssuesTableOrderingComposer,
-    $$LibraryHealthIssuesTableAnnotationComposer,
-    $$LibraryHealthIssuesTableCreateCompanionBuilder,
-    $$LibraryHealthIssuesTableUpdateCompanionBuilder,
-    (
-      LibraryHealthIssue,
-      BaseReferences<_$LibraryDatabase, $LibraryHealthIssuesTable,
-          LibraryHealthIssue>
-    ),
-    LibraryHealthIssue,
-    PrefetchHooks Function()> {
+class $$LibraryHealthIssuesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $LibraryHealthIssuesTable,
+          LibraryHealthIssue,
+          $$LibraryHealthIssuesTableFilterComposer,
+          $$LibraryHealthIssuesTableOrderingComposer,
+          $$LibraryHealthIssuesTableAnnotationComposer,
+          $$LibraryHealthIssuesTableCreateCompanionBuilder,
+          $$LibraryHealthIssuesTableUpdateCompanionBuilder,
+          (
+            LibraryHealthIssue,
+            BaseReferences<
+              _$LibraryDatabase,
+              $LibraryHealthIssuesTable,
+              LibraryHealthIssue
+            >,
+          ),
+          LibraryHealthIssue,
+          PrefetchHooks Function()
+        > {
   $$LibraryHealthIssuesTableTableManager(
-      _$LibraryDatabase db, $LibraryHealthIssuesTable table)
-      : super(TableManagerState(
+    _$LibraryDatabase db,
+    $LibraryHealthIssuesTable table,
+  ) : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
               $$LibraryHealthIssuesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
               $$LibraryHealthIssuesTableOrderingComposer(
-                  $db: db, $table: table),
+                $db: db,
+                $table: table,
+              ),
           createComputedFieldComposer: () =>
               $$LibraryHealthIssuesTableAnnotationComposer(
-                  $db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> mediaKey = const Value.absent(),
-            Value<String> filePath = const Value.absent(),
-            Value<String> issueType = const Value.absent(),
-            Value<String> detail = const Value.absent(),
-            Value<int> detectedAt = const Value.absent(),
-          }) =>
-              LibraryHealthIssuesCompanion(
-            id: id,
-            mediaKey: mediaKey,
-            filePath: filePath,
-            issueType: issueType,
-            detail: detail,
-            detectedAt: detectedAt,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String mediaKey,
-            required String filePath,
-            required String issueType,
-            required String detail,
-            required int detectedAt,
-          }) =>
-              LibraryHealthIssuesCompanion.insert(
-            id: id,
-            mediaKey: mediaKey,
-            filePath: filePath,
-            issueType: issueType,
-            detail: detail,
-            detectedAt: detectedAt,
-          ),
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> mediaKey = const Value.absent(),
+                Value<String> filePath = const Value.absent(),
+                Value<String> issueType = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<int> detectedAt = const Value.absent(),
+              }) => LibraryHealthIssuesCompanion(
+                id: id,
+                mediaKey: mediaKey,
+                filePath: filePath,
+                issueType: issueType,
+                detail: detail,
+                detectedAt: detectedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String mediaKey,
+                required String filePath,
+                required String issueType,
+                required String detail,
+                required int detectedAt,
+              }) => LibraryHealthIssuesCompanion.insert(
+                id: id,
+                mediaKey: mediaKey,
+                filePath: filePath,
+                issueType: issueType,
+                detail: detail,
+                detectedAt: detectedAt,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$LibraryHealthIssuesTableProcessedTableManager = ProcessedTableManager<
-    _$LibraryDatabase,
-    $LibraryHealthIssuesTable,
-    LibraryHealthIssue,
-    $$LibraryHealthIssuesTableFilterComposer,
-    $$LibraryHealthIssuesTableOrderingComposer,
-    $$LibraryHealthIssuesTableAnnotationComposer,
-    $$LibraryHealthIssuesTableCreateCompanionBuilder,
-    $$LibraryHealthIssuesTableUpdateCompanionBuilder,
-    (
+typedef $$LibraryHealthIssuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $LibraryHealthIssuesTable,
       LibraryHealthIssue,
-      BaseReferences<_$LibraryDatabase, $LibraryHealthIssuesTable,
-          LibraryHealthIssue>
-    ),
-    LibraryHealthIssue,
-    PrefetchHooks Function()>;
+      $$LibraryHealthIssuesTableFilterComposer,
+      $$LibraryHealthIssuesTableOrderingComposer,
+      $$LibraryHealthIssuesTableAnnotationComposer,
+      $$LibraryHealthIssuesTableCreateCompanionBuilder,
+      $$LibraryHealthIssuesTableUpdateCompanionBuilder,
+      (
+        LibraryHealthIssue,
+        BaseReferences<
+          _$LibraryDatabase,
+          $LibraryHealthIssuesTable,
+          LibraryHealthIssue
+        >,
+      ),
+      LibraryHealthIssue,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;

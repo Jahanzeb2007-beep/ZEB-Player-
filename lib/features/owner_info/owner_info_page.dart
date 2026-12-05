@@ -33,8 +33,7 @@ class OwnerInfoLabels {
         'ID may contain only digits, X and hyphens.',
     this.maskedIdInsufficientMasking =
         'ID must contain at least 6 consecutive uppercase X characters.',
-    this.maskedIdTooManyDigits =
-        'ID must contain no more than 9 digits.',
+    this.maskedIdTooManyDigits = 'ID must contain no more than 9 digits.',
     this.notesTooLong = 'Notes must not exceed 500 characters.',
     this.saveError = 'Unable to save information. Please try again.',
     this.loadError = 'Unable to load owner information.',
@@ -187,11 +186,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   String? _validationMessage(String? errorCode) {
@@ -236,33 +231,23 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
   }
 
   String? _validateName(String? value) {
-    return _validationMessage(
-      OwnerInfoValidation.name(value),
-    );
+    return _validationMessage(OwnerInfoValidation.name(value));
   }
 
   String? _validatePhone(String? value) {
-    return _validationMessage(
-      OwnerInfoValidation.phone(value),
-    );
+    return _validationMessage(OwnerInfoValidation.phone(value));
   }
 
   String? _validateDate(String? value) {
-    return _validationMessage(
-      OwnerInfoValidation.dateOfBirth(value),
-    );
+    return _validationMessage(OwnerInfoValidation.dateOfBirth(value));
   }
 
   String? _validateMaskedId(String? value) {
-    return _validationMessage(
-      OwnerInfoValidation.maskedId(value),
-    );
+    return _validationMessage(OwnerInfoValidation.maskedId(value));
   }
 
   String? _validateNotes(String? value) {
-    return _validationMessage(
-      OwnerInfoValidation.notes(value),
-    );
+    return _validationMessage(OwnerInfoValidation.notes(value));
   }
 
   String? _nullableValue(String value) {
@@ -291,9 +276,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
         dateOfBirth: _nullableValue(_dateController.text),
         idMasked: _maskedIdController.text.trim().isEmpty
             ? null
-            : OwnerInfoValidation.normalizeMaskedId(
-                _maskedIdController.text,
-              ),
+            : OwnerInfoValidation.normalizeMaskedId(_maskedIdController.text),
         notes: _nullableValue(_notesController.text),
       );
 
@@ -365,8 +348,9 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     final displayValue = hasValue ? value : widget.labels.notProvided;
 
     // Numbers (phone, date, ID) always read left-to-right, even in Urdu/Arabic.
-    final TextDirection? direction =
-        (ltr && hasValue) ? TextDirection.ltr : null;
+    final TextDirection? direction = (ltr && hasValue)
+        ? TextDirection.ltr
+        : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -396,9 +380,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
               style: theme.textTheme.bodyLarge,
             ),
           const SizedBox(height: 4),
-          Divider(
-            color: theme.colorScheme.outlineVariant,
-          ),
+          Divider(color: theme.colorScheme.outlineVariant),
         ],
       ),
     );
@@ -425,7 +407,9 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
         maxLines: maxLines,
         maxLength: maxLength,
         textCapitalization: textCapitalization,
-        textDirection: forceLtr ? TextDirection.ltr : Directionality.of(context),
+        textDirection: forceLtr
+            ? TextDirection.ltr
+            : Directionality.of(context),
         // Personal details: keep them out of keyboard suggestions and learning.
         autocorrect: false,
         enableSuggestions: false,
@@ -435,15 +419,10 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
           labelText: label,
           border: const OutlineInputBorder(),
           enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: theme.colorScheme.outline,
-            ),
+            borderSide: BorderSide(color: theme.colorScheme.outline),
           ),
           focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: theme.colorScheme.primary,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
           ),
         ),
       ),
@@ -460,10 +439,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildReadOnlyRow(
-          label: widget.labels.name,
-          value: owner.displayName,
-        ),
+        _buildReadOnlyRow(label: widget.labels.name, value: owner.displayName),
         _buildReadOnlyRow(
           label: widget.labels.phone1,
           value: owner.phone1,
@@ -560,8 +536,8 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
           Text(
             labels.privacyNote,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.secondary,
-                ),
+              color: Theme.of(context).colorScheme.secondary,
+            ),
           ),
           const SizedBox(height: 20),
           Row(
@@ -608,7 +584,10 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
             Text('Authorship Record', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
             if (rows == null)
-              Text('The authorship record could not be verified.', style: TextStyle(color: theme.colorScheme.error))
+              Text(
+                'The authorship record could not be verified.',
+                style: TextStyle(color: theme.colorScheme.error),
+              )
             else
               for (final r in rows)
                 Padding(
@@ -617,7 +596,10 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(r[0], style: theme.textTheme.labelSmall),
-                      SelectableText(r.length > 1 ? r[1] : '', style: theme.textTheme.bodyMedium),
+                      SelectableText(
+                        r.length > 1 ? r[1] : '',
+                        style: theme.textTheme.bodyMedium,
+                      ),
                     ],
                   ),
                 ),
@@ -632,59 +614,50 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.labels.title),
-      ),
+      appBar: AppBar(title: Text(widget.labels.title)),
       body: SafeArea(
         child: _loading
-            ? const Center(
-                child: CircularProgressIndicator(),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : _loadFailed
-                ? Center(
-                    child: FilledButton(
-                      onPressed: () {
-                        setState(() {
-                          _loading = true;
-                          _loadFailed = false;
-                        });
-                        unawaited(_loadOwner());
-                      },
-                      child: Text(widget.labels.retry),
+            ? Center(
+                child: FilledButton(
+                  onPressed: () {
+                    setState(() {
+                      _loading = true;
+                      _loadFailed = false;
+                    });
+                    unawaited(_loadOwner());
+                  },
+                  child: Text(widget.labels.retry),
+                ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Card(
+                      color: theme.colorScheme.surfaceContainerLow,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: _editing
+                            ? _buildEditView()
+                            : _buildReadOnlyView(),
+                      ),
                     ),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      20,
-                      20,
-                      20,
-                      32,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Card(
-                          color: theme.colorScheme.surfaceContainerLow,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: _editing
-                                ? _buildEditView()
-                                : _buildReadOnlyView(),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _authorshipCard(theme),
-                        if (widget.copyrightLine.trim().isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            widget.copyrightLine,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                    const SizedBox(height: 16),
+                    _authorshipCard(theme),
+                    if (widget.copyrightLine.trim().isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.copyrightLine,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
       ),
     );
   }

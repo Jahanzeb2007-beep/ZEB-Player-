@@ -19,7 +19,8 @@ class AdvancedVideoPrefs {
   /// the player menu does not show them. An unknown Android version counts as not supported.
   static Future<bool> isDeviceSupported() => EdgeColorSampler.isSupported();
 
-  static const String unsupportedText = 'Not available on this phone: the picture tools need Android 10 or newer.';
+  static const String unsupportedText =
+      'Not available on this phone: the picture tools need Android 10 or newer.';
 
   static Future<bool> isAllowed() async {
     try {
@@ -34,7 +35,9 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_allowedKey, value);
-    } on Object catch (caught) { ignoredError('advanced_video_prefs.setAllowed', caught); }
+    } on Object catch (caught) {
+      ignoredError('advanced_video_prefs.setAllowed', caught);
+    }
   }
 
   /// Gamma & Color Temperature keeps its numbers per video; this is its
@@ -52,6 +55,8 @@ class AdvancedVideoPrefs {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_colorOnKey, value);
-    } on Object catch (caught) { ignoredError('advanced_video_prefs.setColorOn', caught); }
+    } on Object catch (caught) {
+      ignoredError('advanced_video_prefs.setColorOn', caught);
+    }
   }
 }

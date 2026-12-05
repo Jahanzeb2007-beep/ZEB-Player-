@@ -27,14 +27,22 @@ class StreamSource {
   String get host => uri.host;
 
   /// Live-only transports: no total length, no seeking.
-  bool get isLiveTransport => kind == StreamKind.rtsp || kind == StreamKind.rtmp || kind == StreamKind.udp;
+  bool get isLiveTransport =>
+      kind == StreamKind.rtsp ||
+      kind == StreamKind.rtmp ||
+      kind == StreamKind.udp;
 
-  StreamSource copyWith({String? url, StreamKind? kind, Map<String, String>? headers, String? title}) => StreamSource(
-        original: original,
-        url: url ?? this.url,
-        kind: kind ?? this.kind,
-        headers: headers ?? this.headers,
-        title: title ?? this.title,
-        youtubeId: youtubeId,
-      );
+  StreamSource copyWith({
+    String? url,
+    StreamKind? kind,
+    Map<String, String>? headers,
+    String? title,
+  }) => StreamSource(
+    original: original,
+    url: url ?? this.url,
+    kind: kind ?? this.kind,
+    headers: headers ?? this.headers,
+    title: title ?? this.title,
+    youtubeId: youtubeId,
+  );
 }

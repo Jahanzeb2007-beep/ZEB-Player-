@@ -15,7 +15,8 @@ import 'live_channel.dart';
 class LiveConfig {
   LiveConfig._();
 
-  static const String url = 'https://raw.githubusercontent.com/Jahanzeb2007-beep/zeb-live-hub-/main/data/live_now.json';
+  static const String url =
+      'https://raw.githubusercontent.com/Jahanzeb2007-beep/zeb-live-hub-/main/data/live_now.json';
 
   /// Bundled copy: shown on the very first start without internet.
   static const String fallbackAsset = 'assets/live/live_fallback.json';
@@ -52,7 +53,9 @@ class LiveController extends ChangeNotifier {
   /// Channels that may be shown on this phone.
   List<LiveChannel> get channels {
     final cc = deviceCountry;
-    return snapshot.channels.where((c) => c.visibleIn(cc)).toList(growable: false);
+    return snapshot.channels
+        .where((c) => c.visibleIn(cc))
+        .toList(growable: false);
   }
 
   static String keyOf(LiveChannel c) => c.url.isNotEmpty ? c.url : c.id;
@@ -84,7 +87,9 @@ class LiveController extends ChangeNotifier {
         _notify();
       }
     }
-    final stale = fetchedAt == null || DateTime.now().difference(fetchedAt!) > const Duration(minutes: 3);
+    final stale =
+        fetchedAt == null ||
+        DateTime.now().difference(fetchedAt!) > const Duration(minutes: 3);
     if (stale) await refresh();
     if (loading) {
       loading = false;
@@ -134,7 +139,10 @@ class LiveController extends ChangeNotifier {
         await resp.drain<void>();
         return null;
       }
-      final body = await resp.transform(utf8.decoder).join().timeout(LiveConfig.timeout);
+      final body = await resp
+          .transform(utf8.decoder)
+          .join()
+          .timeout(LiveConfig.timeout);
       if (body.length > LiveConfig.maxBytes) return null;
       final parsed = LiveSnapshot.parse(jsonDecode(body));
       unawaited(_writeCache(body));
@@ -150,7 +158,9 @@ class LiveController extends ChangeNotifier {
   Future<File?> _cacheFile() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      return File('${dir.path}${Platform.pathSeparator}${LiveConfig.cacheFile}');
+      return File(
+        '${dir.path}${Platform.pathSeparator}${LiveConfig.cacheFile}',
+      );
     } on Object catch (_) {
       return null;
     }
@@ -178,7 +188,9 @@ class LiveController extends ChangeNotifier {
 
   Future<LiveSnapshot?> _readAssetFallback() async {
     try {
-      return LiveSnapshot.parse(jsonDecode(await rootBundle.loadString(LiveConfig.fallbackAsset)));
+      return LiveSnapshot.parse(
+        jsonDecode(await rootBundle.loadString(LiveConfig.fallbackAsset)),
+      );
     } on Object catch (_) {
       return null;
     }
@@ -225,11 +237,16 @@ class LiveController extends ChangeNotifier {
 
   List<LiveChannel> get favoriteChannels {
     final all = channels;
-    return all.where((c) => favorites.contains(keyOf(c))).toList(growable: false);
+    return all
+        .where((c) => favorites.contains(keyOf(c)))
+        .toList(growable: false);
   }
 
   List<LiveChannel> get recentChannels {
     final byKey = {for (final c in channels) keyOf(c): c};
-    return recents.map((k) => byKey[k]).whereType<LiveChannel>().toList(growable: false);
+    return recents
+        .map((k) => byKey[k])
+        .whereType<LiveChannel>()
+        .toList(growable: false);
   }
 }

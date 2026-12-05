@@ -7,8 +7,10 @@ void main() {
   });
 
   test('enabled builds lavfi chain with eq and unsharp', () {
-    final f = const VideoEnhanceSettings(enabled: true, sharpness: 25)
-        .toMpvFilter()!;
+    final f = const VideoEnhanceSettings(
+      enabled: true,
+      sharpness: 25,
+    ).toMpvFilter()!;
     expect(f.startsWith('lavfi=[eq='), isTrue);
     expect(f.contains('unsharp='), isTrue);
   });

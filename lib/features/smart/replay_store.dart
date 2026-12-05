@@ -49,10 +49,12 @@ class ReplayStore {
       moments[existingIndex] = ReplayMoment(
         id: existing.id,
         videoKey: existing.videoKey,
-        videoName:
-            existing.videoName.isNotEmpty ? existing.videoName : moment.videoName,
-        videoUri:
-            existing.videoUri.isNotEmpty ? existing.videoUri : moment.videoUri,
+        videoName: existing.videoName.isNotEmpty
+            ? existing.videoName
+            : moment.videoName,
+        videoUri: existing.videoUri.isNotEmpty
+            ? existing.videoUri
+            : moment.videoUri,
         startMs: existing.startMs < start ? existing.startMs : start,
         endMs: existing.endMs > end ? existing.endMs : end,
         title: existing.title,
@@ -93,8 +95,9 @@ class ReplayStore {
   static Future<void> rename(String id, String title) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final List<ReplayMoment> moments = _readMoments(prefs);
-    final int index =
-        moments.indexWhere((ReplayMoment moment) => moment.id == id);
+    final int index = moments.indexWhere(
+      (ReplayMoment moment) => moment.id == id,
+    );
 
     if (index < 0) return;
 

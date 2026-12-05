@@ -5,12 +5,17 @@ import '../../core/stability/ignored_error.dart';
 
 /// Chapters from the file and the viewer's own chapters, shown as one sorted list.
 /// Two chapters closer than one second are treated as the same place (the first one stays).
-List<ChapterInfo> mergeChapters(List<ChapterInfo> fromFile, List<ChapterInfo> mine) {
+List<ChapterInfo> mergeChapters(
+  List<ChapterInfo> fromFile,
+  List<ChapterInfo> mine,
+) {
   final List<ChapterInfo> all = <ChapterInfo>[...fromFile, ...mine]
     ..sort((ChapterInfo a, ChapterInfo b) => a.start.compareTo(b.start));
   final List<ChapterInfo> out = <ChapterInfo>[];
   for (final ChapterInfo c in all) {
-    if (out.isNotEmpty && (c.start - out.last.start).inMilliseconds.abs() < 1000) continue;
+    if (out.isNotEmpty &&
+        (c.start - out.last.start).inMilliseconds.abs() < 1000)
+      continue;
     out.add(c);
   }
   return out;
@@ -32,10 +37,15 @@ int chapterIndexAt(List<ChapterInfo> list, Duration pos) {
 /// Even parts for a long movie that has no chapters ("Part 1" ... "Part 8").
 /// Movies shorter than 4 minutes get none.
 List<ChapterInfo> autoChapters(Duration total, {int parts = 8}) {
-  if (total < const Duration(minutes: 4) || parts < 2) return const <ChapterInfo>[];
+  if (total < const Duration(minutes: 4) || parts < 2)
+    return const <ChapterInfo>[];
   final int step = total.inMilliseconds ~/ parts;
   return <ChapterInfo>[
-    for (int i = 0; i < parts; i++) ChapterInfo(title: 'Part ${i + 1}', start: Duration(milliseconds: step * i)),
+    for (int i = 0; i < parts; i++)
+      ChapterInfo(
+        title: 'Part ${i + 1}',
+        start: Duration(milliseconds: step * i),
+      ),
   ];
 }
 
@@ -56,7 +66,12 @@ class ChapterStore {
         final int? ms = int.tryParse(r.substring(0, cut));
         if (ms == null || ms < 0) continue;
         final String title = r.substring(cut + 1).trim();
-        out.add(ChapterInfo(title: title.isEmpty ? 'Chapter' : title, start: Duration(milliseconds: ms)));
+        out.add(
+          ChapterInfo(
+            title: title.isEmpty ? 'Chapter' : title,
+            start: Duration(milliseconds: ms),
+          ),
+        );
       }
       out.sort((ChapterInfo a, ChapterInfo b) => a.start.compareTo(b.start));
       return out;
@@ -71,8 +86,13 @@ class ChapterStore {
       if (list.isEmpty) {
         await p.remove(_key(uri));
       } else {
-        await p.setStringList(_key(uri), <String>[for (final ChapterInfo c in list) '${c.start.inMilliseconds}|${c.title}']);
+        await p.setStringList(_key(uri), <String>[
+          for (final ChapterInfo c in list)
+            '${c.start.inMilliseconds}|${c.title}',
+        ]);
       }
-    } on Object catch (caught) { ignoredError('chapter_tools.save', caught); }
+    } on Object catch (caught) {
+      ignoredError('chapter_tools.save', caught);
+    }
   }
 }

@@ -24,7 +24,8 @@ void main() {
     for (final code in AppStrings.translatedCodes) {
       final t = AppStrings(Locale(code)).tagline;
       expect(t, isNotEmpty, reason: '$code tagline is empty');
-      if (code != 'en') expect(t, isNot(en), reason: '$code tagline falls back to English');
+      if (code != 'en')
+        expect(t, isNot(en), reason: '$code tagline falls back to English');
     }
   });
 
@@ -33,23 +34,32 @@ void main() {
     expect(kLanguages.map((l) => l.code).toSet().length, 96);
   });
 
-  test('Urdu, Arabic, Persian, Pashto, Sindhi and Hebrew are right-to-left; Hindi and English are not', () {
-    for (final c in ['ur', 'ar', 'fa', 'ps', 'sd', 'he', 'ckb', 'ug', 'dv']) {
-      expect(isRtlCode(c), isTrue, reason: c);
-    }
-    for (final c in ['en', 'hi', 'fr', 'zh']) {
-      expect(isRtlCode(c), isFalse, reason: c);
-    }
-  });
+  test(
+    'Urdu, Arabic, Persian, Pashto, Sindhi and Hebrew are right-to-left; Hindi and English are not',
+    () {
+      for (final c in ['ur', 'ar', 'fa', 'ps', 'sd', 'he', 'ckb', 'ug', 'dv']) {
+        expect(isRtlCode(c), isTrue, reason: c);
+      }
+      for (final c in ['en', 'hi', 'fr', 'zh']) {
+        expect(isRtlCode(c), isFalse, reason: c);
+      }
+    },
+  );
 
   test('At least 40 languages have translated interface text', () {
     expect(AppStrings.translatedCodes.length, greaterThanOrEqualTo(40));
   });
 
   test('RTL language codes are a subset of supported locales', () {
-    final codes = AppStrings.supportedLocales.map((l) => l.languageCode).toSet();
+    final codes = AppStrings.supportedLocales
+        .map((l) => l.languageCode)
+        .toSet();
     for (final c in AppStrings.rtlLanguageCodes) {
-      expect(codes.contains(c), isTrue, reason: '$c marked RTL but not in supportedLocales');
+      expect(
+        codes.contains(c),
+        isTrue,
+        reason: '$c marked RTL but not in supportedLocales',
+      );
     }
   });
 }

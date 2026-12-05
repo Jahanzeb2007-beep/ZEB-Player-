@@ -99,14 +99,18 @@ class ZebFwNative {
         probe = lib.lookupFunction<_ProbeC, _ProbeD>('zebfw_probe');
         scan = lib.lookupFunction<_ScanC, _ScanD>('zebfw_scan_bytes');
       }
-    } on Object catch (caught) { ignoredError('zeb_firewall_native._load', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall_native._load', caught);
+    }
     try {
       final lib = ffi.DynamicLibrary.open('libzebfw_rust.so');
       final ver = lib.lookupFunction<_VerC, _VerD>('zebfw_rs_abi_version');
       if (ver() == rustAbiVersion) {
         check = lib.lookupFunction<_CheckC, _CheckD>('zebfw_rs_check_url');
       }
-    } on Object catch (caught) { ignoredError('zeb_firewall_native._load', caught); }
+    } on Object catch (caught) {
+      ignoredError('zeb_firewall_native._load', caught);
+    }
     if (probe == null && scan == null && check == null) return null;
     return ZebFwNative._(probe, scan, check);
   }

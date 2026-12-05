@@ -24,10 +24,10 @@ class AudioRouteInfo {
   });
 
   factory AudioRouteInfo.speaker() => const AudioRouteInfo(
-        routeType: OutputRouteType.speaker,
-        deviceKey: 'speaker',
-        deviceLabel: 'Phone Speaker',
-      );
+    routeType: OutputRouteType.speaker,
+    deviceKey: 'speaker',
+    deviceLabel: 'Phone Speaker',
+  );
 }
 
 class MusicChannel {
@@ -53,8 +53,9 @@ class MusicChannel {
 
   static Future<List<Map<String, dynamic>>> queryMediaStoreAudio() async {
     try {
-      final List<dynamic>? raw =
-          await _ch.invokeMethod<List<dynamic>>('queryMediaStoreAudio');
+      final List<dynamic>? raw = await _ch.invokeMethod<List<dynamic>>(
+        'queryMediaStoreAudio',
+      );
       if (raw == null) return const <Map<String, dynamic>>[];
       return raw
           .whereType<Map<dynamic, dynamic>>()
@@ -72,11 +73,10 @@ class MusicChannel {
     int maxSize = 256,
   }) async {
     try {
-      return await _ch.invokeMethod<Uint8List>('getAlbumArtBytes', <String, dynamic>{
-        'uri': uri,
-        'path': path,
-        'maxSize': maxSize,
-      });
+      return await _ch.invokeMethod<Uint8List>(
+        'getAlbumArtBytes',
+        <String, dynamic>{'uri': uri, 'path': path, 'maxSize': maxSize},
+      );
     } on Object catch (_) {
       return null;
     }
@@ -135,15 +135,15 @@ class MusicChannel {
     required String destPath,
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'moveOrRenameFile',
-        <String, dynamic>{
-          'sourcePath': sourcePath,
-          'sourceUri': sourceUri,
-          'destPath': destPath,
-        },
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'moveOrRenameFile',
+            <String, dynamic>{
+              'sourcePath': sourcePath,
+              'sourceUri': sourceUri,
+              'destPath': destPath,
+            },
+          );
       if (res != null) return Map<String, dynamic>.from(res);
     } on Object catch (e) {
       debugPrint('moveOrRenameFile failed: $e');
@@ -156,14 +156,11 @@ class MusicChannel {
     required String newName,
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'renameFolder',
-        <String, dynamic>{
-          'folderPath': folderPath,
-          'newName': newName,
-        },
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'renameFolder',
+            <String, dynamic>{'folderPath': folderPath, 'newName': newName},
+          );
       if (res != null) return Map<String, dynamic>.from(res);
     } on Object catch (e) {
       debugPrint('renameFolder failed: $e');
@@ -172,16 +169,13 @@ class MusicChannel {
   }
 
   static Future<({bool ok, double trackGainDb, double trackPeak})>
-      computeReplayGain({
-    required String path,
-    required String uri,
-  }) async {
+  computeReplayGain({required String path, required String uri}) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'computeReplayGain',
-        <String, dynamic>{'path': path, 'uri': uri},
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'computeReplayGain',
+            <String, dynamic>{'path': path, 'uri': uri},
+          );
       if (res != null && res['ok'] == true) {
         return (
           ok: true,
@@ -198,7 +192,9 @@ class MusicChannel {
   static Future<void> cancelReplayGain() async {
     try {
       await _ch.invokeMethod<bool>('cancelReplayGain');
-    } on Object catch (caught) { ignoredError('music_channel.cancelReplayGain', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.cancelReplayGain', caught);
+    }
   }
 
   static Future<List<double>> extractWaveformPeaks({
@@ -212,9 +208,13 @@ class MusicChannel {
         <String, dynamic>{'path': path, 'uri': uri, 'bars': bars},
       );
       if (raw != null && raw.isNotEmpty) {
-        return raw.map((dynamic e) => (e as num).toDouble().clamp(0.05, 1.0)).toList();
+        return raw
+            .map((dynamic e) => (e as num).toDouble().clamp(0.05, 1.0))
+            .toList();
       }
-    } on Object catch (caught) { ignoredError('music_channel.extractWaveformPeaks', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.extractWaveformPeaks', caught);
+    }
     return const <double>[];
   }
 
@@ -225,11 +225,11 @@ class MusicChannel {
     required String uri,
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'analyzeAudioDna',
-        <String, dynamic>{'path': path, 'uri': uri},
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'analyzeAudioDna',
+            <String, dynamic>{'path': path, 'uri': uri},
+          );
       if (res != null && res['ok'] == true) {
         return AudioDnaProfile(
           mediaKey: mediaKey,
@@ -253,11 +253,11 @@ class MusicChannel {
     required String uri,
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'verifyAudioSpectrum',
-        <String, dynamic>{'path': path, 'uri': uri},
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'verifyAudioSpectrum',
+            <String, dynamic>{'path': path, 'uri': uri},
+          );
       if (res != null && res['ok'] == true) {
         return SpectrumCheckResult(
           ratio16kHz: (res['ratio16kHz'] as num?)?.toDouble() ?? 0.0,
@@ -275,8 +275,8 @@ class MusicChannel {
 
   static Future<AudioRouteInfo> getAudioOutputRoute() async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>('getAudioOutputRoute');
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>('getAudioOutputRoute');
       if (res != null) {
         final String rt = (res['routeType'] ?? 'speaker') as String;
         return AudioRouteInfo(
@@ -288,14 +288,17 @@ class MusicChannel {
           deviceLabel: (res['deviceLabel'] ?? 'Phone Speaker') as String,
         );
       }
-    } on Object catch (caught) { ignoredError('music_channel.getAudioOutputRoute', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.getAudioOutputRoute', caught);
+    }
     return AudioRouteInfo.speaker();
   }
 
   static Future<bool> checkPlatformAudioEffectSupport() async {
     try {
-      final bool? ok =
-          await _ch.invokeMethod<bool>('checkPlatformAudioEffectSupport');
+      final bool? ok = await _ch.invokeMethod<bool>(
+        'checkPlatformAudioEffectSupport',
+      );
       return ok ?? false;
     } on Object catch (_) {
       return false;
@@ -310,16 +313,14 @@ class MusicChannel {
     required int boost,
   }) async {
     try {
-      final bool? ok = await _ch.invokeMethod<bool>(
-        'applyPlatformAudioEffects',
-        <String, dynamic>{
-          'sessionId': sessionId,
-          'bands': bands,
-          'bass': bass,
-          'virtualizer': virtualizer,
-          'boost': boost,
-        },
-      );
+      final bool? ok = await _ch
+          .invokeMethod<bool>('applyPlatformAudioEffects', <String, dynamic>{
+            'sessionId': sessionId,
+            'bands': bands,
+            'bass': bass,
+            'virtualizer': virtualizer,
+            'boost': boost,
+          });
       return ok ?? false;
     } on Object catch (_) {
       return false;
@@ -338,20 +339,17 @@ class MusicChannel {
     bool notifCompact = false,
   }) async {
     try {
-      await _ch.invokeMethod<bool>(
-        'updatePlaybackMetadata',
-        <String, dynamic>{
-          'title': title,
-          'artist': artist,
-          'album': album,
-          'artworkPath': artworkPath,
-          'durationMs': durationMs,
-          'positionMs': positionMs,
-          'playing': playing,
-          'isFavorite': isFavorite,
-          'notifCompact': notifCompact,
-        },
-      );
+      await _ch.invokeMethod<bool>('updatePlaybackMetadata', <String, dynamic>{
+        'title': title,
+        'artist': artist,
+        'album': album,
+        'artworkPath': artworkPath,
+        'durationMs': durationMs,
+        'positionMs': positionMs,
+        'playing': playing,
+        'isFavorite': isFavorite,
+        'notifCompact': notifCompact,
+      });
     } on Object catch (e) {
       debugPrint('updatePlaybackMetadata failed: $e');
     }
@@ -366,12 +364,7 @@ class MusicChannel {
     try {
       final bool? ok = await _ch.invokeMethod<bool>(
         'createPinnedShortcut',
-        <String, dynamic>{
-          'id': id,
-          'label': label,
-          'kind': kind,
-          'ref': ref,
-        },
+        <String, dynamic>{'id': id, 'label': label, 'kind': kind, 'ref': ref},
       );
       return ok ?? false;
     } on Object catch (_) {
@@ -398,7 +391,9 @@ class MusicChannel {
         'alpha': alpha,
         if (artworkPath != null) 'artworkPath': artworkPath,
       });
-    } on Object catch (caught) { ignoredError('music_channel.updateWidgetState', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.updateWidgetState', caught);
+    }
   }
 
   static Future<bool> scheduleWakeAlarm({
@@ -407,11 +402,14 @@ class MusicChannel {
     required bool enabled,
   }) async {
     try {
-      final bool? ok = await _ch.invokeMethod<bool>('scheduleWakeAlarm', <String, dynamic>{
-        'epochMs': epochMs,
-        'queueId': queueId,
-        'enabled': enabled,
-      });
+      final bool? ok = await _ch.invokeMethod<bool>(
+        'scheduleWakeAlarm',
+        <String, dynamic>{
+          'epochMs': epochMs,
+          'queueId': queueId,
+          'enabled': enabled,
+        },
+      );
       return ok ?? false;
     } on Object catch (_) {
       return false;
@@ -420,11 +418,12 @@ class MusicChannel {
 
   static Future<void> syncAutoLibrarySnapshot(String jsonSnapshot) async {
     try {
-      await _ch.invokeMethod<bool>(
-        'syncAutoLibrarySnapshot',
-        <String, dynamic>{'json': jsonSnapshot},
-      );
-    } on Object catch (caught) { ignoredError('music_channel.syncAutoLibrarySnapshot', caught); }
+      await _ch.invokeMethod<bool>('syncAutoLibrarySnapshot', <String, dynamic>{
+        'json': jsonSnapshot,
+      });
+    } on Object catch (caught) {
+      ignoredError('music_channel.syncAutoLibrarySnapshot', caught);
+    }
   }
 
   /// Opens the Android system equalizer (ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).
@@ -448,11 +447,11 @@ class MusicChannel {
     List<String> mimeTypes = const <String>['*/*'],
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'pickTextFile',
-        <String, dynamic>{'mimeTypes': mimeTypes},
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'pickTextFile',
+            <String, dynamic>{'mimeTypes': mimeTypes},
+          );
       if (res != null && res['ok'] == true) {
         return (
           name: (res['name'] ?? '') as String,
@@ -473,15 +472,15 @@ class MusicChannel {
     String mimeType = 'audio/x-mpegurl',
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'saveTextFile',
-        <String, dynamic>{
-          'fileName': fileName,
-          'text': text,
-          'mimeType': mimeType,
-        },
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'saveTextFile',
+            <String, dynamic>{
+              'fileName': fileName,
+              'text': text,
+              'mimeType': mimeType,
+            },
+          );
       if (res != null && res['ok'] == true) {
         return (res['name'] ?? fileName) as String;
       }
@@ -494,21 +493,24 @@ class MusicChannel {
   /// Widget look + artwork (artworkPath may be empty).
   static Future<void> updateWidgetArtwork({required String artworkPath}) async {
     try {
-      await _ch.invokeMethod<bool>(
-        'updateWidgetArtwork',
-        <String, dynamic>{'artworkPath': artworkPath},
-      );
-    } on Object catch (caught) { ignoredError('music_channel.updateWidgetArtwork', caught); }
+      await _ch.invokeMethod<bool>('updateWidgetArtwork', <String, dynamic>{
+        'artworkPath': artworkPath,
+      });
+    } on Object catch (caught) {
+      ignoredError('music_channel.updateWidgetArtwork', caught);
+    }
   }
 
   static Future<HardwareTierProfile> getHardwareTierProfile() async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>('getHardwareTierProfile');
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>('getHardwareTierProfile');
       if (res != null) {
         return HardwareTierProfile.fromMap(Map<String, dynamic>.from(res));
       }
-    } on Object catch (caught) { ignoredError('music_channel.getHardwareTierProfile', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.getHardwareTierProfile', caught);
+    }
     return HardwareTierProfile.balancedDefault();
   }
 
@@ -518,17 +520,15 @@ class MusicChannel {
     int volumeLevelIndex = 6,
   }) async {
     try {
-      final bool? ok = await _ch.invokeMethod<bool>(
-        'configureHyperCore',
-        <String, dynamic>{
-          'sampleRateHz': sampleRateHz,
-          'contourPercent': config.fletcherMunsonContour,
-          'volumeLevelIndex': volumeLevelIndex,
-          'subHarmonicPercent': config.subHarmonicBass,
-          'vocalPocketPercent': config.vocalPocketClarity,
-          'softKneeLimiter': config.softKneeLimiter,
-        },
-      );
+      final bool? ok = await _ch
+          .invokeMethod<bool>('configureHyperCore', <String, dynamic>{
+            'sampleRateHz': sampleRateHz,
+            'contourPercent': config.fletcherMunsonContour,
+            'volumeLevelIndex': volumeLevelIndex,
+            'subHarmonicPercent': config.subHarmonicBass,
+            'vocalPocketPercent': config.vocalPocketClarity,
+            'softKneeLimiter': config.softKneeLimiter,
+          });
       return ok ?? false;
     } on Object catch (_) {
       return false;
@@ -540,23 +540,24 @@ class MusicChannel {
     int frames = 16384,
   }) async {
     try {
-      final Map<dynamic, dynamic>? res =
-          await _ch.invokeMethod<Map<dynamic, dynamic>>(
-        'runHyperCoreBenchmark',
-        <String, dynamic>{'sampleRateHz': sampleRateHz, 'frames': frames},
-      );
+      final Map<dynamic, dynamic>? res = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>(
+            'runHyperCoreBenchmark',
+            <String, dynamic>{'sampleRateHz': sampleRateHz, 'frames': frames},
+          );
       if (res != null) {
         return HyperBenchmarkResult(
           nativeCxx: (res['nativeCxx'] as bool?) ?? false,
           abi: (res['abi'] ?? 'unknown') as String,
           microsPer1024Frames:
               (res['microsPer1024Frames'] as num?)?.toDouble() ?? 0.0,
-          realtimeSpeedup:
-              (res['realtimeSpeedup'] as num?)?.toDouble() ?? 1.0,
+          realtimeSpeedup: (res['realtimeSpeedup'] as num?)?.toDouble() ?? 1.0,
           outputPeak: (res['outputPeak'] as num?)?.toDouble() ?? 0.0,
         );
       }
-    } on Object catch (caught) { ignoredError('music_channel.runHyperCoreBenchmark', caught); }
+    } on Object catch (caught) {
+      ignoredError('music_channel.runHyperCoreBenchmark', caught);
+    }
     return const HyperBenchmarkResult(
       nativeCxx: false,
       abi: 'unavailable',

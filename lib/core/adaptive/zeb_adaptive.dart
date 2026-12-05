@@ -80,7 +80,8 @@ class ZebAdaptive {
   ZebAdaptive._();
 
   static const MethodChannel _ch = MethodChannel('zeb/adaptive');
-  static final ValueNotifier<AdaptiveDecision> _notifier = ValueNotifier<AdaptiveDecision>(AdaptiveDecision.safe);
+  static final ValueNotifier<AdaptiveDecision> _notifier =
+      ValueNotifier<AdaptiveDecision>(AdaptiveDecision.safe);
   static bool _started = false;
   static bool _live = false;
 
@@ -97,14 +98,17 @@ class ZebAdaptive {
     _started = true;
     _ch.setMethodCallHandler((MethodCall call) async {
       if (call.method == 'decisionChanged' && call.arguments is Map) {
-        _notifier.value = AdaptiveDecision(Map<String, dynamic>.from(call.arguments as Map));
+        _notifier.value = AdaptiveDecision(
+          Map<String, dynamic>.from(call.arguments as Map),
+        );
         _live = true;
         _apply(_notifier.value);
       }
       return null;
     });
     try {
-      final Map<dynamic, dynamic>? m = await _ch.invokeMethod<Map<dynamic, dynamic>>('getDecision');
+      final Map<dynamic, dynamic>? m = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>('getDecision');
       if (m != null) {
         _notifier.value = AdaptiveDecision(Map<String, dynamic>.from(m));
         _live = true;
@@ -131,7 +135,8 @@ class ZebAdaptive {
   /// Same field names as the existing PlaybackTuning, straight from the native decision.
   static Future<Map<String, dynamic>?> playbackTuning() async {
     try {
-      final Map<dynamic, dynamic>? m = await _ch.invokeMethod<Map<dynamic, dynamic>>('getPlaybackTuning');
+      final Map<dynamic, dynamic>? m = await _ch
+          .invokeMethod<Map<dynamic, dynamic>>('getPlaybackTuning');
       return m == null ? null : Map<String, dynamic>.from(m);
     } on Object catch (_) {
       return null;
@@ -154,7 +159,10 @@ class ZebAdaptive {
       if (_spansUs.length >= 90 && _since.elapsedMilliseconds >= 3000) {
         _flush();
       } else if (_spansUs.length > 600) {
-        _spansUs.removeRange(0, _spansUs.length - 300); // never grow without bound
+        _spansUs.removeRange(
+          0,
+          _spansUs.length - 300,
+        ); // never grow without bound
       }
     });
   }
@@ -173,6 +181,13 @@ class ZebAdaptive {
     final int p95Ms10 = (spans[idx] / 100.0).round();
     final int drops = spans.where((int s) => s > budgetUs * 1.5).length;
     final int dropPct = (drops * 100 / spans.length).round();
-    unawaited(_ch.invokeMethod<bool>('reportFrames', <String, int>{'p95Ms10': p95Ms10, 'dropPct': dropPct}).catchError((_) => null));
+    unawaited(
+      _ch
+          .invokeMethod<bool>('reportFrames', <String, int>{
+            'p95Ms10': p95Ms10,
+            'dropPct': dropPct,
+          })
+          .catchError((_) => null),
+    );
   }
 }

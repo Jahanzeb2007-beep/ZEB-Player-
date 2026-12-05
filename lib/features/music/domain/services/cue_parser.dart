@@ -72,12 +72,18 @@ class CueParser {
 
     void flushTrack() {
       if (currentTrackNo != null && currentIndex01 != null) {
-        rawTracks.add(CueTrackEntry(
-          trackNumber: currentTrackNo,
-          title: currentTitle.isNotEmpty ? currentTitle : 'Track $currentTrackNo',
-          performer: currentPerformer.isNotEmpty ? currentPerformer : albumPerformer,
-          start: currentIndex01,
-        ));
+        rawTracks.add(
+          CueTrackEntry(
+            trackNumber: currentTrackNo,
+            title: currentTitle.isNotEmpty
+                ? currentTitle
+                : 'Track $currentTrackNo',
+            performer: currentPerformer.isNotEmpty
+                ? currentPerformer
+                : albumPerformer,
+            start: currentIndex01,
+          ),
+        );
       }
     }
 
@@ -123,14 +129,18 @@ class CueParser {
     final List<CueTrackEntry> resolved = <CueTrackEntry>[];
     for (int i = 0; i < rawTracks.length; i++) {
       final CueTrackEntry t = rawTracks[i];
-      final Duration? nextStart = i + 1 < rawTracks.length ? rawTracks[i + 1].start : null;
-      resolved.add(CueTrackEntry(
-        trackNumber: t.trackNumber,
-        title: t.title,
-        performer: t.performer,
-        start: t.start,
-        end: nextStart,
-      ));
+      final Duration? nextStart = i + 1 < rawTracks.length
+          ? rawTracks[i + 1].start
+          : null;
+      resolved.add(
+        CueTrackEntry(
+          trackNumber: t.trackNumber,
+          title: t.title,
+          performer: t.performer,
+          start: t.start,
+          end: nextStart,
+        ),
+      );
     }
 
     return CueSheetData(

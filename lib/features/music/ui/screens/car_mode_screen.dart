@@ -104,7 +104,10 @@ class CarModeScreen extends StatelessWidget {
                         onPressed: () =>
                             player.seekRelative(const Duration(seconds: -10)),
                         icon: const Icon(Icons.replay_10_rounded),
-                        label: const Text('-10s', style: TextStyle(fontSize: 18)),
+                        label: const Text(
+                          '-10s',
+                          style: TextStyle(fontSize: 18),
+                        ),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -114,7 +117,10 @@ class CarModeScreen extends StatelessWidget {
                         onPressed: () =>
                             player.seekRelative(const Duration(seconds: 30)),
                         icon: const Icon(Icons.forward_30_rounded),
-                        label: const Text('+30s', style: TextStyle(fontSize: 18)),
+                        label: const Text(
+                          '+30s',
+                          style: TextStyle(fontSize: 18),
+                        ),
                       ),
                     ],
                   ),

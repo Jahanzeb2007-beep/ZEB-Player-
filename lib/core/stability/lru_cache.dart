@@ -6,8 +6,8 @@ class LruCache<K, V> {
     required this.maxEntries,
     this.maxWeight,
     int Function(K key, V value)? weightOf,
-  })  : assert(maxEntries > 0),
-        weightOf = weightOf ?? ((key, value) => 1);
+  }) : assert(maxEntries > 0),
+       weightOf = weightOf ?? ((key, value) => 1);
 
   final int maxEntries;
   final int? maxWeight;
@@ -15,7 +15,6 @@ class LruCache<K, V> {
   final LinkedHashMap<K, V> _items = LinkedHashMap<K, V>();
   final Map<K, int> _weights = <K, int>{};
   int _currentWeight = 0;
-
 
   int get length => _items.length;
   int get currentWeight => _currentWeight;

@@ -16,7 +16,10 @@ void main() {
     });
 
     test('rejects invalid phone characters', () {
-      expect(OwnerInfoValidation.phone('0300ABC4567'), 'phone_invalid_characters');
+      expect(
+        OwnerInfoValidation.phone('0300ABC4567'),
+        'phone_invalid_characters',
+      );
     });
 
     test('rejects a phone number with fewer than 7 digits', () {
@@ -24,14 +27,18 @@ void main() {
     });
 
     test('rejects a phone number with more than 16 digits', () {
-      expect(OwnerInfoValidation.phone('12345678901234567'), 'phone_invalid_length');
+      expect(
+        OwnerInfoValidation.phone('12345678901234567'),
+        'phone_invalid_length',
+      );
     });
   });
 
   group('OwnerInfoValidation.dateOfBirth', () {
     test('rejects a future date', () {
       final futureDate = DateTime.now().add(const Duration(days: 365));
-      final formattedDate = '${futureDate.year.toString().padLeft(4, '0')}-'
+      final formattedDate =
+          '${futureDate.year.toString().padLeft(4, '0')}-'
           '${futureDate.month.toString().padLeft(2, '0')}-'
           '${futureDate.day.toString().padLeft(2, '0')}';
       expect(OwnerInfoValidation.dateOfBirth(formattedDate), 'date_in_future');
@@ -46,7 +53,10 @@ void main() {
     });
 
     test('rejects an incorrect date format', () {
-      expect(OwnerInfoValidation.dateOfBirth('15-05-1995'), 'date_invalid_format');
+      expect(
+        OwnerInfoValidation.dateOfBirth('15-05-1995'),
+        'date_invalid_format',
+      );
     });
   });
 
@@ -60,23 +70,38 @@ void main() {
     });
 
     test('rejects a full 13-digit ID number', () {
-      expect(OwnerInfoValidation.maskedId('1234512345670'), 'masked_id_insufficient_masking');
+      expect(
+        OwnerInfoValidation.maskedId('1234512345670'),
+        'masked_id_insufficient_masking',
+      );
     });
 
     test('rejects an unmasked ID with hyphens', () {
-      expect(OwnerInfoValidation.maskedId('12345-1234567-0'), 'masked_id_insufficient_masking');
+      expect(
+        OwnerInfoValidation.maskedId('12345-1234567-0'),
+        'masked_id_insufficient_masking',
+      );
     });
 
     test('rejects more than 9 visible digits', () {
-      expect(OwnerInfoValidation.maskedId('1234567890-XXXXXX'), 'masked_id_too_many_digits');
+      expect(
+        OwnerInfoValidation.maskedId('1234567890-XXXXXX'),
+        'masked_id_too_many_digits',
+      );
     });
 
     test('rejects fewer than 6 consecutive X characters', () {
-      expect(OwnerInfoValidation.maskedId('12345-XXXXX-6789'), 'masked_id_insufficient_masking');
+      expect(
+        OwnerInfoValidation.maskedId('12345-XXXXX-6789'),
+        'masked_id_insufficient_masking',
+      );
     });
 
     test('rejects invalid characters', () {
-      expect(OwnerInfoValidation.maskedId('12345-XXXXXX-ABCD'), 'masked_id_invalid_characters');
+      expect(
+        OwnerInfoValidation.maskedId('12345-XXXXXX-ABCD'),
+        'masked_id_invalid_characters',
+      );
     });
 
     test('accepts lowercase x through case-insensitive validation', () {
@@ -86,7 +111,10 @@ void main() {
 
   group('OwnerInfoValidation.normalizeMaskedId', () {
     test('trims whitespace and converts lowercase x to uppercase X', () {
-      expect(OwnerInfoValidation.normalizeMaskedId(' 12345-xxxxxxx-6789 '), '12345-XXXXXXX-6789');
+      expect(
+        OwnerInfoValidation.normalizeMaskedId(' 12345-xxxxxxx-6789 '),
+        '12345-XXXXXXX-6789',
+      );
     });
   });
 

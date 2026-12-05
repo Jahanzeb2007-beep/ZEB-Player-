@@ -54,11 +54,22 @@ class VaultAccess {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Vault key is missing'),
-        content: const Text('The existing encrypted Vault files were found, but the device key is unavailable. Nothing will be deleted or replaced. Restore access with your Recovery Phrase or import an encrypted backup folder.'),
+        content: const Text(
+          'The existing encrypted Vault files were found, but the device key is unavailable. Nothing will be deleted or replaced. Restore access with your Recovery Phrase or import an encrypted backup folder.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, 'cancel'), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, 'phrase'), child: const Text('Recovery Phrase')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, 'folder'), child: const Text('Encrypted backup folder (SAF)')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'cancel'),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'phrase'),
+            child: const Text('Recovery Phrase'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, 'folder'),
+            child: const Text('Encrypted backup folder (SAF)'),
+          ),
         ],
       ),
     );
@@ -70,13 +81,16 @@ class VaultAccess {
         final uri = await saf.pickFolder();
         final imported = await saf.importDirectory(uri);
         final envelope = File(p.join(imported.path, 'vault_recovery.zebr'));
-        final databaseBackup = File(p.join(imported.path, 'zeb_databases_2_3.zebdb'));
+        final databaseBackup = File(
+          p.join(imported.path, 'zeb_databases_2_3.zebdb'),
+        );
 
         if (await envelope.exists()) {
           await recovery.importEnvelopeText(await envelope.readAsString());
           if (!context.mounted) return false;
           final phrase = await _askRecoveryPhrase(context);
-          if (phrase == null || phrase.isEmpty || !context.mounted) return false;
+          if (phrase == null || phrase.isEmpty || !context.mounted)
+            return false;
           await recovery.recover(phrase, allowReplaceExistingKeys: false);
         } else if (await databaseBackup.exists()) {
           if (!context.mounted) return false;
@@ -86,12 +100,16 @@ class VaultAccess {
           if (password == null || !context.mounted) return false;
           await BackupService().restore(databaseBackup, password);
         } else {
-          throw StateError('The selected folder contains neither vault_recovery.zebr nor zeb_databases_2_3.zebdb.');
+          throw StateError(
+            'The selected folder contains neither vault_recovery.zebr nor zeb_databases_2_3.zebdb.',
+          );
         }
 
         // Database replacement is deliberately a separate, optional confirmation.
         // The normal phrase path only reinstalls key material and preserves live files.
-        if (await databaseBackup.exists() && await envelope.exists() && context.mounted) {
+        if (await databaseBackup.exists() &&
+            await envelope.exists() &&
+            context.mounted) {
           final replace = await _confirmDatabaseReplacement(context);
           if (replace && context.mounted) {
             final password = await _askBackupPassword(context);
@@ -107,7 +125,9 @@ class VaultAccess {
       return true;
     } on Object catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Vault recovery failed: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Vault recovery failed: $e')));
       }
       return false;
     }
@@ -119,10 +139,18 @@ class VaultAccess {
           barrierDismissible: false,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Replace live databases?'),
-            content: const Text('This is a separate restore step. It will replace the current User and Vault database files with the encrypted backup. Any changes made after that backup may be lost. Existing database files and their WAL/SHM sidecars will be replaced only after you explicitly confirm here. Cancel keeps the current database files unchanged.'),
+            content: const Text(
+              'This is a separate restore step. It will replace the current User and Vault database files with the encrypted backup. Any changes made after that backup may be lost. Existing database files and their WAL/SHM sidecars will be replaced only after you explicitly confirm here. Cancel keeps the current database files unchanged.',
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep current files')),
-              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm database replacement')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Keep current files'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Confirm database replacement'),
+              ),
             ],
           ),
         ) ??
@@ -137,10 +165,24 @@ class VaultAccess {
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Backup password'),
-          content: TextField(controller: controller, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Password used for this backup')),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(
+              labelText: 'Password used for this backup',
+            ),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Restore backup')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Restore backup'),
+            ),
           ],
         ),
       );
@@ -158,10 +200,23 @@ class VaultAccess {
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Enter Recovery Phrase'),
-          content: TextField(controller: controller, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Recovery Phrase')),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Recovery Phrase'),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Restore key')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('Restore key'),
+            ),
           ],
         ),
       );

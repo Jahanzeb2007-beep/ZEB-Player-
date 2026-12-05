@@ -22,15 +22,15 @@ class ReplayMoment {
   final int createdMs;
 
   Map<String, Object> toJson() => {
-        'id': id,
-        'videoKey': videoKey,
-        'videoName': videoName,
-        'videoUri': videoUri,
-        'startMs': startMs,
-        'endMs': endMs,
-        'title': title,
-        'createdMs': createdMs,
-      };
+    'id': id,
+    'videoKey': videoKey,
+    'videoName': videoName,
+    'videoUri': videoUri,
+    'startMs': startMs,
+    'endMs': endMs,
+    'title': title,
+    'createdMs': createdMs,
+  };
 
   factory ReplayMoment.fromJson(Map<String, dynamic> json) {
     return ReplayMoment(
@@ -133,12 +133,7 @@ class ReplayTracker {
 
   _ReplayRange _findMatchingRange(int startMs, int endMs) {
     for (final _ReplayRange existing in _ranges) {
-      if (_overlapRatio(
-            existing.startMs,
-            existing.endMs,
-            startMs,
-            endMs,
-          ) >=
+      if (_overlapRatio(existing.startMs, existing.endMs, startMs, endMs) >=
           _overlapThreshold) {
         existing.startMs = math.min(existing.startMs, startMs);
         existing.endMs = math.max(existing.endMs, endMs);
@@ -157,9 +152,14 @@ class ReplayTracker {
     int secondStart,
     int secondEnd,
   ) {
-    final int overlap =
-        math.max(0, math.min(firstEnd, secondEnd) - math.max(firstStart, secondStart));
-    final int shorter = math.min(firstEnd - firstStart, secondEnd - secondStart);
+    final int overlap = math.max(
+      0,
+      math.min(firstEnd, secondEnd) - math.max(firstStart, secondStart),
+    );
+    final int shorter = math.min(
+      firstEnd - firstStart,
+      secondEnd - secondStart,
+    );
 
     if (shorter <= 0) return 0;
     return overlap / shorter;

@@ -14,16 +14,8 @@ void main() {
 
   const noEncoder = TranscodeCapabilities.none();
 
-  MediaFacts facts({
-    String? codec,
-    int? bitDepth,
-    int? height,
-  }) {
-    return MediaFacts(
-      videoCodec: codec,
-      bitDepth: bitDepth,
-      height: height,
-    );
+  MediaFacts facts({String? codec, int? bitDepth, int? height}) {
+    return MediaFacts(videoCodec: codec, bitDepth: bitDepth, height: height);
   }
 
   group('VideoTranscodePolicy', () {
@@ -166,11 +158,7 @@ void main() {
           caps: encoderAvailable,
         );
 
-        expect(
-          plan.videoBitrate,
-          entry.value,
-          reason: 'Height ${entry.key}',
-        );
+        expect(plan.videoBitrate, entry.value, reason: 'Height ${entry.key}');
       }
     });
 

@@ -60,38 +60,46 @@ class MusicBackupPayload {
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'version': 2,
-        'createdAtMs': DateTime.now().millisecondsSinceEpoch,
-        'queues': queues,
-        'playlists': playlists.map((MusicPlaylist p) => p.toJson()).toList(),
-        'bookmarks': bookmarks.map((SongBookmark b) => b.toJson()).toList(),
-        'eqProfiles': eqProfiles.map((DeviceEqProfile e) => e.toJson()).toList(),
-        'playLogs': playLogs.map((PlayLogEntry l) => l.toJson()).toList(),
-        'tagHistory': tagHistory.map((TagHistoryEntry t) => t.toJson()).toList(),
-        'settings': settings,
-        'songStats': songStats,
-      };
+    'version': 2,
+    'createdAtMs': DateTime.now().millisecondsSinceEpoch,
+    'queues': queues,
+    'playlists': playlists.map((MusicPlaylist p) => p.toJson()).toList(),
+    'bookmarks': bookmarks.map((SongBookmark b) => b.toJson()).toList(),
+    'eqProfiles': eqProfiles.map((DeviceEqProfile e) => e.toJson()).toList(),
+    'playLogs': playLogs.map((PlayLogEntry l) => l.toJson()).toList(),
+    'tagHistory': tagHistory.map((TagHistoryEntry t) => t.toJson()).toList(),
+    'settings': settings,
+    'songStats': songStats,
+  };
 
-  factory MusicBackupPayload.fromJson(Map<String, dynamic> m) => MusicBackupPayload(
-        queues: Map<String, dynamic>.from((m['queues'] as Map?) ?? <String, dynamic>{}),
-        playlists: ((m['playlists'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => MusicPlaylist.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        bookmarks: ((m['bookmarks'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => SongBookmark.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        eqProfiles: ((m['eqProfiles'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => DeviceEqProfile.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        playLogs: ((m['playLogs'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => PlayLogEntry.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        tagHistory: ((m['tagHistory'] as List<dynamic>?) ?? <dynamic>[])
-            .map((dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        settings: Map<String, dynamic>.from((m['settings'] as Map?) ?? <String, dynamic>{}),
-        songStats: Map<String, dynamic>.from((m['songStats'] as Map?) ?? <String, dynamic>{}),
-      );
+  factory MusicBackupPayload.fromJson(
+    Map<String, dynamic> m,
+  ) => MusicBackupPayload(
+    queues: Map<String, dynamic>.from(
+      (m['queues'] as Map?) ?? <String, dynamic>{},
+    ),
+    playlists: ((m['playlists'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => MusicPlaylist.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    bookmarks: ((m['bookmarks'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => SongBookmark.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    eqProfiles: ((m['eqProfiles'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => DeviceEqProfile.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    playLogs: ((m['playLogs'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => PlayLogEntry.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    tagHistory: ((m['tagHistory'] as List<dynamic>?) ?? <dynamic>[])
+        .map((dynamic e) => TagHistoryEntry.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    settings: Map<String, dynamic>.from(
+      (m['settings'] as Map?) ?? <String, dynamic>{},
+    ),
+    songStats: Map<String, dynamic>.from(
+      (m['songStats'] as Map?) ?? <String, dynamic>{},
+    ),
+  );
 }
 
 class MusicBackupService {
@@ -117,7 +125,7 @@ class MusicBackupService {
   }
 
   static ({BackupPreviewSummary preview, MusicBackupPayload? payload})
-      inspectBackupZipBytes(Uint8List zipBytes) {
+  inspectBackupZipBytes(Uint8List zipBytes) {
     final List<ZipEntryData> entries = PureZipCodec.decode(zipBytes);
     ZipEntryData? payloadEntry;
     ZipEntryData? manifestEntry;

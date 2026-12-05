@@ -25,15 +25,29 @@ void main() {
   });
 
   test('Video title drops extensions and underscores', () {
-    final v = Video({'name': 'Prmovies-CSI_Sanatan_Hindi_Dubbed_720p.mkv.mp4', 'uri': 'content://x/1', 'path': '/storage/emulated/0/Movies/a.mp4'});
+    final v = Video({
+      'name': 'Prmovies-CSI_Sanatan_Hindi_Dubbed_720p.mkv.mp4',
+      'uri': 'content://x/1',
+      'path': '/storage/emulated/0/Movies/a.mp4',
+    });
     expect(v.title, 'Prmovies-CSI Sanatan Hindi Dubbed 720p');
     expect(v.folderName, 'Movies');
   });
 
-  test('Folder falls back to the MediaStore bucket when the path is hidden', () {
-    final v = Video({'name': 'a.mp4', 'uri': 'content://x/2', 'path': '', 'bucket': 'Download', 'duration': '65000', 'size': '1048576'});
-    expect(v.folderName, 'Download');
-    expect(v.durationMs, 65000);
-    expect(v.size, 1048576);
-  });
+  test(
+    'Folder falls back to the MediaStore bucket when the path is hidden',
+    () {
+      final v = Video({
+        'name': 'a.mp4',
+        'uri': 'content://x/2',
+        'path': '',
+        'bucket': 'Download',
+        'duration': '65000',
+        'size': '1048576',
+      });
+      expect(v.folderName, 'Download');
+      expect(v.durationMs, 65000);
+      expect(v.size, 1048576);
+    },
+  );
 }

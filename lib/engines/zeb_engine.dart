@@ -35,7 +35,12 @@ class ZebEngine {
   /// software engines (FFmpeg/mpv), unless the file actually needs software
   /// decoding (soft audio codecs, Audio Studio effects, legacy formats) -
   /// AutoEngine's own reasons for that still come first.
-  static Future<List<EngineKind>> plan(Video v, VideoProfile p, AudioFx fx, {bool videoFilters = false}) async {
+  static Future<List<EngineKind>> plan(
+    Video v,
+    VideoProfile p,
+    AudioFx fx, {
+    bool videoFilters = false,
+  }) async {
     // The independent lookups start together (file key, phone state, decode choice), so the
     // video does not wait for them one by one.
     final keyFuture = MediaKey.forFile(v.path.isNotEmpty ? v.path : v.uri);
@@ -46,9 +51,16 @@ class ZebEngine {
     // decoding (Media3) goes first unless the file needs a software engine.
     final tuning = await tuningFuture;
     if (tuning.preferLightEngine && order.contains(EngineKind.media3)) {
-      final forcesHeavy = fx.active || videoFilters || AutoEngine.needsSoftAudio(p.audioMime) || AutoEngine.isLiveStream(v.uri);
+      final forcesHeavy =
+          fx.active ||
+          videoFilters ||
+          AutoEngine.needsSoftAudio(p.audioMime) ||
+          AutoEngine.isLiveStream(v.uri);
       if (!forcesHeavy) {
-        order = [EngineKind.media3, ...order.where((k) => k != EngineKind.media3)];
+        order = [
+          EngineKind.media3,
+          ...order.where((k) => k != EngineKind.media3),
+        ];
       }
     }
     order = await _applyEngineMemory(order, v, p, keyFuture);
@@ -58,15 +70,27 @@ class ZebEngine {
     // only the libmpv engines can draw them, so those engines go first.
     if (fx.active || videoFilters) {
       const fxEngines = [EngineKind.ffmpeg, EngineKind.mpv];
-      order = [...order.where(fxEngines.contains), ...order.where((k) => !fxEngines.contains(k))];
+      order = [
+        ...order.where(fxEngines.contains),
+        ...order.where((k) => !fxEngines.contains(k)),
+      ];
     }
     order = await _ownNativeFirst(order, v, fx, videoFilters: videoFilters);
     // Network streams: the stream engine lab may re-order the engines. No effect on local files.
-    order = await StreamPlanHook.apply(v.uri, order, audioFxActive: fx.active || videoFilters);
+    order = await StreamPlanHook.apply(
+      v.uri,
+      order,
+      audioFxActive: fx.active || videoFilters,
+    );
     // The user's HW / SW choice comes last, so it wins over what was learned before.
     final mode = await modeFuture;
-    return DecodePref.apply(order, mode,
-        softAudio: AutoEngine.needsSoftAudio(p.audioMime), liveStream: AutoEngine.isLiveStream(v.uri), fxActive: fx.active || videoFilters);
+    return DecodePref.apply(
+      order,
+      mode,
+      softAudio: AutoEngine.needsSoftAudio(p.audioMime),
+      liveStream: AutoEngine.isLiveStream(v.uri),
+      fxActive: fx.active || videoFilters,
+    );
   }
 
   /// Auto Loud needs an engine whose sound the app can lift cleanly. ZEB's own Media3 + FFmpeg engine
@@ -74,11 +98,18 @@ class ZebEngine {
   /// clean gain behind a peak limiter, so it is tried right BEFORE plain Media3. Nothing else moves:
   /// legacy formats, live streams, Audio Studio effects and a file where zebff failed before keep
   /// their order, and a failure of zebff still falls through to the next engine.
-  static Future<List<EngineKind>> _ownNativeFirst(List<EngineKind> order, Video v, AudioFx fx, {bool videoFilters = false}) async {
+  static Future<List<EngineKind>> _ownNativeFirst(
+    List<EngineKind> order,
+    Video v,
+    AudioFx fx, {
+    bool videoFilters = false,
+  }) async {
     try {
-      if (fx.active || videoFilters || AutoEngine.isLiveStream(v.uri)) return order;
+      if (fx.active || videoFilters || AutoEngine.isLiveStream(v.uri))
+        return order;
       if (!await AutoLoud.isOn()) return order;
-      final zi = order.indexOf(EngineKind.zebff), mi = order.indexOf(EngineKind.media3);
+      final zi = order.indexOf(EngineKind.zebff),
+          mi = order.indexOf(EngineKind.media3);
       if (zi < 0 || mi < 0 || zi < mi) return order;
       final prefs = await SharedPreferences.getInstance();
       final bad = prefs.getStringList('autobad:${v.uri}') ?? const <String>[];
@@ -94,7 +125,12 @@ class ZebEngine {
   /// Engine memory (User Data database): engines that worked for this file or this codec mix
   /// go first, engines that failed more often than they worked go last. It only reorders the
   /// list AutoEngine already approved, and it never throws.
-  static Future<List<EngineKind>> _applyEngineMemory(List<EngineKind> order, Video v, VideoProfile p, Future<String> keyFuture) async {
+  static Future<List<EngineKind>> _applyEngineMemory(
+    List<EngineKind> order,
+    Video v,
+    VideoProfile p,
+    Future<String> keyFuture,
+  ) async {
     try {
       final user = AppDatabases.instance.user;
       final key = await keyFuture;
@@ -103,16 +139,24 @@ class ZebEngine {
         ...await user.goodEngines('file', key),
         ...await user.goodEngines('codec', sig),
       ];
-      final bad = {...await user.badEngines('file', key), ...await user.badEngines('codec', sig)};
+      final bad = {
+        ...await user.badEngines('file', key),
+        ...await user.badEngines('codec', sig),
+      };
       if (good.isEmpty && bad.isEmpty) return order;
       final first = <EngineKind>[];
       for (final name in good) {
         for (final k in order) {
-          if (k.name == name && !first.contains(k) && !bad.contains(name)) first.add(k);
+          if (k.name == name && !first.contains(k) && !bad.contains(name))
+            first.add(k);
         }
       }
-      final last = order.where((k) => !first.contains(k) && bad.contains(k.name)).toList();
-      final middle = order.where((k) => !first.contains(k) && !last.contains(k)).toList();
+      final last = order
+          .where((k) => !first.contains(k) && bad.contains(k.name))
+          .toList();
+      final middle = order
+          .where((k) => !first.contains(k) && !last.contains(k))
+          .toList();
       return [...first, ...middle, ...last];
     } on Object catch (_) {
       return order;
@@ -123,7 +167,8 @@ class ZebEngine {
   static final Map<String, EngineKind> _lastGood = {};
   static final Map<String, Set<EngineKind>> _bad = {};
   static EngineKind? lastGoodFor(String uri) => _lastGood[uri];
-  static Set<EngineKind> badFor(String uri) => _bad[uri] ?? const <EngineKind>{};
+  static Set<EngineKind> badFor(String uri) =>
+      _bad[uri] ?? const <EngineKind>{};
 
   static Future<void> remember(Video v, EngineKind k) {
     _lastGood[v.uri] = k;
@@ -134,8 +179,10 @@ class ZebEngine {
     (_bad[v.uri] ??= <EngineKind>{}).add(k);
     return AutoEngine.markBad(v, k);
   }
+
   static Future<void> forgetAll() => AutoEngine.forgetAll();
   static Future<VideoProfile> analyze(Video v) => AutoEngine.analyze(v);
   static Future<Set<EngineKind>> available() => PlayerEngine.available();
-  static PlayerEngine open(EngineKind k, Video v, AudioFx fx) => PlayerEngine.create(k, v, fx);
+  static PlayerEngine open(EngineKind k, Video v, AudioFx fx) =>
+      PlayerEngine.create(k, v, fx);
 }

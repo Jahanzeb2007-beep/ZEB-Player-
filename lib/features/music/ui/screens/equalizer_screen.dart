@@ -77,10 +77,12 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
       listenable: player,
       builder: (BuildContext context, _) {
         final DeviceEqProfile profile = player.activeEqProfile;
-        final List<double> activeBands =
-            profile.use10Band ? profile.bands10 : profile.bands;
-        final List<String> bandLabels =
-            profile.use10Band ? _labels10 : _labels5;
+        final List<double> activeBands = profile.use10Band
+            ? profile.bands10
+            : profile.bands;
+        final List<String> bandLabels = profile.use10Band
+            ? _labels10
+            : _labels5;
         final AudioDnaProfile? dna = player.currentSongDna;
         final SpectrumCheckResult? spec = player.currentSpectrumCheck;
 
@@ -92,14 +94,16 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                 tooltip: 'Open system equalizer',
                 icon: const Icon(Icons.equalizer_rounded),
                 onPressed: () async {
-                  final ScaffoldMessengerState messenger =
-                      ScaffoldMessenger.of(context);
+                  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
+                    context,
+                  );
                   final bool ok = await player.openSystemEqualizer();
                   if (!ok) {
                     messenger.showSnackBar(
                       const SnackBar(
-                        content:
-                            Text('No system equalizer was found on this device.'),
+                        content: Text(
+                          'No system equalizer was found on this device.',
+                        ),
                       ),
                     );
                   }
@@ -127,8 +131,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                     profile.routeType == OutputRouteType.bluetooth
                         ? Icons.bluetooth_audio_rounded
                         : profile.routeType == OutputRouteType.wiredHeadset
-                            ? Icons.headphones_rounded
-                            : Icons.speaker_rounded,
+                        ? Icons.headphones_rounded
+                        : Icons.speaker_rounded,
                     color: cs.primary,
                   ),
                   title: Text('Profile: ${profile.deviceLabel}'),
@@ -145,7 +149,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                   leading: Icon(Icons.tune_rounded, color: cs.primary),
                   title: const Text('Open system equalizer'),
                   subtitle: const Text(
-                      "Use your phone's built-in EQ (Dolby / Samsung / Wavelet etc.)"),
+                    "Use your phone's built-in EQ (Dolby / Samsung / Wavelet etc.)",
+                  ),
                   trailing: const Icon(Icons.open_in_new_rounded),
                   onTap: () async {
                     final ScaffoldMessengerState messenger =
@@ -155,7 +160,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                       messenger.showSnackBar(
                         const SnackBar(
                           content: Text(
-                              'No system equalizer was found on this device.'),
+                            'No system equalizer was found on this device.',
+                          ),
                         ),
                       );
                     }
@@ -170,14 +176,20 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                   Expanded(
                     child: SegmentedButton<bool>(
                       segments: const <ButtonSegment<bool>>[
-                        ButtonSegment<bool>(value: false, label: Text('5-Band')),
-                        ButtonSegment<bool>(value: true, label: Text('10-Band ISO')),
+                        ButtonSegment<bool>(
+                          value: false,
+                          label: Text('5-Band'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: true,
+                          label: Text('10-Band ISO'),
+                        ),
                       ],
                       selected: <bool>{profile.use10Band},
                       onSelectionChanged: (Set<bool> sel) =>
                           player.updateEqProfile(
-                        _copyProfile(profile, use10Band: sel.first),
-                      ),
+                            _copyProfile(profile, use10Band: sel.first),
+                          ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -189,22 +201,26 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                           profile.reverb >= 40 && player.currentSpeed <= 0.90;
                       if (active) {
                         await player.setSpeed(1.0);
-                        await player.updateEqProfile(_copyProfile(
-                          profile,
-                          presetName: 'Flat',
-                          reverb: 0,
-                          pitchSemitones: 0.0,
-                          warmth: 0,
-                        ));
+                        await player.updateEqProfile(
+                          _copyProfile(
+                            profile,
+                            presetName: 'Flat',
+                            reverb: 0,
+                            pitchSemitones: 0.0,
+                            warmth: 0,
+                          ),
+                        );
                       } else {
                         await player.setSpeed(0.84);
-                        await player.updateEqProfile(_copyProfile(
-                          profile,
-                          presetName: 'Slowed+Reverb',
-                          reverb: 65,
-                          warmth: 35,
-                          pitchSemitones: -1.5,
-                        ));
+                        await player.updateEqProfile(
+                          _copyProfile(
+                            profile,
+                            presetName: 'Slowed+Reverb',
+                            reverb: 65,
+                            warmth: 35,
+                            pitchSemitones: -1.5,
+                          ),
+                        );
                       }
                     },
                   ),
@@ -221,12 +237,16 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                     label: Text(name),
                     selected: profile.presetName == name,
                     onSelected: (_) {
-                      unawaited(player.updateEqProfile(_copyProfile(
-                        profile,
-                        presetName: name,
-                        bands: List<double>.from(_presets5[name]!),
-                        bands10: List<double>.from(_presets10[name]!),
-                      )));
+                      unawaited(
+                        player.updateEqProfile(
+                          _copyProfile(
+                            profile,
+                            presetName: name,
+                            bands: List<double>.from(_presets5[name]!),
+                            bands10: List<double>.from(_presets10[name]!),
+                          ),
+                        ),
+                      );
                     },
                   );
                 }).toList(),
@@ -236,8 +256,10 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               // Band EQ Sliders (5 or 10)
               ...List<Widget>.generate(bandLabels.length, (int idx) {
                 final double val =
-                    (idx < activeBands.length ? activeBands[idx] : 0.0)
-                        .clamp(-12.0, 12.0);
+                    (idx < activeBands.length ? activeBands[idx] : 0.0).clamp(
+                      -12.0,
+                      12.0,
+                    );
                 return Row(
                   children: <Widget>[
                     SizedBox(width: 58, child: Text(bandLabels[idx])),
@@ -250,23 +272,33 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                         label: '${val.toStringAsFixed(1)} dB',
                         onChanged: (double next) {
                           if (profile.use10Band) {
-                            final List<double> updated =
-                                List<double>.from(profile.bands10);
+                            final List<double> updated = List<double>.from(
+                              profile.bands10,
+                            );
                             updated[idx] = next;
-                            unawaited(player.updateEqProfile(_copyProfile(
-                              profile,
-                              presetName: 'Custom',
-                              bands10: updated,
-                            )));
+                            unawaited(
+                              player.updateEqProfile(
+                                _copyProfile(
+                                  profile,
+                                  presetName: 'Custom',
+                                  bands10: updated,
+                                ),
+                              ),
+                            );
                           } else {
-                            final List<double> updated =
-                                List<double>.from(profile.bands);
+                            final List<double> updated = List<double>.from(
+                              profile.bands,
+                            );
                             updated[idx] = next;
-                            unawaited(player.updateEqProfile(_copyProfile(
-                              profile,
-                              presetName: 'Custom',
-                              bands: updated,
-                            )));
+                            unawaited(
+                              player.updateEqProfile(
+                                _copyProfile(
+                                  profile,
+                                  presetName: 'Custom',
+                                  bands: updated,
+                                ),
+                              ),
+                            );
                           }
                         },
                       ),
@@ -290,22 +322,38 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               const SizedBox(height: 8),
 
               _intSlider('Bass Boost', profile.bass, 0, 100, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, bass: v)));
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, bass: v)),
+                );
               }),
               _intSlider('Virtualizer', profile.virtualizer, 0, 100, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, virtualizer: v)));
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, virtualizer: v)),
+                );
               }),
-              _intSlider('Binaural Crossfeed', profile.crossfeed, 0, 100, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, crossfeed: v)));
+              _intSlider('Binaural Crossfeed', profile.crossfeed, 0, 100, (
+                int v,
+              ) {
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, crossfeed: v)),
+                );
               }),
               _intSlider('Analog Tape Warmth', profile.warmth, 0, 100, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, warmth: v)));
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, warmth: v)),
+                );
               }),
               _intSlider('Studio Room Reverb', profile.reverb, 0, 100, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, reverb: v)));
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, reverb: v)),
+                );
               }),
-              _intSlider('Preamp / Boost (%)', profile.boost, 100, 300, (int v) {
-                unawaited(player.updateEqProfile(_copyProfile(profile, boost: v)));
+              _intSlider('Preamp / Boost (%)', profile.boost, 100, 300, (
+                int v,
+              ) {
+                unawaited(
+                  player.updateEqProfile(_copyProfile(profile, boost: v)),
+                );
               }),
 
               // Pitch Shifter (-12..+12 semitones)
@@ -356,8 +404,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                 selected: <VocalDspMode>{profile.vocalMode},
                 onSelectionChanged: (Set<VocalDspMode> sel) =>
                     player.updateEqProfile(
-                  _copyProfile(profile, vocalMode: sel.first),
-                ),
+                      _copyProfile(profile, vocalMode: sel.first),
+                    ),
               ),
               const SizedBox(height: 8),
 
@@ -422,7 +470,9 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       if (player.currentSong == null)
-                        const Text('Play any track to inspect BPM, Crest Factor DR & Spectral Shelf.')
+                        const Text(
+                          'Play any track to inspect BPM, Crest Factor DR & Spectral Shelf.',
+                        )
                       else ...<Widget>[
                         Text(
                           player.currentSong!.title,
@@ -436,14 +486,20 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                           runSpacing: 8,
                           children: <Widget>[
                             FilledButton.tonalIcon(
-                              icon: const Icon(Icons.psychology_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.psychology_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Analyze Acoustic DNA'),
                               onPressed: player.isAnalyzingDna
                                   ? null
                                   : player.analyzeCurrentSongDna,
                             ),
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.verified_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.verified_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Check True-Lossless'),
                               onPressed: player.isAnalyzingDna
                                   ? null
@@ -496,11 +552,17 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
               SegmentedButton<ReplayGainMode>(
                 segments: const <ButtonSegment<ReplayGainMode>>[
                   ButtonSegment<ReplayGainMode>(
-                      value: ReplayGainMode.off, label: Text('Off')),
+                    value: ReplayGainMode.off,
+                    label: Text('Off'),
+                  ),
                   ButtonSegment<ReplayGainMode>(
-                      value: ReplayGainMode.track, label: Text('Track')),
+                    value: ReplayGainMode.track,
+                    label: Text('Track'),
+                  ),
                   ButtonSegment<ReplayGainMode>(
-                      value: ReplayGainMode.album, label: Text('Album')),
+                    value: ReplayGainMode.album,
+                    label: Text('Album'),
+                  ),
                 ],
                 selected: <ReplayGainMode>{player.replayGainMode},
                 onSelectionChanged: (Set<ReplayGainMode> sel) =>
@@ -542,8 +604,8 @@ class _EqualizerScreenState extends State<EqualizerScreen> {
                       ? null
                       : () async {
                           setState(() => _scanningRg = true);
-                          final Map<String, ({double gainDb, double peak})> res =
-                              await _rgService.scanSongs(
+                          final Map<String, ({double gainDb, double peak})>
+                          res = await _rgService.scanSongs(
                             library.allSongs,
                             onProgress: (ReplayGainScanProgress p) {
                               if (mounted) setState(() => _rgProgress = p);

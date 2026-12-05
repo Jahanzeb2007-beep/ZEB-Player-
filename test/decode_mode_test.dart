@@ -20,7 +20,11 @@ void main() {
   });
 
   test('hardware with AC3 / DTS audio starts on zebff, not plain Media3', () {
-    final o = DecodePref.apply(AutoEngine.preference(fxActive: false, softAudio: true), DecodeMode.hardware, softAudio: true);
+    final o = DecodePref.apply(
+      AutoEngine.preference(fxActive: false, softAudio: true),
+      DecodeMode.hardware,
+      softAudio: true,
+    );
     expect(o.first, EngineKind.zebff);
     expect(o.indexOf(EngineKind.zebff), lessThan(o.indexOf(EngineKind.media3)));
   });
@@ -28,7 +32,10 @@ void main() {
   test('software puts mpv / FFmpeg first and Media3 last', () {
     final o = DecodePref.apply(base, DecodeMode.software);
     expect(o.first, EngineKind.mpv);
-    expect(o.indexOf(EngineKind.ffmpeg), lessThan(o.indexOf(EngineKind.libvlc)));
+    expect(
+      o.indexOf(EngineKind.ffmpeg),
+      lessThan(o.indexOf(EngineKind.libvlc)),
+    );
     expect(o.last, EngineKind.media3);
   });
 

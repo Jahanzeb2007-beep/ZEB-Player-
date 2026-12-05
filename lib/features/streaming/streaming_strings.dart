@@ -39,7 +39,8 @@ class StreamingStrings {
       'errNotVideo': 'This link is a web page or a file, not a video.',
       'errTimeout': 'The server did not answer in time.',
       'errOffline': 'Cannot reach the server. Check your internet.',
-      'errDenied': 'The server refused access (a login or permission is needed).',
+      'errDenied':
+          'The server refused access (a login or permission is needed).',
       'errGone': 'This link no longer exists.',
       'errServer': 'The server has a problem. Try again later.',
       'errTls': 'The secure connection to this server failed.',
@@ -89,7 +90,8 @@ class StreamingStrings {
       'watched': 'Recently watched',
       'offlineBanner': 'No internet. Showing the last saved list.',
       'emptyTitle': 'Nothing is live right now',
-      'emptyBody': 'New live channels appear here by themselves. Pull down to refresh.',
+      'emptyBody':
+          'New live channels appear here by themselves. Pull down to refresh.',
       'noMatch': 'No channel matches your choice.',
       'resetFilters': 'Show all',
       'refresh': 'Refresh',
@@ -171,7 +173,8 @@ class StreamingStrings {
       'watched': 'حال ہی میں دیکھے',
       'offlineBanner': 'انٹرنیٹ نہیں ہے۔ آخری محفوظ فہرست دکھائی جا رہی ہے۔',
       'emptyTitle': 'ابھی کوئی چینل لائیو نہیں ہے',
-      'emptyBody': 'نئے لائیو چینل خود بخود یہاں آ جائیں گے۔ تازہ کرنے کے لیے نیچے کھینچیں۔',
+      'emptyBody':
+          'نئے لائیو چینل خود بخود یہاں آ جائیں گے۔ تازہ کرنے کے لیے نیچے کھینچیں۔',
       'noMatch': 'آپ کی چوائس کا کوئی چینل نہیں ملا۔',
       'resetFilters': 'سب دکھائیں',
       'refresh': 'تازہ کریں',
@@ -253,7 +256,8 @@ class StreamingStrings {
       'watched': 'हाल में देखे',
       'offlineBanner': 'इंटरनेट नहीं है। आख़िरी सेव की हुई सूची दिख रही है।',
       'emptyTitle': 'अभी कोई चैनल लाइव नहीं है',
-      'emptyBody': 'नए लाइव चैनल अपने-आप यहाँ आ जाएँगे। रीफ़्रेश के लिए नीचे खींचें।',
+      'emptyBody':
+          'नए लाइव चैनल अपने-आप यहाँ आ जाएँगे। रीफ़्रेश के लिए नीचे खींचें।',
       'noMatch': 'आपकी चॉइस का कोई चैनल नहीं मिला।',
       'resetFilters': 'सब दिखाएँ',
       'refresh': 'रीफ़्रेश',

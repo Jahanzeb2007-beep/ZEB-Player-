@@ -3,11 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'smart_text.dart';
 
-enum SmartFeature {
-  sleepMic,
-  sleepCamera,
-  noiseMic,
-}
+enum SmartFeature { sleepMic, sleepCamera, noiseMic }
 
 class SmartPermissionGate {
   SmartPermissionGate._();
@@ -16,19 +12,15 @@ class SmartPermissionGate {
 
   /// Shows the English explanation screen, then asks the system permission.
   /// Returns true only if the permission is granted.
-  static Future<bool> ensure(
-    BuildContext context,
-    SmartFeature feature,
-  ) async {
-    final String kind =
-        feature == SmartFeature.sleepCamera ? 'camera' : 'mic';
+  static Future<bool> ensure(BuildContext context, SmartFeature feature) async {
+    final String kind = feature == SmartFeature.sleepCamera ? 'camera' : 'mic';
 
     try {
       // Do not show the explanation again when permission is already granted.
-      final bool alreadyGranted = await _channel.invokeMethod<bool>(
-            'permissionStatus',
-            {'kind': kind},
-          ) ??
+      final bool alreadyGranted =
+          await _channel.invokeMethod<bool>('permissionStatus', {
+            'kind': kind,
+          }) ??
           false;
 
       if (alreadyGranted) return true;
@@ -85,10 +77,10 @@ class _PermissionExplanationPageState
     bool granted = false;
 
     try {
-      granted = await _channel.invokeMethod<bool>(
-            'requestPermission',
-            {'kind': widget.kind},
-          ) ??
+      granted =
+          await _channel.invokeMethod<bool>('requestPermission', {
+            'kind': widget.kind,
+          }) ??
           false;
     } on PlatformException {
       granted = false;
@@ -155,9 +147,7 @@ class _PermissionExplanationPageState
                       const SizedBox(height: 24),
                       Text(
                         _t('Title'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
+                        style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 24),
@@ -247,10 +237,9 @@ class _BulletLine extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(height: 1.45),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(height: 1.45),
           ),
         ),
       ],

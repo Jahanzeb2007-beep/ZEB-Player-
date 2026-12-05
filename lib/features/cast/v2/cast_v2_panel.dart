@@ -23,22 +23,26 @@ class CastV2Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            if (showTitle)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(castV2String('cast', language: language), style: Theme.of(context).textTheme.titleLarge),
-              ),
-            for (final d in devices)
-              ListTile(
-                title: Text(d.name),
-                subtitle: Text(d.host ?? d.protocol?.name ?? ''),
-                onTap: onSelect == null ? null : () => onSelect!(d),
-              ),
-            if (devices.isEmpty) ListTile(title: Text(castV2String('no_tv', language: language))),
-          ],
-        ),
-      );
+    child: ListView(
+      shrinkWrap: true,
+      children: [
+        if (showTitle)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              castV2String('cast', language: language),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+        for (final d in devices)
+          ListTile(
+            title: Text(d.name),
+            subtitle: Text(d.host ?? d.protocol?.name ?? ''),
+            onTap: onSelect == null ? null : () => onSelect!(d),
+          ),
+        if (devices.isEmpty)
+          ListTile(title: Text(castV2String('no_tv', language: language))),
+      ],
+    ),
+  );
 }

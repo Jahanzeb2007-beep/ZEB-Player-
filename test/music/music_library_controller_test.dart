@@ -15,32 +15,35 @@ void main() {
     expect(c.sortAscending, isTrue);
   });
 
-  test('search, sort and hidden-songs choices are remembered and tell the screen', () {
-    final MusicLibraryController c = MusicLibraryController();
-    addTearDown(c.dispose);
-    int changes = 0;
-    c.addListener(() => changes++);
+  test(
+    'search, sort and hidden-songs choices are remembered and tell the screen',
+    () {
+      final MusicLibraryController c = MusicLibraryController();
+      addTearDown(c.dispose);
+      int changes = 0;
+      c.addListener(() => changes++);
 
-    c.setSearchQuery('abc');
-    expect(c.searchQuery, 'abc');
+      c.setSearchQuery('abc');
+      expect(c.searchQuery, 'abc');
 
-    c.setSort(MusicSortField.artist);
-    expect(c.sortField, MusicSortField.artist);
-    expect(c.sortAscending, isTrue);
+      c.setSort(MusicSortField.artist);
+      expect(c.sortField, MusicSortField.artist);
+      expect(c.sortAscending, isTrue);
 
-    // Choosing the same field again flips the direction.
-    c.setSort(MusicSortField.artist);
-    expect(c.sortAscending, isFalse);
+      // Choosing the same field again flips the direction.
+      c.setSort(MusicSortField.artist);
+      expect(c.sortAscending, isFalse);
 
-    c.setSort(MusicSortField.album, ascending: false);
-    expect(c.sortField, MusicSortField.album);
-    expect(c.sortAscending, isFalse);
+      c.setSort(MusicSortField.album, ascending: false);
+      expect(c.sortField, MusicSortField.album);
+      expect(c.sortAscending, isFalse);
 
-    c.setShowHidden(true);
-    expect(c.showHidden, isTrue);
+      c.setShowHidden(true);
+      expect(c.showHidden, isTrue);
 
-    expect(changes, 5);
-  });
+      expect(changes, 5);
+    },
+  );
 
   test('cancelling a scan that never started is harmless', () {
     final MusicLibraryController c = MusicLibraryController();

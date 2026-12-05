@@ -6,7 +6,12 @@
 /// translated interface text is tracked separately (see translations_extra.dart);
 /// languages without a translation yet show English text but already use the right layout.
 class AppLanguage {
-  const AppLanguage(this.code, this.nativeName, this.englishName, {this.rtl = false});
+  const AppLanguage(
+    this.code,
+    this.nativeName,
+    this.englishName, {
+    this.rtl = false,
+  });
   final String code;
   final String nativeName;
   final String englishName;
@@ -113,6 +118,8 @@ const List<AppLanguage> kLanguages = <AppLanguage>[
 ];
 
 /// Quick lookups.
-final Map<String, AppLanguage> kLanguageByCode = {for (final l in kLanguages) l.code: l};
+final Map<String, AppLanguage> kLanguageByCode = {
+  for (final l in kLanguages) l.code: l,
+};
 
 bool isRtlCode(String code) => kLanguageByCode[code]?.rtl ?? false;

@@ -20,19 +20,25 @@ class ChannelRules {
     if ('${m['id'] ?? ''}'.trim().isEmpty) return 'no id';
     if ('${m['name'] ?? ''}'.trim().isEmpty) return 'no name';
     if (m['licensed'] != true) return 'not marked licensed';
-    if (!_iso2.hasMatch('${m['country'] ?? ''}')) return 'country must be a 2-letter ISO code like PK';
+    if (!_iso2.hasMatch('${m['country'] ?? ''}'))
+      return 'country must be a 2-letter ISO code like PK';
     if ('${m['countryName'] ?? ''}'.trim().isEmpty) return 'no country name';
     final proof = Uri.tryParse('${m['proof'] ?? ''}');
-    if (proof == null || proof.scheme != 'https' || proof.host.isEmpty) return 'no https proof page';
+    if (proof == null || proof.scheme != 'https' || proof.host.isEmpty)
+      return 'no https proof page';
     final url = Uri.tryParse('${m['url'] ?? ''}');
-    if (url == null || !url.hasAuthority || url.host.isEmpty) return 'bad stream url';
-    if (!LinkSafety.check(url).allowed) return 'blocked by the link safety filter';
+    if (url == null || !url.hasAuthority || url.host.isEmpty)
+      return 'bad stream url';
+    if (!LinkSafety.check(url).allowed)
+      return 'blocked by the link safety filter';
     // The built-in list is held to the strict security rules: https, a real domain name, no
     // programs/archives/pages, no look-alike domains. (Same gate StreamOpener applies again at play time.)
     final streamGate = StreamSecurity.vetUrl('${m['url']}', strict: true);
-    if (!streamGate.allowed) return 'stream link refused by security: ${streamGate.reason}';
+    if (!streamGate.allowed)
+      return 'stream link refused by security: ${streamGate.reason}';
     final proofGate = StreamSecurity.vetUrl('${m['proof']}', strict: true);
-    if (!proofGate.allowed) return 'proof link refused by security: ${proofGate.reason}';
+    if (!proofGate.allowed)
+      return 'proof link refused by security: ${proofGate.reason}';
     // The three-question gate: LICENCE + PUBLIC + LEGAL. One failure hides the channel.
     final gate = ChannelCompliance.firstProblem(m);
     if (gate != null) return 'compliance gate: $gate';

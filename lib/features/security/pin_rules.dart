@@ -59,7 +59,9 @@ class InMemoryPinAttemptStore implements PinAttemptStore {
   @override
   Future<PinAttemptState> load() async => _state;
   @override
-  Future<void> save(PinAttemptState state) async { _state = state; }
+  Future<void> save(PinAttemptState state) async {
+    _state = state;
+  }
 }
 
 class PinSecurityClockReading {
@@ -77,7 +79,8 @@ class PinAttemptLimiter {
     this.store, {
     DateTime Function()? now,
     required PinSecurityClock clock,
-  }) : _now = now ?? DateTime.now, _clock = clock;
+  }) : _now = now ?? DateTime.now,
+       _clock = clock;
 
   final PinAttemptStore store;
   final DateTime Function() _now;
@@ -123,13 +126,15 @@ class PinAttemptLimiter {
     final remaining = lockFor(state.failedCount);
     if (remaining == null) return null;
     final current = await _clock.read();
-    await store.save(PinAttemptState(
-      failedCount: state.failedCount,
-      lockedUntil: _now().add(remaining),
-      lockStartedElapsedMs: current.elapsedRealtimeMs,
-      lockDurationMs: remaining.inMilliseconds,
-      lockBootId: current.bootId,
-    ));
+    await store.save(
+      PinAttemptState(
+        failedCount: state.failedCount,
+        lockedUntil: _now().add(remaining),
+        lockStartedElapsedMs: current.elapsedRealtimeMs,
+        lockDurationMs: remaining.inMilliseconds,
+        lockBootId: current.bootId,
+      ),
+    );
     return remaining;
   }
 
@@ -142,16 +147,17 @@ class PinAttemptLimiter {
       return null;
     }
     final reading = await _clock.read();
-    await store.save(PinAttemptState(
-      failedCount: newCount,
-      lockedUntil: _now().add(duration),
-      lockStartedElapsedMs: reading.elapsedRealtimeMs,
-      lockDurationMs: duration.inMilliseconds,
-      lockBootId: reading.bootId,
-    ));
+    await store.save(
+      PinAttemptState(
+        failedCount: newCount,
+        lockedUntil: _now().add(duration),
+        lockStartedElapsedMs: reading.elapsedRealtimeMs,
+        lockDurationMs: duration.inMilliseconds,
+        lockBootId: reading.bootId,
+      ),
+    );
     return duration;
   }
 
   Future<void> registerSuccess() async => store.save(const PinAttemptState());
 }
-

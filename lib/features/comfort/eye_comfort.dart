@@ -26,11 +26,11 @@ class ComfortLook {
   Color get color => tint.withValues(alpha: alpha);
 
   static ComfortLook of(ComfortShade s) => switch (s) {
-        ComfortShade.daylight => const ComfortLook(Color(0xFF000000), 0.0),
-        ComfortShade.indoor => const ComfortLook(Color(0xFF7A3E00), 0.07),
-        ComfortShade.evening => const ComfortLook(Color(0xFF6B2F00), 0.15),
-        ComfortShade.night => const ComfortLook(Color(0xFF4A1E00), 0.26),
-      };
+    ComfortShade.daylight => const ComfortLook(Color(0xFF000000), 0.0),
+    ComfortShade.indoor => const ComfortLook(Color(0xFF7A3E00), 0.07),
+    ComfortShade.evening => const ComfortLook(Color(0xFF6B2F00), 0.15),
+    ComfortShade.night => const ComfortLook(Color(0xFF4A1E00), 0.26),
+  };
 }
 
 class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
@@ -55,18 +55,18 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
   static ComfortShade shadeForLux(double lux, ComfortShade previous) {
     if (lux.isNaN || lux < 0) return previous;
     double limit(ComfortShade s) => switch (s) {
-          ComfortShade.daylight => luxDaylight,
-          ComfortShade.indoor => luxIndoor,
-          ComfortShade.evening => luxEvening,
-          ComfortShade.night => 0,
-        };
+      ComfortShade.daylight => luxDaylight,
+      ComfortShade.indoor => luxIndoor,
+      ComfortShade.evening => luxEvening,
+      ComfortShade.night => 0,
+    };
     final raw = lux >= luxDaylight
         ? ComfortShade.daylight
         : lux >= luxIndoor
-            ? ComfortShade.indoor
-            : lux >= luxEvening
-                ? ComfortShade.evening
-                : ComfortShade.night;
+        ? ComfortShade.indoor
+        : lux >= luxEvening
+        ? ComfortShade.evening
+        : ComfortShade.night;
     if (raw == previous) return previous;
     if (raw.index < previous.index) {
       // Brighter room: must be clearly above the limit of the brighter shade.
@@ -133,7 +133,9 @@ class EyeComfort extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_started || !_on || _disposed) return;
     if (state == AppLifecycleState.resumed) {
-      unawaited(_ch.invokeMethod<bool>('start').catchError((Object _) => false));
+      unawaited(
+        _ch.invokeMethod<bool>('start').catchError((Object _) => false),
+      );
     }
   }
 

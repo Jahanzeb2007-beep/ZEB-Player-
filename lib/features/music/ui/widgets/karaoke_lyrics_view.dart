@@ -80,12 +80,14 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
         }
         return;
       }
-      unawaited(Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.38,
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-      ));
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.38,
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+        ),
+      );
     });
   }
 
@@ -137,8 +139,9 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
               listenable: widget.player,
               builder: (BuildContext context, _) {
                 final int posMs = widget.player.position.inMilliseconds;
-                final int activeIdx =
-                    _doc.activeLineIndex(widget.player.position);
+                final int activeIdx = _doc.activeLineIndex(
+                  widget.player.position,
+                );
                 if (activeIdx != _lastActive) {
                   _lastActive = activeIdx;
                   _followActive(activeIdx);
@@ -191,8 +194,10 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
     if (isActive && _karaoke && line.timestamp != null) {
       // Line timestamps are stored without the [offset:] tag, so shift the
       // playback position instead (same rule activeLineIndex uses).
-      final double target =
-          line.karaokeProgress(posMs - _doc.offsetMs, _nextStartMs(i));
+      final double target = line.karaokeProgress(
+        posMs - _doc.offsetMs,
+        _nextStartMs(i),
+      );
       text = TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: target, end: target),
         duration: const Duration(milliseconds: 260),
@@ -235,7 +240,9 @@ class _KaraokeLyricsViewState extends State<KaraokeLyricsView> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: line.timestamp != null
-          ? () => widget.player.seek(line.timestamp! + Duration(milliseconds: _doc.offsetMs))
+          ? () => widget.player.seek(
+              line.timestamp! + Duration(milliseconds: _doc.offsetMs),
+            )
           : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

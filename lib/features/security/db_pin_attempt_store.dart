@@ -26,21 +26,29 @@ class DbPinAttemptStore implements PinAttemptStore {
 
   @override
   Future<void> save(PinAttemptState state) => db.savePinAttempt(
-        state.failedCount, state.lockedUntil?.millisecondsSinceEpoch,
-        lockStartedElapsedMs: state.lockStartedElapsedMs,
-        lockDurationMs: state.lockDurationMs,
-        lockBootId: state.lockBootId,
-      );
+    state.failedCount,
+    state.lockedUntil?.millisecondsSinceEpoch,
+    lockStartedElapsedMs: state.lockStartedElapsedMs,
+    lockDurationMs: state.lockDurationMs,
+    lockBootId: state.lockBootId,
+  );
 }
 
 class NativePinSecurityClock implements PinSecurityClock {
   static const MethodChannel _channel = MethodChannel('zeb/system');
   @override
   Future<PinSecurityClockReading> read() async {
-    final value = await _channel.invokeMapMethod<String, dynamic>('securityClock');
-    if (value == null || value['elapsedRealtimeMs'] is! int || value['bootId'] is! String) {
+    final value = await _channel.invokeMapMethod<String, dynamic>(
+      'securityClock',
+    );
+    if (value == null ||
+        value['elapsedRealtimeMs'] is! int ||
+        value['bootId'] is! String) {
       throw StateError('Native security clock unavailable.');
     }
-    return PinSecurityClockReading(value['elapsedRealtimeMs'] as int, value['bootId'] as String);
+    return PinSecurityClockReading(
+      value['elapsedRealtimeMs'] as int,
+      value['bootId'] as String,
+    );
   }
 }

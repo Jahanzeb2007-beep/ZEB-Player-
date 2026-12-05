@@ -30,7 +30,7 @@ class MusicMiniPlayer extends StatelessWidget {
         final SongItem? song = player.currentSong;
         final double progress = player.duration.inMilliseconds > 0
             ? (player.position.inMilliseconds / player.duration.inMilliseconds)
-                .clamp(0.0, 1.0)
+                  .clamp(0.0, 1.0)
             : 0.0;
 
         return Material(
@@ -65,8 +65,10 @@ class MusicMiniPlayer extends StatelessWidget {
                             color: cs.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Icon(Icons.audiotrack_rounded,
-                              color: cs.onSurfaceVariant),
+                          child: Icon(
+                            Icons.audiotrack_rounded,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -86,9 +88,7 @@ class MusicMiniPlayer extends StatelessWidget {
                                   : str.t('tapSongToPlay'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: cs.onSurfaceVariant),
                             ),
                           ],

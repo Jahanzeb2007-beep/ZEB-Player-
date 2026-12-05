@@ -12,68 +12,105 @@ class $OwnerProfileTable extends OwnerProfile
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
   @override
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _phone1Meta = const VerificationMeta('phone1');
   @override
   late final GeneratedColumn<String> phone1 = GeneratedColumn<String>(
-      'phone1', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'phone1',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _phone2Meta = const VerificationMeta('phone2');
   @override
   late final GeneratedColumn<String> phone2 = GeneratedColumn<String>(
-      'phone2', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _dateOfBirthMeta =
-      const VerificationMeta('dateOfBirth');
+    'phone2',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateOfBirthMeta = const VerificationMeta(
+    'dateOfBirth',
+  );
   @override
   late final GeneratedColumn<String> dateOfBirth = GeneratedColumn<String>(
-      'date_of_birth', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _idMaskedMeta =
-      const VerificationMeta('idMasked');
+    'date_of_birth',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMaskedMeta = const VerificationMeta(
+    'idMasked',
+  );
   @override
   late final GeneratedColumn<String> idMasked = GeneratedColumn<String>(
-      'id_masked', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'id_masked',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
-      'notes', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _updatedAtMeta =
-      const VerificationMeta('updatedAt');
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-      'updated_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        id,
-        displayName,
-        phone1,
-        phone2,
-        dateOfBirth,
-        idMasked,
-        notes,
-        updatedAt
-      ];
+    id,
+    displayName,
+    phone1,
+    phone2,
+    dateOfBirth,
+    idMasked,
+    notes,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'owner_profile';
   @override
-  VerificationContext validateIntegrity(Insertable<OwnerProfileRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<OwnerProfileRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -81,35 +118,51 @@ class $OwnerProfileTable extends OwnerProfile
     }
     if (data.containsKey('display_name')) {
       context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
           _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
+        ),
+      );
     }
     if (data.containsKey('phone1')) {
-      context.handle(_phone1Meta,
-          phone1.isAcceptableOrUnknown(data['phone1']!, _phone1Meta));
+      context.handle(
+        _phone1Meta,
+        phone1.isAcceptableOrUnknown(data['phone1']!, _phone1Meta),
+      );
     }
     if (data.containsKey('phone2')) {
-      context.handle(_phone2Meta,
-          phone2.isAcceptableOrUnknown(data['phone2']!, _phone2Meta));
+      context.handle(
+        _phone2Meta,
+        phone2.isAcceptableOrUnknown(data['phone2']!, _phone2Meta),
+      );
     }
     if (data.containsKey('date_of_birth')) {
       context.handle(
+        _dateOfBirthMeta,
+        dateOfBirth.isAcceptableOrUnknown(
+          data['date_of_birth']!,
           _dateOfBirthMeta,
-          dateOfBirth.isAcceptableOrUnknown(
-              data['date_of_birth']!, _dateOfBirthMeta));
+        ),
+      );
     }
     if (data.containsKey('id_masked')) {
-      context.handle(_idMaskedMeta,
-          idMasked.isAcceptableOrUnknown(data['id_masked']!, _idMaskedMeta));
+      context.handle(
+        _idMaskedMeta,
+        idMasked.isAcceptableOrUnknown(data['id_masked']!, _idMaskedMeta),
+      );
     }
     if (data.containsKey('notes')) {
       context.handle(
-          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
     }
     if (data.containsKey('updated_at')) {
-      context.handle(_updatedAtMeta,
-          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
     }
     return context;
   }
@@ -120,22 +173,38 @@ class $OwnerProfileTable extends OwnerProfile
   OwnerProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return OwnerProfileRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name']),
-      phone1: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}phone1']),
-      phone2: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}phone2']),
-      dateOfBirth: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}date_of_birth']),
-      idMasked: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}id_masked']),
-      notes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notes']),
-      updatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      phone1: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone1'],
+      ),
+      phone2: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone2'],
+      ),
+      dateOfBirth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_of_birth'],
+      ),
+      idMasked: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_masked'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -156,15 +225,16 @@ class OwnerProfileRow extends DataClass implements Insertable<OwnerProfileRow> {
   final String? idMasked;
   final String? notes;
   final DateTime updatedAt;
-  const OwnerProfileRow(
-      {required this.id,
-      this.displayName,
-      this.phone1,
-      this.phone2,
-      this.dateOfBirth,
-      this.idMasked,
-      this.notes,
-      required this.updatedAt});
+  const OwnerProfileRow({
+    required this.id,
+    this.displayName,
+    this.phone1,
+    this.phone2,
+    this.dateOfBirth,
+    this.idMasked,
+    this.notes,
+    required this.updatedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -197,24 +267,29 @@ class OwnerProfileRow extends DataClass implements Insertable<OwnerProfileRow> {
       displayName: displayName == null && nullToAbsent
           ? const Value.absent()
           : Value(displayName),
-      phone1:
-          phone1 == null && nullToAbsent ? const Value.absent() : Value(phone1),
-      phone2:
-          phone2 == null && nullToAbsent ? const Value.absent() : Value(phone2),
+      phone1: phone1 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone1),
+      phone2: phone2 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone2),
       dateOfBirth: dateOfBirth == null && nullToAbsent
           ? const Value.absent()
           : Value(dateOfBirth),
       idMasked: idMasked == null && nullToAbsent
           ? const Value.absent()
           : Value(idMasked),
-      notes:
-          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory OwnerProfileRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory OwnerProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return OwnerProfileRow(
       id: serializer.fromJson<int>(json['id']),
@@ -242,34 +317,36 @@ class OwnerProfileRow extends DataClass implements Insertable<OwnerProfileRow> {
     };
   }
 
-  OwnerProfileRow copyWith(
-          {int? id,
-          Value<String?> displayName = const Value.absent(),
-          Value<String?> phone1 = const Value.absent(),
-          Value<String?> phone2 = const Value.absent(),
-          Value<String?> dateOfBirth = const Value.absent(),
-          Value<String?> idMasked = const Value.absent(),
-          Value<String?> notes = const Value.absent(),
-          DateTime? updatedAt}) =>
-      OwnerProfileRow(
-        id: id ?? this.id,
-        displayName: displayName.present ? displayName.value : this.displayName,
-        phone1: phone1.present ? phone1.value : this.phone1,
-        phone2: phone2.present ? phone2.value : this.phone2,
-        dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
-        idMasked: idMasked.present ? idMasked.value : this.idMasked,
-        notes: notes.present ? notes.value : this.notes,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  OwnerProfileRow copyWith({
+    int? id,
+    Value<String?> displayName = const Value.absent(),
+    Value<String?> phone1 = const Value.absent(),
+    Value<String?> phone2 = const Value.absent(),
+    Value<String?> dateOfBirth = const Value.absent(),
+    Value<String?> idMasked = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    DateTime? updatedAt,
+  }) => OwnerProfileRow(
+    id: id ?? this.id,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    phone1: phone1.present ? phone1.value : this.phone1,
+    phone2: phone2.present ? phone2.value : this.phone2,
+    dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
+    idMasked: idMasked.present ? idMasked.value : this.idMasked,
+    notes: notes.present ? notes.value : this.notes,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
   OwnerProfileRow copyWithCompanion(OwnerProfileCompanion data) {
     return OwnerProfileRow(
       id: data.id.present ? data.id.value : this.id,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
       phone1: data.phone1.present ? data.phone1.value : this.phone1,
       phone2: data.phone2.present ? data.phone2.value : this.phone2,
-      dateOfBirth:
-          data.dateOfBirth.present ? data.dateOfBirth.value : this.dateOfBirth,
+      dateOfBirth: data.dateOfBirth.present
+          ? data.dateOfBirth.value
+          : this.dateOfBirth,
       idMasked: data.idMasked.present ? data.idMasked.value : this.idMasked,
       notes: data.notes.present ? data.notes.value : this.notes,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -293,7 +370,15 @@ class OwnerProfileRow extends DataClass implements Insertable<OwnerProfileRow> {
 
   @override
   int get hashCode => Object.hash(
-      id, displayName, phone1, phone2, dateOfBirth, idMasked, notes, updatedAt);
+    id,
+    displayName,
+    phone1,
+    phone2,
+    dateOfBirth,
+    idMasked,
+    notes,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -359,15 +444,16 @@ class OwnerProfileCompanion extends UpdateCompanion<OwnerProfileRow> {
     });
   }
 
-  OwnerProfileCompanion copyWith(
-      {Value<int>? id,
-      Value<String?>? displayName,
-      Value<String?>? phone1,
-      Value<String?>? phone2,
-      Value<String?>? dateOfBirth,
-      Value<String?>? idMasked,
-      Value<String?>? notes,
-      Value<DateTime>? updatedAt}) {
+  OwnerProfileCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? displayName,
+    Value<String?>? phone1,
+    Value<String?>? phone2,
+    Value<String?>? dateOfBirth,
+    Value<String?>? idMasked,
+    Value<String?>? notes,
+    Value<DateTime>? updatedAt,
+  }) {
     return OwnerProfileCompanion(
       id: id ?? this.id,
       displayName: displayName ?? this.displayName,
@@ -435,23 +521,36 @@ class $VaultFoldersTable extends VaultFolders
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _parentIdMeta =
-      const VerificationMeta('parentId');
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
   @override
   late final GeneratedColumn<int> parentId = GeneratedColumn<int>(
-      'parent_id', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [id, name, parentId];
   @override
@@ -460,8 +559,10 @@ class $VaultFoldersTable extends VaultFolders
   String get actualTableName => $name;
   static const String $name = 'vault_folders';
   @override
-  VerificationContext validateIntegrity(Insertable<VaultFolderRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<VaultFolderRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -469,13 +570,17 @@ class $VaultFoldersTable extends VaultFolders
     }
     if (data.containsKey('name')) {
       context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('parent_id')) {
-      context.handle(_parentIdMeta,
-          parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta));
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
     }
     return context;
   }
@@ -486,12 +591,18 @@ class $VaultFoldersTable extends VaultFolders
   VaultFolderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return VaultFolderRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      parentId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}parent_id']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parent_id'],
+      ),
     );
   }
 
@@ -527,8 +638,10 @@ class VaultFolderRow extends DataClass implements Insertable<VaultFolderRow> {
     );
   }
 
-  factory VaultFolderRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory VaultFolderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return VaultFolderRow(
       id: serializer.fromJson<int>(json['id']),
@@ -546,15 +659,15 @@ class VaultFolderRow extends DataClass implements Insertable<VaultFolderRow> {
     };
   }
 
-  VaultFolderRow copyWith(
-          {int? id,
-          String? name,
-          Value<int?> parentId = const Value.absent()}) =>
-      VaultFolderRow(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        parentId: parentId.present ? parentId.value : this.parentId,
-      );
+  VaultFolderRow copyWith({
+    int? id,
+    String? name,
+    Value<int?> parentId = const Value.absent(),
+  }) => VaultFolderRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    parentId: parentId.present ? parentId.value : this.parentId,
+  );
   VaultFolderRow copyWithCompanion(VaultFoldersCompanion data) {
     return VaultFolderRow(
       id: data.id.present ? data.id.value : this.id,
@@ -610,8 +723,11 @@ class VaultFoldersCompanion extends UpdateCompanion<VaultFolderRow> {
     });
   }
 
-  VaultFoldersCompanion copyWith(
-      {Value<int>? id, Value<String>? name, Value<int?>? parentId}) {
+  VaultFoldersCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int?>? parentId,
+  }) {
     return VaultFoldersCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -654,86 +770,126 @@ class $VaultItemsTable extends VaultItems
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _originalPathMeta =
-      const VerificationMeta('originalPath');
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _originalPathMeta = const VerificationMeta(
+    'originalPath',
+  );
   @override
   late final GeneratedColumn<String> originalPath = GeneratedColumn<String>(
-      'original_path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _hiddenPathMeta =
-      const VerificationMeta('hiddenPath');
+    'original_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hiddenPathMeta = const VerificationMeta(
+    'hiddenPath',
+  );
   @override
   late final GeneratedColumn<String> hiddenPath = GeneratedColumn<String>(
-      'hidden_path', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _displayNameMeta =
-      const VerificationMeta('displayName');
+    'hidden_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
   @override
   late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-      'display_name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
   late final GeneratedColumn<String> type = GeneratedColumn<String>(
-      'type', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('video'));
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('video'),
+  );
   static const VerificationMeta _sizeMeta = const VerificationMeta('size');
   @override
   late final GeneratedColumn<int> size = GeneratedColumn<int>(
-      'size', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _hashMeta = const VerificationMeta('hash');
   @override
   late final GeneratedColumn<String> hash = GeneratedColumn<String>(
-      'hash', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _hiddenAtMeta =
-      const VerificationMeta('hiddenAt');
+    'hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hiddenAtMeta = const VerificationMeta(
+    'hiddenAt',
+  );
   @override
   late final GeneratedColumn<DateTime> hiddenAt = GeneratedColumn<DateTime>(
-      'hidden_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  static const VerificationMeta _folderIdMeta =
-      const VerificationMeta('folderId');
+    'hidden_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
   @override
   late final GeneratedColumn<int> folderId = GeneratedColumn<int>(
-      'folder_id', aliasedName, true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES vault_folders (id)'));
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES vault_folders (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        id,
-        originalPath,
-        hiddenPath,
-        displayName,
-        type,
-        size,
-        hash,
-        hiddenAt,
-        folderId
-      ];
+    id,
+    originalPath,
+    hiddenPath,
+    displayName,
+    type,
+    size,
+    hash,
+    hiddenAt,
+    folderId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'vault_items';
   @override
-  VerificationContext validateIntegrity(Insertable<VaultItemRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<VaultItemRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -741,47 +897,63 @@ class $VaultItemsTable extends VaultItems
     }
     if (data.containsKey('original_path')) {
       context.handle(
+        _originalPathMeta,
+        originalPath.isAcceptableOrUnknown(
+          data['original_path']!,
           _originalPathMeta,
-          originalPath.isAcceptableOrUnknown(
-              data['original_path']!, _originalPathMeta));
+        ),
+      );
     } else if (isInserting) {
       context.missing(_originalPathMeta);
     }
     if (data.containsKey('hidden_path')) {
       context.handle(
-          _hiddenPathMeta,
-          hiddenPath.isAcceptableOrUnknown(
-              data['hidden_path']!, _hiddenPathMeta));
+        _hiddenPathMeta,
+        hiddenPath.isAcceptableOrUnknown(data['hidden_path']!, _hiddenPathMeta),
+      );
     } else if (isInserting) {
       context.missing(_hiddenPathMeta);
     }
     if (data.containsKey('display_name')) {
       context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
           _displayNameMeta,
-          displayName.isAcceptableOrUnknown(
-              data['display_name']!, _displayNameMeta));
+        ),
+      );
     } else if (isInserting) {
       context.missing(_displayNameMeta);
     }
     if (data.containsKey('type')) {
       context.handle(
-          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
     }
     if (data.containsKey('size')) {
       context.handle(
-          _sizeMeta, size.isAcceptableOrUnknown(data['size']!, _sizeMeta));
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
     }
     if (data.containsKey('hash')) {
       context.handle(
-          _hashMeta, hash.isAcceptableOrUnknown(data['hash']!, _hashMeta));
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
     }
     if (data.containsKey('hidden_at')) {
-      context.handle(_hiddenAtMeta,
-          hiddenAt.isAcceptableOrUnknown(data['hidden_at']!, _hiddenAtMeta));
+      context.handle(
+        _hiddenAtMeta,
+        hiddenAt.isAcceptableOrUnknown(data['hidden_at']!, _hiddenAtMeta),
+      );
     }
     if (data.containsKey('folder_id')) {
-      context.handle(_folderIdMeta,
-          folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta));
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
     }
     return context;
   }
@@ -792,24 +964,42 @@ class $VaultItemsTable extends VaultItems
   VaultItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return VaultItemRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      originalPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}original_path'])!,
-      hiddenPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}hidden_path'])!,
-      displayName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}display_name'])!,
-      type: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
-      size: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}size'])!,
-      hash: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}hash']),
-      hiddenAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}hidden_at'])!,
-      folderId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}folder_id']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      originalPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_path'],
+      )!,
+      hiddenPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hidden_path'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      ),
+      hiddenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}hidden_at'],
+      )!,
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}folder_id'],
+      ),
     );
   }
 
@@ -829,16 +1019,17 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
   final String? hash;
   final DateTime hiddenAt;
   final int? folderId;
-  const VaultItemRow(
-      {required this.id,
-      required this.originalPath,
-      required this.hiddenPath,
-      required this.displayName,
-      required this.type,
-      required this.size,
-      this.hash,
-      required this.hiddenAt,
-      this.folderId});
+  const VaultItemRow({
+    required this.id,
+    required this.originalPath,
+    required this.hiddenPath,
+    required this.displayName,
+    required this.type,
+    required this.size,
+    this.hash,
+    required this.hiddenAt,
+    this.folderId,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -874,8 +1065,10 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     );
   }
 
-  factory VaultItemRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory VaultItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return VaultItemRow(
       id: serializer.fromJson<int>(json['id']),
@@ -905,37 +1098,39 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
     };
   }
 
-  VaultItemRow copyWith(
-          {int? id,
-          String? originalPath,
-          String? hiddenPath,
-          String? displayName,
-          String? type,
-          int? size,
-          Value<String?> hash = const Value.absent(),
-          DateTime? hiddenAt,
-          Value<int?> folderId = const Value.absent()}) =>
-      VaultItemRow(
-        id: id ?? this.id,
-        originalPath: originalPath ?? this.originalPath,
-        hiddenPath: hiddenPath ?? this.hiddenPath,
-        displayName: displayName ?? this.displayName,
-        type: type ?? this.type,
-        size: size ?? this.size,
-        hash: hash.present ? hash.value : this.hash,
-        hiddenAt: hiddenAt ?? this.hiddenAt,
-        folderId: folderId.present ? folderId.value : this.folderId,
-      );
+  VaultItemRow copyWith({
+    int? id,
+    String? originalPath,
+    String? hiddenPath,
+    String? displayName,
+    String? type,
+    int? size,
+    Value<String?> hash = const Value.absent(),
+    DateTime? hiddenAt,
+    Value<int?> folderId = const Value.absent(),
+  }) => VaultItemRow(
+    id: id ?? this.id,
+    originalPath: originalPath ?? this.originalPath,
+    hiddenPath: hiddenPath ?? this.hiddenPath,
+    displayName: displayName ?? this.displayName,
+    type: type ?? this.type,
+    size: size ?? this.size,
+    hash: hash.present ? hash.value : this.hash,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
+    folderId: folderId.present ? folderId.value : this.folderId,
+  );
   VaultItemRow copyWithCompanion(VaultItemsCompanion data) {
     return VaultItemRow(
       id: data.id.present ? data.id.value : this.id,
       originalPath: data.originalPath.present
           ? data.originalPath.value
           : this.originalPath,
-      hiddenPath:
-          data.hiddenPath.present ? data.hiddenPath.value : this.hiddenPath,
-      displayName:
-          data.displayName.present ? data.displayName.value : this.displayName,
+      hiddenPath: data.hiddenPath.present
+          ? data.hiddenPath.value
+          : this.hiddenPath,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
       type: data.type.present ? data.type.value : this.type,
       size: data.size.present ? data.size.value : this.size,
       hash: data.hash.present ? data.hash.value : this.hash,
@@ -961,8 +1156,17 @@ class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, originalPath, hiddenPath, displayName,
-      type, size, hash, hiddenAt, folderId);
+  int get hashCode => Object.hash(
+    id,
+    originalPath,
+    hiddenPath,
+    displayName,
+    type,
+    size,
+    hash,
+    hiddenAt,
+    folderId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1009,9 +1213,9 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     this.hash = const Value.absent(),
     this.hiddenAt = const Value.absent(),
     this.folderId = const Value.absent(),
-  })  : originalPath = Value(originalPath),
-        hiddenPath = Value(hiddenPath),
-        displayName = Value(displayName);
+  }) : originalPath = Value(originalPath),
+       hiddenPath = Value(hiddenPath),
+       displayName = Value(displayName);
   static Insertable<VaultItemRow> custom({
     Expression<int>? id,
     Expression<String>? originalPath,
@@ -1036,16 +1240,17 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
     });
   }
 
-  VaultItemsCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? originalPath,
-      Value<String>? hiddenPath,
-      Value<String>? displayName,
-      Value<String>? type,
-      Value<int>? size,
-      Value<String?>? hash,
-      Value<DateTime>? hiddenAt,
-      Value<int?>? folderId}) {
+  VaultItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? originalPath,
+    Value<String>? hiddenPath,
+    Value<String>? displayName,
+    Value<String>? type,
+    Value<int>? size,
+    Value<String?>? hash,
+    Value<DateTime>? hiddenAt,
+    Value<int?>? folderId,
+  }) {
     return VaultItemsCompanion(
       id: id ?? this.id,
       originalPath: originalPath ?? this.originalPath,
@@ -1118,75 +1323,112 @@ class $RecoveryMetaTable extends RecoveryMeta
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-      'kind', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _saltMeta = const VerificationMeta('salt');
   @override
   late final GeneratedColumn<Uint8List> salt = GeneratedColumn<Uint8List>(
-      'salt', aliasedName, false,
-      type: DriftSqlType.blob, requiredDuringInsert: true);
-  static const VerificationMeta _verifierMeta =
-      const VerificationMeta('verifier');
+    'salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verifierMeta = const VerificationMeta(
+    'verifier',
+  );
   @override
   late final GeneratedColumn<Uint8List> verifier = GeneratedColumn<Uint8List>(
-      'verifier', aliasedName, false,
-      type: DriftSqlType.blob, requiredDuringInsert: true);
-  static const VerificationMeta _iterationsMeta =
-      const VerificationMeta('iterations');
+    'verifier',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iterationsMeta = const VerificationMeta(
+    'iterations',
+  );
   @override
   late final GeneratedColumn<int> iterations = GeneratedColumn<int>(
-      'iterations', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _createdAtMeta =
-      const VerificationMeta('createdAt');
+    'iterations',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-      'created_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
-  List<GeneratedColumn> get $columns =>
-      [kind, salt, verifier, iterations, createdAt];
+  List<GeneratedColumn> get $columns => [
+    kind,
+    salt,
+    verifier,
+    iterations,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'recovery_meta';
   @override
-  VerificationContext validateIntegrity(Insertable<RecoveryMetaRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<RecoveryMetaRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('kind')) {
       context.handle(
-          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('salt')) {
       context.handle(
-          _saltMeta, salt.isAcceptableOrUnknown(data['salt']!, _saltMeta));
+        _saltMeta,
+        salt.isAcceptableOrUnknown(data['salt']!, _saltMeta),
+      );
     } else if (isInserting) {
       context.missing(_saltMeta);
     }
     if (data.containsKey('verifier')) {
-      context.handle(_verifierMeta,
-          verifier.isAcceptableOrUnknown(data['verifier']!, _verifierMeta));
+      context.handle(
+        _verifierMeta,
+        verifier.isAcceptableOrUnknown(data['verifier']!, _verifierMeta),
+      );
     } else if (isInserting) {
       context.missing(_verifierMeta);
     }
     if (data.containsKey('iterations')) {
       context.handle(
-          _iterationsMeta,
-          iterations.isAcceptableOrUnknown(
-              data['iterations']!, _iterationsMeta));
+        _iterationsMeta,
+        iterations.isAcceptableOrUnknown(data['iterations']!, _iterationsMeta),
+      );
     } else if (isInserting) {
       context.missing(_iterationsMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(_createdAtMeta,
-          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
     }
     return context;
   }
@@ -1197,16 +1439,26 @@ class $RecoveryMetaTable extends RecoveryMeta
   RecoveryMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RecoveryMetaRow(
-      kind: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
-      salt: attachedDatabase.typeMapping
-          .read(DriftSqlType.blob, data['${effectivePrefix}salt'])!,
-      verifier: attachedDatabase.typeMapping
-          .read(DriftSqlType.blob, data['${effectivePrefix}verifier'])!,
-      iterations: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}iterations'])!,
-      createdAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      salt: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}salt'],
+      )!,
+      verifier: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}verifier'],
+      )!,
+      iterations: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}iterations'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
     );
   }
 
@@ -1225,12 +1477,13 @@ class RecoveryMetaRow extends DataClass implements Insertable<RecoveryMetaRow> {
   final Uint8List verifier;
   final int iterations;
   final DateTime createdAt;
-  const RecoveryMetaRow(
-      {required this.kind,
-      required this.salt,
-      required this.verifier,
-      required this.iterations,
-      required this.createdAt});
+  const RecoveryMetaRow({
+    required this.kind,
+    required this.salt,
+    required this.verifier,
+    required this.iterations,
+    required this.createdAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1252,8 +1505,10 @@ class RecoveryMetaRow extends DataClass implements Insertable<RecoveryMetaRow> {
     );
   }
 
-  factory RecoveryMetaRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory RecoveryMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RecoveryMetaRow(
       kind: serializer.fromJson<String>(json['kind']),
@@ -1275,26 +1530,27 @@ class RecoveryMetaRow extends DataClass implements Insertable<RecoveryMetaRow> {
     };
   }
 
-  RecoveryMetaRow copyWith(
-          {String? kind,
-          Uint8List? salt,
-          Uint8List? verifier,
-          int? iterations,
-          DateTime? createdAt}) =>
-      RecoveryMetaRow(
-        kind: kind ?? this.kind,
-        salt: salt ?? this.salt,
-        verifier: verifier ?? this.verifier,
-        iterations: iterations ?? this.iterations,
-        createdAt: createdAt ?? this.createdAt,
-      );
+  RecoveryMetaRow copyWith({
+    String? kind,
+    Uint8List? salt,
+    Uint8List? verifier,
+    int? iterations,
+    DateTime? createdAt,
+  }) => RecoveryMetaRow(
+    kind: kind ?? this.kind,
+    salt: salt ?? this.salt,
+    verifier: verifier ?? this.verifier,
+    iterations: iterations ?? this.iterations,
+    createdAt: createdAt ?? this.createdAt,
+  );
   RecoveryMetaRow copyWithCompanion(RecoveryMetaCompanion data) {
     return RecoveryMetaRow(
       kind: data.kind.present ? data.kind.value : this.kind,
       salt: data.salt.present ? data.salt.value : this.salt,
       verifier: data.verifier.present ? data.verifier.value : this.verifier,
-      iterations:
-          data.iterations.present ? data.iterations.value : this.iterations,
+      iterations: data.iterations.present
+          ? data.iterations.value
+          : this.iterations,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1312,8 +1568,13 @@ class RecoveryMetaRow extends DataClass implements Insertable<RecoveryMetaRow> {
   }
 
   @override
-  int get hashCode => Object.hash(kind, $driftBlobEquality.hash(salt),
-      $driftBlobEquality.hash(verifier), iterations, createdAt);
+  int get hashCode => Object.hash(
+    kind,
+    $driftBlobEquality.hash(salt),
+    $driftBlobEquality.hash(verifier),
+    iterations,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1347,10 +1608,10 @@ class RecoveryMetaCompanion extends UpdateCompanion<RecoveryMetaRow> {
     required int iterations,
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  })  : kind = Value(kind),
-        salt = Value(salt),
-        verifier = Value(verifier),
-        iterations = Value(iterations);
+  }) : kind = Value(kind),
+       salt = Value(salt),
+       verifier = Value(verifier),
+       iterations = Value(iterations);
   static Insertable<RecoveryMetaRow> custom({
     Expression<String>? kind,
     Expression<Uint8List>? salt,
@@ -1369,13 +1630,14 @@ class RecoveryMetaCompanion extends UpdateCompanion<RecoveryMetaRow> {
     });
   }
 
-  RecoveryMetaCompanion copyWith(
-      {Value<String>? kind,
-      Value<Uint8List>? salt,
-      Value<Uint8List>? verifier,
-      Value<int>? iterations,
-      Value<DateTime>? createdAt,
-      Value<int>? rowid}) {
+  RecoveryMetaCompanion copyWith({
+    Value<String>? kind,
+    Value<Uint8List>? salt,
+    Value<Uint8List>? verifier,
+    Value<int>? iterations,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
     return RecoveryMetaCompanion(
       kind: kind ?? this.kind,
       salt: salt ?? this.salt,
@@ -1433,57 +1695,86 @@ class $PinAttemptsTable extends PinAttempts
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _failedCountMeta =
-      const VerificationMeta('failedCount');
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failedCountMeta = const VerificationMeta(
+    'failedCount',
+  );
   @override
   late final GeneratedColumn<int> failedCount = GeneratedColumn<int>(
-      'failed_count', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _lockedUntilMsMeta =
-      const VerificationMeta('lockedUntilMs');
+    'failed_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lockedUntilMsMeta = const VerificationMeta(
+    'lockedUntilMs',
+  );
   @override
   late final GeneratedColumn<int> lockedUntilMs = GeneratedColumn<int>(
-      'locked_until_ms', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+    'locked_until_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lockStartedElapsedMsMeta =
       const VerificationMeta('lockStartedElapsedMs');
   @override
   late final GeneratedColumn<int> lockStartedElapsedMs = GeneratedColumn<int>(
-      'lock_started_elapsed_ms', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _lockDurationMsMeta =
-      const VerificationMeta('lockDurationMs');
+    'lock_started_elapsed_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lockDurationMsMeta = const VerificationMeta(
+    'lockDurationMs',
+  );
   @override
   late final GeneratedColumn<int> lockDurationMs = GeneratedColumn<int>(
-      'lock_duration_ms', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _lockBootIdMeta =
-      const VerificationMeta('lockBootId');
+    'lock_duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lockBootIdMeta = const VerificationMeta(
+    'lockBootId',
+  );
   @override
   late final GeneratedColumn<String> lockBootId = GeneratedColumn<String>(
-      'lock_boot_id', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+    'lock_boot_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
-        id,
-        failedCount,
-        lockedUntilMs,
-        lockStartedElapsedMs,
-        lockDurationMs,
-        lockBootId
-      ];
+    id,
+    failedCount,
+    lockedUntilMs,
+    lockStartedElapsedMs,
+    lockDurationMs,
+    lockBootId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'pin_attempts';
   @override
-  VerificationContext validateIntegrity(Insertable<PinAttemptRow> instance,
-      {bool isInserting = false}) {
+  VerificationContext validateIntegrity(
+    Insertable<PinAttemptRow> instance, {
+    bool isInserting = false,
+  }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -1491,33 +1782,48 @@ class $PinAttemptsTable extends PinAttempts
     }
     if (data.containsKey('failed_count')) {
       context.handle(
+        _failedCountMeta,
+        failedCount.isAcceptableOrUnknown(
+          data['failed_count']!,
           _failedCountMeta,
-          failedCount.isAcceptableOrUnknown(
-              data['failed_count']!, _failedCountMeta));
+        ),
+      );
     }
     if (data.containsKey('locked_until_ms')) {
       context.handle(
+        _lockedUntilMsMeta,
+        lockedUntilMs.isAcceptableOrUnknown(
+          data['locked_until_ms']!,
           _lockedUntilMsMeta,
-          lockedUntilMs.isAcceptableOrUnknown(
-              data['locked_until_ms']!, _lockedUntilMsMeta));
+        ),
+      );
     }
     if (data.containsKey('lock_started_elapsed_ms')) {
       context.handle(
+        _lockStartedElapsedMsMeta,
+        lockStartedElapsedMs.isAcceptableOrUnknown(
+          data['lock_started_elapsed_ms']!,
           _lockStartedElapsedMsMeta,
-          lockStartedElapsedMs.isAcceptableOrUnknown(
-              data['lock_started_elapsed_ms']!, _lockStartedElapsedMsMeta));
+        ),
+      );
     }
     if (data.containsKey('lock_duration_ms')) {
       context.handle(
+        _lockDurationMsMeta,
+        lockDurationMs.isAcceptableOrUnknown(
+          data['lock_duration_ms']!,
           _lockDurationMsMeta,
-          lockDurationMs.isAcceptableOrUnknown(
-              data['lock_duration_ms']!, _lockDurationMsMeta));
+        ),
+      );
     }
     if (data.containsKey('lock_boot_id')) {
       context.handle(
+        _lockBootIdMeta,
+        lockBootId.isAcceptableOrUnknown(
+          data['lock_boot_id']!,
           _lockBootIdMeta,
-          lockBootId.isAcceptableOrUnknown(
-              data['lock_boot_id']!, _lockBootIdMeta));
+        ),
+      );
     }
     return context;
   }
@@ -1528,18 +1834,30 @@ class $PinAttemptsTable extends PinAttempts
   PinAttemptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PinAttemptRow(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      failedCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}failed_count'])!,
-      lockedUntilMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}locked_until_ms']),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      failedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}failed_count'],
+      )!,
+      lockedUntilMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}locked_until_ms'],
+      ),
       lockStartedElapsedMs: attachedDatabase.typeMapping.read(
-          DriftSqlType.int, data['${effectivePrefix}lock_started_elapsed_ms']),
-      lockDurationMs: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}lock_duration_ms']),
-      lockBootId: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}lock_boot_id']),
+        DriftSqlType.int,
+        data['${effectivePrefix}lock_started_elapsed_ms'],
+      ),
+      lockDurationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lock_duration_ms'],
+      ),
+      lockBootId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lock_boot_id'],
+      ),
     );
   }
 
@@ -1558,13 +1876,14 @@ class PinAttemptRow extends DataClass implements Insertable<PinAttemptRow> {
   final int? lockStartedElapsedMs;
   final int? lockDurationMs;
   final String? lockBootId;
-  const PinAttemptRow(
-      {required this.id,
-      required this.failedCount,
-      this.lockedUntilMs,
-      this.lockStartedElapsedMs,
-      this.lockDurationMs,
-      this.lockBootId});
+  const PinAttemptRow({
+    required this.id,
+    required this.failedCount,
+    this.lockedUntilMs,
+    this.lockStartedElapsedMs,
+    this.lockDurationMs,
+    this.lockBootId,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1604,15 +1923,18 @@ class PinAttemptRow extends DataClass implements Insertable<PinAttemptRow> {
     );
   }
 
-  factory PinAttemptRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
+  factory PinAttemptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PinAttemptRow(
       id: serializer.fromJson<int>(json['id']),
       failedCount: serializer.fromJson<int>(json['failedCount']),
       lockedUntilMs: serializer.fromJson<int?>(json['lockedUntilMs']),
-      lockStartedElapsedMs:
-          serializer.fromJson<int?>(json['lockStartedElapsedMs']),
+      lockStartedElapsedMs: serializer.fromJson<int?>(
+        json['lockStartedElapsedMs'],
+      ),
       lockDurationMs: serializer.fromJson<int?>(json['lockDurationMs']),
       lockBootId: serializer.fromJson<String?>(json['lockBootId']),
     );
@@ -1630,30 +1952,33 @@ class PinAttemptRow extends DataClass implements Insertable<PinAttemptRow> {
     };
   }
 
-  PinAttemptRow copyWith(
-          {int? id,
-          int? failedCount,
-          Value<int?> lockedUntilMs = const Value.absent(),
-          Value<int?> lockStartedElapsedMs = const Value.absent(),
-          Value<int?> lockDurationMs = const Value.absent(),
-          Value<String?> lockBootId = const Value.absent()}) =>
-      PinAttemptRow(
-        id: id ?? this.id,
-        failedCount: failedCount ?? this.failedCount,
-        lockedUntilMs:
-            lockedUntilMs.present ? lockedUntilMs.value : this.lockedUntilMs,
-        lockStartedElapsedMs: lockStartedElapsedMs.present
-            ? lockStartedElapsedMs.value
-            : this.lockStartedElapsedMs,
-        lockDurationMs:
-            lockDurationMs.present ? lockDurationMs.value : this.lockDurationMs,
-        lockBootId: lockBootId.present ? lockBootId.value : this.lockBootId,
-      );
+  PinAttemptRow copyWith({
+    int? id,
+    int? failedCount,
+    Value<int?> lockedUntilMs = const Value.absent(),
+    Value<int?> lockStartedElapsedMs = const Value.absent(),
+    Value<int?> lockDurationMs = const Value.absent(),
+    Value<String?> lockBootId = const Value.absent(),
+  }) => PinAttemptRow(
+    id: id ?? this.id,
+    failedCount: failedCount ?? this.failedCount,
+    lockedUntilMs: lockedUntilMs.present
+        ? lockedUntilMs.value
+        : this.lockedUntilMs,
+    lockStartedElapsedMs: lockStartedElapsedMs.present
+        ? lockStartedElapsedMs.value
+        : this.lockStartedElapsedMs,
+    lockDurationMs: lockDurationMs.present
+        ? lockDurationMs.value
+        : this.lockDurationMs,
+    lockBootId: lockBootId.present ? lockBootId.value : this.lockBootId,
+  );
   PinAttemptRow copyWithCompanion(PinAttemptsCompanion data) {
     return PinAttemptRow(
       id: data.id.present ? data.id.value : this.id,
-      failedCount:
-          data.failedCount.present ? data.failedCount.value : this.failedCount,
+      failedCount: data.failedCount.present
+          ? data.failedCount.value
+          : this.failedCount,
       lockedUntilMs: data.lockedUntilMs.present
           ? data.lockedUntilMs.value
           : this.lockedUntilMs,
@@ -1663,8 +1988,9 @@ class PinAttemptRow extends DataClass implements Insertable<PinAttemptRow> {
       lockDurationMs: data.lockDurationMs.present
           ? data.lockDurationMs.value
           : this.lockDurationMs,
-      lockBootId:
-          data.lockBootId.present ? data.lockBootId.value : this.lockBootId,
+      lockBootId: data.lockBootId.present
+          ? data.lockBootId.value
+          : this.lockBootId,
     );
   }
 
@@ -1682,8 +2008,14 @@ class PinAttemptRow extends DataClass implements Insertable<PinAttemptRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, failedCount, lockedUntilMs,
-      lockStartedElapsedMs, lockDurationMs, lockBootId);
+  int get hashCode => Object.hash(
+    id,
+    failedCount,
+    lockedUntilMs,
+    lockStartedElapsedMs,
+    lockDurationMs,
+    lockBootId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1738,13 +2070,14 @@ class PinAttemptsCompanion extends UpdateCompanion<PinAttemptRow> {
     });
   }
 
-  PinAttemptsCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? failedCount,
-      Value<int?>? lockedUntilMs,
-      Value<int?>? lockStartedElapsedMs,
-      Value<int?>? lockDurationMs,
-      Value<String?>? lockBootId}) {
+  PinAttemptsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? failedCount,
+    Value<int?>? lockedUntilMs,
+    Value<int?>? lockStartedElapsedMs,
+    Value<int?>? lockDurationMs,
+    Value<String?>? lockBootId,
+  }) {
     return PinAttemptsCompanion(
       id: id ?? this.id,
       failedCount: failedCount ?? this.failedCount,
@@ -1768,8 +2101,9 @@ class PinAttemptsCompanion extends UpdateCompanion<PinAttemptRow> {
       map['locked_until_ms'] = Variable<int>(lockedUntilMs.value);
     }
     if (lockStartedElapsedMs.present) {
-      map['lock_started_elapsed_ms'] =
-          Variable<int>(lockStartedElapsedMs.value);
+      map['lock_started_elapsed_ms'] = Variable<int>(
+        lockStartedElapsedMs.value,
+      );
     }
     if (lockDurationMs.present) {
       map['lock_duration_ms'] = Variable<int>(lockDurationMs.value);
@@ -1802,44 +2136,46 @@ abstract class _$VaultDatabase extends GeneratedDatabase {
   late final $VaultItemsTable vaultItems = $VaultItemsTable(this);
   late final $RecoveryMetaTable recoveryMeta = $RecoveryMetaTable(this);
   late final $PinAttemptsTable pinAttempts = $PinAttemptsTable(this);
-  late final Index idxVaultItemsFolder = Index('idx_vault_items_folder',
-      'CREATE INDEX idx_vault_items_folder ON vault_items (folder_id)');
+  late final Index idxVaultItemsFolder = Index(
+    'idx_vault_items_folder',
+    'CREATE INDEX idx_vault_items_folder ON vault_items (folder_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-        ownerProfile,
-        vaultFolders,
-        vaultItems,
-        recoveryMeta,
-        pinAttempts,
-        idxVaultItemsFolder
-      ];
+    ownerProfile,
+    vaultFolders,
+    vaultItems,
+    recoveryMeta,
+    pinAttempts,
+    idxVaultItemsFolder,
+  ];
 }
 
-typedef $$OwnerProfileTableCreateCompanionBuilder = OwnerProfileCompanion
-    Function({
-  Value<int> id,
-  Value<String?> displayName,
-  Value<String?> phone1,
-  Value<String?> phone2,
-  Value<String?> dateOfBirth,
-  Value<String?> idMasked,
-  Value<String?> notes,
-  Value<DateTime> updatedAt,
-});
-typedef $$OwnerProfileTableUpdateCompanionBuilder = OwnerProfileCompanion
-    Function({
-  Value<int> id,
-  Value<String?> displayName,
-  Value<String?> phone1,
-  Value<String?> phone2,
-  Value<String?> dateOfBirth,
-  Value<String?> idMasked,
-  Value<String?> notes,
-  Value<DateTime> updatedAt,
-});
+typedef $$OwnerProfileTableCreateCompanionBuilder =
+    OwnerProfileCompanion Function({
+      Value<int> id,
+      Value<String?> displayName,
+      Value<String?> phone1,
+      Value<String?> phone2,
+      Value<String?> dateOfBirth,
+      Value<String?> idMasked,
+      Value<String?> notes,
+      Value<DateTime> updatedAt,
+    });
+typedef $$OwnerProfileTableUpdateCompanionBuilder =
+    OwnerProfileCompanion Function({
+      Value<int> id,
+      Value<String?> displayName,
+      Value<String?> phone1,
+      Value<String?> phone2,
+      Value<String?> dateOfBirth,
+      Value<String?> idMasked,
+      Value<String?> notes,
+      Value<DateTime> updatedAt,
+    });
 
 class $$OwnerProfileTableFilterComposer
     extends Composer<_$VaultDatabase, $OwnerProfileTable> {
@@ -1851,28 +2187,44 @@ class $$OwnerProfileTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get phone1 => $composableBuilder(
-      column: $table.phone1, builder: (column) => ColumnFilters(column));
+    column: $table.phone1,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get phone2 => $composableBuilder(
-      column: $table.phone2, builder: (column) => ColumnFilters(column));
+    column: $table.phone2,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get dateOfBirth => $composableBuilder(
-      column: $table.dateOfBirth, builder: (column) => ColumnFilters(column));
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get idMasked => $composableBuilder(
-      column: $table.idMasked, builder: (column) => ColumnFilters(column));
+    column: $table.idMasked,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnFilters(column));
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$OwnerProfileTableOrderingComposer
@@ -1885,28 +2237,44 @@ class $$OwnerProfileTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get phone1 => $composableBuilder(
-      column: $table.phone1, builder: (column) => ColumnOrderings(column));
+    column: $table.phone1,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get phone2 => $composableBuilder(
-      column: $table.phone2, builder: (column) => ColumnOrderings(column));
+    column: $table.phone2,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get dateOfBirth => $composableBuilder(
-      column: $table.dateOfBirth, builder: (column) => ColumnOrderings(column));
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get idMasked => $composableBuilder(
-      column: $table.idMasked, builder: (column) => ColumnOrderings(column));
+    column: $table.idMasked,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnOrderings(column));
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OwnerProfileTableAnnotationComposer
@@ -1922,7 +2290,9 @@ class $$OwnerProfileTableAnnotationComposer
       $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
+    column: $table.displayName,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get phone1 =>
       $composableBuilder(column: $table.phone1, builder: (column) => column);
@@ -1931,7 +2301,9 @@ class $$OwnerProfileTableAnnotationComposer
       $composableBuilder(column: $table.phone2, builder: (column) => column);
 
   GeneratedColumn<String> get dateOfBirth => $composableBuilder(
-      column: $table.dateOfBirth, builder: (column) => column);
+    column: $table.dateOfBirth,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get idMasked =>
       $composableBuilder(column: $table.idMasked, builder: (column) => column);
@@ -1943,23 +2315,31 @@ class $$OwnerProfileTableAnnotationComposer
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
-class $$OwnerProfileTableTableManager extends RootTableManager<
-    _$VaultDatabase,
-    $OwnerProfileTable,
-    OwnerProfileRow,
-    $$OwnerProfileTableFilterComposer,
-    $$OwnerProfileTableOrderingComposer,
-    $$OwnerProfileTableAnnotationComposer,
-    $$OwnerProfileTableCreateCompanionBuilder,
-    $$OwnerProfileTableUpdateCompanionBuilder,
-    (
-      OwnerProfileRow,
-      BaseReferences<_$VaultDatabase, $OwnerProfileTable, OwnerProfileRow>
-    ),
-    OwnerProfileRow,
-    PrefetchHooks Function()> {
+class $$OwnerProfileTableTableManager
+    extends
+        RootTableManager<
+          _$VaultDatabase,
+          $OwnerProfileTable,
+          OwnerProfileRow,
+          $$OwnerProfileTableFilterComposer,
+          $$OwnerProfileTableOrderingComposer,
+          $$OwnerProfileTableAnnotationComposer,
+          $$OwnerProfileTableCreateCompanionBuilder,
+          $$OwnerProfileTableUpdateCompanionBuilder,
+          (
+            OwnerProfileRow,
+            BaseReferences<
+              _$VaultDatabase,
+              $OwnerProfileTable,
+              OwnerProfileRow
+            >,
+          ),
+          OwnerProfileRow,
+          PrefetchHooks Function()
+        > {
   $$OwnerProfileTableTableManager(_$VaultDatabase db, $OwnerProfileTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -1968,98 +2348,105 @@ class $$OwnerProfileTableTableManager extends RootTableManager<
               $$OwnerProfileTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$OwnerProfileTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<String?> phone1 = const Value.absent(),
-            Value<String?> phone2 = const Value.absent(),
-            Value<String?> dateOfBirth = const Value.absent(),
-            Value<String?> idMasked = const Value.absent(),
-            Value<String?> notes = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-          }) =>
-              OwnerProfileCompanion(
-            id: id,
-            displayName: displayName,
-            phone1: phone1,
-            phone2: phone2,
-            dateOfBirth: dateOfBirth,
-            idMasked: idMasked,
-            notes: notes,
-            updatedAt: updatedAt,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String?> displayName = const Value.absent(),
-            Value<String?> phone1 = const Value.absent(),
-            Value<String?> phone2 = const Value.absent(),
-            Value<String?> dateOfBirth = const Value.absent(),
-            Value<String?> idMasked = const Value.absent(),
-            Value<String?> notes = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-          }) =>
-              OwnerProfileCompanion.insert(
-            id: id,
-            displayName: displayName,
-            phone1: phone1,
-            phone2: phone2,
-            dateOfBirth: dateOfBirth,
-            idMasked: idMasked,
-            notes: notes,
-            updatedAt: updatedAt,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> phone1 = const Value.absent(),
+                Value<String?> phone2 = const Value.absent(),
+                Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> idMasked = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => OwnerProfileCompanion(
+                id: id,
+                displayName: displayName,
+                phone1: phone1,
+                phone2: phone2,
+                dateOfBirth: dateOfBirth,
+                idMasked: idMasked,
+                notes: notes,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> phone1 = const Value.absent(),
+                Value<String?> phone2 = const Value.absent(),
+                Value<String?> dateOfBirth = const Value.absent(),
+                Value<String?> idMasked = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => OwnerProfileCompanion.insert(
+                id: id,
+                displayName: displayName,
+                phone1: phone1,
+                phone2: phone2,
+                dateOfBirth: dateOfBirth,
+                idMasked: idMasked,
+                notes: notes,
+                updatedAt: updatedAt,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$OwnerProfileTableProcessedTableManager = ProcessedTableManager<
-    _$VaultDatabase,
-    $OwnerProfileTable,
-    OwnerProfileRow,
-    $$OwnerProfileTableFilterComposer,
-    $$OwnerProfileTableOrderingComposer,
-    $$OwnerProfileTableAnnotationComposer,
-    $$OwnerProfileTableCreateCompanionBuilder,
-    $$OwnerProfileTableUpdateCompanionBuilder,
-    (
+typedef $$OwnerProfileTableProcessedTableManager =
+    ProcessedTableManager<
+      _$VaultDatabase,
+      $OwnerProfileTable,
       OwnerProfileRow,
-      BaseReferences<_$VaultDatabase, $OwnerProfileTable, OwnerProfileRow>
-    ),
-    OwnerProfileRow,
-    PrefetchHooks Function()>;
-typedef $$VaultFoldersTableCreateCompanionBuilder = VaultFoldersCompanion
-    Function({
-  Value<int> id,
-  required String name,
-  Value<int?> parentId,
-});
-typedef $$VaultFoldersTableUpdateCompanionBuilder = VaultFoldersCompanion
-    Function({
-  Value<int> id,
-  Value<String> name,
-  Value<int?> parentId,
-});
+      $$OwnerProfileTableFilterComposer,
+      $$OwnerProfileTableOrderingComposer,
+      $$OwnerProfileTableAnnotationComposer,
+      $$OwnerProfileTableCreateCompanionBuilder,
+      $$OwnerProfileTableUpdateCompanionBuilder,
+      (
+        OwnerProfileRow,
+        BaseReferences<_$VaultDatabase, $OwnerProfileTable, OwnerProfileRow>,
+      ),
+      OwnerProfileRow,
+      PrefetchHooks Function()
+    >;
+typedef $$VaultFoldersTableCreateCompanionBuilder =
+    VaultFoldersCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<int?> parentId,
+    });
+typedef $$VaultFoldersTableUpdateCompanionBuilder =
+    VaultFoldersCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int?> parentId,
+    });
 
-final class $$VaultFoldersTableReferences extends BaseReferences<
-    _$VaultDatabase, $VaultFoldersTable, VaultFolderRow> {
+final class $$VaultFoldersTableReferences
+    extends
+        BaseReferences<_$VaultDatabase, $VaultFoldersTable, VaultFolderRow> {
   $$VaultFoldersTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$VaultItemsTable, List<VaultItemRow>>
-      _vaultItemsRefsTable(_$VaultDatabase db) => MultiTypedResultKey.fromTable(
-          db.vaultItems,
-          aliasName:
-              $_aliasNameGenerator(db.vaultFolders.id, db.vaultItems.folderId));
+  _vaultItemsRefsTable(_$VaultDatabase db) => MultiTypedResultKey.fromTable(
+    db.vaultItems,
+    aliasName: $_aliasNameGenerator(db.vaultFolders.id, db.vaultItems.folderId),
+  );
 
   $$VaultItemsTableProcessedTableManager get vaultItemsRefs {
-    final manager = $$VaultItemsTableTableManager($_db, $_db.vaultItems)
-        .filter((f) => f.folderId.id.sqlEquals($_itemColumn<int>('id')!));
+    final manager = $$VaultItemsTableTableManager(
+      $_db,
+      $_db.vaultItems,
+    ).filter((f) => f.folderId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_vaultItemsRefsTable($_db));
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
+      manager.$state.copyWith(prefetchedData: cache),
+    );
   }
 }
 
@@ -2073,32 +2460,42 @@ class $$VaultFoldersTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get parentId => $composableBuilder(
-      column: $table.parentId, builder: (column) => ColumnFilters(column));
+    column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> vaultItemsRefs(
-      Expression<bool> Function($$VaultItemsTableFilterComposer f) f) {
+    Expression<bool> Function($$VaultItemsTableFilterComposer f) f,
+  ) {
     final $$VaultItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.vaultItems,
-        getReferencedColumn: (t) => t.folderId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$VaultItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.vaultItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.vaultItems,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VaultItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.vaultItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -2113,13 +2510,19 @@ class $$VaultFoldersTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get parentId => $composableBuilder(
-      column: $table.parentId, builder: (column) => ColumnOrderings(column));
+    column: $table.parentId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultFoldersTableAnnotationComposer
@@ -2141,41 +2544,49 @@ class $$VaultFoldersTableAnnotationComposer
       $composableBuilder(column: $table.parentId, builder: (column) => column);
 
   Expression<T> vaultItemsRefs<T extends Object>(
-      Expression<T> Function($$VaultItemsTableAnnotationComposer a) f) {
+    Expression<T> Function($$VaultItemsTableAnnotationComposer a) f,
+  ) {
     final $$VaultItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.vaultItems,
-        getReferencedColumn: (t) => t.folderId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$VaultItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.vaultItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.vaultItems,
+      getReferencedColumn: (t) => t.folderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VaultItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vaultItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
 
-class $$VaultFoldersTableTableManager extends RootTableManager<
-    _$VaultDatabase,
-    $VaultFoldersTable,
-    VaultFolderRow,
-    $$VaultFoldersTableFilterComposer,
-    $$VaultFoldersTableOrderingComposer,
-    $$VaultFoldersTableAnnotationComposer,
-    $$VaultFoldersTableCreateCompanionBuilder,
-    $$VaultFoldersTableUpdateCompanionBuilder,
-    (VaultFolderRow, $$VaultFoldersTableReferences),
-    VaultFolderRow,
-    PrefetchHooks Function({bool vaultItemsRefs})> {
+class $$VaultFoldersTableTableManager
+    extends
+        RootTableManager<
+          _$VaultDatabase,
+          $VaultFoldersTable,
+          VaultFolderRow,
+          $$VaultFoldersTableFilterComposer,
+          $$VaultFoldersTableOrderingComposer,
+          $$VaultFoldersTableAnnotationComposer,
+          $$VaultFoldersTableCreateCompanionBuilder,
+          $$VaultFoldersTableUpdateCompanionBuilder,
+          (VaultFolderRow, $$VaultFoldersTableReferences),
+          VaultFolderRow,
+          PrefetchHooks Function({bool vaultItemsRefs})
+        > {
   $$VaultFoldersTableTableManager(_$VaultDatabase db, $VaultFoldersTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -2184,31 +2595,30 @@ class $$VaultFoldersTableTableManager extends RootTableManager<
               $$VaultFoldersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$VaultFoldersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<int?> parentId = const Value.absent(),
-          }) =>
-              VaultFoldersCompanion(
-            id: id,
-            name: name,
-            parentId: parentId,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-            Value<int?> parentId = const Value.absent(),
-          }) =>
-              VaultFoldersCompanion.insert(
-            id: id,
-            name: name,
-            parentId: parentId,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> parentId = const Value.absent(),
+              }) =>
+                  VaultFoldersCompanion(id: id, name: name, parentId: parentId),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int?> parentId = const Value.absent(),
+              }) => VaultFoldersCompanion.insert(
+                id: id,
+                name: name,
+                parentId: parentId,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$VaultFoldersTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$VaultFoldersTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({vaultItemsRefs = false}) {
             return PrefetchHooks(
@@ -2218,59 +2628,70 @@ class $$VaultFoldersTableTableManager extends RootTableManager<
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (vaultItemsRefs)
-                    await $_getPrefetchedData<VaultFolderRow, $VaultFoldersTable,
-                            VaultItemRow>(
-                        currentTable: table,
-                        referencedTable: $$VaultFoldersTableReferences
-                            ._vaultItemsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$VaultFoldersTableReferences(db, table, p0)
-                                .vaultItemsRefs,
-                        referencedItemsForCurrentItem: (item,
-                                referencedItems) =>
-                            referencedItems.where((e) => e.folderId == item.id),
-                        typedResults: items)
+                    await $_getPrefetchedData<
+                      VaultFolderRow,
+                      $VaultFoldersTable,
+                      VaultItemRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$VaultFoldersTableReferences
+                          ._vaultItemsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$VaultFoldersTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).vaultItemsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.folderId == item.id),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$VaultFoldersTableProcessedTableManager = ProcessedTableManager<
-    _$VaultDatabase,
-    $VaultFoldersTable,
-    VaultFolderRow,
-    $$VaultFoldersTableFilterComposer,
-    $$VaultFoldersTableOrderingComposer,
-    $$VaultFoldersTableAnnotationComposer,
-    $$VaultFoldersTableCreateCompanionBuilder,
-    $$VaultFoldersTableUpdateCompanionBuilder,
-    (VaultFolderRow, $$VaultFoldersTableReferences),
-    VaultFolderRow,
-    PrefetchHooks Function({bool vaultItemsRefs})>;
-typedef $$VaultItemsTableCreateCompanionBuilder = VaultItemsCompanion Function({
-  Value<int> id,
-  required String originalPath,
-  required String hiddenPath,
-  required String displayName,
-  Value<String> type,
-  Value<int> size,
-  Value<String?> hash,
-  Value<DateTime> hiddenAt,
-  Value<int?> folderId,
-});
-typedef $$VaultItemsTableUpdateCompanionBuilder = VaultItemsCompanion Function({
-  Value<int> id,
-  Value<String> originalPath,
-  Value<String> hiddenPath,
-  Value<String> displayName,
-  Value<String> type,
-  Value<int> size,
-  Value<String?> hash,
-  Value<DateTime> hiddenAt,
-  Value<int?> folderId,
-});
+typedef $$VaultFoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$VaultDatabase,
+      $VaultFoldersTable,
+      VaultFolderRow,
+      $$VaultFoldersTableFilterComposer,
+      $$VaultFoldersTableOrderingComposer,
+      $$VaultFoldersTableAnnotationComposer,
+      $$VaultFoldersTableCreateCompanionBuilder,
+      $$VaultFoldersTableUpdateCompanionBuilder,
+      (VaultFolderRow, $$VaultFoldersTableReferences),
+      VaultFolderRow,
+      PrefetchHooks Function({bool vaultItemsRefs})
+    >;
+typedef $$VaultItemsTableCreateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      required String originalPath,
+      required String hiddenPath,
+      required String displayName,
+      Value<String> type,
+      Value<int> size,
+      Value<String?> hash,
+      Value<DateTime> hiddenAt,
+      Value<int?> folderId,
+    });
+typedef $$VaultItemsTableUpdateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      Value<String> originalPath,
+      Value<String> hiddenPath,
+      Value<String> displayName,
+      Value<String> type,
+      Value<int> size,
+      Value<String?> hash,
+      Value<DateTime> hiddenAt,
+      Value<int?> folderId,
+    });
 
 final class $$VaultItemsTableReferences
     extends BaseReferences<_$VaultDatabase, $VaultItemsTable, VaultItemRow> {
@@ -2278,17 +2699,21 @@ final class $$VaultItemsTableReferences
 
   static $VaultFoldersTable _folderIdTable(_$VaultDatabase db) =>
       db.vaultFolders.createAlias(
-          $_aliasNameGenerator(db.vaultItems.folderId, db.vaultFolders.id));
+        $_aliasNameGenerator(db.vaultItems.folderId, db.vaultFolders.id),
+      );
 
   $$VaultFoldersTableProcessedTableManager? get folderId {
     final $_column = $_itemColumn<int>('folder_id');
     if ($_column == null) return null;
-    final manager = $$VaultFoldersTableTableManager($_db, $_db.vaultFolders)
-        .filter((f) => f.id.sqlEquals($_column));
+    final manager = $$VaultFoldersTableTableManager(
+      $_db,
+      $_db.vaultFolders,
+    ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_folderIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
   }
 }
 
@@ -2302,46 +2727,65 @@ class $$VaultItemsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get originalPath => $composableBuilder(
-      column: $table.originalPath, builder: (column) => ColumnFilters(column));
+    column: $table.originalPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get hiddenPath => $composableBuilder(
-      column: $table.hiddenPath, builder: (column) => ColumnFilters(column));
+    column: $table.hiddenPath,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnFilters(column));
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnFilters(column));
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get size => $composableBuilder(
-      column: $table.size, builder: (column) => ColumnFilters(column));
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get hash => $composableBuilder(
-      column: $table.hash, builder: (column) => ColumnFilters(column));
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get hiddenAt => $composableBuilder(
-      column: $table.hiddenAt, builder: (column) => ColumnFilters(column));
+    column: $table.hiddenAt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$VaultFoldersTableFilterComposer get folderId {
     final $$VaultFoldersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.vaultFolders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$VaultFoldersTableFilterComposer(
-              $db: $db,
-              $table: $db.vaultFolders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.vaultFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VaultFoldersTableFilterComposer(
+            $db: $db,
+            $table: $db.vaultFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -2356,47 +2800,65 @@ class $$VaultItemsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get originalPath => $composableBuilder(
-      column: $table.originalPath,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.originalPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get hiddenPath => $composableBuilder(
-      column: $table.hiddenPath, builder: (column) => ColumnOrderings(column));
+    column: $table.hiddenPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => ColumnOrderings(column));
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnOrderings(column));
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get size => $composableBuilder(
-      column: $table.size, builder: (column) => ColumnOrderings(column));
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get hash => $composableBuilder(
-      column: $table.hash, builder: (column) => ColumnOrderings(column));
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<DateTime> get hiddenAt => $composableBuilder(
-      column: $table.hiddenAt, builder: (column) => ColumnOrderings(column));
+    column: $table.hiddenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   $$VaultFoldersTableOrderingComposer get folderId {
     final $$VaultFoldersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.vaultFolders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$VaultFoldersTableOrderingComposer(
-              $db: $db,
-              $table: $db.vaultFolders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.vaultFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VaultFoldersTableOrderingComposer(
+            $db: $db,
+            $table: $db.vaultFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
@@ -2414,13 +2876,19 @@ class $$VaultItemsTableAnnotationComposer
       $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumn<String> get originalPath => $composableBuilder(
-      column: $table.originalPath, builder: (column) => column);
+    column: $table.originalPath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get hiddenPath => $composableBuilder(
-      column: $table.hiddenPath, builder: (column) => column);
+    column: $table.hiddenPath,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get displayName => $composableBuilder(
-      column: $table.displayName, builder: (column) => column);
+    column: $table.displayName,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
@@ -2436,39 +2904,46 @@ class $$VaultItemsTableAnnotationComposer
 
   $$VaultFoldersTableAnnotationComposer get folderId {
     final $$VaultFoldersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.folderId,
-        referencedTable: $db.vaultFolders,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$VaultFoldersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.vaultFolders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
+      composer: this,
+      getCurrentColumn: (t) => t.folderId,
+      referencedTable: $db.vaultFolders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VaultFoldersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.vaultFolders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return composer;
   }
 }
 
-class $$VaultItemsTableTableManager extends RootTableManager<
-    _$VaultDatabase,
-    $VaultItemsTable,
-    VaultItemRow,
-    $$VaultItemsTableFilterComposer,
-    $$VaultItemsTableOrderingComposer,
-    $$VaultItemsTableAnnotationComposer,
-    $$VaultItemsTableCreateCompanionBuilder,
-    $$VaultItemsTableUpdateCompanionBuilder,
-    (VaultItemRow, $$VaultItemsTableReferences),
-    VaultItemRow,
-    PrefetchHooks Function({bool folderId})> {
+class $$VaultItemsTableTableManager
+    extends
+        RootTableManager<
+          _$VaultDatabase,
+          $VaultItemsTable,
+          VaultItemRow,
+          $$VaultItemsTableFilterComposer,
+          $$VaultItemsTableOrderingComposer,
+          $$VaultItemsTableAnnotationComposer,
+          $$VaultItemsTableCreateCompanionBuilder,
+          $$VaultItemsTableUpdateCompanionBuilder,
+          (VaultItemRow, $$VaultItemsTableReferences),
+          VaultItemRow,
+          PrefetchHooks Function({bool folderId})
+        > {
   $$VaultItemsTableTableManager(_$VaultDatabase db, $VaultItemsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -2477,62 +2952,65 @@ class $$VaultItemsTableTableManager extends RootTableManager<
               $$VaultItemsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$VaultItemsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> originalPath = const Value.absent(),
-            Value<String> hiddenPath = const Value.absent(),
-            Value<String> displayName = const Value.absent(),
-            Value<String> type = const Value.absent(),
-            Value<int> size = const Value.absent(),
-            Value<String?> hash = const Value.absent(),
-            Value<DateTime> hiddenAt = const Value.absent(),
-            Value<int?> folderId = const Value.absent(),
-          }) =>
-              VaultItemsCompanion(
-            id: id,
-            originalPath: originalPath,
-            hiddenPath: hiddenPath,
-            displayName: displayName,
-            type: type,
-            size: size,
-            hash: hash,
-            hiddenAt: hiddenAt,
-            folderId: folderId,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String originalPath,
-            required String hiddenPath,
-            required String displayName,
-            Value<String> type = const Value.absent(),
-            Value<int> size = const Value.absent(),
-            Value<String?> hash = const Value.absent(),
-            Value<DateTime> hiddenAt = const Value.absent(),
-            Value<int?> folderId = const Value.absent(),
-          }) =>
-              VaultItemsCompanion.insert(
-            id: id,
-            originalPath: originalPath,
-            hiddenPath: hiddenPath,
-            displayName: displayName,
-            type: type,
-            size: size,
-            hash: hash,
-            hiddenAt: hiddenAt,
-            folderId: folderId,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> originalPath = const Value.absent(),
+                Value<String> hiddenPath = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String?> hash = const Value.absent(),
+                Value<DateTime> hiddenAt = const Value.absent(),
+                Value<int?> folderId = const Value.absent(),
+              }) => VaultItemsCompanion(
+                id: id,
+                originalPath: originalPath,
+                hiddenPath: hiddenPath,
+                displayName: displayName,
+                type: type,
+                size: size,
+                hash: hash,
+                hiddenAt: hiddenAt,
+                folderId: folderId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String originalPath,
+                required String hiddenPath,
+                required String displayName,
+                Value<String> type = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String?> hash = const Value.absent(),
+                Value<DateTime> hiddenAt = const Value.absent(),
+                Value<int?> folderId = const Value.absent(),
+              }) => VaultItemsCompanion.insert(
+                id: id,
+                originalPath: originalPath,
+                hiddenPath: hiddenPath,
+                displayName: displayName,
+                type: type,
+                size: size,
+                hash: hash,
+                hiddenAt: hiddenAt,
+                folderId: folderId,
+              ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable(table),
-                    $$VaultItemsTableReferences(db, table, e)
-                  ))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$VaultItemsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({folderId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
+              addJoins:
+                  <
+                    T extends TableManagerState<
                       dynamic,
                       dynamic,
                       dynamic,
@@ -2543,58 +3021,66 @@ class $$VaultItemsTableTableManager extends RootTableManager<
                       dynamic,
                       dynamic,
                       dynamic,
-                      dynamic>>(state) {
-                if (folderId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.folderId,
-                    referencedTable:
-                        $$VaultItemsTableReferences._folderIdTable(db),
-                    referencedColumn:
-                        $$VaultItemsTableReferences._folderIdTable(db).id,
-                  ) as T;
-                }
+                      dynamic
+                    >
+                  >(state) {
+                    if (folderId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.folderId,
+                                referencedTable: $$VaultItemsTableReferences
+                                    ._folderIdTable(db),
+                                referencedColumn: $$VaultItemsTableReferences
+                                    ._folderIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
-                return state;
-              },
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [];
               },
             );
           },
-        ));
+        ),
+      );
 }
 
-typedef $$VaultItemsTableProcessedTableManager = ProcessedTableManager<
-    _$VaultDatabase,
-    $VaultItemsTable,
-    VaultItemRow,
-    $$VaultItemsTableFilterComposer,
-    $$VaultItemsTableOrderingComposer,
-    $$VaultItemsTableAnnotationComposer,
-    $$VaultItemsTableCreateCompanionBuilder,
-    $$VaultItemsTableUpdateCompanionBuilder,
-    (VaultItemRow, $$VaultItemsTableReferences),
-    VaultItemRow,
-    PrefetchHooks Function({bool folderId})>;
-typedef $$RecoveryMetaTableCreateCompanionBuilder = RecoveryMetaCompanion
-    Function({
-  required String kind,
-  required Uint8List salt,
-  required Uint8List verifier,
-  required int iterations,
-  Value<DateTime> createdAt,
-  Value<int> rowid,
-});
-typedef $$RecoveryMetaTableUpdateCompanionBuilder = RecoveryMetaCompanion
-    Function({
-  Value<String> kind,
-  Value<Uint8List> salt,
-  Value<Uint8List> verifier,
-  Value<int> iterations,
-  Value<DateTime> createdAt,
-  Value<int> rowid,
-});
+typedef $$VaultItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$VaultDatabase,
+      $VaultItemsTable,
+      VaultItemRow,
+      $$VaultItemsTableFilterComposer,
+      $$VaultItemsTableOrderingComposer,
+      $$VaultItemsTableAnnotationComposer,
+      $$VaultItemsTableCreateCompanionBuilder,
+      $$VaultItemsTableUpdateCompanionBuilder,
+      (VaultItemRow, $$VaultItemsTableReferences),
+      VaultItemRow,
+      PrefetchHooks Function({bool folderId})
+    >;
+typedef $$RecoveryMetaTableCreateCompanionBuilder =
+    RecoveryMetaCompanion Function({
+      required String kind,
+      required Uint8List salt,
+      required Uint8List verifier,
+      required int iterations,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$RecoveryMetaTableUpdateCompanionBuilder =
+    RecoveryMetaCompanion Function({
+      Value<String> kind,
+      Value<Uint8List> salt,
+      Value<Uint8List> verifier,
+      Value<int> iterations,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
 
 class $$RecoveryMetaTableFilterComposer
     extends Composer<_$VaultDatabase, $RecoveryMetaTable> {
@@ -2606,19 +3092,29 @@ class $$RecoveryMetaTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnFilters(column));
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<Uint8List> get salt => $composableBuilder(
-      column: $table.salt, builder: (column) => ColumnFilters(column));
+    column: $table.salt,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<Uint8List> get verifier => $composableBuilder(
-      column: $table.verifier, builder: (column) => ColumnFilters(column));
+    column: $table.verifier,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get iterations => $composableBuilder(
-      column: $table.iterations, builder: (column) => ColumnFilters(column));
+    column: $table.iterations,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$RecoveryMetaTableOrderingComposer
@@ -2631,19 +3127,29 @@ class $$RecoveryMetaTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<String> get kind => $composableBuilder(
-      column: $table.kind, builder: (column) => ColumnOrderings(column));
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<Uint8List> get salt => $composableBuilder(
-      column: $table.salt, builder: (column) => ColumnOrderings(column));
+    column: $table.salt,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<Uint8List> get verifier => $composableBuilder(
-      column: $table.verifier, builder: (column) => ColumnOrderings(column));
+    column: $table.verifier,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get iterations => $composableBuilder(
-      column: $table.iterations, builder: (column) => ColumnOrderings(column));
+    column: $table.iterations,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RecoveryMetaTableAnnotationComposer
@@ -2665,29 +3171,39 @@ class $$RecoveryMetaTableAnnotationComposer
       $composableBuilder(column: $table.verifier, builder: (column) => column);
 
   GeneratedColumn<int> get iterations => $composableBuilder(
-      column: $table.iterations, builder: (column) => column);
+    column: $table.iterations,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
 
-class $$RecoveryMetaTableTableManager extends RootTableManager<
-    _$VaultDatabase,
-    $RecoveryMetaTable,
-    RecoveryMetaRow,
-    $$RecoveryMetaTableFilterComposer,
-    $$RecoveryMetaTableOrderingComposer,
-    $$RecoveryMetaTableAnnotationComposer,
-    $$RecoveryMetaTableCreateCompanionBuilder,
-    $$RecoveryMetaTableUpdateCompanionBuilder,
-    (
-      RecoveryMetaRow,
-      BaseReferences<_$VaultDatabase, $RecoveryMetaTable, RecoveryMetaRow>
-    ),
-    RecoveryMetaRow,
-    PrefetchHooks Function()> {
+class $$RecoveryMetaTableTableManager
+    extends
+        RootTableManager<
+          _$VaultDatabase,
+          $RecoveryMetaTable,
+          RecoveryMetaRow,
+          $$RecoveryMetaTableFilterComposer,
+          $$RecoveryMetaTableOrderingComposer,
+          $$RecoveryMetaTableAnnotationComposer,
+          $$RecoveryMetaTableCreateCompanionBuilder,
+          $$RecoveryMetaTableUpdateCompanionBuilder,
+          (
+            RecoveryMetaRow,
+            BaseReferences<
+              _$VaultDatabase,
+              $RecoveryMetaTable,
+              RecoveryMetaRow
+            >,
+          ),
+          RecoveryMetaRow,
+          PrefetchHooks Function()
+        > {
   $$RecoveryMetaTableTableManager(_$VaultDatabase db, $RecoveryMetaTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -2696,78 +3212,81 @@ class $$RecoveryMetaTableTableManager extends RootTableManager<
               $$RecoveryMetaTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$RecoveryMetaTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> kind = const Value.absent(),
-            Value<Uint8List> salt = const Value.absent(),
-            Value<Uint8List> verifier = const Value.absent(),
-            Value<int> iterations = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              RecoveryMetaCompanion(
-            kind: kind,
-            salt: salt,
-            verifier: verifier,
-            iterations: iterations,
-            createdAt: createdAt,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String kind,
-            required Uint8List salt,
-            required Uint8List verifier,
-            required int iterations,
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              RecoveryMetaCompanion.insert(
-            kind: kind,
-            salt: salt,
-            verifier: verifier,
-            iterations: iterations,
-            createdAt: createdAt,
-            rowid: rowid,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<Uint8List> salt = const Value.absent(),
+                Value<Uint8List> verifier = const Value.absent(),
+                Value<int> iterations = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecoveryMetaCompanion(
+                kind: kind,
+                salt: salt,
+                verifier: verifier,
+                iterations: iterations,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required Uint8List salt,
+                required Uint8List verifier,
+                required int iterations,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecoveryMetaCompanion.insert(
+                kind: kind,
+                salt: salt,
+                verifier: verifier,
+                iterations: iterations,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$RecoveryMetaTableProcessedTableManager = ProcessedTableManager<
-    _$VaultDatabase,
-    $RecoveryMetaTable,
-    RecoveryMetaRow,
-    $$RecoveryMetaTableFilterComposer,
-    $$RecoveryMetaTableOrderingComposer,
-    $$RecoveryMetaTableAnnotationComposer,
-    $$RecoveryMetaTableCreateCompanionBuilder,
-    $$RecoveryMetaTableUpdateCompanionBuilder,
-    (
+typedef $$RecoveryMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$VaultDatabase,
+      $RecoveryMetaTable,
       RecoveryMetaRow,
-      BaseReferences<_$VaultDatabase, $RecoveryMetaTable, RecoveryMetaRow>
-    ),
-    RecoveryMetaRow,
-    PrefetchHooks Function()>;
-typedef $$PinAttemptsTableCreateCompanionBuilder = PinAttemptsCompanion
-    Function({
-  Value<int> id,
-  Value<int> failedCount,
-  Value<int?> lockedUntilMs,
-  Value<int?> lockStartedElapsedMs,
-  Value<int?> lockDurationMs,
-  Value<String?> lockBootId,
-});
-typedef $$PinAttemptsTableUpdateCompanionBuilder = PinAttemptsCompanion
-    Function({
-  Value<int> id,
-  Value<int> failedCount,
-  Value<int?> lockedUntilMs,
-  Value<int?> lockStartedElapsedMs,
-  Value<int?> lockDurationMs,
-  Value<String?> lockBootId,
-});
+      $$RecoveryMetaTableFilterComposer,
+      $$RecoveryMetaTableOrderingComposer,
+      $$RecoveryMetaTableAnnotationComposer,
+      $$RecoveryMetaTableCreateCompanionBuilder,
+      $$RecoveryMetaTableUpdateCompanionBuilder,
+      (
+        RecoveryMetaRow,
+        BaseReferences<_$VaultDatabase, $RecoveryMetaTable, RecoveryMetaRow>,
+      ),
+      RecoveryMetaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PinAttemptsTableCreateCompanionBuilder =
+    PinAttemptsCompanion Function({
+      Value<int> id,
+      Value<int> failedCount,
+      Value<int?> lockedUntilMs,
+      Value<int?> lockStartedElapsedMs,
+      Value<int?> lockDurationMs,
+      Value<String?> lockBootId,
+    });
+typedef $$PinAttemptsTableUpdateCompanionBuilder =
+    PinAttemptsCompanion Function({
+      Value<int> id,
+      Value<int> failedCount,
+      Value<int?> lockedUntilMs,
+      Value<int?> lockStartedElapsedMs,
+      Value<int?> lockDurationMs,
+      Value<String?> lockBootId,
+    });
 
 class $$PinAttemptsTableFilterComposer
     extends Composer<_$VaultDatabase, $PinAttemptsTable> {
@@ -2779,24 +3298,34 @@ class $$PinAttemptsTableFilterComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get failedCount => $composableBuilder(
-      column: $table.failedCount, builder: (column) => ColumnFilters(column));
+    column: $table.failedCount,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get lockedUntilMs => $composableBuilder(
-      column: $table.lockedUntilMs, builder: (column) => ColumnFilters(column));
+    column: $table.lockedUntilMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get lockStartedElapsedMs => $composableBuilder(
-      column: $table.lockStartedElapsedMs,
-      builder: (column) => ColumnFilters(column));
+    column: $table.lockStartedElapsedMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<int> get lockDurationMs => $composableBuilder(
-      column: $table.lockDurationMs,
-      builder: (column) => ColumnFilters(column));
+    column: $table.lockDurationMs,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get lockBootId => $composableBuilder(
-      column: $table.lockBootId, builder: (column) => ColumnFilters(column));
+    column: $table.lockBootId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PinAttemptsTableOrderingComposer
@@ -2809,25 +3338,34 @@ class $$PinAttemptsTableOrderingComposer
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get failedCount => $composableBuilder(
-      column: $table.failedCount, builder: (column) => ColumnOrderings(column));
+    column: $table.failedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get lockedUntilMs => $composableBuilder(
-      column: $table.lockedUntilMs,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.lockedUntilMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get lockStartedElapsedMs => $composableBuilder(
-      column: $table.lockStartedElapsedMs,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.lockStartedElapsedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<int> get lockDurationMs => $composableBuilder(
-      column: $table.lockDurationMs,
-      builder: (column) => ColumnOrderings(column));
+    column: $table.lockDurationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 
   ColumnOrderings<String> get lockBootId => $composableBuilder(
-      column: $table.lockBootId, builder: (column) => ColumnOrderings(column));
+    column: $table.lockBootId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PinAttemptsTableAnnotationComposer
@@ -2843,38 +3381,52 @@ class $$PinAttemptsTableAnnotationComposer
       $composableBuilder(column: $table.id, builder: (column) => column);
 
   GeneratedColumn<int> get failedCount => $composableBuilder(
-      column: $table.failedCount, builder: (column) => column);
+    column: $table.failedCount,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get lockedUntilMs => $composableBuilder(
-      column: $table.lockedUntilMs, builder: (column) => column);
+    column: $table.lockedUntilMs,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get lockStartedElapsedMs => $composableBuilder(
-      column: $table.lockStartedElapsedMs, builder: (column) => column);
+    column: $table.lockStartedElapsedMs,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get lockDurationMs => $composableBuilder(
-      column: $table.lockDurationMs, builder: (column) => column);
+    column: $table.lockDurationMs,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get lockBootId => $composableBuilder(
-      column: $table.lockBootId, builder: (column) => column);
+    column: $table.lockBootId,
+    builder: (column) => column,
+  );
 }
 
-class $$PinAttemptsTableTableManager extends RootTableManager<
-    _$VaultDatabase,
-    $PinAttemptsTable,
-    PinAttemptRow,
-    $$PinAttemptsTableFilterComposer,
-    $$PinAttemptsTableOrderingComposer,
-    $$PinAttemptsTableAnnotationComposer,
-    $$PinAttemptsTableCreateCompanionBuilder,
-    $$PinAttemptsTableUpdateCompanionBuilder,
-    (
-      PinAttemptRow,
-      BaseReferences<_$VaultDatabase, $PinAttemptsTable, PinAttemptRow>
-    ),
-    PinAttemptRow,
-    PrefetchHooks Function()> {
+class $$PinAttemptsTableTableManager
+    extends
+        RootTableManager<
+          _$VaultDatabase,
+          $PinAttemptsTable,
+          PinAttemptRow,
+          $$PinAttemptsTableFilterComposer,
+          $$PinAttemptsTableOrderingComposer,
+          $$PinAttemptsTableAnnotationComposer,
+          $$PinAttemptsTableCreateCompanionBuilder,
+          $$PinAttemptsTableUpdateCompanionBuilder,
+          (
+            PinAttemptRow,
+            BaseReferences<_$VaultDatabase, $PinAttemptsTable, PinAttemptRow>,
+          ),
+          PinAttemptRow,
+          PrefetchHooks Function()
+        > {
   $$PinAttemptsTableTableManager(_$VaultDatabase db, $PinAttemptsTable table)
-      : super(TableManagerState(
+    : super(
+        TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
@@ -2883,60 +3435,63 @@ class $$PinAttemptsTableTableManager extends RootTableManager<
               $$PinAttemptsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$PinAttemptsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> failedCount = const Value.absent(),
-            Value<int?> lockedUntilMs = const Value.absent(),
-            Value<int?> lockStartedElapsedMs = const Value.absent(),
-            Value<int?> lockDurationMs = const Value.absent(),
-            Value<String?> lockBootId = const Value.absent(),
-          }) =>
-              PinAttemptsCompanion(
-            id: id,
-            failedCount: failedCount,
-            lockedUntilMs: lockedUntilMs,
-            lockStartedElapsedMs: lockStartedElapsedMs,
-            lockDurationMs: lockDurationMs,
-            lockBootId: lockBootId,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> failedCount = const Value.absent(),
-            Value<int?> lockedUntilMs = const Value.absent(),
-            Value<int?> lockStartedElapsedMs = const Value.absent(),
-            Value<int?> lockDurationMs = const Value.absent(),
-            Value<String?> lockBootId = const Value.absent(),
-          }) =>
-              PinAttemptsCompanion.insert(
-            id: id,
-            failedCount: failedCount,
-            lockedUntilMs: lockedUntilMs,
-            lockStartedElapsedMs: lockStartedElapsedMs,
-            lockDurationMs: lockDurationMs,
-            lockBootId: lockBootId,
-          ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> failedCount = const Value.absent(),
+                Value<int?> lockedUntilMs = const Value.absent(),
+                Value<int?> lockStartedElapsedMs = const Value.absent(),
+                Value<int?> lockDurationMs = const Value.absent(),
+                Value<String?> lockBootId = const Value.absent(),
+              }) => PinAttemptsCompanion(
+                id: id,
+                failedCount: failedCount,
+                lockedUntilMs: lockedUntilMs,
+                lockStartedElapsedMs: lockStartedElapsedMs,
+                lockDurationMs: lockDurationMs,
+                lockBootId: lockBootId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> failedCount = const Value.absent(),
+                Value<int?> lockedUntilMs = const Value.absent(),
+                Value<int?> lockStartedElapsedMs = const Value.absent(),
+                Value<int?> lockDurationMs = const Value.absent(),
+                Value<String?> lockBootId = const Value.absent(),
+              }) => PinAttemptsCompanion.insert(
+                id: id,
+                failedCount: failedCount,
+                lockedUntilMs: lockedUntilMs,
+                lockStartedElapsedMs: lockStartedElapsedMs,
+                lockDurationMs: lockDurationMs,
+                lockBootId: lockBootId,
+              ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
-        ));
+        ),
+      );
 }
 
-typedef $$PinAttemptsTableProcessedTableManager = ProcessedTableManager<
-    _$VaultDatabase,
-    $PinAttemptsTable,
-    PinAttemptRow,
-    $$PinAttemptsTableFilterComposer,
-    $$PinAttemptsTableOrderingComposer,
-    $$PinAttemptsTableAnnotationComposer,
-    $$PinAttemptsTableCreateCompanionBuilder,
-    $$PinAttemptsTableUpdateCompanionBuilder,
-    (
+typedef $$PinAttemptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$VaultDatabase,
+      $PinAttemptsTable,
       PinAttemptRow,
-      BaseReferences<_$VaultDatabase, $PinAttemptsTable, PinAttemptRow>
-    ),
-    PinAttemptRow,
-    PrefetchHooks Function()>;
+      $$PinAttemptsTableFilterComposer,
+      $$PinAttemptsTableOrderingComposer,
+      $$PinAttemptsTableAnnotationComposer,
+      $$PinAttemptsTableCreateCompanionBuilder,
+      $$PinAttemptsTableUpdateCompanionBuilder,
+      (
+        PinAttemptRow,
+        BaseReferences<_$VaultDatabase, $PinAttemptsTable, PinAttemptRow>,
+      ),
+      PinAttemptRow,
+      PrefetchHooks Function()
+    >;
 
 class $VaultDatabaseManager {
   final _$VaultDatabase _db;

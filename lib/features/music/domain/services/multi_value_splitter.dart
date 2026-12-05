@@ -54,24 +54,27 @@ class MultiValueSplitter {
     }
 
     // Build unified split regex sorted longest separator first
-    final List<String> activeSeps = separators
-        .where((String s) => s.isNotEmpty)
-        .toList()
-      ..sort((String a, String b) => b.length.compareTo(a.length));
+    final List<String> activeSeps =
+        separators.where((String s) => s.isNotEmpty).toList()
+          ..sort((String a, String b) => b.length.compareTo(a.length));
 
     if (activeSeps.isEmpty) {
       return <String>[trimmed];
     }
 
-    final String pattern = activeSeps.map((String sep) {
-      final String escaped = RegExp.escape(sep.trim());
-      if (RegExp(r'^[a-zA-Z]+\.?$').hasMatch(sep.trim())) {
-        return r'\s+' + escaped + r'\s+';
-      }
-      return r'\s*' + escaped + r'\s*';
-    }).join('|');
+    final String pattern = activeSeps
+        .map((String sep) {
+          final String escaped = RegExp.escape(sep.trim());
+          if (RegExp(r'^[a-zA-Z]+\.?$').hasMatch(sep.trim())) {
+            return r'\s+' + escaped + r'\s+';
+          }
+          return r'\s*' + escaped + r'\s*';
+        })
+        .join('|');
 
-    final List<String> parts = working.split(RegExp(pattern, caseSensitive: false));
+    final List<String> parts = working.split(
+      RegExp(pattern, caseSensitive: false),
+    );
     final List<String> results = <String>[];
     final Set<String> seenLower = <String>{};
 

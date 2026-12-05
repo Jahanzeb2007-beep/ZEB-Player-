@@ -5,17 +5,30 @@ import 'package:zeb_player/features/streaming/stream_models.dart';
 import 'package:zeb_player/features/streaming/stream_prober.dart';
 
 void main() {
-  const base = [EngineKind.media3, EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv];
+  const base = [
+    EngineKind.media3,
+    EngineKind.libvlc,
+    EngineKind.ffmpeg,
+    EngineKind.mpv,
+  ];
 
   test('live transports go to libVLC first', () {
-    expect(EngineLab.rankByRules(base, StreamKind.rtsp, null),
-        [EngineKind.libvlc, EngineKind.ffmpeg, EngineKind.mpv, EngineKind.media3]);
+    expect(EngineLab.rankByRules(base, StreamKind.rtsp, null), [
+      EngineKind.libvlc,
+      EngineKind.ffmpeg,
+      EngineKind.mpv,
+      EngineKind.media3,
+    ]);
   });
 
   test('HLS with Dolby / DTS audio prefers the software audio engines', () {
     const hls = HlsInfo(isMaster: true, codecs: {'ec-3'});
-    expect(EngineLab.rankByRules(base, StreamKind.hls, hls),
-        [EngineKind.ffmpeg, EngineKind.libvlc, EngineKind.media3, EngineKind.mpv]);
+    expect(EngineLab.rankByRules(base, StreamKind.hls, hls), [
+      EngineKind.ffmpeg,
+      EngineKind.libvlc,
+      EngineKind.media3,
+      EngineKind.mpv,
+    ]);
   });
 
   test('memory moves a failing engine back and a working one forward', () {

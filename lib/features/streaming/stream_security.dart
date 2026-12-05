@@ -4,9 +4,7 @@ import 'dart:typed_data';
 
 /// Why a link, a download or a playlist was refused.
 class SecurityVerdict {
-  const SecurityVerdict.ok()
-      : allowed = true,
-        reason = '';
+  const SecurityVerdict.ok() : allowed = true, reason = '';
   const SecurityVerdict.blocked(this.reason) : allowed = false;
   final bool allowed;
   final String reason;
@@ -33,7 +31,19 @@ class SecurityVerdict {
 class StreamSecurity {
   StreamSecurity._();
 
-  static const allowedSchemes = {'http', 'https', 'rtsp', 'rtsps', 'rtmp', 'rtmps', 'rtmpt', 'rtp', 'udp', 'srt', 'mms'};
+  static const allowedSchemes = {
+    'http',
+    'https',
+    'rtsp',
+    'rtsps',
+    'rtmp',
+    'rtmps',
+    'rtmpt',
+    'rtp',
+    'udp',
+    'srt',
+    'mms',
+  };
   static const maxUrlLength = 2048;
   static const maxRedirects = 4;
   static const maxPlaylistBytes = 2000000;
@@ -41,39 +51,158 @@ class StreamSecurity {
   static const maxPlaylistHostsStrict = 8;
 
   static const dangerousExt = {
-    '.apk', '.xapk', '.apks', '.aab', '.exe', '.msi', '.dll', '.so', '.dex', '.jar', '.bat', '.cmd',
-    '.sh', '.ps1', '.vbs', '.scr', '.com', '.zip', '.rar', '.7z', '.tar', '.dmg', '.iso', '.pkg',
-    '.deb', '.rpm', '.js', '.wasm', '.lnk', '.jse', '.hta', '.reg', '.apkm',
+    '.apk',
+    '.xapk',
+    '.apks',
+    '.aab',
+    '.exe',
+    '.msi',
+    '.dll',
+    '.so',
+    '.dex',
+    '.jar',
+    '.bat',
+    '.cmd',
+    '.sh',
+    '.ps1',
+    '.vbs',
+    '.scr',
+    '.com',
+    '.zip',
+    '.rar',
+    '.7z',
+    '.tar',
+    '.dmg',
+    '.iso',
+    '.pkg',
+    '.deb',
+    '.rpm',
+    '.js',
+    '.wasm',
+    '.lnk',
+    '.jse',
+    '.hta',
+    '.reg',
+    '.apkm',
   };
   static const strictExtraExt = {
-    '.html', '.htm', '.php', '.asp', '.aspx', '.jsp', '.cgi', '.json', '.txt', '.pdf', '.doc', '.docx',
-    '.xls', '.xlsx', '.ppt', '.pptx', '.svg', '.swf',
+    '.html',
+    '.htm',
+    '.php',
+    '.asp',
+    '.aspx',
+    '.jsp',
+    '.cgi',
+    '.json',
+    '.txt',
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.xls',
+    '.xlsx',
+    '.ppt',
+    '.pptx',
+    '.svg',
+    '.swf',
   };
   static const blockedMime = {
-    'application/x-msdownload', 'application/vnd.android.package-archive', 'application/x-sh',
-    'application/java-archive', 'application/zip', 'application/x-zip-compressed', 'application/x-executable',
-    'application/x-dosexec', 'application/x-apple-diskimage', 'application/x-msi', 'application/x-rar-compressed',
-    'application/x-7z-compressed', 'application/x-tar', 'application/javascript', 'text/javascript',
-    'application/x-javascript', 'application/x-shockwave-flash', 'application/x-bat', 'application/x-csh',
-    'application/vnd.microsoft.portable-executable', 'application/x-msdos-program', 'application/pdf',
+    'application/x-msdownload',
+    'application/vnd.android.package-archive',
+    'application/x-sh',
+    'application/java-archive',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/x-executable',
+    'application/x-dosexec',
+    'application/x-apple-diskimage',
+    'application/x-msi',
+    'application/x-rar-compressed',
+    'application/x-7z-compressed',
+    'application/x-tar',
+    'application/javascript',
+    'text/javascript',
+    'application/x-javascript',
+    'application/x-shockwave-flash',
+    'application/x-bat',
+    'application/x-csh',
+    'application/vnd.microsoft.portable-executable',
+    'application/x-msdos-program',
+    'application/pdf',
   };
-  static const _localSuffixes = ['.local', '.localhost', '.internal', '.lan', '.home', '.corp', '.intranet', '.home.arpa', '.localdomain'];
+  static const _localSuffixes = [
+    '.local',
+    '.localhost',
+    '.internal',
+    '.lan',
+    '.home',
+    '.corp',
+    '.intranet',
+    '.home.arpa',
+    '.localdomain',
+  ];
   static const _darkSuffixes = ['.onion', '.i2p', '.loki', '.exit'];
   static const _badWords = [
-    'porn', 'xvideo', 'xnxx', 'xhamster', 'hentai', 'redtube', 'youporn', 'brazzers', 'chaturbate',
-    'stripchat', 'bongacams', 'livejasmin', 'spankbang', 'eporner', 'onlyfans', 'camgirl', 'pornhub', 'xxnx',
+    'porn',
+    'xvideo',
+    'xnxx',
+    'xhamster',
+    'hentai',
+    'redtube',
+    'youporn',
+    'brazzers',
+    'chaturbate',
+    'stripchat',
+    'bongacams',
+    'livejasmin',
+    'spankbang',
+    'eporner',
+    'onlyfans',
+    'camgirl',
+    'pornhub',
+    'xxnx',
   ];
   static const _badTokens = {
-    'xxx', 'sex', 'sexy', 'nude', 'nudes', 'nsfw', 'erotic', 'erotica', 'escort', 'escorts', 'milf',
-    'topless', 'onion', 'tor2web', 'darknet', 'darkweb', 'deepweb',
+    'xxx',
+    'sex',
+    'sexy',
+    'nude',
+    'nudes',
+    'nsfw',
+    'erotic',
+    'erotica',
+    'escort',
+    'escorts',
+    'milf',
+    'topless',
+    'onion',
+    'tor2web',
+    'darknet',
+    'darkweb',
+    'deepweb',
   };
-  static const _badTextStarts = ['<script', '<?php', '<html', '<!doctype html', '<iframe', 'javascript:', 'powershell', '@echo off'];
+  static const _badTextStarts = [
+    '<script',
+    '<?php',
+    '<html',
+    '<!doctype html',
+    '<iframe',
+    'javascript:',
+    'powershell',
+    '@echo off',
+  ];
 
-  static final _numericHost = RegExp(r'^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$');
+  static final _numericHost = RegExp(
+    r'^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$',
+  );
   static final _split = RegExp(r'[^a-z0-9]+');
-  static final _dangerousQuery = RegExp(r'(^|[=&])(javascript|data|file|content|intent):');
+  static final _dangerousQuery = RegExp(
+    r'(^|[=&])(javascript|data|file|content|intent):',
+  );
   static final _uriAttr = RegExp(r'URI="([^"]*)"', caseSensitive: false);
-  static final _baseUrl = RegExp(r'<BaseURL[^>]*>([^<]+)</BaseURL>', caseSensitive: false);
+  static final _baseUrl = RegExp(
+    r'<BaseURL[^>]*>([^<]+)</BaseURL>',
+    caseSensitive: false,
+  );
 
   static String _extOf(String path) {
     final p = path.toLowerCase().split(';').first;
@@ -86,9 +215,13 @@ class StreamSecurity {
   /// Not strict = a link the person pasted or opened themselves (their own home server is fine).
   static SecurityVerdict vetUrl(String raw, {bool strict = false}) {
     if (raw.trim().isEmpty) return const SecurityVerdict.blocked('empty link');
-    if (raw.length > maxUrlLength) return const SecurityVerdict.blocked('link too long');
+    if (raw.length > maxUrlLength)
+      return const SecurityVerdict.blocked('link too long');
     for (final u in raw.runes) {
-      if (u < 33 || u == 127) return const SecurityVerdict.blocked('spaces or control characters in link');
+      if (u < 33 || u == 127)
+        return const SecurityVerdict.blocked(
+          'spaces or control characters in link',
+        );
     }
     final Uri uri;
     try {
@@ -100,50 +233,75 @@ class StreamSecurity {
   }
 
   /// [allowLoopback] is only for a redirect that stays on the very same host as the link it started from.
-  static SecurityVerdict vetUri(Uri uri, {bool strict = false, bool allowLoopback = false}) {
+  static SecurityVerdict vetUri(
+    Uri uri, {
+    bool strict = false,
+    bool allowLoopback = false,
+  }) {
     final scheme = uri.scheme.toLowerCase();
     final host = uri.host.toLowerCase();
-    if (strict && scheme != 'https') return const SecurityVerdict.blocked('catalogue links must be https');
-    if (!allowedSchemes.contains(scheme)) return SecurityVerdict.blocked("scheme '$scheme' not allowed");
-    if (uri.userInfo.isNotEmpty || uri.authority.contains('@')) return const SecurityVerdict.blocked('login/@ trick in link');
+    if (strict && scheme != 'https')
+      return const SecurityVerdict.blocked('catalogue links must be https');
+    if (!allowedSchemes.contains(scheme))
+      return SecurityVerdict.blocked("scheme '$scheme' not allowed");
+    if (uri.userInfo.isNotEmpty || uri.authority.contains('@'))
+      return const SecurityVerdict.blocked('login/@ trick in link');
     if (host.isEmpty) return const SecurityVerdict.blocked('no host');
-    if (host == 'localhost' || _localSuffixes.any(host.endsWith)) return const SecurityVerdict.blocked('local-network name');
+    if (host == 'localhost' || _localSuffixes.any(host.endsWith))
+      return const SecurityVerdict.blocked('local-network name');
 
     final ip = InternetAddress.tryParse(host);
-    if (ip == null && _numericHost.hasMatch(host)) return const SecurityVerdict.blocked('disguised IP address');
+    if (ip == null && _numericHost.hasMatch(host))
+      return const SecurityVerdict.blocked('disguised IP address');
     if (ip != null) {
-      if (strict) return const SecurityVerdict.blocked('catalogue links must use a domain name, not an IP');
-      if ((!allowLoopback && ip.isLoopback) || ip.isLinkLocal || ip.isMulticast || _isUnspecified(ip)) {
+      if (strict)
+        return const SecurityVerdict.blocked(
+          'catalogue links must use a domain name, not an IP',
+        );
+      if ((!allowLoopback && ip.isLoopback) ||
+          ip.isLinkLocal ||
+          ip.isMulticast ||
+          _isUnspecified(ip)) {
         return const SecurityVerdict.blocked('loopback/link-local address');
       }
     } else if (strict) {
-      if (!host.contains('.')) return const SecurityVerdict.blocked('host is not a real domain');
-      if (host.split('.').any((l) => l.startsWith('xn--'))) return const SecurityVerdict.blocked('look-alike (punycode) domain');
-      if (uri.hasPort && uri.port != 443) return const SecurityVerdict.blocked('unusual port');
+      if (!host.contains('.'))
+        return const SecurityVerdict.blocked('host is not a real domain');
+      if (host.split('.').any((l) => l.startsWith('xn--')))
+        return const SecurityVerdict.blocked('look-alike (punycode) domain');
+      if (uri.hasPort && uri.port != 443)
+        return const SecurityVerdict.blocked('unusual port');
     }
 
-    if (_darkSuffixes.any(host.endsWith)) return const SecurityVerdict.blocked('dark web address');
+    if (_darkSuffixes.any(host.endsWith))
+      return const SecurityVerdict.blocked('dark web address');
     final low = '$host${uri.path}'.toLowerCase();
-    if (_badWords.any(low.contains)) return const SecurityVerdict.blocked('adult word in link');
+    if (_badWords.any(low.contains))
+      return const SecurityVerdict.blocked('adult word in link');
     if (low.split(_split).where((t) => t.isNotEmpty).any(_badTokens.contains)) {
       return const SecurityVerdict.blocked('adult/dark word in link');
     }
 
     final ext = _extOf(uri.path);
-    if (dangerousExt.contains(ext)) return SecurityVerdict.blocked('program/archive file ($ext)');
-    if (strict && strictExtraExt.contains(ext)) return SecurityVerdict.blocked('web page/document ($ext)');
-    if (_dangerousQuery.hasMatch(uri.query.toLowerCase())) return const SecurityVerdict.blocked('dangerous scheme inside the link');
+    if (dangerousExt.contains(ext))
+      return SecurityVerdict.blocked('program/archive file ($ext)');
+    if (strict && strictExtraExt.contains(ext))
+      return SecurityVerdict.blocked('web page/document ($ext)');
+    if (_dangerousQuery.hasMatch(uri.query.toLowerCase()))
+      return const SecurityVerdict.blocked('dangerous scheme inside the link');
     return const SecurityVerdict.ok();
   }
 
   static bool _isUnspecified(InternetAddress a) {
-    if (a.type == InternetAddressType.IPv4) return a.rawAddress.every((b) => b == 0);
+    if (a.type == InternetAddressType.IPv4)
+      return a.rawAddress.every((b) => b == 0);
     return a.rawAddress.every((b) => b == 0);
   }
 
   /// A redirect may never go from https to http, and the new place must pass the same rules.
   static SecurityVerdict vetRedirect(Uri from, Uri to, {bool strict = false}) {
-    if (from.scheme.toLowerCase() == 'https' && to.scheme.toLowerCase() != 'https') {
+    if (from.scheme.toLowerCase() == 'https' &&
+        to.scheme.toLowerCase() != 'https') {
       return const SecurityVerdict.blocked('redirect downgrades https');
     }
     // A redirect to the loopback address is refused, unless the link already started on that same
@@ -156,7 +314,8 @@ class StreamSecurity {
   /// an archive or a web page is refused before any decoder sees it.
   static SecurityVerdict vetResponse(String? mime, Uint8List head) {
     final m = (mime ?? '').split(';').first.trim().toLowerCase();
-    if (blockedMime.contains(m)) return SecurityVerdict.blocked('content type $m');
+    if (blockedMime.contains(m))
+      return SecurityVerdict.blocked('content type $m');
     bool starts(List<int> magic) {
       if (head.length < magic.length) return false;
       for (var i = 0; i < magic.length; i++) {
@@ -181,34 +340,52 @@ class StreamSecurity {
       ([0xD0, 0xCF, 0x11, 0xE0], 'old Office document'),
     ];
     for (final (magic, what) in bad) {
-      if (starts(magic)) return SecurityVerdict.blocked('file starts like a $what');
+      if (starts(magic))
+        return SecurityVerdict.blocked('file starts like a $what');
     }
-    final text = latin1.decode(head.length > 512 ? head.sublist(0, 512) : head).replaceFirst('\u00EF\u00BB\u00BF', '').trimLeft().toLowerCase();
-    if (_badTextStarts.any(text.startsWith)) return const SecurityVerdict.blocked('file is a web page or script');
+    final text = latin1
+        .decode(head.length > 512 ? head.sublist(0, 512) : head)
+        .replaceFirst('\u00EF\u00BB\u00BF', '')
+        .trimLeft()
+        .toLowerCase();
+    if (_badTextStarts.any(text.startsWith))
+      return const SecurityVerdict.blocked('file is a web page or script');
     return const SecurityVerdict.ok();
   }
 
   /// Checks an HLS (.m3u8) or DASH (.mpd) playlist and EVERY link inside it.
-  static SecurityVerdict vetPlaylist(String text, Uri base, {bool strict = false}) {
-    if (utf8.encode(text).length > maxPlaylistBytes) return const SecurityVerdict.blocked('playlist too big');
-    if (text.contains('\u0000')) return const SecurityVerdict.blocked('binary data in playlist');
+  static SecurityVerdict vetPlaylist(
+    String text,
+    Uri base, {
+    bool strict = false,
+  }) {
+    if (utf8.encode(text).length > maxPlaylistBytes)
+      return const SecurityVerdict.blocked('playlist too big');
+    if (text.contains('\u0000'))
+      return const SecurityVerdict.blocked('binary data in playlist');
     final t = text.replaceFirst('\uFEFF', '').trimLeft();
     final head = (t.length > 512 ? t.substring(0, 512) : t).toLowerCase();
 
     if (head.startsWith('<?xml') || head.startsWith('<mpd')) {
-      if (RegExp(r'<script|javascript:|<iframe', caseSensitive: false).hasMatch(t)) {
+      if (RegExp(
+        r'<script|javascript:|<iframe',
+        caseSensitive: false,
+      ).hasMatch(t)) {
         return const SecurityVerdict.blocked('script inside DASH manifest');
       }
       for (final m in _baseUrl.allMatches(t)) {
         final v = vetUri(base.resolve(m.group(1)!.trim()), strict: strict);
-        if (!v.allowed) return SecurityVerdict.blocked('manifest link: ${v.reason}');
+        if (!v.allowed)
+          return SecurityVerdict.blocked('manifest link: ${v.reason}');
       }
       return const SecurityVerdict.ok();
     }
-    if (!t.startsWith('#EXTM3U')) return const SecurityVerdict.blocked('not a playlist');
+    if (!t.startsWith('#EXTM3U'))
+      return const SecurityVerdict.blocked('not a playlist');
 
     final lines = const LineSplitter().convert(t);
-    if (lines.length > maxPlaylistLines) return const SecurityVerdict.blocked('playlist has too many lines');
+    if (lines.length > maxPlaylistLines)
+      return const SecurityVerdict.blocked('playlist has too many lines');
     final hosts = <String>{};
     for (final raw in lines) {
       final line = raw.trim();
@@ -229,14 +406,20 @@ class StreamSecurity {
           return const SecurityVerdict.blocked('playlist link: malformed');
         }
         final v = vetUri(full, strict: strict);
-        if (!v.allowed) return SecurityVerdict.blocked('playlist link: ${v.reason}');
+        if (!v.allowed)
+          return SecurityVerdict.blocked('playlist link: ${v.reason}');
         if (strict && base.scheme == 'https' && full.scheme != 'https') {
-          return const SecurityVerdict.blocked('playlist link downgrades to http');
+          return const SecurityVerdict.blocked(
+            'playlist link downgrades to http',
+          );
         }
         hosts.add(full.host.toLowerCase());
       }
     }
-    if (strict && hosts.length > maxPlaylistHostsStrict) return const SecurityVerdict.blocked('playlist uses too many different servers');
+    if (strict && hosts.length > maxPlaylistHostsStrict)
+      return const SecurityVerdict.blocked(
+        'playlist uses too many different servers',
+      );
     return const SecurityVerdict.ok();
   }
 }
