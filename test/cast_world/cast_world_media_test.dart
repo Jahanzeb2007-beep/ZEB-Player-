@@ -173,10 +173,10 @@ void main() {
             } finally {
               try {
                 await s.close();
-              } on Object catch (_) {}
+              } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
               try {
                 await s.dispose();
-              } on Object catch (_) {}
+              } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
             }
           }
           for (final String pr in tv.problems.toSet()) {

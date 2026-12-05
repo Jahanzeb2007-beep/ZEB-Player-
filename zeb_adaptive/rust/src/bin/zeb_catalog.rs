@@ -18,15 +18,17 @@ fn typical(class: u8, year: i32, ram: i32) -> Signals {
         3 => (8, 2_800_000),
         _ => (8, 3_300_000),
     };
-    let mut s = Signals::default();
-    s.api = (21 + ((year - 2014) as f32 * 1.5) as i32).clamp(21, 36);
-    s.ram_total_mb = ram;
-    s.cores = cores;
-    s.cpu_max_khz = khz;
-    s.abis = "arm64-v8a,armeabi-v7a".into();
-    s.battery_pct = 80;
-    s.refresh_hz = 60;
-    s
+
+    Signals {
+        api: (21 + ((year - 2014) as f32 * 1.5) as i32).clamp(21, 36),
+        ram_total_mb: ram,
+        cores,
+        cpu_max_khz: khz,
+        abis: "arm64-v8a,armeabi-v7a".into(),
+        battery_pct: 80,
+        refresh_hz: 60,
+        ..Default::default()
+    }
 }
 
 fn valid(d: &policy::Decision) -> bool {
@@ -77,8 +79,10 @@ fn main() {
         // lookup proof: the chip must be found by each of its aliases
         let mut lookup_ok = true;
         for a in &soc.aliases {
-            let mut s = Signals::default();
-            s.soc_model = a.clone();
+            let s = Signals {
+                soc_model: a.clone(),
+                ..Default::default()
+            };
             match socdb::find(&s) {
                 Some(m) if m.soc.id == soc.id => {}
                 _ => lookup_ok = false,
@@ -164,7 +168,8 @@ fn main() {
     println!("| condition | tier now | quality | fps |");
     println!("|---|:-:|:-:|:-:|");
     let base = typical(4, 2024, 12288);
-    let conds: [(&str, Box<dyn Fn(&mut Signals)>); 7] = [
+    type CondFn = Box<dyn Fn(&mut Signals)>;
+    let conds: [(&str, CondFn); 7] = [
         ("normal", Box::new(|_s| {})),
         ("phone warm (thermal moderate)", Box::new(|s| s.thermal = 2)),
         ("phone hot (thermal severe)", Box::new(|s| s.thermal = 3)),

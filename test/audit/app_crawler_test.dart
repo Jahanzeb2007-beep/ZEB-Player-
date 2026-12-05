@@ -87,7 +87,7 @@ String _titleOf(WidgetTester t, Finder f, int i) {
     final Widget w = t.widget(f.at(i));
     if (w is SwitchListTile && w.title is Text) return (w.title as Text).data ?? 'switch ${i + 1}';
     if (w is CheckboxListTile && w.title is Text) return (w.title as Text).data ?? 'checkbox ${i + 1}';
-  } on Object catch (_) {}
+  } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
   return 'control ${i + 1}';
 }
 
@@ -123,7 +123,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
       _add(page, name, 'WARN', 'asks the user something (permission / confirm). Answer it on the phone.');
       final Finder b = find.byType(TextButton);
       if (b.evaluate().isNotEmpty) {
-        try { await t.tap(b.first, warnIfMissed: false); await _settle(t); } on Object catch (_) {}
+        try { await t.tap(b.first, warnIfMissed: false); await _settle(t); } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
       }
       _drain(t);
       continue;
@@ -140,7 +140,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
         f2 = find.byType(SwitchListTile);
         after = f2.evaluate().length > i ? t.widget<SwitchListTile>(f2.at(i)).value : before;
         saved = _changed(snapBefore, _snapshot(await SharedPreferences.getInstance()));
-      } on Object catch (_) {}
+      } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
     }
     if (after == before && !saved) {
       _add(page, name, 'FAIL', 'tapped, but nothing changed and nothing was saved (looks only written in code)');
@@ -157,7 +157,7 @@ Future<void> _useControls(WidgetTester t, String page) async {
         await _settle(t);
         _drain(t);
       }
-    } on Object catch (_) {}
+    } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
   }
 
   // ---- sliders
@@ -226,7 +226,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
       final Finder texts = find.descendant(
           of: find.ancestor(of: f.at(i), matching: find.byType(InkWell)).first, matching: find.byType(Text));
       if (texts.evaluate().isNotEmpty) label = (t.widget<Text>(texts.first).data ?? label);
-    } on Object catch (_) {}
+    } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
     final String child = '$page > $label';
     if (RegExp(r'vault|\bpin\b|recovery|biometric', caseSensitive: false).hasMatch(label)) {
       // By design these rows ask for the Vault PIN and open the encrypted database first, which
@@ -266,7 +266,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
         await t.pageBack();
         await _settle(t);
       } on Object catch (_) {
-        try { Navigator.of(t.element(find.byType(Scaffold).last)).pop(); await _settle(t); } on Object catch (_) {}
+        try { Navigator.of(t.element(find.byType(Scaffold).last)).pop(); await _settle(t); } on Object catch (caught) { debugPrint('crawler: ignored $caught'); }
       }
       _drain(t);
     }
@@ -274,7 +274,7 @@ Future<void> _walk(WidgetTester t, String page, int depth) async {
 }
 
 Future<void> _phoneSize(WidgetTester t) async {
-  t.view.physicalSize = const Size(1080, 2340);
+  t.view.physicalSize = const Size(1080, 14000); // tall on purpose: every tile of a long page is built, so none shifts while the test scrolls
   t.view.devicePixelRatio = 2.75;
   addTearDown(t.view.reset);
 }
@@ -289,6 +289,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues(<String, Object>{
       'language_onboarded': true,
       'zeb_adv_video_allowed_v1': true,

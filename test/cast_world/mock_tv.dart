@@ -34,7 +34,7 @@ class MockTv {
   Future<void> stop() async {
     try {
       await _srv?.close(force: true);
-    } on Object catch (_) {}
+    } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
   }
 
   String get descriptionXml => '<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device>'
@@ -117,7 +117,7 @@ class MockTv {
     } on Object catch (_) {
       try {
         await res.close();
-      } on Object catch (_) {}
+      } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
     }
   }
 

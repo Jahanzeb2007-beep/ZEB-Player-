@@ -354,7 +354,7 @@ class ZebHttpOverrides extends HttpOverrides {
   static bool _busy = false;
 
   @override
-  HttpClient createHttpClient(SecurityContext? context) {
+  HttpClient createHttpClient(SecurityContext? context) {  // zeb-ignore: factory: the caller owns and closes this client
     // If the previous settings object itself calls HttpClient(), do not loop back into ourselves.
     if (_busy) return super.createHttpClient(context);
     _busy = true;

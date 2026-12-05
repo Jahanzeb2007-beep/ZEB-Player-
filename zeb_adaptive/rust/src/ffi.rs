@@ -97,7 +97,7 @@ pub unsafe extern "C" fn zeb_brain_db_info(out: *mut u8, out_cap: usize) -> i32 
 /// `out` must be valid for `out_cap` bytes (it may be null if `out_cap` is 0).
 #[no_mangle]
 pub unsafe extern "C" fn zeb_brain_selftest(out: *mut u8, out_cap: usize) -> i32 {
-    let r = catch_unwind(AssertUnwindSafe(|| selftest_report()));
+    let r = catch_unwind(AssertUnwindSafe(selftest_report));
     match r {
         Ok((fails, report)) => {
             if !out.is_null() && out_cap > 0 {
@@ -110,15 +110,16 @@ pub unsafe extern "C" fn zeb_brain_selftest(out: *mut u8, out_cap: usize) -> i32
 }
 
 fn mk(api: i32, ram: i32, cores: i32, khz: i32) -> Signals {
-    let mut s = Signals::default();
-    s.api = api;
-    s.ram_total_mb = ram;
-    s.cores = cores;
-    s.cpu_max_khz = khz;
-    s.abis = "arm64-v8a,armeabi-v7a".into();
-    s.battery_pct = 80;
-    s.refresh_hz = 60;
-    s
+    Signals {
+        api,
+        ram_total_mb: ram,
+        cores,
+        cpu_max_khz: khz,
+        abis: "arm64-v8a,armeabi-v7a".into(),
+        battery_pct: 80,
+        refresh_hz: 60,
+        ..Default::default()
+    }
 }
 
 pub fn selftest_report() -> (i32, String) {

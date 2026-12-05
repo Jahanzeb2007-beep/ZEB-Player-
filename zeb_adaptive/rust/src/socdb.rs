@@ -220,11 +220,12 @@ mod tests {
     }
 
     fn sig(soc: &str, platform: &str, hw: &str) -> Signals {
-        let mut s = Signals::default();
-        s.soc_model = soc.into();
-        s.platform = platform.into();
-        s.hardware = hw.into();
-        s
+        Signals {
+            soc_model: soc.into(),
+            platform: platform.into(),
+            hardware: hw.into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -240,8 +241,10 @@ mod tests {
         assert_eq!(find(&sig("", "hi3670", "kirin970")).unwrap().soc.id, "kirin970");
         assert_eq!(find(&sig("", "ums512", "")).unwrap().soc.id, "ums512");
         // cpuinfo "Hardware" style
-        let mut s = Signals::default();
-        s.cpu_hw = "Qualcomm Technologies, Inc MSM8953".into();
+        let s = Signals {
+            cpu_hw: "Qualcomm Technologies, Inc MSM8953".into(),
+            ..Default::default()
+        };
         assert_eq!(find(&s).unwrap().soc.id, "sd625");
         // suffix variants still match
         assert_eq!(find(&sig("MT6877V/ZA", "", "")).unwrap().soc.id, "mt6877");
@@ -261,8 +264,10 @@ mod tests {
 
     #[test]
     fn brands() {
-        let mut s = Signals::default();
-        s.brand = "itel".into();
+        let mut s = Signals {
+            brand: "itel".into(),
+            ..Default::default()
+        };
         assert_eq!(brand_delta(&s), -6);
         s.brand = "samsung".into();
         assert_eq!(brand_delta(&s), 0);

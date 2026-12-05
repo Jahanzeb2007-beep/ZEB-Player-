@@ -141,9 +141,11 @@ mod tests {
 
     #[test]
     fn recovers_slowly_when_comfortable() {
-        let mut g = Governor::default();
-        g.level = 2;
-        g.last_change_ms = 0;
+        let mut g = Governor {
+            level: 2,
+            last_change_ms: 0,
+            ..Default::default()
+        };
         assert_eq!(good(&mut g, 5_000, 1), 2);
         assert_eq!(good(&mut g, 20_000, 2), 2); // not long enough
         assert_eq!(good(&mut g, 36_000, 3), 1); // 31 s comfortable
@@ -153,9 +155,11 @@ mod tests {
 
     #[test]
     fn middle_zone_holds() {
-        let mut g = Governor::default();
-        g.level = 1;
-        g.last_change_ms = 0;
+        let mut g = Governor {
+            level: 1,
+            last_change_ms: 0,
+            ..Default::default()
+        };
         // p95 = 1.3 x budget: neither bad nor good
         for i in 0..20 {
             assert_eq!(g.update(10_000 + i * 5_000, true, i + 1, 215, 5, BUDGET, false, 3), 1);
@@ -175,8 +179,10 @@ mod tests {
 
     #[test]
     fn invalid_or_missing_data_changes_nothing() {
-        let mut g = Governor::default();
-        g.level = 2;
+        let mut g = Governor {
+            level: 2,
+            ..Default::default()
+        };
         assert_eq!(g.update(1, false, 1, 999, 99, BUDGET, true, 3), 2);
         assert_eq!(g.update(1, true, 2, 999, 99, 0, true, 3), 2);
     }

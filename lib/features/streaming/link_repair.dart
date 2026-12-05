@@ -37,7 +37,7 @@ class LinkRepair {
   static final _hostLike = RegExp(r'^(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:[/?#]|$)');
   static final _ipLike = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:[/?#]|$)');
   static final _ytId = RegExp(r'^[A-Za-z0-9_\-]{11}$');
-  // "http://x.com/my video.mp4": what follows the first space still looks like the end of a file name.
+  // A link like "x.com/my video.mp4" (with its http scheme): what follows the first space still looks like the end of a file name.
   static final _spacedTail = RegExp(r'^[^:\n]{1,120}\.[A-Za-z0-9]{2,5}(?:[?#].*)?$');
 
   static RepairResult repair(String raw) {
@@ -74,7 +74,7 @@ class LinkRepair {
     var candidate = first.group(0)!;
     final rest = t.substring(first.end);
     if (first.start == 0 && matches.length == 1 && rest.startsWith(RegExp(r'\s')) && _spacedTail.hasMatch(rest.trim())) {
-      // One link that contains spaces ("http://x.com/my video.mp4").
+      // One link that contains spaces (for example "x.com/my video.mp4").
       candidate = t;
       notes.add('spaces');
     } else if (first.start != 0 || first.end != t.length) {

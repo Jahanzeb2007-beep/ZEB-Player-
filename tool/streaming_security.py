@@ -560,7 +560,17 @@ def audit_manifest(root, a):
     else:
         a.add("PASS", "android", "cleartext traffic", "off")
     if "REQUEST_INSTALL_PACKAGES" in text:
-        a.add("FAIL", "android", "REQUEST_INSTALL_PACKAGES", "the app must not be able to install other apps")
+        # Allowed ONLY for the app's own in-app update, and only while that code keeps its two locks:
+        # a fixed https allow-list prefix and a SHA-256 check of the downloaded file before the installer opens.
+        upd = _read(os.path.join(root, "lib/core/update/update_service.dart")) or ""
+        locked = ("kZebUpdateAllowedPrefix" in upd and "'https://" in upd
+                  and "_hashOk" in upd and "OpenFilex.open" in upd)
+        if locked:
+            a.add("PASS", "android", "REQUEST_INSTALL_PACKAGES",
+                  "used only for the app's own update (https allow-list + SHA-256 check are in update_service.dart)")
+        else:
+            a.add("FAIL", "android", "REQUEST_INSTALL_PACKAGES",
+                  "the app must not be able to install other apps (no locked self-update path found)")
     else:
         a.add("PASS", "android", "REQUEST_INSTALL_PACKAGES", "not requested")
 

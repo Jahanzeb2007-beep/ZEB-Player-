@@ -115,6 +115,8 @@ class _PlayerSettingsState extends State<PlayerSettings> {
           sw(t.pinch, 'g_zoom', true),
           ..._gestureStudio(lang),
           if (sdk >= 26) sw(t.autoPip, 'auto_pip', false),
+          sw('Eye comfort', 'eye_comfort', true,
+              sub: 'A light warm shade that follows the room light while a film plays. Turn off for true colours.'),
           sw(t.bgPlay, 'bg_play', false,
               sub: 'Shows a "playing" notification. Android 13+ asks for notification permission.',
               after: (v) async {

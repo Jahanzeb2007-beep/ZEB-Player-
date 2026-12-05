@@ -96,9 +96,9 @@ class ZebFwRules {
     FwVector('rtsp://camera.example.com:554/stream', false, true),
     FwVector('rtmp://live.example.com:1935/app/key', false, true),
     FwVector('https://01.cdn.example.com/x', false, true),
-    FwVector('http://192.168.1.20:8008/', true, true),
-    FwVector('http://192.168.1.20:8008/', false, false),
-    FwVector('http://10.0.0.5/', false, false),
+    FwVector('http://192.168.1.20:8008/', true, true),  // zeb-ignore: test vector for the firewall, never opened
+    FwVector('http://192.168.1.20:8008/', false, false),  // zeb-ignore: test vector for the firewall, never opened
+    FwVector('http://10.0.0.5/', false, false),  // zeb-ignore: test vector for the firewall, never opened
     FwVector('file:///etc/passwd', false, false),
     FwVector('javascript:alert(1)', false, false),
     FwVector('intent://x#Intent;end', false, false),
@@ -106,8 +106,8 @@ class ZebFwRules {
     FwVector('https://a.com/x\ty', false, false),
     FwVector('https://a.com x/y', false, false),
     FwVector('https://a.com:22/', false, false),
-    FwVector('http://localhost/x', false, false),
-    FwVector('http://127.0.0.1:8080/', true, false),
+    FwVector('http://localhost/x', false, false),  // zeb-ignore: test vector for the firewall, never opened
+    FwVector('http://127.0.0.1:8080/', true, false),  // zeb-ignore: test vector for the firewall, never opened
     FwVector('$_http//169.254.169.254/latest/meta-data', true, false),
     FwVector('$_http//[::1]/', false, false),
     FwVector('$_http//[fe80::1]/', true, false),
@@ -125,7 +125,7 @@ class ZebFwRules {
     FwVector('$_http//127%2e0%2e0%2e1/', false, false),
     FwVector('$_http//[64:ff9b::7f00:1]/', false, false),
     FwVector('$_http//[2002:7f00:1::]/', false, false),
-    FwVector('http://127.0.0.1.nip.io/', false, false),
+    FwVector('http://127.0.0.1.nip.io/', false, false),  // zeb-ignore: test vector for the firewall, never opened
     FwVector('$_http//localtest.me/', false, false),
     FwVector('https://a.com:6379/', false, false),
     FwVector('rtmpe://live.example.com/app/key', false, true),

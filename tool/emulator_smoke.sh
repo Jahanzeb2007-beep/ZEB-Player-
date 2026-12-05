@@ -61,6 +61,13 @@ sleep 5
 kill "$LOGPID" 2>/dev/null || true
 
 grep -q "// CRASH" "$OUT/monkey.log" && note "monkey को ऐप क्रैश मिला (monkey.log देखें)"
+if grep -q "// CRASH" "$OUT/monkey.log"; then
+  echo "===== CRASH STACK (from monkey.log) ====="
+  grep -m1 -B3 -A40 "// CRASH" "$OUT/monkey.log" | head -80
+  echo "===== FATAL lines from logcat ====="
+  grep -E "FATAL EXCEPTION|Fatal signal|AndroidRuntime" -A12 "$OUT/logcat.txt" 2>/dev/null | head -60
+  echo "===== END CRASH ====="
+fi
 # ANR: monkey पूरे फ़ोन के ANR गिनता है (SystemUI, launcher, Google ऐप भी)। इसलिए प्रोसेस का नाम देखते हैं:
 # ZEB का ANR = फ़ेल, किसी और का = सिर्फ़ चेतावनी (ऐप की गलती नहीं)।
 grep "// NOT RESPONDING" "$OUT/monkey.log" > "$OUT/anr_processes.txt" 2>/dev/null || true

@@ -438,15 +438,16 @@ pub mod tests {
     use super::*;
 
     pub fn phone(api: i32, ram: i32, cores: i32, khz: i32) -> Signals {
-        let mut s = Signals::default();
-        s.api = api;
-        s.ram_total_mb = ram;
-        s.cores = cores;
-        s.cpu_max_khz = khz;
-        s.abis = "arm64-v8a,armeabi-v7a".into();
-        s.battery_pct = 80;
-        s.refresh_hz = 60;
-        s
+        Signals {
+            api,
+            ram_total_mb: ram,
+            cores,
+            cpu_max_khz: khz,
+            abis: "arm64-v8a,armeabi-v7a".into(),
+            battery_pct: 80,
+            refresh_hz: 60,
+            ..Default::default()
+        }
     }
 
     fn run(s: &Signals) -> Decision {
@@ -692,25 +693,27 @@ pub mod tests {
         };
         let mut gov = Governor::default();
         for i in 0..20_000 {
-            let mut s = Signals::default();
-            s.api = (next() % 80) as i32;
-            s.ram_total_mb = (next() % 40_000) as i32;
-            s.ram_avail_mb = (next() % 20_000) as i32;
-            s.cores = (next() % 40) as i32;
-            s.cpu_max_khz = (next() % 6_000_000) as i32;
-            s.refresh_hz = (next() % 300) as i32;
-            s.battery_pct = (next() % 120) as i32 - 10;
-            s.thermal = (next() % 9) as i32;
-            s.temp_c10 = (next() % 700) as i32 - 50;
-            s.mem_pressure = (next() % 4) as i32;
-            s.bench = (next() % 130) as i32 - 10;
-            s.power_save = next() % 2 == 0;
-            s.low_ram = next() % 5 == 0;
-            s.frames_valid = next() % 2 == 0;
-            s.frame_p95_ms10 = (next() % 2000) as i32;
-            s.frame_drop_pct = (next() % 120) as i32;
-            s.frame_seq = i;
-            s.now_ms = (i as i64) * 3000;
+            let s = Signals {
+                api: (next() % 80) as i32,
+                ram_total_mb: (next() % 40_000) as i32,
+                ram_avail_mb: (next() % 20_000) as i32,
+                cores: (next() % 40) as i32,
+                cpu_max_khz: (next() % 6_000_000) as i32,
+                refresh_hz: (next() % 300) as i32,
+                battery_pct: (next() % 120) as i32 - 10,
+                thermal: (next() % 9) as i32,
+                temp_c10: (next() % 700) as i32 - 50,
+                mem_pressure: (next() % 4) as i32,
+                bench: (next() % 130) as i32 - 10,
+                power_save: next() % 2 == 0,
+                low_ram: next() % 5 == 0,
+                frames_valid: next() % 2 == 0,
+                frame_p95_ms10: (next() % 2000) as i32,
+                frame_drop_pct: (next() % 120) as i32,
+                frame_seq: i,
+                now_ms: i * 3000,
+                ..Default::default()
+            };
             let d = decide(&mut gov, &s);
             assert!(d.tier <= 4 && d.eff_tier <= d.tier);
             assert!((0..=100).contains(&d.score));

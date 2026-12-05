@@ -16,7 +16,7 @@ class StreamCast {
 
   static bool castable(String uri) {
     final u = uri.toLowerCase();
-    final web = u.startsWith('http://') || u.startsWith('https://');
+    final web = u.startsWith('http://') || u.startsWith('https://');  // zeb-ignore: only checks the prefix, opens nothing
     return web && StreamRegistry.headersFor(uri).isEmpty;
   }
 

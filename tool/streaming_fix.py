@@ -139,7 +139,8 @@ def fix_samples(root, log, dry):
 def fix_dart_deny_list(root, deny, log, dry):
     path = os.path.join(root, "lib/features/streaming/channel_compliance.dart")
     try:
-        src = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as fh:
+            src = fh.read()
     except OSError:
         log.append(("HUMAN", "channel_compliance.dart", "file missing"))
         return
@@ -153,7 +154,8 @@ def fix_dart_deny_list(root, deny, log, dry):
     body = "\n" + "".join(f"    '{d}',\n" for d in deny) + "  "
     log.append(("FIXED", "channel_compliance.dart", "deny list made equal to official_broadcasters.json"))
     if not dry:
-        open(path, "w", encoding="utf-8").write(src[:m.start(2)] + body + src[m.end(2):])
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(src[:m.start(2)] + body + src[m.end(2):])
 
 
 def main(argv=None):

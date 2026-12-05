@@ -153,7 +153,7 @@ for f, s in dart_nc.items():
             elif kind != "get" and not tok.startswith("'"):
                 dyn_write_files.add(f)   # key comes from a variable (shared helper)
 for k in sorted(set(reads) | set(writes)):
-    if re.search(r"[A-Z].*-|\$|^SOAP|[ :]", k):   # HTTP headers / map keys, not settings
+    if re.search(r"[A-Z].*-|\$|^SOAP|[ :]|\.dlna\.org$|^[a-z0-9]{20,}$", k):   # HTTP headers (contentFeatures.dlna.org ...), alphabets, map keys: not settings
         continue
     r, w = k in reads, k in writes
     if r and not w:
@@ -322,10 +322,11 @@ if "--full" in sys.argv:
         return "Other"
 
     unit = []
-    test_files = sorted(p for p in tests if not p.endswith("app_crawler_test.dart"))
+    test_files = sorted(p for p in tests if p.endswith("_test.dart") and not p.endswith("app_crawler_test.dart"))   # helpers (mock_tv.dart ...) are not tests
     for f in test_files:
         rel = os.path.relpath(f, ROOT)
-        code, out = sh(f"flutter test {rel} --reporter expanded")
+        # the 180-TV cast tests are huge (cast_world_media_test = ~1240 tests, ~36 min); the normal 25 min cap marked it FAIL
+        code, out = sh(f"flutter test {rel} --reporter expanded", 3000 if "cast_world" in rel else 1500)
         nums = re.findall(r"\+(\d+)(?: ~(\d+))?(?: -(\d+))?: ", out)
         ok = int(nums[-1][0]) if nums else 0
         skipped = int(nums[-1][1] or 0) if nums else 0

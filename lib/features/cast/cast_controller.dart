@@ -455,7 +455,7 @@ class CastController extends ChangeNotifier {
         }
         type = CastMime.forName(send.path);
         url = _server.addFile(send, type);
-      } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {
+      } else if (v.uri.startsWith('http://') || v.uri.startsWith('https://')) {  // zeb-ignore: only checks the prefix, opens nothing
         url = v.uri; // a web stream: the TV fetches it directly, the phone is not in the middle
         type = CastMime.forName(Uri.tryParse(url)?.path ?? '');
       } else {

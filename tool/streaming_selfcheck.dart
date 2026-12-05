@@ -105,7 +105,7 @@ Future<void> handle(HttpRequest req) async {
       await Future<void>.delayed(const Duration(seconds: 6));
       try {
         await res.close();
-      } on Object catch (_) {}
+      } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
     case '/need-header':
       if (req.headers.value('referer') == 'https://ref.example') {
         res.statusCode = 200;

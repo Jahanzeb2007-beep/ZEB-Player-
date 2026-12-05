@@ -1258,6 +1258,7 @@ class MainActivity : FlutterActivity() {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val encrypted = File(clear.parentFile, clear.nameWithoutExtension + ".zebenc")
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection (IV comes from SecureRandom per file; decrypt reuses that stored IV)
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
         try {
             encrypted.outputStream().buffered().use { raw ->
@@ -1304,6 +1305,7 @@ class MainActivity : FlutterActivity() {
             val key = Base64.decode(keyBase64, Base64.NO_WRAP)
             require(key.size == 32) { "Invalid AES-256 media key" }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            // nosemgrep: kotlin.lang.security.gcm-detection.gcm-detection (IV comes from SecureRandom per file; decrypt reuses that stored IV)
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
             return CipherInputStream(raw, cipher)
         } catch (e: Throwable) { raw.close(); throw e }

@@ -40,7 +40,7 @@ for api, ram, cores, heap in cells:
     if key in seen:
         continue
     seen.add(key)
-    include.append({"api": api, "target": target(api), "ram": ram, "cores": cores, "heap": heap,
+    include.append({"api": api, "sdk": "37.0" if api == 37 else str(api), "target": target(api), "ram": ram, "cores": cores, "heap": heap,
                     "name": f"api{api}-{ram}mb-{cores}c"})
 
 matrix = json.dumps({"include": include}, separators=(",", ":"))

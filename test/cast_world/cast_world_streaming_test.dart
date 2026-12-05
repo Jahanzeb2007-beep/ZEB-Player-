@@ -109,7 +109,7 @@ void main() {
               try {
                 await sess.close();
                 await sess.dispose();
-              } on Object catch (_) {}
+              } on Object catch (caught) { stderr.writeln('cleanup ignored: $caught'); }
             }
           }
           for (final String pr in tv.problems.toSet()) {
