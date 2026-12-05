@@ -51,8 +51,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
       - name: Unit tests (every rule, fuzz, governor, database integrity)
@@ -68,7 +68,7 @@ jobs:
           cargo build --release --lib
           nm -D --defined-only target/release/libzeb_brain.so | grep zeb_brain_ | tee exports.txt
           test "$(wc -l < exports.txt)" -ge 5
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: rust-host-lib
           path: ${{ env.MODULE }}/rust/target/release/libzeb_brain.so
@@ -81,8 +81,8 @@ jobs:
     needs: rust
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: rust-host-lib
           path: brain
@@ -104,14 +104,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
       - name: Cache Kotlin compiler
         id: kc
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: kotlinc
           key: kotlinc-${{ env.KOTLIN_VERSION }}
@@ -136,8 +136,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Run the catalog (fails if any safety rule is broken)
         working-directory: ${{ env.MODULE }}/rust
         run: |
@@ -146,7 +146,7 @@ jobs:
       - name: Keep the report
         if: always()
         run: cp "$GITHUB_STEP_SUMMARY" catalog.md || true
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: hardware-catalog-report
@@ -159,16 +159,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Cache cargo-ndk
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.cargo/bin/cargo-ndk
           key: cargo-ndk-v1
       - name: Build + check (exports, 16 KB alignment)
         run: bash $MODULE/tool/build_rust_android.sh "$PWD/$MODULE/rust/jniLibs" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: rust-android-libs
           path: ${{ env.MODULE }}/rust/jniLibs
@@ -182,9 +182,11 @@ jobs:
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - id: p
-        run: python3 $MODULE/tool/plan_matrix.py "${{ inputs.depth || 'full' }}"
+        env:
+          DEPTH: ${{ inputs.depth || 'full' }}
+        run: python3 $MODULE/tool/plan_matrix.py "$DEPTH"
 
   # ------------------------------------------------------------------------------------------
   emulators:
@@ -197,18 +199,18 @@ jobs:
       max-parallel: 6
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
           gradle-version: "8.9"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: rust-android-libs
           path: ${{ env.MODULE }}/rust/jniLibs
@@ -226,12 +228,15 @@ jobs:
           "$SDKM" "ndk;27.0.12077973" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0" >/dev/null
 
       - name: Which SDK packages exist for Android ${{ matrix.api }}? (diagnostic only, never fails)
+        id: img
         continue-on-error: true
         run: |
+          echo "ok=true" >> "$GITHUB_OUTPUT"
           SDKM="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
           "$SDKM" --list 2>/dev/null | grep -E "(platforms|system-images);android-${{ matrix.api }}([.;]|[^0-9])" | head -20 || true
-          if ! "$SDKM" --list 2>/dev/null | grep -q "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64"; then
+          if ! "$SDKM" --list 2>/dev/null | grep -q "system-images;android-${{ matrix.sdk }};${{ matrix.target }};x86_64"; then
             echo "::warning::No x86_64 ${{ matrix.target }} system image named android-${{ matrix.api }} on this runner: this cell cannot start an emulator (runner/SDK problem, not an app bug)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build the test app and its tests (before the emulator starts)
@@ -240,11 +245,12 @@ jobs:
 
       - name: Start Android ${{ matrix.api }} emulator and run the tests
         id: emu
+        if: steps.img.outputs.ok != 'false'
         continue-on-error: true
-        timeout-minutes: 15
-        uses: reactivecircus/android-emulator-runner@v2.37.0
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
         with:
-          api-level: ${{ matrix.api }}
+          api-level: ${{ matrix.sdk }}
           target: ${{ matrix.target }}
           arch: x86_64
           ram-size: ${{ matrix.ram }}M
@@ -254,6 +260,7 @@ jobs:
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
+          emulator-boot-timeout: 900
           working-directory: ${{ env.MODULE }}/harness
           script: |
             adb wait-for-device
@@ -264,12 +271,12 @@ jobs:
 
       - name: RETRY once (emulator start is sometimes flaky) Android ${{ matrix.api }}
         id: emu2
-        if: steps.emu.outcome == 'failure'
+        if: steps.emu.outcome == 'failure' && steps.img.outputs.ok != 'false'
         continue-on-error: true
-        timeout-minutes: 15
-        uses: reactivecircus/android-emulator-runner@v2.37.0
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
         with:
-          api-level: ${{ matrix.api }}
+          api-level: ${{ matrix.sdk }}
           target: ${{ matrix.target }}
           arch: x86_64
           ram-size: ${{ matrix.ram }}M
@@ -279,6 +286,7 @@ jobs:
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
+          emulator-boot-timeout: 900
           working-directory: ${{ env.MODULE }}/harness
           script: |
             adb wait-for-device
@@ -291,14 +299,14 @@ jobs:
         if: always()
         run: python3 $MODULE/tool/cell_result.py "${{ matrix.name }}" ${{ matrix.api }} ${{ matrix.ram }} ${{ matrix.cores }} cells
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: cell-${{ matrix.name }}
           path: cells/
           retention-days: 14
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: logs-${{ matrix.name }}
@@ -316,8 +324,8 @@ jobs:
     if: always()
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: cell-*
           path: results
@@ -329,7 +337,7 @@ jobs:
           code=$?
           cat matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
           exit $code
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: android-version-tick-table
@@ -376,8 +384,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: rust-android-libs
           path: built

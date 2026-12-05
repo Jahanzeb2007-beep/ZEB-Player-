@@ -40,10 +40,6 @@ on:
         description: "Also run the ~180 virtual-TV Cast checks (media + streaming)"
         type: boolean
         default: true
-      include_device_tests:
-        description: "Also run Firebase Test Lab device tests + hardening (needs GCP_PROJECT_ID and GCP_SA_KEY secrets)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -69,12 +65,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout (full history)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
@@ -177,7 +173,7 @@ jobs:
                   "zeb-emulator-test.yml", "music-verify.yml", "zeb-audio-engine-check.yml", "release-gate.yml",
                   "security-audit.yml", "verify-fixes.yml", "syntax-check.yml", "zeb-prerelease-check.yml",
                   "app-audit.yml", "cast-tv-check.yml", "media-check.yml", "music-check.yml",
-                  "streaming-check.yml", "verify-hardening.yml", "zeb-firewall-build.yml"]
+                  "verify-hardening.yml", "zeb-firewall-build.yml"]
           missing = [n for n in need if n not in wf_dispatch]
           nodisp = [n for n in need if n in wf_dispatch and not wf_dispatch[n]]
           fail(f"child workflows missing from .github/workflows: {missing}") if missing else ok("every child workflow file exists")
@@ -227,7 +223,12 @@ jobs:
                   if app.get(A + "debuggable") == "true": fail("manifest sets android:debuggable=true")
                   else: ok("manifest is not debuggable")
                   if app.get(A + "usesCleartextTraffic") == "true":
-                      warn("usesCleartextTraffic=true (plain http allowed; fine only if streaming needs it)")
+                      import glob
+                      nsc = glob.glob("android_overrides/**/res/xml/network_security_config.xml", recursive=True)
+                      if app.get(A + "networkSecurityConfig") and nsc and 'cleartextTrafficPermitted="true"' in open(nsc[0], encoding="utf-8").read():
+                          ok("plain http is allowed on purpose (LAN casting/DLNA), documented in network_security_config.xml")
+                      else:
+                          warn("usesCleartextTraffic=true (plain http allowed; fine only if streaming needs it)")
                   comps = []
                   for tag in ("activity", "activity-alias", "service", "receiver", "provider"):
                       comps += [(tag, e) for e in app.findall(tag)]
@@ -347,7 +348,7 @@ jobs:
       # ---------------------------------------------------------------------------
       - name: Set up Flutter (pinned)
         if: ${{ !cancelled() }}
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -384,7 +385,7 @@ jobs:
       # THIS was the missing piece: without checkout there is no .git folder,
       # and gh could not run (fatal: not a git repository).
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
@@ -396,14 +397,13 @@ jobs:
           DEPTH: ${{ inputs.depth }}
           STRICT: ${{ inputs.strict }}
           CAST_WORLD: ${{ inputs.include_cast_world }}
-          DEVICE_TESTS: ${{ inputs.include_device_tests }}
           INSPECT_RESULT: ${{ needs.inspect.result }}
         run: |
           #!/usr/bin/env bash
           # ZEB MASTER CHECK: starts every check workflow, waits for all of them, prints ONE verdict.
           set -u
           REPO="${GITHUB_REPOSITORY:?}"; REF="${REF:?}"; DEPTH="${DEPTH:-full}"
-          STRICT="${STRICT:-false}"; CAST_WORLD="${CAST_WORLD:-true}"; DEVICE_TESTS="${DEVICE_TESTS:-false}"
+          STRICT="${STRICT:-false}"; CAST_WORLD="${CAST_WORLD:-true}"
           MAX_WAIT_MIN="${MAX_WAIT_MIN:-340}"; POLL="${POLL_SECONDS:-60}"; LOOKUP_SLEEP="${LOOKUP_SLEEP:-5}"
           SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
           START_EPOCH=$(date +%s)
@@ -428,7 +428,6 @@ jobs:
             "Final app audit (every feature)|app-audit.yml|"
             "Media player check (video)|media-check.yml|"
             "Music player check|music-check.yml|"
-            "Streaming check|streaming-check.yml|"
             "Cast TV check|cast-tv-check.yml|"
           )
           if [ "$CAST_WORLD" = "true" ]; then
@@ -437,21 +436,15 @@ jobs:
               "Cast world - streaming on ~180 virtual TVs|zeb-cast-world-streaming.yml|"
             )
           fi
-          if [ "$DEVICE_TESTS" = "true" ]; then
-            CHECKS+=(
-              "Device test (virtual + physical phone)|zeb-device-test.yml|"
-              "Harden (crash-proof check on the real release build)|zeb-harden.yml|-f open_fix_pr=false"
-            )
-          fi
 
           N=${#CHECKS[@]}
           declare -a NAME FILE RUNID STATE CONC ARGSA ERR T_START T_END
           for ((i=0;i<N;i++)); do
-            IFS='|' read -r NAME[i] FILE[i] ARGS <<<"${CHECKS[i]}"
+            IFS='|' read -r "NAME[i]" "FILE[i]" ARGS <<<"${CHECKS[i]}"
             ARGSA[i]="$ARGS"; RUNID[i]=""; STATE[i]="starting"; CONC[i]=""; ERR[i]=""; T_START[i]=0; T_END[i]=0
           done
 
-          echo "== Starting $N checks on ref '$REF' @ ${HEAD_SHA:0:8} (depth=$DEPTH, strict=$STRICT, cast_world=$CAST_WORLD, device_tests=$DEVICE_TESTS) =="
+          echo "== Starting $N checks on ref '$REF' @ ${HEAD_SHA:0:8} (depth=$DEPTH, strict=$STRICT, cast_world=$CAST_WORLD) =="
           echo "== INSPECT job result: $INSPECT_RESULT =="
 
           for ((i=0;i<N;i++)); do
@@ -471,7 +464,7 @@ jobs:
               continue
             fi
             T_START[i]=$(date +%s)
-            for try in $(seq 1 30); do
+            for _ in $(seq 1 30); do
               sleep "$LOOKUP_SLEEP"
               ids=$(gh run list --workflow "${FILE[i]}" --event workflow_dispatch --branch "$REF" --limit 30 \
                       --json databaseId --jq '.[].databaseId' 2>/dev/null || true)

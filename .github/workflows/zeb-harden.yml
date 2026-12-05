@@ -7,28 +7,15 @@ name: ZEB Player - HARDEN (crash-proof check on the REAL release build)
 #
 #  1) STATIC  : सख़्त कोड-जाँच (errors, खतरनाक पैटर्न, global crash-catcher मौजूद है या नहीं)
 #  2) BUILD   : बिल्कुल release जैसी ऐप
-#  3) STRESS  : 1 virtual + 1 physical फोन पर लंबा Robo टेस्ट + अपना crash-detector:
-#               logcat में FATAL EXCEPTION / ANR / native crash / OutOfMemory खोजता है
+#  3) (हटाया गया) : Firebase Test Lab वाला STRESS हिस्सा अब नहीं है; असली emulator पर monkey test के लिए zeb-monkey.yml चलाइए
 #  4) (चाहें तो) FIX-PR : Dart के सुरक्षित auto-fixes एक Pull Request में, आप देखकर merge करें
 #
-# Secrets: GCP_SA_KEY, GCP_PROJECT_ID (वही जो zeb-device-test.yml में हैं)
+# कोई Google/Firebase secret नहीं चाहिए.
 
 # Runs ONLY when you press "Run workflow" yourself. No automatic trigger.
 on:
   workflow_dispatch:
     inputs:
-      virtual_device:
-        description: "Virtual फोन (model:version)"
-        type: string
-        default: "Pixel2.arm:30"
-      physical_device:
-        description: "असली फोन (model:version)"
-        type: string
-        default: "oriole:33"
-      robo_minutes:
-        description: "हर फोन पर कितने मिनट रगड़ना है"
-        type: string
-        default: "20"
       open_fix_pr:
         description: "Dart के सुरक्षित auto-fixes का Pull Request भी बनाओ"
         type: boolean
@@ -50,9 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -86,12 +73,12 @@ jobs:
             echo "## Crash-risk scan"
             echo "| Check | Result |"
             echo "|---|---|"
-            U=$(grep -rn -E 'UnimplementedError|throw UnsupportedError' lib | wc -l)
+            U=$(grep -rc -E 'UnimplementedError|throw UnsupportedError' lib | awk -F: '{s+=$NF} END{print s+0}' || true)
             echo "| अधूरा कोड (UnimplementedError) | $U जगह |"
             if grep -rqE 'FlutterError\.onError' lib; then echo "| FlutterError.onError (UI crash पकड़ना) | PASS |"; else echo "| FlutterError.onError (UI crash पकड़ना) | **MISSING** |"; fi
             if grep -rqE 'PlatformDispatcher\.instance\.onError|runZonedGuarded' lib; then echo "| async/native crash पकड़ना | PASS |"; else echo "| async/native crash पकड़ना | **MISSING** |"; fi
             if grep -rqE 'ErrorWidget\.builder' lib; then echo "| लाल स्क्रीन की जगह सुरक्षित स्क्रीन | PASS |"; else echo "| लाल स्क्रीन की जगह सुरक्षित स्क्रीन | WARN |"; fi
-            F=$(grep -rn -E '\.firstWhere\([^)]*\)\s*;' lib | grep -v orElse | wc -l)
+            F=$(grep -rn -E '\.firstWhere\([^)]*\)\s*;' lib | grep -vc orElse || true)
             echo "| firstWhere बिना orElse (खाली list पर crash) | $F जगह |"
             B=$(grep -rn -E '[A-Za-z_\)\]]!\.' lib | wc -l)
             echo "| null-force (!.) जगहें | $B |"
@@ -123,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Free disk space (runner disk was full)
         run: |
@@ -135,12 +122,12 @@ jobs:
           sudo docker image prune --all --force || true
           sudo apt-get clean || true
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -179,128 +166,11 @@ jobs:
           fi
 
       - name: Upload APK for the phone tests
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: zeb-harden-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
-
-  # ---------------------------------------------------------------
-  # 3) STRESS: virtual + physical, और अपना crash-detector
-  # ---------------------------------------------------------------
-  stress:
-    needs: build-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [virtual, physical]
-    env:
-      DEVICE_SPEC: ${{ matrix.kind == 'virtual' && inputs.virtual_device || inputs.physical_device }}
-      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-      ROBO_MIN: ${{ inputs.robo_minutes }}
-      KIND: ${{ matrix.kind }}
-    steps:
-      - name: Download APK
-        uses: actions/download-artifact@v7
-        with:
-          name: zeb-harden-apk
-          path: apk
-
-      - name: Google Cloud login
-        uses: google-github-actions/auth@v3
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: gcloud setup
-        uses: google-github-actions/setup-gcloud@v3
-
-      - name: Make test media (video, music, subtitle)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          mkdir media
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 \
-            -f lavfi -i sine=frequency=440:sample_rate=48000 \
-            -t 45 -c:v libx264 -pix_fmt yuv420p -c:a aac media/zeb_test.mp4
-          ffmpeg -loglevel error -f lavfi -i sine=frequency=523:sample_rate=44100 \
-            -t 60 -c:a libmp3lame media/zeb_test.mp3
-          printf '1\n00:00:01,000 --> 00:00:05,000\nZEB subtitle test one\n\n' > media/zeb_test.srt
-
-      - name: Stress the release app on the ${{ matrix.kind }} phone
-        run: |
-          set +e
-          gcloud config set project "$PROJECT_ID"
-          gcloud services enable testing.googleapis.com toolresults.googleapis.com || true
-          BUCKET="${PROJECT_ID}-zeb-test"
-          gcloud storage buckets create "gs://${BUCKET}" --location=us-central1 2>/dev/null || true
-          gcloud storage cp media/* "gs://${BUCKET}/media/" || true
-
-          MODEL="${DEVICE_SPEC%%:*}"; VERSION="${DEVICE_SPEC##*:}"
-          RUN_DIR="harden-${KIND}-${GITHUB_RUN_NUMBER}"
-
-          gcloud firebase test android run \
-            --type robo \
-            --app apk/app-release.apk \
-            --timeout "${ROBO_MIN}m" \
-            --device "model=${MODEL},version=${VERSION},locale=en,orientation=portrait" \
-            --other-files "/sdcard/Movies/zeb_test.mp4=gs://${BUCKET}/media/zeb_test.mp4,/sdcard/Music/zeb_test.mp3=gs://${BUCKET}/media/zeb_test.mp3,/sdcard/Download/zeb_test.srt=gs://${BUCKET}/media/zeb_test.srt" \
-            --results-bucket "${BUCKET}" \
-            --results-dir "${RUN_DIR}" \
-            --record-video \
-            --performance-metrics \
-            2>&1 | tee run.log
-          echo "GCLOUD_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
-
-          mkdir -p results
-          gcloud storage cp -r "gs://${BUCKET}/${RUN_DIR}" results/ || true
-
-      - name: Own crash detector (logcat scan)
-        if: always()
-        run: |
-          set +e
-          FATAL=$(grep -rh -A4 'FATAL EXCEPTION' results 2>/dev/null | grep -c 'com.zeb.player')
-          NATIVE=$(grep -rh -E 'Fatal signal|>>> com\.zeb\.player <<<' results 2>/dev/null | grep -c 'com.zeb.player')
-          ANR=$(grep -rh -E 'ANR in com\.zeb\.player' results 2>/dev/null | wc -l)
-          OOM=$(grep -rh -E 'OutOfMemoryError' results 2>/dev/null | wc -l)
-          {
-            echo "## ${KIND^^} phone ($DEVICE_SPEC) - crash detector"
-            echo "| Problem | Count |"
-            echo "|---|---|"
-            echo "| Java/Kotlin crash (FATAL EXCEPTION) | $FATAL |"
-            echo "| Native crash (libvlc / ffmpeg / media_kit) | $NATIVE |"
-            echo "| ऐप अटक गई (ANR) | $ANR |"
-            echo "| Memory भर गई (OutOfMemoryError) | $OOM |"
-            echo
-            if [ "$FATAL" -eq 0 ] && [ "$NATIVE" -eq 0 ] && [ "$ANR" -eq 0 ] && [ "$OOM" -eq 0 ]; then
-              echo "**कोई छुपा crash नहीं मिला.**"
-            else
-              echo "**PROBLEM मिला. नीचे के अंश देखें और results download करें.**"
-              echo '```'
-              grep -rh -B1 -A8 -E 'FATAL EXCEPTION|ANR in com\.zeb\.player|OutOfMemoryError|>>> com\.zeb\.player <<<' results 2>/dev/null | head -80
-              echo '```'
-            fi
-            echo
-            echo "Test Lab नतीजा:"
-            echo '```'
-            grep -v -E '^\s*$' run.log | tail -25
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "BAD=$((FATAL + NATIVE + ANR + OOM))" >> "$GITHUB_ENV"
-
-      - name: Upload results (video, screenshots, logcat)
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: harden-${{ matrix.kind }}-results
-          path: |
-            run.log
-            results/
-          if-no-files-found: warn
-
-      - name: Fail if the app crashed or hung
-        if: always()
-        run: '[ "${GCLOUD_EXIT:-1}" = "0" ] && [ "${BAD:-1}" = "0" ]'
 
   # ---------------------------------------------------------------
   # 4) (वैकल्पिक) सुरक्षित auto-fix, Pull Request में - सीधे main में कुछ नहीं बदलता
@@ -313,9 +183,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"

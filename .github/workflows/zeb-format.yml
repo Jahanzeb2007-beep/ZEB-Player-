@@ -1,0 +1,33 @@
+name: ZEB Player - FORMAT Dart code
+
+# Run once from Actions > "ZEB Player - FORMAT Dart code" > Run workflow.
+# It runs `dart format` and commits the result (style only), so the format warnings stop.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+      - name: Get packages
+        run: flutter pub get
+      - name: Format
+        run: dart format .
+      - name: Commit if anything changed
+        run: |
+          git config user.name "zeb-format"
+          git config user.email "actions@users.noreply.github.com"
+          git add -u -- '*.dart'
+          if git diff --cached --quiet; then echo "Already formatted"; exit 0; fi
+          git commit -m "style: dart format"
+          git push

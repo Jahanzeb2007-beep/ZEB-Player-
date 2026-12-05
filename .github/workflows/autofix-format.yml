@@ -1,0 +1,38 @@
+name: ZEB Player - AUTO FORMAT (dart format, one click)
+
+# Run by hand: Actions > this workflow > Run workflow.
+# It runs `dart format .` and commits ONLY if something changed. This clears the "not dart-format clean" warning.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  FLUTTER_VERSION: "3.32.8"
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+
+      - name: dart format
+        run: dart format lib test integration_test audit 2>/dev/null || dart format lib test
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet; then
+            echo "Already clean - nothing to commit"
+          else
+            git config user.name "zeb-format-bot"
+            git config user.email "zeb-format-bot@users.noreply.github.com"
+            git commit -am "style: dart format"
+            git push
+          fi

@@ -50,9 +50,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
@@ -100,7 +100,7 @@ jobs:
 
       - name: Keep the report and the channel file
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: WORLD_REPORT
           path: world_report/
@@ -122,13 +122,16 @@ jobs:
           fi
 
       - name: 6) आख़िरी फ़ैसला
+        env:
+          ZEB_COMMIT_RESULT: ${{ inputs.commit_result }}
+          ZEB_EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
           import json, os
           d = json.load(open("world_report/world_channels.json", encoding="utf-8"))
           n = len(d["channels"])
           c = len({e["country"] for e in d["channels"]})
-          saved = ("${{ inputs.commit_result }}" == "true") or ("${{ github.event_name }}" == "schedule")
+          saved = (os.environ.get("ZEB_COMMIT_RESULT") == "true") or (os.environ.get("ZEB_EVENT_NAME") == "schedule")
           msg = f"## ✅ WORLD CHANNELS: OK\n\n{n} चैनल, {c} देश. हर चैनल ने तीनों गेट (लाइसेंस / पब्लिक-ओपन / कानूनी) और सिक्योरिटी पास की. " \
                 + ("फाइल repo में सेव हुई." if saved else "फाइल सेव नहीं की गई (commit_result = false).")
           print(msg)

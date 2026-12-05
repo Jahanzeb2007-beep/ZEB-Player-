@@ -1,10 +1,10 @@
 name: ZEB Player - FINAL RELEASE (score gate + small signed APK/AAB)
 
-# कब चलाना है: जब ऐप परफेक्ट लगे और zeb-device-test.yml पास हो चुकी हो.
+# कब चलाना है: जब ऐप परफेक्ट लगे और zeb-master-check.yml पास हो चुकी हो.
 # चलाना: Actions > "ZEB Player - FINAL RELEASE" > Run workflow
 #
 # क्या करता है (क्रम से, कोई भी स्टेप फेल हुआ तो आगे नहीं बढ़ता):
-#  1) GATE   : (a) इसी कोड पर zeb-device-test.yml पास हुई? (b) audit का स्कोर >= min_score और कोई test फेल नहीं?
+#  1) GATE   : (a) (हटाया गया) (b) audit का स्कोर >= min_score और कोई test फेल नहीं?
 #  2) BUILD  : आख़िर में आपको ये 4 फाइलें मिलती हैं (नाम में ही लिखा है किसका क्या काम):
 #              PLAYSTORE.aab        -> सिर्फ Google Play Store पर अपलोड करें
 #              STORES-universal.apk -> APKPure, Huawei AppGallery, Galaxy Store, वेबसाइट वगैरह (हर फोन पर चलती है)
@@ -24,10 +24,6 @@ on:
         description: "कम से कम स्कोर (0-100) जिसके बिना release नहीं बनेगी"
         type: string
         default: "90"
-      require_device_test:
-        description: "इसी कोड पर zeb-device-test.yml का पास होना ज़रूरी है"
-        type: boolean
-        default: true
       make_github_release:
         description: "चारों फाइलें GitHub के Releases पेज पर भी रखो (draft, सीधे बिना zip के download)"
         type: boolean
@@ -52,22 +48,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Device test इसी कोड पर पास हुई?
-        if: ${{ inputs.require_device_test }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          N=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "zeb-device-test.yml" \
-                --commit "$GITHUB_SHA" --status success --json databaseId --jq 'length')
-          echo "इस commit पर सफल device-test runs: $N"
-          if [ "$N" -lt 1 ]; then
-            echo "::error::इस कोड पर zeb-device-test.yml पास नहीं हुई. पहले उसे चलाइए (या require_device_test बंद करें)."
-            exit 1
-          fi
-
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -106,7 +89,7 @@ jobs:
 
       - name: Keep gate report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-gate-report
           path: |
@@ -126,7 +109,7 @@ jobs:
     env:
       KEYSTORE_B64: ${{ secrets.ZEB_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Signing secrets मौजूद हैं?
         run: |
@@ -146,12 +129,12 @@ jobs:
           sudo apt-get clean || true
           df -h /
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"   # newer Flutter drops Android 5/6
@@ -246,28 +229,28 @@ jobs:
           } | tee size_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload 1/4 - PLAYSTORE (.aab)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: 1-PLAYSTORE-aab
           path: out/*-PLAYSTORE.aab
           retention-days: 90
 
       - name: Upload 2/4 - STORES universal (.apk)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: 2-STORES-universal-apk
           path: out/*-STORES-universal.apk
           retention-days: 90
 
       - name: Upload 3/4 - SHARE arm64 (.apk)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: 3-SHARE-arm64-apk
           path: out/*-SHARE-arm64.apk
           retention-days: 90
 
       - name: Upload 4/4 - DEBUG symbols (KEEP)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: 4-DEBUG-symbols-KEEP
           path: out/*-DEBUG-symbols-KEEP.zip

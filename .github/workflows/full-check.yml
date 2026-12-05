@@ -461,15 +461,23 @@ jobs:
             echo "::warning::Sonar secrets nahi mile - SonarQube scan SKIP hua (REQUIRE_SONAR=false)"
           fi
 
+      - name: Tools for scanner signature check
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnupg dirmngr
+
       - name: SonarScanner
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7.2.1
         with:
+          skipSignatureVerification: false
           args: >
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'jahanzeb2007-beep' }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Jahanzeb2007-beep_ZEB-Player' }}
             -Dsonar.sources=.
             -Dsonar.exclusions=**/build/**,**/.dart_tool/**,**/node_modules/**,**/.gradle/**,**/target/**,**/*.g.dart,.github/workflows/**
+            -Dsonar.test.inclusions=test/**,integration_test/**,audit/**,**/*_test.dart
+            -Dsonar.cpd.exclusions=test/**,integration_test/**,audit/**,**/*_test.dart,preview_of_public_site/**
+            -Dsonar.python.version=3.12
 
       # The gate is a code-QUALITY report (coverage, duplication, ratings), not a crash test: a failed gate is
       # shown as a warning and the exact failing condition is on the Sonar dashboard. The scan itself still must succeed.

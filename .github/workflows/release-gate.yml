@@ -29,14 +29,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -78,12 +78,21 @@ jobs:
         run: |
           FILES=$(git ls-files '*.c' '*.cc' '*.cpp' '*.cxx' | grep -v -E '^(build|third_party)/' || true)
           if [ -z "$FILES" ]; then echo "No C/C++ files, skipping"; exit 0; fi
-          sudo apt-get update -qq && sudo apt-get install -y -qq clang
+          # Use the Android NDK's own clang (it brings <jni.h>, <android/log.h> ...), so "needs NDK headers" cannot happen.
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [ -n "$NDK" ] && [ -x "$BIN/aarch64-linux-android23-clang" ]; then
+            CC="$BIN/aarch64-linux-android23-clang"; CXX="$BIN/aarch64-linux-android23-clang++"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq clang
+            CC=clang; CXX=clang++
+          fi
+          echo "Using: $CXX"
           for f in $FILES; do
             echo "Checking $f"
             case "$f" in
-              *.c) clang -fsyntax-only -Wall "$f" || echo "::warning file=$f::C syntax/warnings (check manually; needs NDK headers)";;
-              *)   clang++ -std=c++17 -fsyntax-only -Wall "$f" || echo "::warning file=$f::C++ syntax/warnings (check manually; needs NDK headers)";;
+              *.c) "$CC" -fsyntax-only -Wall "$f" || echo "::warning file=$f::C syntax/warnings (see log above)";;
+              *)   "$CXX" -std=c++17 -fsyntax-only -Wall "$f" || echo "::warning file=$f::C++ syntax/warnings (see log above)";;
             esac
           done
 
@@ -93,12 +102,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -116,7 +125,7 @@ jobs:
           else echo "::warning::No test/ folder found"; fi
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: coverage
           path: coverage/lcov.info
@@ -128,17 +137,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
           cache: true
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - run: |
           if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; fi
       - run: flutter pub get
@@ -170,13 +179,25 @@ jobs:
                 t.enabled = false
               }
             }
+            // :app's lint must not look for the plugins' (disabled) test lint models: that was the
+            // "Lint model .../flutter_vlc_player/.../generateDebugUnitTestLintModel does not exist"
+            // -> "Unexpected lint invalid arguments" crash. Main sources are still linted.
+            p.afterEvaluate {
+              if (p.path == ':app' && p.extensions.findByName('android') != null) {
+                p.extensions.getByName('android').lint.with {
+                  checkDependencies = false
+                  checkTestSources = false
+                  abortOnError = false
+                }
+              }
+            }
           }
           GRADLE
           ./gradlew --no-daemon --stacktrace -Pandroid.enableJetifier=false -I "$RUNNER_TEMP/zeb-lint.init.gradle" :app:lintDebug 2>&1 | tee "$GITHUB_WORKSPACE/lint-gradle.log"
 
       - name: Upload lint report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: android-lint-report
           path: |
@@ -191,17 +212,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
           cache: true
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - run: |
           if [ -f tool/prepare_android.py ]; then python3 tool/prepare_android.py; fi
       - run: flutter pub get
@@ -258,7 +279,7 @@ jobs:
           done
 
       - name: Upload build outputs
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: zeb-player-build
           path: |

@@ -32,18 +32,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -244,6 +244,10 @@ jobs:
 
           # ---------------------------------------------------------------- Kotlin / Java / C++ / Rust
           KT_SYN = re.compile(r'expecting|unexpected tokens|unclosed|unterminated|illegal|syntax|unmatched|missing closing|expected', re.I)
+          # kotlinc runs here WITHOUT the Android SDK, so it reports resolution/type errors that are not real
+          # ("argument type mismatch: ... but 'K' was expected", "unresolved reference"). They contain the word
+          # "expected" and used to be counted as syntax errors. Only genuine parser errors are kept.
+          KT_NOT_SYNTAX = re.compile(r'type mismatch|unresolved reference|was expected|cannot infer|overload resolution|none of the following|no value passed|too many arguments|cannot access|not a subtype|inapplicable|receiver', re.I)
           JV_SYN = re.compile(r"expected|illegal start|not a statement|reached end of file|unclosed|illegal character|orphaned|malformed|invalid method declaration|class, interface, enum, or record|else without|unmatched|<identifier>", re.I)
           C_SYN = re.compile(r"expected|unterminated|extraneous|stray|unbalanced|unmatched|invalid token|missing terminating|too many closing|invalid preprocessing|empty character", re.I)
 
@@ -259,7 +263,7 @@ jobs:
               if r is None:
                   return note('Kotlin', len(fs), 'kotlinc did not run')
               for m in re.finditer(r'^(.+?\.kt):(\d+):(\d+): error: (.*)$', r.stdout + '\n' + r.stderr, re.M):
-                  if KT_SYN.search(m.group(4)):
+                  if KT_SYN.search(m.group(4)) and not KT_NOT_SYNTAX.search(m.group(4)):
                       add('error', 'Kotlin', m.group(1), m.group(2), m.group(3), m.group(4))
               note('Kotlin', len(fs), 'kotlinc parser (missing-Android-library errors are ignored, only syntax errors count)')
 
@@ -293,9 +297,15 @@ jobs:
               if not cc:
                   return note('C/C++', len(fs), 'TOOL MISSING (clang++)')
               partial = 0
+              import glob
+              jni_inc = []        # jni.h lives in the JDK: without it the JNI files showed "jni.h not found"
+              for h in [os.environ.get('JAVA_HOME', '')] + glob.glob('/usr/lib/jvm/*') + glob.glob('/opt/hostedtoolcache/Java_*/*/x64'):
+                  if h and os.path.isfile(os.path.join(h, 'include', 'jni.h')):
+                      jni_inc = ['-I', os.path.join(h, 'include'), '-I', os.path.join(h, 'include', 'linux')]
+                      break
               for f in fs:
                   lang = 'c' if f.endswith('.c') else 'c++'
-                  flags = ['-fsyntax-only', '-w', '-x', lang, '-std=c++17' if lang == 'c++' else '-std=c11']
+                  flags = ['-fsyntax-only', '-w', '-x', lang, '-std=c++17' if lang == 'c++' else '-std=c11'] + jni_inc
                   if 'clang' in cc:
                       flags.insert(2, '-ferror-limit=0')
                   r = run([cc] + flags + [f], timeout=300)
@@ -430,7 +440,7 @@ jobs:
 
       - name: Save the report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: syntax-report
           path: |

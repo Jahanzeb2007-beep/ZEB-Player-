@@ -47,15 +47,15 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -84,6 +84,8 @@ jobs:
 
       - name: 3) सेव करो (सिर्फ़ स्ट्रीमिंग की अपनी फाइलें)
         id: commit
+        env:
+          ZEB_APPLY: ${{ inputs.apply }}
         run: |
           set +e
           git config user.name "zeb-streaming-fixer"
@@ -94,7 +96,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "कुछ बदलना नहीं पड़ा"
             echo "changed=false" >> "$GITHUB_OUTPUT"
-          elif [ "${{ inputs.apply }}" = "false" ]; then
+          elif [ "$ZEB_APPLY" = "false" ]; then
             echo "apply=false: बदलाव बताए गए हैं, सेव नहीं किए"
             git diff --cached --stat
             git reset -q
@@ -114,7 +116,7 @@ jobs:
 
       - name: Keep the fix report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: FIX_REPORT
           path: fix_report/
@@ -134,11 +136,11 @@ jobs:
     if: always() && needs.fix.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: FIX_REPORT
           path: fix_report
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         continue-on-error: true
         with:
           name: STREAMING_REPORT
@@ -170,7 +172,7 @@ jobs:
           print(md[:1500])
           raise SystemExit(0 if ok else 1)
           PY
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: FINAL_REPORT

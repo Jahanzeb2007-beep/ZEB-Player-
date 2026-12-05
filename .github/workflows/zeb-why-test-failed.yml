@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.32.8"
@@ -37,11 +37,13 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Run the failed test(s) with full detail
+        env:
+          TESTS: ${{ inputs.tests }}
         run: |
           set +e
           {
             echo "## Test failure detail"
-            for f in ${{ inputs.tests }}; do
+            for f in $TESTS; do
               echo "### $f"
               flutter test "$f" --reporter expanded > "out_$(basename "$f").log" 2>&1
               echo "exit code: $?"
@@ -53,7 +55,7 @@ jobs:
 
       - name: Keep full logs
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: failed-test-logs
           path: out_*.log
