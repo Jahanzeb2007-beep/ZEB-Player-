@@ -220,6 +220,12 @@ jobs:
           ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
           ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: |
+          # Google Play: no self-update. Remove the install permission from the store build only
+          # (Play restricts it) - the in-app Update option is also hidden by ZEB_PLAY_BUILD.
+          sed -i '/REQUEST_INSTALL_PACKAGES/d' android/app/src/main/AndroidManifest.xml
+          if grep -q REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml; then
+            echo "::error::install permission is still in the Play build"; exit 1
+          fi
           flutter build appbundle --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }} --dart-define=ZEB_PLAY_BUILD=true
 
       - name: Build release APK (direct install, all engines)
@@ -228,6 +234,8 @@ jobs:
           ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
           ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: |
+          # Put the install permission back for the direct-install APK (it has the in-app Update).
+          cp android_overrides/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           flutter build apk --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }}
 
       - name: 16 KB page-size check (informational)
