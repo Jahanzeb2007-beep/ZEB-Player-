@@ -1,0 +1,143 @@
+# ==== PINNED VERSIONS: DO NOT CHANGE (see README.md > "Pinned versions") ====
+name: ZEB Player - LIVE CHANNELS CHECK (چینل سچ مچ آ رہے ہیں یا نہیں)
+
+# यह जाँचता है कि ऐप का Channels वाला हिस्सा सच में चल रहा है:
+#  1. असली live_now.json इंटरनेट से डाउनलोड करता है (वही लिंक जो ऐप पढ़ता है)
+#  2. उसे ऐप के असली कोड (LiveSnapshot) से पढ़ता है: कितने चैनल समझ आए, कितने छूटे
+#  3. जाँचता है कि 30 मिनट वाला रोबोट ज़िंदा है (फाइल कितनी पुरानी है)
+#  4. आपकी master_channels.json की spelling देखता है (कौन सा देश/कैटेगरी ऐप नहीं पहचानता)
+#  5. कुछ चैनलों की preview तस्वीरें खोलकर देखता है
+#  6. ऐप के अपने offline tests और analyzer (यह compile जैसी जाँच भी है)
+# आख़िर में एक साफ़ फैसला: OK (हरा) या FAIL (लाल). कोड में कुछ नहीं बदलता, सिर्फ़ जाँचता है.
+# फोन या secret की ज़रूरत नहीं. Actions > "ZEB Player - LIVE CHANNELS CHECK" > Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: "live_now.json का लिंक (खाली छोड़ें = वही जो ऐप में लगा है)"
+        type: string
+        default: ""
+      max_age_minutes:
+        description: "फाइल इससे ज़्यादा पुरानी हो तो FAIL (मिनट)"
+        type: string
+        default: "120"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Remove old leftovers (old channel system, subtitles)
+        run: bash tool/clean_removed_features.sh
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Generate database code (Drift .g.dart files)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: 1) Analyzer - live + streaming files (an error here would also break the build)
+        run: |
+          mkdir -p live_check_report
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/features/live lib/features/streaming tool/live_check test/features/live > live_check_report/analyze.log 2>&1
+          echo $? > live_check_report/analyze.code
+          tail -n 25 live_check_report/analyze.log
+          exit 0
+
+      - name: 2) Offline tests - country/category spelling, file reading, link fixes
+        run: |
+          mkdir -p live_check_report
+          set +e
+          flutter test test/features/live test/features/streaming --reporter expanded > live_check_report/offline_tests.log 2>&1
+          echo $? > live_check_report/offline_tests.code
+          tail -n 25 live_check_report/offline_tests.log
+          exit 0
+
+      - name: 3) REAL download from the internet + the app's own code
+        env:
+          LIVE_URL: ${{ inputs.live_url }}
+          MAX_AGE_MIN: ${{ inputs.max_age_minutes }}
+        run: |
+          mkdir -p live_check_report
+          set +e
+          flutter test tool/live_check/live_network_check_test.dart --reporter expanded > live_check_report/network_test.log 2>&1
+          echo $? > live_check_report/network_test.code
+          tail -n 60 live_check_report/network_test.log
+          exit 0
+
+      - name: 4) Final verdict
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+
+          def code(name):
+              try:
+                  return int(open(f"live_check_report/{name}.code").read().strip())
+              except Exception:
+                  return 99          # step did not run at all
+
+          def read(path):
+              try:
+                  return open(path, encoding="utf-8").read()
+              except Exception:
+                  return ""
+
+          parts = [
+              ("Analyzer (live + streaming files)", code("analyze") == 0),
+              ("Offline tests (spelling, file reading, link fixes)", code("offline_tests") == 0),
+              ("Real download + the app's own code", code("network_test") == 0 and read("live_check_report/verdict.txt").strip() == "OK"),
+          ]
+          ok = all(p[1] for p in parts)
+
+          out = []
+          out.append("# " + ("✅ LIVE CHANNELS: OK" if ok else "❌ LIVE CHANNELS: FAIL"))
+          out.append("")
+          out.append("| | What was checked |")
+          out.append("|---|---|")
+          for name, good in parts:
+              out.append("| %s | %s |" % ("✅" if good else "❌", name))
+          out.append("")
+          out.append(read("live_check_report/LIVE_REPORT.md") or "_No report was written: the real-download step did not run. See the logs above._")
+          if code("analyze") != 0:
+              out += ["", "### Analyzer problems", "```", read("live_check_report/analyze.log")[-3500:], "```"]
+          if code("offline_tests") != 0:
+              out += ["", "### Offline test problems", "```", read("live_check_report/offline_tests.log")[-3500:], "```"]
+          if code("network_test") != 0 and not read("live_check_report/LIVE_REPORT.md"):
+              out += ["", "### Download step output", "```", read("live_check_report/network_test.log")[-3500:], "```"]
+
+          text = "\n".join(out) + "\n"
+          open("live_check_report/SUMMARY.md", "w", encoding="utf-8").write(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(text)
+          print(text)
+          raise SystemExit(0 if ok else 1)
+          PY
+
+      - name: Save the report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: live-channels-report
+          path: live_check_report
+          if-no-files-found: ignore
