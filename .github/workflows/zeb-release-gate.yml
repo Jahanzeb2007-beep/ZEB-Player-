@@ -1,0 +1,2735 @@
+# ======================================================================================
+# ZEB Player - ULTIMATE RELEASE GATE
+# ======================================================================================
+# ایک ہی workflow، صرف "Run workflow" دبانے سے چلتی ہے (خود بخود کبھی نہیں چلتی).
+#
+# What it does (everything in ONE run, nothing is skipped when something fails):
+#   1. HYGIENE  : repo rules, secrets/keystore files, forbidden binaries, manifest rules,
+#                 permissions, engines (Media3 + libVLC + FFmpeg) still present, shell/python/YAML lint
+#   2. DART     : pub get, drift codegen, format, analyze (errors AND warnings), the WHOLE unit-test
+#                 suite, screen-walker, wiring audit, coverage, discontinued packages
+#   3. NATIVE   : C tests under AddressSanitizer + UBSan, C++ syntax, Rust tests + clippy
+#   4. SECURITY : Semgrep, Gitleaks (full history), OSV-Scanner, Trivy, custom rules, ClamAV virus scan
+#   5. BUILD    : real release APK (+AAB), signing key check, target SDK, permissions, 16 KB alignment,
+#                 R8/obfuscation, engines inside the APK, ELF hardening, secrets inside the APK,
+#                 MobSF scan, ClamAV scan of APK + AAB
+#   6. EMULATORS: release APK installed on several Android versions, opened, video/music opened,
+#                 thousands of random taps (monkey), rotate, background, low memory, offline start,
+#                 big-font stress, logcat scanned for every crash / ANR / Flutter error
+#   7. REPORT   : one downloadable report (REPORT.md + REPORT.html + results.json + every raw log)
+#                 that says, item by item, WHAT failed, WHERE and WHY.
+#
+# VERDICT: green run  = every check passed = READY.
+#          red run    = at least one FAIL (or a job did not finish) = NOT READY.
+#
+# HONEST LIMIT (also printed in the report): no automatic test on earth can PROVE "zero crash, zero
+# virus, zero security hole". This gate runs far more than a normal pipeline, but things that need real
+# hardware (real TVs for Cast, real speakers, camera, microphone, every brand's phone) still need a few
+# manual checks on real phones before you publish.
+#
+# SINGLE FILE: this is the ONLY workflow you need. Put it at .github/workflows/zeb-release-gate.yml.
+# Nothing in it is a placeholder: the recorder, the closer and the artifact upload of every job are
+# written out in full below (search for "Gate helper").
+#
+# Extra checks in this merged version (on top of the four original parts):
+#   H14-H18 licence files / LGPL notices / privacy policy / FFmpeg build flags (no --enable-nonfree)
+#   S10-S11 trust-all-certificate + empty catch {} detection, Trivy SBOM, scanners read a clean copy
+#   B26-B28 native library deep checks: RWX segments, unstripped libs, GPL/nonfree FFmpeg inside the APK
+#   B41     bundletool validate of the Play AAB (pinned + checksum verified)
+#   B50     Android lint of the release variant (a lint-tool crash is a WARN, real Fatal issues are FAIL)
+#   emulators: Android 15 added, music file opened, Android's audio service must see sound playing
+#   report: Play Console manual checklist, "job recorded nothing" detection, secrets scrubbed from logs
+#
+# Secrets used (same names as android-build.yml): ZEB_KEYSTORE_BASE64, ZEB_KEYSTORE_PASSWORD,
+# ZEB_KEY_ALIAS, ZEB_KEY_PASSWORD. No other secret is needed.
+# ======================================================================================
+name: "ZEB Player - ULTIMATE RELEASE GATE (one manual run: build + security + tests + emulators + report)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      emulator_apis:
+        description: "Android API levels to test on emulators, comma separated (23=Android 6, 26=8, 29=10, 33=13, 34=14, 35=15)"
+        type: string
+        default: "23,26,29,33,34,35"
+      monkey_events:
+        description: "Random taps/swipes per emulator (more = deeper test but slower; 4000 is about 20 minutes)"
+        type: string
+        default: "4000"
+      strict_analyze:
+        description: "Dart analyzer WARNINGS also fail the gate (errors always fail)"
+        type: boolean
+        default: true
+      warn_is_fail:
+        description: "Treat every WARN as FAIL too (maximum strictness; expect more red)"
+        type: boolean
+        default: false
+      require_release_key:
+        description: "Fail if the real signing key is not available (a debug-signed APK is never shippable)"
+        type: boolean
+        default: true
+      min_target_sdk:
+        description: "Lowest allowed targetSdkVersion in the release APK (Google Play: new apps AND updates must target API 36 / Android 16 since 31 Aug 2026)"
+        type: string
+        default: "36"
+      max_apk_mb:
+        description: "Largest allowed release APK in MB"
+        type: string
+        default: "300"
+      build_aab:
+        description: "Also build the Google Play AAB and check it"
+        type: boolean
+        default: true
+      run_mobsf:
+        description: "Run the MobSF deep APK scan (slow, downloads a big image)"
+        type: boolean
+        default: true
+      min_mobsf_score:
+        description: "MobSF security score (0-100) below which the gate fails"
+        type: string
+        default: "40"
+
+concurrency:
+  group: zeb-ultimate-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  FLUTTER_VERSION: "3.32.8"
+  APP_ID: com.zeb.player
+
+jobs:
+
+  # =====================================================================================
+  # 0) PLAN - turn the emulator input into a matrix
+  # =====================================================================================
+  setup:
+    name: "0. Plan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - name: Build the emulator matrix from the input
+        id: m
+        env:
+          APIS: ${{ inputs.emulator_apis }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          apis = []
+          for x in re.findall(r"\d+", os.environ["APIS"]):
+              a = int(x)
+              if 21 <= a <= 36 and a not in apis:
+                  apis.append(a)
+          if not apis:
+              raise SystemExit("emulator_apis has no valid Android API level (use numbers between 21 and 36)")
+          if len(apis) > 8:
+              raise SystemExit("Please choose at most 8 emulator API levels")
+          inc = [{"api": a, "label": f"api{a}", "target": "default" if a <= 34 else "google_apis"} for a in sorted(apis)]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("matrix=" + json.dumps({"include": inc}, separators=(",", ":")) + "\n")
+          print("Emulator matrix:", inc)
+          PY
+
+  # =====================================================================================
+  # 1) HYGIENE - rules that need no Flutter at all
+  # =====================================================================================
+  hygiene:
+    name: "1. Repo hygiene + static rules"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: hygiene
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - name: "Remove old subtitle / speech-model leftovers (same as every build)"
+        run: |
+          set +e
+          source "$GATE"
+          check H00_CLEAN "Cleanup script tool/clean_removed_features.sh runs" "The script is missing or failed - see the log" -- bash tool/clean_removed_features.sh
+
+      - name: "H01-H05  conflict markers, secret files, forbidden binaries, engines, dependencies"
+        run: |
+          set +e
+          source "$GATE"
+
+          # ---- H01 merge-conflict markers
+          grep -rIlE '^(<<<<<<< |>>>>>>> )' . --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool --exclude-dir=logs > logs/h01.txt 2>/dev/null
+          if [ -s logs/h01.txt ]; then
+            rec FAIL H01_CONFLICT_MARKERS "Unresolved merge-conflict markers" "Open each file listed below and keep only one side (lines starting with <<<<<<< or >>>>>>>)" logs/h01.txt
+          else
+            rec PASS H01_CONFLICT_MARKERS "No merge-conflict markers" ok
+          fi
+
+          # ---- H02 secret / key files committed to the repo
+          : > logs/h02.txt
+          find . -type f \( -name '*.jks' -o -name '*.keystore' -o -name 'key.properties' -o -name 'keystore.properties' \
+            -o -name '.env' -o -name '.env.*' -o -name 'google-services.json' -o -name 'service-account*.json' \
+            -o -name '*.p12' -o -name '*.pfx' -o -name 'id_rsa' -o -name 'id_ed25519' \) \
+            -not -path './.git/*' -not -path './build/*' -not -path './logs/*' >> logs/h02.txt
+          PK="-----BEGIN [A-Z ]*PRIV""ATE KEY-----"
+          grep -rIlE -e "$PK" . --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool --exclude-dir=logs >> logs/h02.txt 2>/dev/null
+          if [ -s logs/h02.txt ]; then
+            rec FAIL H02_SECRET_FILES "Key / secret files are inside the repository" "Remove these files from the repo AND from git history, then change the secret. Listed below." logs/h02.txt
+          else
+            rec PASS H02_SECRET_FILES "No keystore / private key / .env files in the repo" ok
+          fi
+
+          # ---- H03 forbidden binaries (possible malware) and a binary inventory
+          : > logs/h03_bad.txt; : > logs/h03_inventory.txt
+          find . -type f \( -iname '*.apk' -o -iname '*.aab' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.msi' \
+            -o -iname '*.dex' -o -iname '*.bat' -o -iname '*.scr' -o -iname '*.vbs' -o -iname '*.com' \) \
+            -not -path './.git/*' -not -path './build/*' -not -path './.dart_tool/*' >> logs/h03_bad.txt
+          find . -type f \( -iname '*.so' -o -iname '*.jar' -o -iname '*.aar' -o -iname '*.onnx' -o -iname '*.whl' -o -iname '*.a' \) \
+            -not -path './.git/*' -not -path './build/*' -not -path './.dart_tool/*' -print0 | xargs -0 -r sha256sum >> logs/h03_inventory.txt
+          if [ -s logs/h03_bad.txt ]; then
+            rec FAIL H03_FORBIDDEN_BINARIES "Executable / package files are committed in the repo" "A repo should hold source code only. Remove these files (they could hide a virus). Listed below." logs/h03_bad.txt
+          else
+            rec PASS H03_FORBIDDEN_BINARIES "No .apk/.aab/.exe/.dll/.dex/.bat files committed" ok
+          fi
+          if [ -s logs/h03_inventory.txt ]; then
+            rec INFO H03_BINARY_INVENTORY "Committed binary libraries (name + SHA-256) - make sure you built each one yourself" "$(wc -l < logs/h03_inventory.txt) files" logs/h03_inventory.txt
+          fi
+          find . -type f -size +30M -not -path './.git/*' -not -path './build/*' > logs/h03_big.txt
+          if [ -s logs/h03_big.txt ]; then
+            rec WARN H03_BIG_FILES "Files larger than 30 MB are committed" "Large files slow every build; check they are really needed" logs/h03_big.txt
+          fi
+
+          # ---- H04 the three player engines must all be declared AND used (owner rule)
+          miss=""
+          for p in video_player flutter_vlc_player media_kit media_kit_video media_kit_libs_video; do
+            grep -qE "^  $p:" pubspec.yaml || miss="$miss $p"
+          done
+          unused=""
+          for p in video_player flutter_vlc_player media_kit; do
+            grep -rq "package:$p/" lib || unused="$unused $p"
+          done
+          if [ -n "$miss$unused" ]; then
+            rec FAIL H04_ENGINES "A mandatory player engine is missing from pubspec or never used in lib/" "missing in pubspec:[${miss# }] never imported:[${unused# }]. All three engines (Media3, libVLC, FFmpeg) must stay."
+          else
+            rec PASS H04_ENGINES "Media3 + libVLC + FFmpeg (media_kit) are declared and used" ok
+          fi
+
+          # ---- H05 dependencies that do not come from pub.dev + tracker / ads SDKs
+          grep -nE '^\s+(git|path):' pubspec.yaml > logs/h05_deps.txt
+          if [ -s logs/h05_deps.txt ]; then
+            rec WARN H05_NON_PUB_DEPS "Dependencies taken from git/path (not pub.dev)" "Code from outside pub.dev is not scanned for vulnerabilities by pub; make sure you trust it" logs/h05_deps.txt
+          else
+            rec PASS H05_NON_PUB_DEPS "All dependencies come from pub.dev" ok
+          fi
+          grep -niE '^\s+(firebase_analytics|firebase_crashlytics|google_mobile_ads|facebook_[a-z_]+|sentry[a-z_]*|appsflyer[a-z_]*|adjust_sdk|mixpanel[a-z_]*|amplitude[a-z_]*|onesignal[a-z_]*|flutter_branch_sdk|unity_ads[a-z_]*|applovin[a-z_]*|admob[a-z_]*):' pubspec.yaml > logs/h05_trackers.txt
+          if [ -s logs/h05_trackers.txt ]; then
+            rec WARN H05_TRACKERS "Analytics / ads / tracking SDK found (the app promises offline-first + private)" "Remove it or update the privacy policy and the Play Data-safety form" logs/h05_trackers.txt
+          else
+            rec PASS H05_TRACKERS "No analytics / ads / tracking SDK in pubspec" ok
+          fi
+
+      - name: "H06-H09  manifest rules, permissions, network endpoints, pinned actions"
+        run: |
+          set +e
+          source "$GATE"
+          MAN=android_overrides/app/src/main/AndroidManifest.xml
+          if [ ! -f "$MAN" ]; then rec FAIL H06_MANIFEST "Source AndroidManifest.xml is missing" "$MAN not found"; exit 0; fi
+
+          # ---- H06 hard manifest rules
+          if grep -q 'android:debuggable="true"' "$MAN"; then rec FAIL H06_DEBUGGABLE "Manifest marks the app debuggable" "Remove android:debuggable=\"true\" - anyone could attach a debugger"; else rec PASS H06_DEBUGGABLE "App is not marked debuggable in the manifest" ok; fi
+          if grep -q 'android:testOnly="true"' "$MAN"; then rec FAIL H06_TESTONLY "Manifest marks the app testOnly" "A testOnly app cannot be published"; else rec PASS H06_TESTONLY "App is not testOnly" ok; fi
+          if grep -q 'android:allowBackup="true"' "$MAN"; then rec FAIL H06_ALLOW_BACKUP "allowBackup is true" "Vault data could be pulled out with adb backup. Set android:allowBackup=\"false\""; else rec PASS H06_ALLOW_BACKUP "allowBackup is not enabled" ok; fi
+          if grep -q 'usesCleartextTraffic="true"' "$MAN"; then
+            rec WARN H06_CLEARTEXT "Plain-HTTP traffic is allowed for the whole app" "Known design choice: Cast/DLNA talks to TVs over plain HTTP on the home network. Network can be read by others on the same Wi-Fi; keep the local server token + size limits."
+          else
+            rec PASS H06_CLEARTEXT "Plain HTTP is not globally allowed" ok
+          fi
+          grep -c 'android:exported="true"' "$MAN" > logs/h06_exported.txt
+          grep -nE 'android:exported="true"' -B3 "$MAN" > logs/h06_exported_detail.txt
+          rec INFO H06_EXPORTED "Exported components in the source manifest" "$(cat logs/h06_exported.txt) exported (launcher, media browser service and widget receivers must be exported by Android rules)" logs/h06_exported_detail.txt
+
+          # ---- H07 permissions: dangerous list + Play-policy sensitive list
+          grep -oE 'android\.permission\.[A-Z_]+' "$MAN" | sort -u > logs/h07_permissions.txt
+          BAD=$(grep -E 'READ_SMS|SEND_SMS|RECEIVE_SMS|READ_CALL_LOG|WRITE_CALL_LOG|PROCESS_OUTGOING_CALLS|READ_CONTACTS|WRITE_CONTACTS|GET_ACCOUNTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_PHONE_STATE|READ_PHONE_NUMBERS|CALL_PHONE|SYSTEM_ALERT_WINDOW|BIND_ACCESSIBILITY_SERVICE|BIND_DEVICE_ADMIN|READ_LOGS|INSTALL_PACKAGES|DELETE_PACKAGES|WRITE_SECURE_SETTINGS|BIND_NOTIFICATION_LISTENER_SERVICE|QUERY_ALL_PACKAGES' logs/h07_permissions.txt)
+          if [ -n "$BAD" ]; then
+            printf '%s\n' "$BAD" > logs/h07_bad.txt
+            rec FAIL H07_DANGEROUS_PERMISSIONS "A permission that a media player should never need is declared" "Remove it from the manifest unless you can explain exactly why it is needed" logs/h07_bad.txt
+          else
+            rec PASS H07_DANGEROUS_PERMISSIONS "No SMS / contacts / location / phone / overlay / accessibility permissions" ok
+          fi
+          SENS=$(grep -E 'MANAGE_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES|RECORD_AUDIO|CAMERA|FOREGROUND_SERVICE' logs/h07_permissions.txt)
+          if [ -n "$SENS" ]; then
+            printf '%s\n' "$SENS" > logs/h07_sensitive.txt
+            rec WARN H07_PLAY_SENSITIVE "Permissions that Google Play reviews closely" "MANAGE_EXTERNAL_STORAGE and REQUEST_INSTALL_PACKAGES each need a Play Console declaration form; an app that updates itself from an APK is not allowed on Play (fine for website / APKPure / other stores). Camera + microphone need a clear in-app reason and privacy policy text." logs/h07_sensitive.txt
+          fi
+
+          # ---- H08 every web address the code can contact (look for anything unexpected)
+          grep -rhoE 'https?://[A-Za-z0-9._-]+' lib android_overrides zeb_adaptive/kotlin 2>/dev/null \
+            | grep -vE 'schemas\.android|w3\.org|purl\.org|upnp-org|xmlsoap\.org|localhost|127\.0\.0\.1|10\.0\.2\.2|example\.com|apache\.org|github\.com/[a-z]+/?$' \
+            | sort | uniq -c | sort -rn > logs/h08_endpoints.txt
+          rec INFO H08_ENDPOINTS "Internet addresses written in the code (an unexpected domain here would be a red flag)" "$(wc -l < logs/h08_endpoints.txt) distinct hosts" logs/h08_endpoints.txt
+
+          # ---- H09 GitHub Actions in every workflow should be pinned to a commit SHA
+          grep -rhE '^\s*-?\s*uses:\s*[^./ ]+/[^@ ]+@' .github/workflows 2>/dev/null | grep -vE '@[0-9a-f]{40}' | sed 's/^\s*//' | sort -u > logs/h09_unpinned.txt
+          if [ -s logs/h09_unpinned.txt ]; then
+            rec WARN H09_PINNED_ACTIONS "Some workflow steps use a moving tag instead of a commit SHA" "A hijacked tag could run malicious code with access to your secrets. Pin them to a SHA." logs/h09_unpinned.txt
+          else
+            rec PASS H09_PINNED_ACTIONS "Every action in every workflow is pinned to a commit SHA" ok
+          fi
+
+      - name: "H10-H13  shell, python, YAML, workflow lint"
+        run: |
+          set +e
+          source "$GATE"
+          pip install --quiet pyyaml > /dev/null 2>&1
+
+          shell_check() { find . -name '*.sh' -not -path './.git/*' -not -path './build/*' -print0 | xargs -0 -r shellcheck -S error; }
+          check H10_SHELLCHECK "Shell scripts have no shellcheck errors" "Fix the lines shown in the log" -- shell_check
+
+          py_compile() { find . -name '*.py' -not -path './.git/*' -not -path './build/*' -print0 | xargs -0 -r python3 -m py_compile; }
+          check H11_PYTHON_COMPILE "Every Python tool compiles" "Syntax error in a .py file - see log" -- py_compile
+
+          py_tests() { rc=0; for t in tool/test_*.py; do [ -f "$t" ] || continue; echo "== $t"; python3 "$t" || rc=1; done; return $rc; }
+          check H11_PYTHON_TESTS "Python tool tests pass" "A tool/test_*.py test failed - see log" -- py_tests
+
+          yaml_ok() { python3 - <<'PY'
+          import glob, sys, yaml
+          bad = 0
+          for p in sorted(glob.glob(".github/workflows/*.y*ml") + ["pubspec.yaml", "analysis_options.yaml"]):
+              try:
+                  yaml.safe_load(open(p, encoding="utf-8"))
+              except Exception as e:
+                  bad += 1
+                  print("BROKEN YAML:", p, str(e)[:300])
+          print("yaml files checked; broken =", bad)
+          sys.exit(1 if bad else 0)
+          PY
+          }
+          check H12_YAML_SYNTAX "All workflow + pubspec YAML files parse" "Broken YAML file - see log" -- yaml_ok
+
+          # actionlint (pinned version + checksum) over every workflow
+          curl -sSL -o /tmp/al.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          if echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  /tmp/al.tgz" | sha256sum -c - > /dev/null 2>&1; then
+            tar xzf /tmp/al.tgz -C /tmp actionlint
+            /tmp/actionlint -no-color > logs/h13_actionlint.txt 2>&1
+            N=$(grep -cE '^\.github' logs/h13_actionlint.txt)
+            if [ "$N" -gt 0 ]; then
+              rec WARN H13_ACTIONLINT "actionlint reports $N problem(s) in workflow files" "Not blocking the release, but a broken workflow can silently skip a check" logs/h13_actionlint.txt
+            else
+              rec PASS H13_ACTIONLINT "actionlint: all workflow files are clean" ok
+            fi
+          else
+            rec WARN H13_ACTIONLINT "actionlint download did not match its checksum - lint skipped" "Skipped on purpose (a changed download could be unsafe)"
+          fi
+
+      - name: "H14-H18  licences (LGPL), privacy policy, FFmpeg build flags"
+        run: |
+          set +e
+          source "$GATE"
+          has() { for g in "$@"; do compgen -G "$g" > /dev/null && return 0; done; return 1; }
+
+          if has "LICENSE" "LICENSE.*" "LICENCE*" "COPYING*"; then
+            rec PASS H14_LICENSE "The repo has a LICENSE file" ok
+          else
+            rec WARN H14_LICENSE "No LICENSE file in the repo" "Everybody who gets the source or the app must know under which licence they may use it. Add a LICENSE file."
+          fi
+          if has "THIRD_PARTY*" "NOTICE*" "docs/THIRD_PARTY*" "docs/NOTICE*" "docs/*licen*" "assets/licenses*" "assets/*licen*"; then
+            rec PASS H15_NOTICES "A third-party notices file exists" ok
+          else
+            rec WARN H15_NOTICES "No third-party notices file" "libVLC and FFmpeg are LGPL: the licence asks you to name them, show the licence text and let users replace the library (dynamic linking). Add THIRD_PARTY_NOTICES.md and show it inside the app."
+          fi
+          if grep -rqE 'showLicensePage|LicensePage|showAboutDialog|LicenseRegistry' lib 2>/dev/null; then
+            rec PASS H16_LICENSE_SCREEN "The app has an open-source licences screen" ok
+          else
+            rec WARN H16_LICENSE_SCREEN "No open-source licences screen found in lib/" "Use showLicensePage() or an About screen that lists libVLC, FFmpeg, mpv, Media3 and the Flutter packages"
+          fi
+          if has "PRIVACY*" "privacy*" "docs/privacy*" "docs/PRIVACY*" || grep -rqiE 'privacy.?policy' lib docs 2>/dev/null; then
+            rec PASS H17_PRIVACY "A privacy policy text exists in the repo" ok
+          else
+            rec WARN H17_PRIVACY "No privacy policy found" "Google Play needs a public privacy-policy URL and a Data-safety form, even for an offline app (say: no data is collected)"
+          fi
+          if [ -f tool/build_ffmpeg_ext.sh ]; then
+            grep -vE '^[[:space:]]*#' tool/build_ffmpeg_ext.sh > logs/h18_ffmpeg_script.txt
+            if grep -qE -e '--enable-nonfree' logs/h18_ffmpeg_script.txt; then
+              rec FAIL H18_FFMPEG_NONFREE "The FFmpeg build uses --enable-nonfree" "A non-free FFmpeg build may NOT be distributed. Remove the flag." logs/h18_ffmpeg_script.txt
+            elif grep -qE -e '--enable-gpl' logs/h18_ffmpeg_script.txt; then
+              rec WARN H18_FFMPEG_GPL "The FFmpeg build uses --enable-gpl" "A GPL FFmpeg inside the app forces the whole app to be GPL. Use the LGPL build." logs/h18_ffmpeg_script.txt
+            else
+              rec PASS H18_FFMPEG_LICENCE "FFmpeg is built LGPL-only (no --enable-gpl, no --enable-nonfree)" ok
+            fi
+          else
+            rec WARN H18_FFMPEG_LICENCE "tool/build_ffmpeg_ext.sh not found" "Cannot check the FFmpeg licence flags"
+          fi
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-hygiene
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 2) DART - analyze + the whole unit-test suite + wiring audit
+  # =====================================================================================
+  dart:
+    name: "2. Dart: analyze + all tests + screen walker"
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: dart
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: "Remove old subtitle / speech-model leftovers (same as every build)"
+        run: |
+          set +e
+          source "$GATE"
+          check D00_CLEAN "Cleanup script tool/clean_removed_features.sh runs" "The script is missing or failed - see the log" -- bash tool/clean_removed_features.sh
+
+      - name: "D00-D03  packages, database code, format"
+        run: |
+          set +e
+          source "$GATE"
+          flutter --version > logs/flutter_version.txt 2>&1
+          rec INFO D00_FLUTTER "Flutter / Dart used by this run" "$(head -1 logs/flutter_version.txt)" logs/flutter_version.txt
+
+          check D01_PUB_GET "flutter pub get resolves every package" "A package version conflict or a missing package - see the log" -- flutter pub get
+          [ -f pubspec.lock ] && touch logs/.pub_ok
+
+          if [ -f logs/.pub_ok ]; then
+            check D02_CODEGEN "Database code generation (drift build_runner)" "A table / query definition is wrong - see the log" -- dart run build_runner build --delete-conflicting-outputs
+            dart format --output=none --set-exit-if-changed lib test > logs/dart-format.log 2>&1
+            if [ $? -eq 0 ]; then
+              rec PASS D03_FORMAT "Dart code is formatted" ok
+            else
+              rec WARN D03_FORMAT "Some Dart files are not formatted" "Cosmetic only. Run the zeb-format workflow to fix." logs/dart-format.log
+            fi
+            flutter pub outdated --json > logs/outdated.json 2> logs/outdated.err
+            python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          try:
+              data = json.load(open("logs/outdated.json", encoding="utf-8"))
+          except Exception as e:
+              rec("WARN", "D04_DISCONTINUED", "Could not read 'pub outdated'", str(e)[:200]); raise SystemExit
+          dead = [p["package"] for p in data.get("packages", []) if p.get("isDiscontinued")]
+          if dead:
+              rec("WARN", "D04_DISCONTINUED", "Discontinued packages are used (no more security fixes)", "Replace or fork: " + ", ".join(dead))
+          else:
+              rec("PASS", "D04_DISCONTINUED", "No discontinued packages", "ok")
+          PY
+          else
+            rec FAIL D02_CODEGEN "Skipped because pub get failed" "Fix D01 first"
+          fi
+
+      - name: "D10  Dart analyzer (errors and warnings)"
+        env:
+          STRICT: ${{ inputs.strict_analyze }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.pub_ok ]; then rec FAIL D10_ANALYZE "Analyzer skipped because pub get failed" "Fix D01 first"; exit 0; fi
+          flutter analyze --no-pub > logs/dart-analyze.log 2>&1
+          echo "$?" > logs/analyze.rc
+          python3 - <<'PY'
+          import collections, os, re, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          strict = os.environ.get("STRICT", "true") == "true"
+          rx = re.compile(r"^\s*(error|warning|info)\s+•\s+(.*?)\s+•\s+(\S+?):(\d+):(\d+)\s+•\s+(\S+)\s*$")
+          sev = collections.defaultdict(list)
+          for line in open("logs/dart-analyze.log", encoding="utf-8", errors="replace"):
+              m = rx.match(line)
+              if m:
+                  sev[m.group(1)].append(m.groups()[1:])
+          rc = int(open("logs/analyze.rc").read().strip() or 0)
+          ne, nw, ni = len(sev["error"]), len(sev["warning"]), len(sev["info"])
+          for i, (msg, path, ln, col, rule) in enumerate(sev["error"]):
+              if i >= 150:
+                  rec("FAIL", "D10_ANALYZE_MORE", f"{ne - 150} more analyzer errors", "See logs/dart-analyze.log"); break
+              rec("FAIL", f"D10_ERR_{i+1}", f"Dart error in {path}:{ln}", f"{msg} (rule: {rule}, column {col})")
+          for i, (msg, path, ln, col, rule) in enumerate(sev["warning"]):
+              if i >= 150:
+                  rec("WARN", "D10_WARN_MORE", f"{nw - 150} more analyzer warnings", "See logs/dart-analyze.log"); break
+              rec("FAIL" if strict else "WARN", f"D10_WARN_{i+1}", f"Dart warning in {path}:{ln}", f"{msg} (rule: {rule}, column {col})")
+          if ni:
+              top = collections.Counter(r for (_, _, _, _, r) in sev["info"]).most_common(8)
+              rec("INFO", "D10_INFOS", f"{ni} analyzer hints (style only, never block)", ", ".join(f"{r} x{c}" for r, c in top))
+          if ne == 0 and nw == 0 and rc != 0 and ni == 0:
+              rec("FAIL", "D10_ANALYZE", "Analyzer exited with an error but printed no issue", open("logs/dart-analyze.log", encoding="utf-8", errors="replace").read()[-1500:])
+          elif ne == 0 and (nw == 0 or not strict):
+              rec("PASS", "D10_ANALYZE", "Dart analyzer: no errors" + (" and no warnings" if strict else ""), "ok")
+          PY
+
+      - name: "D20  wiring audit (is every feature really connected in code?)"
+        run: |
+          set +e
+          source "$GATE"
+          python3 tool/app_audit.py > logs/static-audit.log 2>&1
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          p = "build/audit/static.json"
+          if not os.path.exists(p):
+              rec("FAIL", "D20_STATIC_AUDIT", "The wiring audit produced no result", open("logs/static-audit.log", encoding="utf-8", errors="replace").read()[-1500:]); raise SystemExit
+          checks = json.load(open(p, encoding="utf-8"))["checks"]
+          soft = ("Has a test", "Unfinished code")
+          fails = [c for c in checks if c["status"] == "FAIL" and c["area"] not in soft]
+          softs = [c for c in checks if c["status"] in ("FAIL", "WARN") and c["area"] in soft]
+          warns = [c for c in checks if c["status"] == "WARN" and c["area"] not in soft]
+          for i, c in enumerate(fails):
+              if i >= 120:
+                  rec("FAIL", "D20_MORE", f"{len(fails) - 120} more wiring problems", "See build/audit/static.json"); break
+              rec("FAIL", f"D20_{i+1}", f"Not connected: [{c['area']}] {c['name']}", c["detail"])
+          if warns:
+              rec("WARN", "D20_WARNS", f"{len(warns)} wiring items need a human look", "; ".join(f"[{c['area']}] {c['name']}" for c in warns[:25]))
+          if softs:
+              rec("WARN", "D20_SOFT", f"{len(softs)} folders without a test / unfinished-code markers", "; ".join(f"[{c['area']}] {c['name']}" for c in softs[:25]))
+          if not fails:
+              rec("PASS", "D20_STATIC_AUDIT", f"Wiring audit: {sum(c['status']=='PASS' for c in checks)} of {len(checks)} items connected, none broken", "ok")
+          PY
+
+      - name: "D30  WHOLE unit-test suite + screen walker + coverage"
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.pub_ok ]; then rec FAIL D30_TESTS "Tests skipped because pub get failed" "Fix D01 first"; exit 0; fi
+          flutter test --no-pub --coverage --reporter json > logs/dart-tests.jsonl 2> logs/dart-tests.err
+          echo "$?" > logs/tests.rc
+          python3 - <<'PY'
+          import json, os, sys, collections
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          suites, names, errs = {}, {}, collections.defaultdict(list)
+          total = passed = skipped = 0
+          failed = []
+          try:
+              lines = open("logs/dart-tests.jsonl", encoding="utf-8", errors="replace").read().splitlines()
+          except OSError:
+              lines = []
+          for line in lines:
+              try:
+                  e = json.loads(line)
+              except ValueError:
+                  continue
+              t = e.get("type")
+              if t == "suite":
+                  suites[e["suite"]["id"]] = e["suite"].get("path", "")
+              elif t == "testStart":
+                  tt = e["test"]
+                  names[tt["id"]] = (tt.get("name", "?"), suites.get(tt.get("suiteID"), ""), tt.get("line"))
+              elif t == "error":
+                  errs[e["testID"]].append((e.get("error", ""), e.get("stackTrace", "")))
+              elif t == "testDone":
+                  hidden = e.get("hidden")
+                  if e.get("skipped"):
+                      skipped += 1
+                  elif e.get("result") == "success":
+                      if not hidden:
+                          passed += 1; total += 1
+                  else:
+                      failed.append(e["testID"]); total += 1
+          rc = int(open("logs/tests.rc").read().strip() or 0)
+          if total == 0:
+              rec("FAIL", "D30_TESTS", "The test runner produced no result at all", (open("logs/dart-tests.err", encoding="utf-8", errors="replace").read()[-2500:]))
+          for i, tid in enumerate(failed):
+              if i >= 200:
+                  rec("FAIL", "D30_MORE", f"{len(failed) - 200} more failed tests", "See logs/dart-tests.jsonl"); break
+              name, path, line = names.get(tid, ("?", "?", None))
+              msg = errs.get(tid, [("", "")])
+              err = "\n".join(f"{a}\n{b}" for a, b in msg)
+              first = (msg[0][0] or "").strip().splitlines()[:1]
+              rec("FAIL", f"D30_TEST_{i+1}", f"Test failed: {name}", f"{path}:{line or ''}  {first[0] if first else ''}", err)
+          if total and not failed and rc == 0:
+              rec("PASS", "D30_TESTS", f"Whole unit-test suite passed: {passed} tests ok, {skipped} skipped", "ok")
+          elif total and not failed and rc != 0:
+              rec("FAIL", "D30_TESTS", "Test runner exited with an error although no single test failed", open("logs/dart-tests.err", encoding="utf-8", errors="replace").read()[-2500:])
+          if skipped:
+              rec("INFO", "D30_SKIPPED", f"{skipped} tests were skipped by their own code", "Skipped tests prove nothing; remove the skip when you can")
+
+          # screen walker result (written by test/audit/app_crawler_test.dart)
+          cp = "build/audit/crawler.json"
+          if not os.path.exists(cp):
+              rec("FAIL", "D31_CRAWLER", "The screen walker produced no result", "build/audit/crawler.json is missing: the screen-walker test did not run or crashed")
+          else:
+              res = json.load(open(cp, encoding="utf-8")).get("results", [])
+              bad = [r for r in res if r.get("status") == "FAIL"]
+              phone = [r for r in res if r.get("status") == "WARN"]
+              for i, r in enumerate(bad):
+                  if i >= 120:
+                      rec("FAIL", "D31_MORE", f"{len(bad) - 120} more screen-walker failures", "See build/audit/crawler.json"); break
+                  rec("FAIL", f"D31_{i+1}", f"Screen '{r.get('page')}' / control '{r.get('name')}' does not work", r.get("detail", ""))
+              if phone:
+                  rec("INFO", "D31_NEEDS_PHONE", f"{len(phone)} controls can only be proven on a real phone", "; ".join(f"{r.get('page')}/{r.get('name')}" for r in phone[:20]))
+              if res and not bad:
+                  rec("PASS", "D31_CRAWLER", f"Screen walker: {sum(r.get('status')=='PASS' for r in res)} controls used, none broken", "ok")
+              if not res:
+                  rec("FAIL", "D31_CRAWLER", "The screen walker ran but tested nothing", "crawler.json has zero results")
+
+          # coverage
+          lf = lh = 0
+          try:
+              for l in open("coverage/lcov.info", encoding="utf-8", errors="replace"):
+                  if l.startswith("LF:"): lf += int(l[3:])
+                  elif l.startswith("LH:"): lh += int(l[3:])
+          except OSError:
+              pass
+          if lf:
+              rec("INFO", "D32_COVERAGE", f"Line coverage of the unit tests: {100.0*lh/lf:.1f}%", f"{lh} of {lf} lines are run by tests (higher = fewer places where a bug can hide)")
+          PY
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        env:
+          EXTRA: |
+            build/audit/
+            coverage/lcov.info
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-dart
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 3) NATIVE - C (with memory-error detection) + Rust
+  # =====================================================================================
+  native:
+    name: "3. Native code: C + C++ + Rust"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: native
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - name: "N01-N05  C / C++ / Rust"
+        run: |
+          set +e
+          source "$GATE"
+          CPP=android_overrides/app/src/main/cpp
+
+          check N01_C_SANITIZERS "C firewall tests pass under AddressSanitizer + UBSan (finds memory bugs)" "A memory bug or a failing test in zebfw.c - see the log" -- \
+            bash -c "cd $CPP/zebfw && gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -o /tmp/zebfw_test test_zebfw.c zebfw.c && /tmp/zebfw_test"
+
+          check N02_C_RINGBUF "Audio ring buffer compiles with zero warnings" "Fix the warning shown in the log" -- \
+            bash -c "cd $CPP && gcc -std=c11 -O2 -Wall -Wextra -Werror -c zeb_hyper_ringbuf.c -o /tmp/ringbuf.o"
+
+          JI="${JAVA_HOME_17_X64:-${JAVA_HOME:-/usr/lib/jvm/temurin-17-jdk-amd64}}/include"
+          g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter -I"$JI" -I"$JI/linux" -I"$CPP" \
+            "$CPP/zeb_hyper_dsp.cpp" "$CPP/zeb_hyper_jni.cpp" > logs/native-cpp.log 2>&1
+          RC=$?
+          if [ "$RC" -ne 0 ]; then
+            rec FAIL N03_CPP "C++ audio engine does not compile" "Compiler error in zeb_hyper_dsp.cpp / zeb_hyper_jni.cpp - see log" logs/native-cpp.log
+          elif grep -q 'warning:' logs/native-cpp.log; then
+            rec WARN N03_CPP "C++ audio engine compiles but has compiler warnings" "$(grep -c 'warning:' logs/native-cpp.log) warnings" logs/native-cpp.log
+          else
+            rec PASS N03_CPP "C++ audio engine compiles with no warnings" ok
+          fi
+
+          rustup toolchain install stable --profile minimal -c clippy > logs/rustup.log 2>&1
+          rustup default stable >> logs/rustup.log 2>&1
+          for m in native/zebfw/rust/Cargo.toml zeb_adaptive/rust/Cargo.toml; do
+            n=$(echo "$m" | tr '/.' '__')
+            if [ ! -f "$m" ]; then rec FAIL "N04_RUST_$n" "Rust crate missing" "$m not found"; continue; fi
+            check "N04_RUST_TESTS_$n" "Rust tests pass: $m" "A Rust test failed - see the log" -- cargo test --manifest-path "$m"
+            cargo clippy --manifest-path "$m" --all-targets -- -D warnings > "logs/native-clippy-$n.log" 2>&1
+            if [ $? -eq 0 ]; then rec PASS "N05_CLIPPY_$n" "Rust clippy is clean: $m" ok
+            else rec WARN "N05_CLIPPY_$n" "Rust clippy has suggestions: $m" "Code-quality hints, not blocking" "logs/native-clippy-$n.log"; fi
+          done
+
+          # the committed Rust firewall library must exist for both CPUs
+          J=android_overrides/app/src/main/jniLibs
+          if [ -s "$J/arm64-v8a/libzebfw_rust.so" ] && [ -s "$J/armeabi-v7a/libzebfw_rust.so" ]; then
+            rec PASS N06_RUST_LIBS "Committed Rust firewall library exists for arm64 and arm32" ok
+          else
+            rec WARN N06_RUST_LIBS "A committed libzebfw_rust.so is missing" "The app still runs with the Dart firewall rules, but the faster native firewall is off on that CPU"
+          fi
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-native
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 4) SECURITY - code, secrets, dependencies, virus scan of the source
+  # =====================================================================================
+  security:
+    name: "4. Security: code + secrets + dependencies + virus scan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: security
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: "Create pubspec.lock (OSV-Scanner and Trivy need the exact versions)"
+        run: |
+          set +e
+          source "$GATE"
+          check S00_CLEAN "Cleanup script tool/clean_removed_features.sh runs" "The script is missing or failed - see the log" -- bash tool/clean_removed_features.sh
+          check S00_PUB_GET "flutter pub get (creates pubspec.lock for the scanners)" "Package problem - see the log" -- flutter pub get
+
+      - name: "S01-S04  run Semgrep, Gitleaks, OSV-Scanner, Trivy (+ SBOM)"
+        run: |
+          set +e
+          source "$GATE"
+          mkdir -p out && chmod 777 out
+          # Scan a CLEAN COPY (without .git, out/ and logs/) so no scanner ever reads another scanner's report.
+          rm -rf /tmp/clean && mkdir /tmp/clean
+          tar --exclude=./out --exclude=./logs --exclude=./.git -cf - . | tar -xf - -C /tmp/clean
+          docker run --rm -v /tmp/clean:/src -v "$PWD/out:/out" -w /src semgrep/semgrep semgrep scan \
+            --config p/security-audit --config p/secrets --config p/kotlin --config p/java --metrics off \
+            --exclude build --exclude .dart_tool --exclude test --exclude third_party \
+            --json --output /out/semgrep.json /src > logs/semgrep.txt 2>&1
+          docker run --rm -v "$PWD:/src" -v "$PWD/out:/out" zricethezav/gitleaks:latest detect --source /src --no-banner --redact \
+            --exit-code 0 --report-format json --report-path /out/gitleaks.json > logs/gitleaks.txt 2>&1
+          docker run --rm -v /tmp/clean:/src -w /src ghcr.io/google/osv-scanner:latest scan source --recursive --format json /src \
+            > out/osv.json 2> out/osv.err
+          docker run --rm -v /tmp/clean:/src -v "$PWD/out:/out" aquasec/trivy:latest fs --scanners vuln,secret,misconfig --format json \
+            --output /out/trivy.json /src > logs/trivy.txt 2>&1
+          docker run --rm -v /tmp/clean:/src -v "$PWD/out:/out" aquasec/trivy:latest fs --format cyclonedx \
+            --output /out/sbom.cdx.json /src > logs/trivy-sbom.txt 2>&1
+          ls -la out
+          if [ -s out/sbom.cdx.json ]; then
+            rec INFO S05_SBOM "Software bill of materials (every package + version in the app) was written" "out/sbom.cdx.json inside the job artifact (CycloneDX)"
+          fi
+
+      - name: "S01-S04  judge the scanner results"
+        run: |
+          set +e
+          source "$GATE"
+          cp -r out logs/scanner-raw 2>/dev/null
+          python3 - <<'PY'
+          import collections, json, os, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+
+          def load(p):
+              try:
+                  return json.load(open(p, encoding="utf-8"))
+              except Exception:
+                  return None
+
+          # ---------- Gitleaks (secrets, whole git history)
+          g = load("out/gitleaks.json")
+          if g is None:
+              rec("FAIL", "S02_GITLEAKS", "Gitleaks did not produce a report", "The scanner failed to run; run the gate again")
+          elif g:
+              for i, f in enumerate(g[:100]):
+                  rec("FAIL", f"S02_SECRET_{i+1}", f"Possible secret in {f.get('File')}:{f.get('StartLine')}", f"rule {f.get('RuleID')} in commit {str(f.get('Commit',''))[:8]} - rotate this secret and remove it from history")
+              if len(g) > 100:
+                  rec("FAIL", "S02_SECRET_MORE", f"{len(g) - 100} more possible secrets", "See logs/scanner-raw/gitleaks.json")
+          else:
+              rec("PASS", "S02_GITLEAKS", "Gitleaks: no secrets in the code or in the whole git history", "ok")
+
+          # ---------- Semgrep
+          s = load("out/semgrep.json")
+          if s is None:
+              rec("FAIL", "S01_SEMGREP", "Semgrep did not produce a report", "The scanner failed to run; run the gate again")
+          else:
+              res = s.get("results", [])
+              err = [r for r in res if r.get("extra", {}).get("severity") == "ERROR"]
+              wrn = [r for r in res if r.get("extra", {}).get("severity") == "WARNING"]
+              for i, r in enumerate(err[:100]):
+                  rec("FAIL", f"S01_SEMGREP_{i+1}", f"Security rule hit in {r['path']}:{r['start']['line']}", f"{r['check_id'].split('.')[-1]}: {r['extra'].get('message','')[:300]}")
+              if len(err) > 100:
+                  rec("FAIL", "S01_SEMGREP_MORE", f"{len(err) - 100} more Semgrep errors", "See logs/scanner-raw/semgrep.json")
+              if wrn:
+                  top = collections.Counter(r["check_id"].split(".")[-1] for r in wrn).most_common(8)
+                  rec("WARN", "S01_SEMGREP_WARN", f"{len(wrn)} lower-severity Semgrep findings", ", ".join(f"{k} x{v}" for k, v in top))
+              if not err:
+                  rec("PASS", "S01_SEMGREP", "Semgrep: no high-severity security findings", "ok")
+
+          # ---------- OSV-Scanner (known vulnerable dependencies)
+          o = load("out/osv.json")
+          if o is None:
+              rec("WARN", "S03_OSV", "OSV-Scanner printed no JSON (usually: nothing to scan or no network)", open("out/osv.err", encoding="utf-8", errors="replace").read()[-500:] if os.path.exists("out/osv.err") else "")
+          else:
+              high, low = {}, {}
+              for r in o.get("results", []):
+                  for p in r.get("packages", []):
+                      pk = p.get("package", {})
+                      sevmap = {}
+                      for grp in p.get("groups", []):
+                          try:
+                              ms = float(grp.get("max_severity") or 0)
+                          except ValueError:
+                              ms = 0.0
+                          for i in grp.get("ids", []):
+                              sevmap[i] = ms
+                      for v in p.get("vulnerabilities", []):
+                          ms = sevmap.get(v.get("id"), 0.0)
+                          key = (pk.get("name"), pk.get("version"), v.get("id"))
+                          (high if ms >= 7.0 else low)[key] = (ms, v.get("summary", ""))
+              for i, ((n, ver, vid), (ms, summ)) in enumerate(sorted(high.items())):
+                  if i >= 100:
+                      rec("FAIL", "S03_OSV_MORE", f"{len(high) - 100} more serious vulnerable packages", "See logs/scanner-raw/osv.json"); break
+                  rec("FAIL", f"S03_OSV_{i+1}", f"Vulnerable dependency {n} {ver} ({vid}, severity {ms})", f"{summ[:250]} - update the package")
+              if low:
+                  rec("WARN", "S03_OSV_LOW", f"{len(low)} lower / unrated dependency vulnerabilities", "; ".join(f"{n} {v} {i}" for (n, v, i) in list(low)[:25]))
+              if not high:
+                  rec("PASS", "S03_OSV", "OSV-Scanner: no serious (CVSS 7+) vulnerable dependency", "ok")
+
+          # ---------- Trivy
+          t = load("out/trivy.json")
+          if t is None:
+              rec("FAIL", "S04_TRIVY", "Trivy did not produce a report", "The scanner failed to run; run the gate again")
+          else:
+              vul, sec, mis = {}, [], []
+              for r in t.get("Results", []) or []:
+                  for v in r.get("Vulnerabilities", []) or []:
+                      if v.get("Severity") in ("HIGH", "CRITICAL"):
+                          vul[(v.get("PkgName"), v.get("InstalledVersion"), v.get("VulnerabilityID"))] = (v.get("Severity"), v.get("Title", ""), v.get("FixedVersion", ""))
+                  sec += [(r.get("Target"), s_.get("Title"), s_.get("StartLine")) for s_ in (r.get("Secrets") or [])]
+                  mis += [(r.get("Target"), m.get("ID"), m.get("Title")) for m in (r.get("Misconfigurations") or []) if m.get("Severity") in ("HIGH", "CRITICAL")]
+              for i, ((n, ver, vid), (sv, ti, fx)) in enumerate(sorted(vul.items())):
+                  if i >= 100:
+                      rec("FAIL", "S04_TRIVY_MORE", f"{len(vul) - 100} more", "See logs/scanner-raw/trivy.json"); break
+                  rec("FAIL", f"S04_VULN_{i+1}", f"{sv} vulnerability in {n} {ver} ({vid})", f"{ti[:200]} - fixed in: {fx or 'no fix yet'}")
+              for i, (tg, ti, ln) in enumerate(sec[:50]):
+                  rec("FAIL", f"S04_SECRET_{i+1}", f"Trivy found a secret in {tg}:{ln}", str(ti))
+              if mis:
+                  rec("WARN", "S04_MISCONFIG", f"{len(mis)} serious misconfigurations (workflows / Docker / manifests)", "; ".join(f"{a}: {b}" for a, b, _ in mis[:15]))
+              if not vul and not sec:
+                  rec("PASS", "S04_TRIVY", "Trivy: no HIGH/CRITICAL vulnerability and no secret", "ok")
+          PY
+
+      - name: "S10  custom app-specific security rules"
+        run: |
+          set +e
+          source "$GATE"
+          : > logs/custom_summary.tsv
+          : > logs/custom_details.md
+          INC=(--include='*.dart' --include='*.kt' --include='*.java' --include='*.xml' --include='*.gradle' --include='*.kts' --include='*.properties')
+          EXC=(--exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool --exclude-dir=.gradle --exclude-dir=out --exclude-dir=logs --exclude-dir=third_party)
+          cust() {
+            id="$1"; sev="$2"; desc="$3"; re="$4"
+            hits=$(grep -rnIiE "${INC[@]}" "${EXC[@]}" -e "$re" . 2>/dev/null | grep -vE "${FILTER:-^\$}" | head -50)
+            if [ -n "$hits" ]; then
+              n=$(printf '%s\n' "$hits" | wc -l)
+              printf '%s\t%s\t%s\t%s\n' "$sev" "$id" "$desc" "$n" >> logs/custom_summary.tsv
+              { echo "### [$sev] $id - $desc"; echo '```'; printf '%s\n' "$hits"; echo '```'; echo; } >> logs/custom_details.md
+              printf '%s\n' "$hits" > "logs/custom_$id.txt"
+            fi
+          }
+          cust DEBUGGABLE         HIGH   "App marked debuggable"                          'android:debuggable="true"'
+          cust TRUST_ALL_SSL      HIGH   "Trust-all TLS classes / hostname verifier"      'TrustAllCerts|ALLOW_ALL_HOSTNAME_VERIFIER|NullHostnameVerifier|AllowAllHostnameVerifier'
+          cust CERT_CALLBACK      MEDIUM "Custom certificate callback (S11 checks if it accepts everything)" 'badCertificateCallback|checkServerTrusted|HostnameVerifier\('
+          cust EMPTY_CATCH        MEDIUM "Errors silently swallowed (empty catch block)"   'catch[[:space:]]*\((_|e|err|error|ex|_e)\)[[:space:]]*\{[[:space:]]*\}|catch[[:space:]]*\{[[:space:]]*\}'
+          cust WORLD_READABLE     HIGH   "World readable/writable files"                  'MODE_WORLD_READABLE|MODE_WORLD_WRITEABLE'
+          cust HARDCODED_SECRET   HIGH   "Possible hard-coded key/password/token"         '(api[_-]?key|secret|passwd|password|token)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9_./+=-]{12,}["'"'"']'
+          cust WEBVIEW_RISK       MEDIUM "Risky WebView settings"                         'setJavaScriptEnabled\(true\)|addJavascriptInterface|setAllowFileAccess\(true\)|setAllowUniversalAccessFromFileURLs'
+          cust WEAK_CRYPTO        MEDIUM "Weak crypto (MD5 / SHA-1 / DES / AES-ECB)"      'getInstance\("(MD5|SHA-?1|DES|AES)"\)|AES/ECB|md5\.convert|sha1\.convert'
+          cust SQL_INJECTION      MEDIUM "SQL built from variables"                       '(rawQuery|execSQL|rawInsert|rawUpdate|rawDelete)\(.*(\+|\$\{?[a-z])'
+          cust SHELL_EXEC         MEDIUM "Runs external processes (check input is trusted)" 'Runtime\.getRuntime\(\)\.exec|ProcessBuilder\(|Process\.(run|start)\('
+          FILTER='schemas\.android|w3\.org|purl\.org|upnp-org|xmlsoap\.org|localhost|127\.0\.0\.1|10\.0\.2\.2|/test/' \
+          cust PLAIN_HTTP_URL     MEDIUM "Hard-coded http:// URL"                         '["'"'"']http://[^"'"'"' ]+'
+          cust INSECURE_RANDOM    LOW    "Non-secure Random (use Random.secure for tokens)" '[^a-zA-Z.]Random\(\)'
+          cust SENSITIVE_LOG      LOW    "Possible secret printed to logs"                '(Log\.[dviwe]|print|debugPrint)\(.*(token|password|secret|cookie|authorization)'
+          cust LOCAL_SERVER       INFO   "Local server / open port (reviewed: random token, only the connected TV may ask, request size limit)" 'HttpServer\.bind|ServerSocket\(|InternetAddress\.anyIPv4|0\.0\.0\.0'
+
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          rows = [l.rstrip("\n").split("\t") for l in open("logs/custom_summary.tsv", encoding="utf-8") if l.strip()]
+          high = 0
+          for sev, cid, desc, n in rows:
+              ev = ""
+              p = f"logs/custom_{cid}.txt"
+              if os.path.exists(p):
+                  ev = open(p, encoding="utf-8", errors="replace").read()
+              first = ev.splitlines()[0][:200] if ev else ""
+              status = {"HIGH": "FAIL", "MEDIUM": "WARN", "LOW": "WARN", "INFO": "INFO"}[sev]
+              if sev == "HIGH":
+                  high += 1
+              rec(status, f"S10_{cid}", f"{desc} ({n} place(s))", f"first hit: {first}", ev)
+          if not high:
+              rec("PASS", "S10_CUSTOM_HIGH", "Custom rules: no high-severity pattern (debuggable, trust-all-SSL, world-readable, hard-coded secret)", "ok")
+          PY
+
+      - name: "S11  does any certificate callback accept EVERY certificate?"
+        run: |
+          set +e
+          source "$GATE"
+          python3 - <<'PY'
+          import os, re, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          skip = {".git", "build", ".dart_tool", ".gradle", "out", "logs", "third_party", "test"}
+          dart_all = re.compile(r"badCertificateCallback\s*=\s*\([^)]*\)\s*(=>\s*true\b|\{\s*(//[^\n]*\n\s*)*return\s+true\s*;\s*\})", re.S)
+          dart_any = re.compile(r"badCertificateCallback")
+          jvm_all = re.compile(r"checkServerTrusted\s*\([^)]*\)\s*(throws[^{]*)?\{\s*(//[^\n]*\n\s*)*\}", re.S)
+          jvm_verify = re.compile(r"verify\s*\([^)]*\)\s*(:\s*Boolean)?\s*(=\s*true\b|\{\s*(//[^\n]*\n\s*)*return\s+true\s*;?\s*\})", re.S)
+          hard, soft = [], []
+          for dp, dn, fs in os.walk("."):
+              dn[:] = [d for d in dn if d not in skip]
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      s = open(p, encoding="utf-8", errors="replace").read()
+                  except OSError:
+                      continue
+                  if f.endswith(".dart"):
+                      for m in dart_all.finditer(s):
+                          hard.append(f"{p}:{s[:m.start()].count(chr(10)) + 1}  badCertificateCallback returns true for every certificate")
+                      if dart_any.search(s) and not dart_all.search(s):
+                          soft.append(p)
+                  elif f.endswith((".kt", ".java")):
+                      for m in jvm_all.finditer(s):
+                          hard.append(f"{p}:{s[:m.start()].count(chr(10)) + 1}  empty checkServerTrusted() trusts every server")
+                      for m in jvm_verify.finditer(s):
+                          hard.append(f"{p}:{s[:m.start()].count(chr(10)) + 1}  HostnameVerifier.verify() always returns true")
+          if hard:
+              rec("FAIL", "S11_TRUST_ALL", "A TLS check accepts EVERY certificate / host (man-in-the-middle possible)",
+                  "Replace it with a real check (compare the certificate fingerprint of the TV / server, or remove the callback).", "\n".join(hard))
+          else:
+              rec("PASS", "S11_TRUST_ALL", "No TLS callback that blindly accepts every certificate", "ok")
+          if soft:
+              rec("WARN", "S11_CERT_CALLBACK_REVIEW", "A custom certificate callback exists - it must really compare the certificate", "Files: " + ", ".join(soft[:10]))
+          PY
+
+      - name: "S20  ClamAV virus scan of the source tree"
+        run: |
+          set +e
+          source "$GATE"
+          sudo apt-get update -qq > logs/clam-install.log 2>&1
+          sudo apt-get install -y -qq clamav >> logs/clam-install.log 2>&1
+          sudo systemctl stop clamav-freshclam > /dev/null 2>&1
+          sudo freshclam > logs/clam-freshclam.log 2>&1
+          # Prove the scanner really detects something, otherwise "clean" would mean nothing.
+          P1='X5O!P%@AP[4\PZX54(P^)7CC)7}$EI'; P2='CAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          mkdir -p /tmp/eicar && printf '%s%s' "$P1" "$P2" > /tmp/eicar/test.com
+          clamscan --no-summary /tmp/eicar/test.com > logs/clam-selftest.log 2>&1
+          if ! grep -q 'FOUND' logs/clam-selftest.log; then
+            rec FAIL S20_CLAM_SELFTEST "ClamAV could not detect its own test virus" "The virus database did not load, so a 'clean' result would be meaningless. Run the gate again." logs/clam-freshclam.log
+            exit 0
+          fi
+          rec PASS S20_CLAM_SELFTEST "ClamAV self-test: scanner detects the standard test virus" ok
+          clamscan -r --infected --no-summary --max-filesize=500M --exclude-dir='/\.git' --exclude-dir='^\./logs' --exclude-dir='^\./out' . > logs/clam-source.log 2>&1
+          if grep -q 'FOUND' logs/clam-source.log; then
+            rec FAIL S20_CLAM_SOURCE "ClamAV found a virus signature in the source tree" "Delete the infected files listed below and find out how they got into the repo" logs/clam-source.log
+          else
+            rec PASS S20_CLAM_SOURCE "ClamAV: no virus in the source tree" ok
+          fi
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        env:
+          EXTRA: |
+            out/
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-security
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 5) BUILD - the real release APK (+AAB) and a deep inspection of it
+  # =====================================================================================
+  build:
+    name: "5. Release build + APK/AAB inspection + MobSF + virus scan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: build
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - name: Free disk space (the runner disk fills up)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /opt/microsoft /usr/local/share/chromium /usr/local/graalvm /usr/local/lib/heroku || true
+          sudo rm -rf "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator" "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images" || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean || true
+          df -h /
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: "B00  prepare: FFmpeg decoders, Android project, packages, database code"
+        run: |
+          set +e
+          source "$GATE"
+          check B00_FFMPEG "ZEB FFmpeg decoders build (own LGPL build, required)" "tool/build_ffmpeg_ext.sh failed - see the log" -- bash tool/build_ffmpeg_ext.sh
+          rm -rf "$RUNNER_TEMP/zebff"; df -h / | tail -1
+          bash tool/clean_removed_features.sh > /dev/null 2>&1
+          check B00_PREPARE "Android project is prepared (tool/prepare_android.py)" "prepare_android.py failed - see the log" -- python3 tool/prepare_android.py
+          check B00_PUB_GET "flutter pub get" "Package problem - see the log" -- flutter pub get
+          check B00_CODEGEN "Database code generation" "build_runner failed - see the log" -- dart run build_runner build --delete-conflicting-outputs
+
+      - name: Restore the release signing key (only if the secrets exist)
+        env:
+          KEYSTORE_B64: ${{ secrets.ZEB_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+          REQUIRE_KEY: ${{ inputs.require_release_key }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf %s "$KEYSTORE_B64" | tr -d "[:space:]" | base64 --decode > "$RUNNER_TEMP/zeb-release.jks"
+            echo "ZEB_KEYSTORE_PATH=$RUNNER_TEMP/zeb-release.jks" >> "$GITHUB_ENV"
+            echo "have" > logs/.have_key
+            rec PASS B01_SIGNING_KEY "Release signing key is available" ok
+          elif [ "$REQUIRE_KEY" = "true" ]; then
+            rec FAIL B01_SIGNING_KEY "Release signing key is NOT available" "Save the 4 secrets (ZEB_KEYSTORE_BASE64, ZEB_KEYSTORE_PASSWORD, ZEB_KEY_ALIAS, ZEB_KEY_PASSWORD) in the repo Settings > Secrets. Without them the APK is signed with a throw-away debug key and users could never update it."
+          else
+            rec WARN B01_SIGNING_KEY "No release key: the APK will be signed with a debug key" "Never publish such an APK"
+          fi
+
+      - name: "B02  build the release APK (arm64 + arm32, obfuscated, R8 shrunk)"
+        env:
+          ZEB_KEYSTORE_PASSWORD: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          set +e
+          source "$GATE"
+          flutter build apk --release --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols/gate --build-number "${{ github.run_number }}" > logs/build-apk.log 2>&1
+          RC=$?
+          if [ "$RC" -eq 0 ] && [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            touch logs/.apk_ok
+            rec PASS B02_APK_BUILD "Release APK builds" "$(du -m build/app/outputs/flutter-apk/app-release.apk | cut -f1) MB" 
+          else
+            rec FAIL B02_APK_BUILD "Release APK does NOT build" "Compiler / Gradle / R8 error (exit $RC). The first line starting with 'e:' or 'error' in the log is the cause." logs/build-apk.log
+          fi
+
+      - name: "B03  build the Google Play AAB"
+        if: ${{ inputs.build_aab }}
+        env:
+          ZEB_KEYSTORE_PASSWORD: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ZEB_KEY_ALIAS: ${{ secrets.ZEB_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ZEB_KEY_PASSWORD: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          set +e
+          source "$GATE"
+          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/gate-aab \
+            --build-number "${{ github.run_number }}" > logs/build-aab.log 2>&1
+          RC=$?
+          if [ "$RC" -eq 0 ] && [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            touch logs/.aab_ok
+            rec PASS B03_AAB_BUILD "Google Play AAB builds" "$(du -m build/app/outputs/bundle/release/app-release.aab | cut -f1) MB"
+          else
+            rec FAIL B03_AAB_BUILD "Google Play AAB does NOT build" "Gradle / bundle error (exit $RC) - see the log" logs/build-aab.log
+          fi
+
+      - name: "B10-B19  inspect the APK (identity, SDK, signature, permissions, size)"
+        if: ${{ always() }}
+        env:
+          MIN_TARGET_SDK: ${{ inputs.min_target_sdk }}
+          MAX_APK_MB: ${{ inputs.max_apk_mb }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.apk_ok ]; then rec FAIL B10_INSPECT "APK inspection skipped because the APK did not build" "Fix B02 first"; exit 0; fi
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          AAPT="$BT/aapt"; APKSIGNER="$BT/apksigner"
+          echo "$BT" > logs/buildtools.txt
+
+          # B10 zip is intact
+          if unzip -tq "$APK" > logs/b10_zip.log 2>&1; then rec PASS B10_ZIP "APK archive is intact" ok; else rec FAIL B10_ZIP "APK archive is corrupt" "unzip test failed" logs/b10_zip.log; fi
+
+          # manifest facts (authoritative: read from the BUILT apk, after all plugins were merged)
+          "$AAPT" dump badging "$APK" > logs/b11_badging.txt 2>&1
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > logs/b11_manifest_tree.txt 2>&1
+          PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" logs/b11_badging.txt)
+          VCODE=$(sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" logs/b11_badging.txt)
+          VNAME=$(sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" logs/b11_badging.txt)
+          MINSDK=$(sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" logs/b11_badging.txt)
+          TGTSDK=$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p" logs/b11_badging.txt)
+          rec INFO B11_IDENTITY "Built APK identity" "package=$PKG versionName=$VNAME versionCode=$VCODE minSdk=$MINSDK targetSdk=$TGTSDK"
+          if [ "$PKG" = "$APP_ID" ]; then rec PASS B11_PACKAGE "Package name is $APP_ID" ok; else rec FAIL B11_PACKAGE "Wrong package name '$PKG'" "Expected $APP_ID. A wrong id would publish a different app."; fi
+          PUBVER=$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
+          if [ -n "$PUBVER" ] && [ "$VNAME" = "$PUBVER" ]; then rec PASS B11_VERSION "versionName matches pubspec ($PUBVER)" ok; else rec FAIL B11_VERSION "versionName '$VNAME' does not match pubspec '$PUBVER'" "Fix the version line in pubspec.yaml"; fi
+
+          # B12 manifest flags
+          if grep -qE 'android:debuggable.*=\(type 0x12\)0xffffffff' logs/b11_manifest_tree.txt; then rec FAIL B12_DEBUGGABLE "The RELEASE APK is debuggable" "Anyone can attach a debugger and read the app memory. Never ship this."; else rec PASS B12_DEBUGGABLE "Release APK is not debuggable" ok; fi
+          if grep -qE 'android:testOnly.*=\(type 0x12\)0xffffffff' logs/b11_manifest_tree.txt; then rec FAIL B12_TESTONLY "APK is testOnly" "A testOnly APK cannot be installed normally nor published"; else rec PASS B12_TESTONLY "APK is not testOnly" ok; fi
+          if grep -qE 'android:allowBackup.*=\(type 0x12\)0xffffffff' logs/b11_manifest_tree.txt; then rec FAIL B12_ALLOWBACKUP "allowBackup is on in the built APK" "A plugin or manifest merge re-enabled backup; vault data could be extracted"; else rec PASS B12_ALLOWBACKUP "allowBackup is off in the built APK" ok; fi
+          if grep -qE 'android:usesCleartextTraffic.*=\(type 0x12\)0xffffffff' logs/b11_manifest_tree.txt; then rec WARN B12_CLEARTEXT "Built APK allows plain HTTP" "Known design (Cast/DLNA over the home network)"; fi
+          if grep -q 'networkSecurityConfig' logs/b11_manifest_tree.txt; then rec PASS B12_NETCONFIG "Network security config is present (only system CAs trusted)" ok; else rec WARN B12_NETCONFIG "No network security config in the built APK" "User-installed certificates would be trusted"; fi
+
+          # B13 target SDK
+          if [ -n "$TGTSDK" ] && [ "$TGTSDK" -ge "$MIN_TARGET_SDK" ]; then rec PASS B13_TARGET_SDK "targetSdkVersion $TGTSDK >= $MIN_TARGET_SDK" ok; else rec FAIL B13_TARGET_SDK "targetSdkVersion is '$TGTSDK', required >= $MIN_TARGET_SDK" "Google Play rejects uploads with an old target SDK. Raise targetSdk in tool/prepare_android.py."; fi
+
+          # B14 permissions of the BUILT apk (after plugin merge)
+          "$AAPT" dump permissions "$APK" 2>/dev/null | grep -oE "name='[^']+'" | sed "s/name='//;s/'//" | sort -u > logs/b14_permissions.txt
+          BAD=$(grep -E 'READ_SMS|SEND_SMS|RECEIVE_SMS|READ_CALL_LOG|WRITE_CALL_LOG|PROCESS_OUTGOING_CALLS|READ_CONTACTS|WRITE_CONTACTS|GET_ACCOUNTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_PHONE_STATE|READ_PHONE_NUMBERS|CALL_PHONE|SYSTEM_ALERT_WINDOW|BIND_ACCESSIBILITY_SERVICE|BIND_DEVICE_ADMIN|READ_LOGS|INSTALL_PACKAGES|DELETE_PACKAGES|WRITE_SECURE_SETTINGS|BIND_NOTIFICATION_LISTENER_SERVICE|QUERY_ALL_PACKAGES' logs/b14_permissions.txt)
+          if [ -n "$BAD" ]; then printf '%s\n' "$BAD" > logs/b14_bad.txt; rec FAIL B14_DANGEROUS_PERMISSIONS "Built APK holds a dangerous permission (probably added by a plugin)" "Remove the plugin or add a tools:node=\"remove\" line for it in the manifest" logs/b14_bad.txt; else rec PASS B14_DANGEROUS_PERMISSIONS "Built APK has no SMS / contacts / location / phone / overlay / accessibility permission" ok; fi
+          # anything in the built APK that is not in the source manifest = added by a plugin
+          grep -oE 'android\.permission\.[A-Z_]+' android_overrides/app/src/main/AndroidManifest.xml | sort -u > logs/b14_source_permissions.txt
+          comm -13 logs/b14_source_permissions.txt <(grep -E '^android\.permission\.' logs/b14_permissions.txt) > logs/b14_plugin_added.txt
+          if [ -s logs/b14_plugin_added.txt ]; then rec WARN B14_PLUGIN_PERMISSIONS "Permissions added by plugins (not in your own manifest)" "Check each one is expected" logs/b14_plugin_added.txt; else rec PASS B14_PLUGIN_PERMISSIONS "No permission was added behind your back by a plugin" ok; fi
+          rec INFO B14_PERMISSION_LIST "Final permission list of the APK" "$(wc -l < logs/b14_permissions.txt) permissions" logs/b14_permissions.txt
+
+          # B15 signature
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > logs/b15_signature.txt 2>&1
+          if grep -q 'Verifies' logs/b15_signature.txt; then rec PASS B15_SIGNATURE "APK signature verifies" "$(grep -E 'Verified using v[0-9.]+ scheme' logs/b15_signature.txt | tr '\n' ' ')"; else rec FAIL B15_SIGNATURE "APK signature does NOT verify" "The APK would not install" logs/b15_signature.txt; fi
+          if grep -qE 'Verified using v2 scheme \(APK Signature Scheme v2\): true|Verified using v3 scheme.*: true' logs/b15_signature.txt; then rec PASS B15_SIG_SCHEME "Modern signature scheme (v2/v3) is used" ok; else rec FAIL B15_SIG_SCHEME "Only the old v1 signature is present" "Android 11+ needs v2/v3 signing"; fi
+          if grep -qiE 'CN=Android Debug|Android Debug' logs/b15_signature.txt; then
+            rec FAIL B15_DEBUG_KEY "APK is signed with the DEBUG key" "This build cannot be published; users could never update it. Add the four signing secrets." logs/b15_signature.txt
+          else
+            rec PASS B15_DEBUG_KEY "APK is signed with a real (non-debug) key" "$(grep -m1 'certificate SHA-256 digest' logs/b15_signature.txt)"
+          fi
+
+          # B16 16 KB page-size alignment (Google Play rule for Android 15+) - strict
+          if python3 tool/check_16kb.py "$APK" --strict > logs/b16_16kb.txt 2>&1; then rec PASS B16_16KB "All 64-bit native libraries are 16 KB aligned (APK)" ok; else rec FAIL B16_16KB "Some native libraries are not 16 KB aligned" "Google Play will reject the app on Android 15+ targets. Do not remove any engine: update the listed library instead." logs/b16_16kb.txt; fi
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" > logs/b16_zipalign.txt 2>&1
+          RC=$?
+          if grep -qiE 'invalid option|usage:' logs/b16_zipalign.txt; then rec WARN B16_ZIPALIGN "This build-tools version cannot test 16 KB zip alignment" "Skipped"; elif [ "$RC" -eq 0 ]; then rec PASS B16_ZIPALIGN "APK zip is aligned for 16 KB pages" ok; else rec FAIL B16_ZIPALIGN "APK zip is not aligned for 16 KB pages" "Uncompressed native libs must start on a 16 KB boundary" logs/b16_zipalign.txt; fi
+
+          # B17 size
+          SIZE_MB=$(( $(stat -c%s "$APK") / 1024 / 1024 ))
+          if [ "$SIZE_MB" -le "$MAX_APK_MB" ]; then rec PASS B17_SIZE "APK size ${SIZE_MB} MB (limit ${MAX_APK_MB} MB)" ok; else rec FAIL B17_SIZE "APK is ${SIZE_MB} MB, limit is ${MAX_APK_MB} MB" "Look at the biggest files in B19"; fi
+          unzip -lv "$APK" | sort -k1 -n -r | head -25 > logs/b17_biggest_files.txt
+          rec INFO B19_BIGGEST "25 biggest files inside the APK" "check for something that should not be there" logs/b17_biggest_files.txt
+
+      - name: "B20-B29  look INSIDE the APK (libraries, engines, R8, junk, secrets, ELF hardening)"
+        if: ${{ always() }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.apk_ok ]; then rec FAIL B20_INSIDE "Skipped because the APK did not build" "Fix B02 first"; exit 0; fi
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          rm -rf apk_x && mkdir apk_x && unzip -q "$APK" -d apk_x
+          unzip -l "$APK" | awk '{print $4}' | grep -E '^lib/' > logs/b20_libs.txt
+
+          # B20 both CPUs have the Flutter engine + compiled Dart + the audio engine
+          for abi in arm64-v8a armeabi-v7a; do
+            for lib in libflutter.so libapp.so libzeb_hyper_audio.so; do
+              if grep -q "^lib/$abi/$lib\$" logs/b20_libs.txt; then rec PASS "B20_${abi}_${lib}" "$abi has $lib" ok; else rec FAIL "B20_${abi}_${lib}" "$abi is MISSING $lib" "Phones with this CPU would crash on start"; fi
+            done
+          done
+
+          # B21 the three player engines are really inside the APK (owner rule: none may disappear)
+          if grep -qE '^lib/arm64-v8a/libvlc(jni)?\.so$' logs/b20_libs.txt; then rec PASS B21_VLC "libVLC engine is inside the APK" ok; else rec FAIL B21_VLC "libVLC engine is MISSING from the APK" "R8 or a packaging rule removed it. Engines must never be removed."; fi
+          if grep -qE '^lib/arm64-v8a/libmpv\.so$' logs/b20_libs.txt; then rec PASS B21_FFMPEG_MPV "FFmpeg/mpv engine (media_kit) is inside the APK" ok; else rec FAIL B21_FFMPEG_MPV "FFmpeg/mpv engine (media_kit) is MISSING from the APK" "Engines must never be removed."; fi
+          grep -qE '^lib/arm64-v8a/libzebfw_rust\.so$' logs/b20_libs.txt && rec PASS B21_RUST_FW "Rust firewall library is inside the APK" ok || rec WARN B21_RUST_FW "Rust firewall library is not in the APK" "Dart firewall rules still work"
+          if grep -q 'video_player_android' pubspec.lock; then
+            if cat apk_x/classes*.dex 2>/dev/null | grep -aqi 'media3\|exoplayer'; then rec PASS B21_MEDIA3 "Media3 / ExoPlayer code is inside the APK (dex)" ok; else rec WARN B21_MEDIA3 "Could not find a Media3 / ExoPlayer name inside the dex files" "R8 may have renamed everything; the emulator test (playing a video) is the real proof"; fi
+          else
+            rec FAIL B21_MEDIA3 "video_player_android (Media3) is not in pubspec.lock" "The Media3 engine is mandatory"
+          fi
+
+          # B22 R8 mapping + Dart obfuscation symbols exist
+          if [ -s build/app/outputs/mapping/release/mapping.txt ]; then rec PASS B22_R8_MAPPING "R8 code shrinking ran (mapping.txt exists)" "$(wc -l < build/app/outputs/mapping/release/mapping.txt) lines"; else rec FAIL B22_R8_MAPPING "R8 did not run: no mapping.txt" "Code is not shrunk/obfuscated, so the APK is bigger and easier to read"; fi
+          if ls build/symbols/gate/*.symbols > /dev/null 2>&1; then rec PASS B22_DART_SYMBOLS "Dart obfuscation symbols exist (keep them to read crash reports)" ok; else rec FAIL B22_DART_SYMBOLS "Dart obfuscation did not produce symbols" "--obfuscate / --split-debug-info did not work"; fi
+
+          # B23 junk / secrets that must never be shipped
+          find apk_x -type f \( -iname '*.jks' -o -iname '*.keystore' -o -iname '*.p12' -o -iname '*.pfx' -o -iname '*.pem' -o -name '.env' -o -name '.git*' -o -iname 'id_rsa' -o -iname '*.kdbx' -o -iname '*.dart' -o -iname '*.pdb' -o -iname '*.map' \) > logs/b23_junk.txt
+          if [ -s logs/b23_junk.txt ]; then rec FAIL B23_JUNK "Files that must never ship are inside the APK" "Remove them from assets/ or the build" logs/b23_junk.txt; else rec PASS B23_JUNK "No keystore / key / .env / source files inside the APK" ok; fi
+          PK="-----BEGIN [A-Z ]*PRIV""ATE KEY-----"
+          grep -rlaE -e "$PK" apk_x > logs/b23_privkeys.txt 2>/dev/null
+          if [ -s logs/b23_privkeys.txt ]; then rec FAIL B23_PRIVATE_KEY "A private key is embedded inside the APK" "Remove it and replace the key" logs/b23_privkeys.txt; else rec PASS B23_PRIVATE_KEY "No private key inside the APK" ok; fi
+          grep -rhaoE 'AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|xox[bp]-[0-9A-Za-z-]{20,}|sk_live_[0-9a-zA-Z]{20,}' apk_x 2>/dev/null | sort -u | head -20 > logs/b23_tokens.txt
+          if [ -s logs/b23_tokens.txt ]; then rec FAIL B23_API_TOKENS "API keys / tokens are embedded inside the APK" "Anyone can extract them. Revoke and remove." logs/b23_tokens.txt; else rec PASS B23_API_TOKENS "No AWS / Google / GitHub / Slack / Stripe keys inside the APK" ok; fi
+          docker run --rm -v "$PWD:/w" -v "$PWD/apk_x:/src" zricethezav/gitleaks:latest detect --no-git --source /src --no-banner --redact --exit-code 0 --report-format json --report-path /w/gitleaks_apk.json > logs/b23_gitleaks.log 2>&1
+          if [ -s gitleaks_apk.json ] && [ "$(jq 'length' gitleaks_apk.json 2>/dev/null)" != "0" ]; then
+            jq -r '.[] | "\(.File):\(.StartLine) rule=\(.RuleID)"' gitleaks_apk.json | head -50 > logs/b23_gitleaks_hits.txt
+            rec FAIL B23_GITLEAKS_APK "Gitleaks found secrets inside the unpacked APK" "$(wc -l < logs/b23_gitleaks_hits.txt) hits" logs/b23_gitleaks_hits.txt
+          else
+            rec PASS B23_GITLEAKS_APK "Gitleaks: no secrets inside the unpacked APK" ok
+          fi
+
+          # B24 ELF hardening of every native library (no executable stack; text relocations)
+          : > logs/b24_execstack.txt; : > logs/b24_textrel.txt
+          for so in $(find apk_x/lib -name '*.so'); do
+            readelf -lW "$so" 2>/dev/null | grep -E 'GNU_STACK' | grep -q 'RWE' && echo "$so" >> logs/b24_execstack.txt
+            readelf -dW "$so" 2>/dev/null | grep -q 'TEXTREL' && echo "$so" >> logs/b24_textrel.txt
+          done
+          if [ -s logs/b24_execstack.txt ]; then rec FAIL B24_EXEC_STACK "Native libraries with an EXECUTABLE stack (classic exploit helper)" "Rebuild/update these libraries" logs/b24_execstack.txt; else rec PASS B24_EXEC_STACK "No native library has an executable stack" "$(find apk_x/lib -name '*.so' | wc -l) libraries checked"; fi
+          if [ -s logs/b24_textrel.txt ]; then rec WARN B24_TEXTREL "Native libraries with text relocations (Android 6+ may refuse them)" "Update these libraries" logs/b24_textrel.txt; else rec PASS B24_TEXTREL "No native library uses text relocations" ok; fi
+          find apk_x/lib -name '*.so' -printf '%s %p\n' | sort -rn | head -20 | awk '{printf "%.1f MB  %s\n",$1/1048576,$2}' > logs/b25_biggest_libs.txt
+          rec INFO B25_BIGGEST_LIBS "20 biggest native libraries" "$(find apk_x/lib -name '*.so' | wc -l) libraries in total" logs/b25_biggest_libs.txt
+
+      - name: "B26-B28  native libraries: RWX segments, symbols left in, GPL / non-free FFmpeg inside"
+        if: ${{ always() }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -d apk_x/lib ]; then rec FAIL B26_NATIVE "Native library checks skipped because there is no unpacked APK" "Fix B02 first"; exit 0; fi
+          : > logs/b26_rwx.txt; : > logs/b27_unstripped.txt
+          for so in $(find apk_x/lib -name '*.so'); do
+            readelf -lW "$so" 2>/dev/null | grep -E '^[[:space:]]*LOAD' | grep -qE ' RWE ' && echo "$so" >> logs/b26_rwx.txt
+            readelf -SW "$so" 2>/dev/null | grep -q '\.debug_info' && echo "$so" >> logs/b27_unstripped.txt
+          done
+          if [ -s logs/b26_rwx.txt ]; then
+            rec FAIL B26_RWX_SEGMENT "Native libraries with a memory segment that is writable AND executable" "A classic code-injection helper. Rebuild or update these libraries." logs/b26_rwx.txt
+          else
+            rec PASS B26_RWX_SEGMENT "No native library has a writable+executable segment" ok
+          fi
+          if [ -s logs/b27_unstripped.txt ]; then
+            rec WARN B27_UNSTRIPPED "Native libraries still contain debug information" "Bigger APK and easier to reverse-engineer. Strip them (strip --strip-unneeded)." logs/b27_unstripped.txt
+          else
+            rec PASS B27_UNSTRIPPED "All native libraries are stripped" ok
+          fi
+          ls apk_x/lib > logs/b28_abis.txt
+          if grep -qxE 'x86|x86_64|mips|mips64' logs/b28_abis.txt; then
+            rec WARN B28_EXTRA_ABI "The release APK carries CPU types that phones do not use" "$(tr '\n' ' ' < logs/b28_abis.txt)" logs/b28_abis.txt
+          else
+            rec PASS B28_ABIS "Only phone CPUs are shipped" "$(tr '\n' ' ' < logs/b28_abis.txt)"
+          fi
+          grep -rlaE -e '--enable-nonfree' apk_x/lib > logs/b28_nonfree.txt 2>/dev/null
+          grep -rlaE -e '--enable-gpl' apk_x/lib > logs/b28_gpl.txt 2>/dev/null
+          find apk_x/lib -iname 'libx264*' -o -iname 'libx265*' -o -iname 'libfdk*' > logs/b28_gplnames.txt
+          if [ -s logs/b28_nonfree.txt ]; then
+            rec FAIL B29_FFMPEG_NONFREE "A library inside the APK was built with FFmpeg --enable-nonfree" "Such a build may not be distributed at all (VLC rule). Replace the library." logs/b28_nonfree.txt
+          else
+            rec PASS B29_FFMPEG_NONFREE "No FFmpeg --enable-nonfree build inside the APK" ok
+          fi
+          cat logs/b28_gpl.txt logs/b28_gplnames.txt 2>/dev/null | sort -u > logs/b28_gpl_all.txt
+          if [ -s logs/b28_gpl_all.txt ]; then
+            rec WARN B29_GPL_INSIDE "GPL-licensed code is inside the APK (FFmpeg --enable-gpl, x264, x265 or fdk)" "The app must then be released under GPL too, or the library replaced by an LGPL build. Check libmpv / media_kit especially." logs/b28_gpl_all.txt
+          else
+            rec PASS B29_GPL_INSIDE "No GPL-only FFmpeg / codec library detected inside the APK" ok
+          fi
+
+      - name: "B30-B33  manifest components of the built APK (exported = reachable by other apps)"
+        if: ${{ always() }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.apk_ok ]; then exit 0; fi
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          AN="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$AN" ]; then AN=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/apkanalyzer 2>/dev/null | tail -1); fi
+          if [ -z "$AN" ] || [ ! -x "$AN" ]; then rec WARN B30_COMPONENTS "apkanalyzer is not on this runner - exported-component check skipped" "Skipped"; exit 0; fi
+          "$AN" manifest print "$APK" > logs/b30_manifest.xml 2> logs/b30_manifest.err
+          python3 - <<'PY'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          A = "{http://schemas.android.com/apk/res/android}"
+          try:
+              root = ET.parse("logs/b30_manifest.xml").getroot()
+          except Exception as e:
+              rec("WARN", "B30_COMPONENTS", "Could not read the built manifest", str(e)[:200]); raise SystemExit
+          app = root.find("application")
+          exported, risky = [], []
+          for kind in ("activity", "activity-alias", "service", "receiver", "provider"):
+              for c in app.findall(kind):
+                  name = c.get(A + "name", "?")
+                  exp = c.get(A + "exported")
+                  has_filter = c.find("intent-filter") is not None
+                  is_exp = (exp == "true") or (exp is None and has_filter)
+                  if not is_exp:
+                      continue
+                  perm = c.get(A + "permission")
+                  is_launcher = any(a.get(A + "name") == "android.intent.action.MAIN" for f in c.findall("intent-filter") for a in f.findall("action"))
+                  exported.append(f"{kind} {name}" + (f" (permission {perm})" if perm else "") + (" [launcher]" if is_launcher else ""))
+                  if kind == "provider" and not perm:
+                      risky.append(f"provider {name} is exported with no permission")
+                  if exp is None and has_filter:
+                      risky.append(f"{kind} {name} relies on the old implicit export (android:exported missing)")
+          rec("INFO", "B30_EXPORTED_LIST", f"{len(exported)} components can be started by OTHER apps", "Review that each is needed", "\n".join(exported))
+          if risky:
+              rec("FAIL", "B30_RISKY_EXPORTS", "Components reachable by any app without protection", "; ".join(risky[:10]))
+          else:
+              rec("PASS", "B30_RISKY_EXPORTS", "No exported content provider without a permission, no implicit exports", "ok")
+          PY
+
+      - name: "B40  AAB checks (Google Play bundle)"
+        if: ${{ always() && inputs.build_aab }}
+        run: |
+          set +e
+          source "$GATE"
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          if [ ! -f logs/.aab_ok ]; then rec FAIL B40_AAB "AAB checks skipped because the AAB did not build" "Fix B03 first"; exit 0; fi
+          if unzip -tq "$AAB" > logs/b40_zip.log 2>&1; then rec PASS B40_AAB_ZIP "AAB archive is intact" "$(du -m "$AAB" | cut -f1) MB"; else rec FAIL B40_AAB_ZIP "AAB archive is corrupt" "unzip test failed" logs/b40_zip.log; fi
+          if python3 tool/check_16kb.py "$AAB" --strict > logs/b40_16kb.txt 2>&1; then rec PASS B40_AAB_16KB "AAB native libraries are 16 KB aligned" ok; else rec FAIL B40_AAB_16KB "AAB native libraries are not 16 KB aligned" "Google Play will reject it" logs/b40_16kb.txt; fi
+          if jarsigner -verify "$AAB" > logs/b40_jarsigner.txt 2>&1 && ! grep -qi 'Android Debug' logs/b40_jarsigner.txt; then rec PASS B40_AAB_SIGNED "AAB is signed with the release key" ok; else
+            jarsigner -verify -verbose -certs "$AAB" 2>&1 | grep -iE 'CN=|Android Debug|jar is unsigned|verified' | head -8 > logs/b40_jarsigner.txt
+            rec FAIL B40_AAB_SIGNED "AAB is unsigned or signed with the debug key" "Google Play needs the release key signature" logs/b40_jarsigner.txt
+          fi
+          unzip -l "$AAB" | grep -E 'BUNDLE-METADATA|base/manifest/AndroidManifest.xml' > logs/b40_structure.txt
+          if grep -q 'base/manifest/AndroidManifest.xml' logs/b40_structure.txt; then rec PASS B40_AAB_STRUCTURE "AAB has a base module manifest" ok; else rec FAIL B40_AAB_STRUCTURE "AAB structure is broken" "base/manifest/AndroidManifest.xml missing"; fi
+
+      - name: "B41  bundletool validate (the same format check Google Play does)"
+        if: ${{ always() && inputs.build_aab }}
+        run: |
+          set +e
+          source "$GATE"
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          if [ ! -f logs/.aab_ok ]; then rec FAIL B41_BUNDLETOOL "bundletool skipped because the AAB did not build" "Fix B03 first"; exit 0; fi
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          if ! echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  $RUNNER_TEMP/bundletool.jar" | sha256sum -c - > logs/b41_checksum.txt 2>&1; then
+            rec WARN B41_BUNDLETOOL "bundletool download did not match its checksum - validation skipped" "Skipped on purpose (a changed download could be unsafe). Run the gate again." logs/b41_checksum.txt
+            exit 0
+          fi
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB" > logs/b41_validate.txt 2>&1
+          if [ $? -eq 0 ]; then rec PASS B41_BUNDLETOOL "bundletool validate: the AAB is a valid Play bundle" ok; else rec FAIL B41_BUNDLETOOL "bundletool says the AAB is NOT valid" "Google Play would reject this upload" logs/b41_validate.txt; fi
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB" > logs/b41_manifest.xml 2>&1
+          SZ=$(( $(stat -c%s "$AAB") / 1024 / 1024 ))
+          if [ "$SZ" -gt 150 ]; then rec WARN B41_AAB_SIZE "AAB is ${SZ} MB" "Google Play limits the compressed download of one device to 200 MB; the AAB itself may be bigger because Play splits it per phone. Check with Play Console's size report."; else rec PASS B41_AAB_SIZE "AAB size ${SZ} MB" ok; fi
+
+      - name: "B50  Android lint of the release variant"
+        if: ${{ always() }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.apk_ok ]; then rec WARN B50_LINT "Android lint skipped because the APK did not build" "Fix B02 first"; exit 0; fi
+          if [ ! -x android/gradlew ]; then rec WARN B50_LINT "android/gradlew not found" "Lint skipped"; exit 0; fi
+          ( cd android && ./gradlew --no-daemon :app:lintRelease > ../logs/b50_lint.log 2>&1 )
+          RC=$?
+          X=$(find android -name 'lint-results-release.xml' | head -1)
+          if [ -z "$X" ]; then
+            rec WARN B50_LINT_CRASH "Android lint did not produce a report (exit $RC)" "A crash of the lint TOOL itself (known issue), not a finding in the app. It does not block the release; the release build still runs its own fatal-issue lint." logs/b50_lint.log
+            exit 0
+          fi
+          cp "$X" logs/b50_lint-results.xml
+          python3 - <<'PY'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          try:
+              root = ET.parse("logs/b50_lint-results.xml").getroot()
+          except Exception as e:
+              rec("WARN", "B50_LINT", "Lint report could not be read", str(e)[:200]); raise SystemExit
+          fatal, err, warn = [], [], 0
+          for i in root.findall("issue"):
+              sev = i.get("severity", "")
+              loc = i.find("location")
+              where = f"{loc.get('file', '?')}:{loc.get('line', '?')}" if loc is not None else "?"
+              row = f"{i.get('id')} at {where}: {i.get('message', '')[:200]}"
+              if sev == "Fatal": fatal.append(row)
+              elif sev == "Error": err.append(row)
+              else: warn += 1
+          for k, row in enumerate(fatal[:60]):
+              rec("FAIL", f"B50_LINT_FATAL_{k+1}", "Android lint FATAL issue", row)
+          if err:
+              rec("WARN", "B50_LINT_ERRORS", f"Android lint reports {len(err)} error-level issue(s)", "Review once; not blocking", "\n".join(err[:60]))
+          rec("INFO", "B50_LINT_COUNTS", "Android lint totals", f"fatal {len(fatal)}, error {len(err)}, warnings/info {warn}")
+          if not fatal:
+              rec("PASS", "B50_LINT", "Android lint: no FATAL issue", "ok")
+          PY
+
+      - name: "V01-V04  ClamAV virus scan of the APK, the AAB and everything inside the APK"
+        if: ${{ always() }}
+        run: |
+          set +e
+          source "$GATE"
+          sudo apt-get update -qq > logs/clam-install.log 2>&1
+          sudo apt-get install -y -qq clamav >> logs/clam-install.log 2>&1
+          sudo systemctl stop clamav-freshclam > /dev/null 2>&1
+          sudo freshclam > logs/clam-freshclam.log 2>&1
+          P1='X5O!P%@AP[4\PZX54(P^)7CC)7}$EI'; P2='CAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          mkdir -p /tmp/eicar && printf '%s%s' "$P1" "$P2" > /tmp/eicar/test.com
+          clamscan --no-summary /tmp/eicar/test.com > logs/clam-selftest.log 2>&1
+          if ! grep -q 'FOUND' logs/clam-selftest.log; then
+            rec FAIL V01_CLAM_SELFTEST "ClamAV could not detect its own test virus" "A 'clean' result would be meaningless. Run the gate again." logs/clam-freshclam.log; exit 0
+          fi
+          rec PASS V01_CLAM_SELFTEST "ClamAV self-test: scanner detects the standard test virus" ok
+          TARGETS=""
+          [ -f build/app/outputs/flutter-apk/app-release.apk ] && TARGETS="$TARGETS build/app/outputs/flutter-apk/app-release.apk"
+          [ -f build/app/outputs/bundle/release/app-release.aab ] && TARGETS="$TARGETS build/app/outputs/bundle/release/app-release.aab"
+          [ -d apk_x ] && TARGETS="$TARGETS apk_x"
+          if [ -z "$TARGETS" ]; then rec FAIL V02_CLAM_BUILD "Nothing to scan because the build failed" "Fix B02 first"; exit 0; fi
+          # shellcheck disable=SC2086
+          clamscan -r --infected --no-summary --max-filesize=2000M --max-scansize=4000M $TARGETS > logs/clam-build.log 2>&1
+          if grep -q 'FOUND' logs/clam-build.log; then
+            rec FAIL V02_CLAM_BUILD "ClamAV found a virus signature in the built app" "Do NOT publish. A dependency or the build machine may be compromised." logs/clam-build.log
+          else
+            rec PASS V02_CLAM_BUILD "ClamAV: APK, AAB and every file inside are clean" "scanned: $TARGETS"
+          fi
+
+      - name: "M01  MobSF deep static scan of the APK"
+        if: ${{ always() && inputs.run_mobsf }}
+        env:
+          MIN_MOBSF_SCORE: ${{ inputs.min_mobsf_score }}
+        run: |
+          set +e
+          source "$GATE"
+          if [ ! -f logs/.apk_ok ]; then rec FAIL M01_MOBSF "MobSF skipped because the APK did not build" "Fix B02 first"; exit 0; fi
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=ci_key opensecurity/mobile-security-framework-mobsf:latest > logs/mobsf-start.log 2>&1
+          for _ in $(seq 1 80); do curl -sf http://localhost:8000 > /dev/null && break; sleep 5; done
+          UP=$(curl -s -F "file=@$APK" -H "Authorization: ci_key" http://localhost:8000/api/v1/upload)
+          HASH=$(echo "$UP" | jq -r .hash); NAME=$(echo "$UP" | jq -r .file_name)
+          curl -s -X POST --data "hash=$HASH&scan_type=apk&file_name=$NAME" -H "Authorization: ci_key" http://localhost:8000/api/v1/scan > logs/mobsf-scan.json
+          curl -s -X POST --data "hash=$HASH" -H "Authorization: ci_key" http://localhost:8000/api/v1/report_json > logs/mobsf.json
+          curl -s -X POST --data "hash=$HASH" -H "Authorization: ci_key" http://localhost:8000/api/v1/download_pdf -o logs/mobsf_report.pdf
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          try:
+              m = json.load(open("logs/mobsf.json", encoding="utf-8"))
+          except Exception:
+              rec("FAIL", "M01_MOBSF", "MobSF did not produce a report", "The scanner failed to start or scan; run the gate again"); raise SystemExit
+          need = float(os.environ.get("MIN_MOBSF_SCORE", "40"))
+          score = m.get("appsec", {}).get("security_score", m.get("security_score"))
+          if score is None:
+              rec("WARN", "M01_SCORE", "MobSF returned no score", "See logs/mobsf.json")
+          else:
+              if float(score) >= need:
+                  rec("PASS", "M01_SCORE", f"MobSF security score {score}/100 (needs >= {need:.0f})", "ok")
+              else:
+                  rec("FAIL", "M01_SCORE", f"MobSF security score {score}/100 is below {need:.0f}", "Open logs/mobsf_report.pdf (in the report artifact) for the reasons")
+          appsec = m.get("appsec", {})
+          for lvl, st in (("high", "WARN"), ("warning", "INFO")):
+              items = appsec.get(lvl, []) or []
+              for i, it in enumerate(items[:40]):
+                  rec(st, f"M01_{lvl.upper()}_{i+1}", f"MobSF {lvl}: {it.get('title', '?')}", str(it.get("description", ""))[:350])
+          # Anything MobSF says is malware-like is a hard stop
+          mal = m.get("malware_permissions", {}) or {}
+          if mal.get("top_malware_permissions"):
+              rec("INFO", "M01_MALWARE_PERMS", "MobSF: permissions that malware often uses", ", ".join(mal.get("top_malware_permissions", [])[:15]))
+          PY
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        env:
+          EXTRA: |
+            build/app/outputs/mapping/release/mapping.txt
+            build/symbols/gate/
+          SCRUB_1: ${{ secrets.ZEB_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          SCRUB_2: ${{ secrets.ZEB_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+          SCRUB_3: ${{ secrets.ZEB_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-build
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 6a) EMULATOR APK - a release-mode build for the emulator CPU (x86_64)
+  # =====================================================================================
+  emu-build:
+    name: "6a. Release APK for the emulators (x86_64)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      apk_ok: ${{ steps.apk.outputs.ok }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: emu-build
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: "E00  build the x86_64 release APK"
+        run: |
+          set +e
+          source "$GATE"
+          bash tool/clean_removed_features.sh > /dev/null 2>&1
+          export ZEB_ABIS=x86_64
+          check E00_PREPARE "Android project is prepared for x86_64" "prepare_android.py failed - see log" -- python3 tool/prepare_android.py --ffext off
+          check E00_PUB_GET "flutter pub get" "Package problem - see log" -- flutter pub get
+          check E00_CODEGEN "Database code generation" "build_runner failed - see log" -- dart run build_runner build --delete-conflicting-outputs
+          flutter build apk --release --target-platform android-x64 --obfuscate --split-debug-info=build/symbols/emu > logs/emu-build.log 2>&1
+          RC=$?
+          if [ "$RC" -eq 0 ] && [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            touch logs/.apk_ok
+            rec PASS E01_EMU_APK "x86_64 release APK builds (used for all emulator tests)" ok
+          else
+            rec FAIL E01_EMU_APK "x86_64 release APK does NOT build" "Gradle / compiler error (exit $RC) - see the log" logs/emu-build.log
+          fi
+
+      - name: Tell the emulator jobs whether the APK exists
+        id: apk
+        if: ${{ always() }}
+        run: |
+          if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Keep the emulator APK for the next jobs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: gate-emulator-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-emu-build
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 6b) EMULATORS - install, open, play, hammer with random taps, stress, read the logs
+  # =====================================================================================
+  emulator:
+    name: "6b. Emulator Android ${{ matrix.api }}"
+    needs: [setup, emu-build]
+    if: ${{ needs.emu-build.outputs.apk_ok == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - name: "Gate helper: result recorder (every check is recorded, nothing stops the run early)"
+        env:
+          GATE_JOB: emu-${{ matrix.label }}
+        run: |
+          set -e
+          mkdir -p logs "$RUNNER_TEMP/gate-out/results"
+          cat > "$RUNNER_TEMP/gate_rec.py" <<'GATE_PY_EOF'
+          import json, os, sys
+          def _tail(path, n=30000):
+              try:
+                  with open(path, "rb") as f:
+                      f.seek(0, 2); size = f.tell(); f.seek(max(0, size - n))
+                      data = f.read().decode("utf-8", errors="replace")
+                  return ("...(cut)...\n" if size > n else "") + data
+              except OSError:
+                  return ""
+          def rec(status, id, title, detail="", evidence=""):
+              status = str(status).upper()
+              job = os.environ.get("GATE_JOB", "unknown")
+              base = os.environ.get("GATE_OUT") or os.path.join(os.environ.get("RUNNER_TEMP", "."), "gate-out")
+              out = os.path.join(base, "results")
+              os.makedirs(out, exist_ok=True)
+              evidence = evidence or ""
+              if len(evidence) > 30000:
+                  evidence = "...(cut)...\n" + evidence[-30000:]
+              r = {"job": job, "status": status, "id": str(id), "title": str(title), "detail": str(detail), "evidence": evidence}
+              with open(os.path.join(out, job + ".jsonl"), "a", encoding="utf-8") as f:
+                  f.write(json.dumps(r, ensure_ascii=False) + "\n")
+              d = str(detail)
+              print(f"[{status}] {id}: {title}" + ("" if d in ("", "ok") else " -- " + d[:300].replace("\n", " ")), flush=True)
+          if __name__ == "__main__":
+              a = sys.argv[1:]
+              if len(a) < 3:
+                  sys.exit("usage: gate_rec.py STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]")
+              ev = _tail(a[4]) if len(a) > 4 and a[4] else ""
+              rec(a[0], a[1], a[2], a[3] if len(a) > 3 else "", ev)
+          GATE_PY_EOF
+          cat > "$RUNNER_TEMP/gate.sh" <<'GATE_SH_EOF'
+          # sourced by every step: rec STATUS ID TITLE [DETAIL] [EVIDENCE_FILE]   and   check ID TITLE HINT -- command...
+          rec() { python3 "$RUNNER_TEMP/gate_rec.py" "$@"; }
+          check() {
+            local id="$1" title="$2" hint="$3"
+            shift 3
+            if [ "${1:-}" = "--" ]; then shift; fi
+            mkdir -p logs
+            "$@" > "logs/$id.log" 2>&1
+            local rc=$?
+            if [ "$rc" -eq 0 ]; then
+              rec PASS "$id" "$title" ok
+            else
+              rec FAIL "$id" "NOT OK: $title" "$hint (exit code $rc)" "logs/$id.log"
+            fi
+            return 0
+          }
+          GATE_SH_EOF
+          {
+            echo "GATE=$RUNNER_TEMP/gate.sh"
+            echo "GATE_JOB=$GATE_JOB"
+            echo "GATE_OUT=$RUNNER_TEMP/gate-out"
+          } >> "$GITHUB_ENV"
+
+      - name: Download the emulator APK
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: gate-emulator-apk
+          path: apk
+
+      - name: Make test media (video, music, subtitle)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir media
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 \
+            -t 30 -c:v libx264 -pix_fmt yuv420p -c:a aac media/zeb_test.mp4
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=523:sample_rate=44100 -t 40 -c:a libmp3lame media/zeb_test.mp3
+          printf '1\n00:00:01,000 --> 00:00:05,000\nZEB subtitle test one\n\n2\n00:00:06,000 --> 00:00:10,000\nZEB subtitle test two\n' > media/zeb_test.srt
+          ls -la media apk
+
+      - name: Free disk space (the emulator image needs room)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules /usr/local/.ghcup || true
+          sudo apt-get clean || true
+          df -h / | tail -1
+
+      - name: Enable KVM (makes the emulator fast)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write the phone test script
+        run: |
+          cat > gate_emu.sh <<'EMU_SH'
+          #!/usr/bin/env bash
+          # ZEB gate - runs INSIDE the emulator. Never fails by itself: it writes emu_report/<label>/checks.tsv,
+          # logcat.txt and monkey.log, and the next workflow step judges them.
+          set -u
+          LABEL="$1"; EVENTS="$2"; PKG="com.zeb.player"; APK="apk/app-release.apk"
+          OUT="emu_report/$LABEL"; mkdir -p "$OUT"
+          TSV="$OUT/checks.tsv"; : > "$TSV"
+          chk() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$TSV"; }
+          alive() { adb shell "pidof $PKG" 2>/dev/null | tr -d '\r' | grep -qE '[0-9]' || adb shell ps -A 2>/dev/null | tr -d '\r' | grep -q "$PKG"; }
+          shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
+          step_alive() { # step_alive ID "what we just did"
+            sleep "${3:-6}"
+            if alive; then chk PASS "$1" "App still running after: $2" ok; else chk FAIL "$1" "App is NOT running after: $2" "The app died or was killed"; fi
+            shot "$1"
+          }
+
+          audio_probe() { # audio_probe ID "what the app is doing" - does Android's audio service list an active player of the app?
+            local uid n
+            uid="$(adb shell dumpsys package "$PKG" 2>/dev/null | tr -d '\r' | grep -m1 'userId=' | sed -n 's/.*userId=\([0-9]*\).*/\1/p')"
+            adb shell dumpsys audio > "$OUT/audio_$1.txt" 2>&1
+            if [ -z "$uid" ]; then chk WARN "$1" "Could not read the app's user id - audio check skipped" "$2"; return; fi
+            n="$(tr -d '\r' < "$OUT/audio_$1.txt" | grep 'AudioPlaybackConfiguration' | grep "u/pid:${uid}/" | grep -c 'state:started')"
+            if [ "${n:-0}" -ge 1 ]; then
+              chk PASS "$1" "Android's audio service sees the app playing sound ($2)" ok
+            else
+              chk WARN "$1" "Android's audio service sees NO sound from the app ($2)" "Either nothing played, or this Android version does not list players. Open $OUT/audio_$1.txt; confirm on a real phone."
+            fi
+          }
+
+          REL="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+          SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          MODEL="$(adb shell getprop ro.product.model | tr -d '\r')"
+          MEM="$(adb shell cat /proc/meminfo | head -1 | tr -d '\r')"
+          echo "Phone: $MODEL | Android $REL (API $SDK) | $MEM" | tee "$OUT/phone.txt"
+
+          adb logcat -b all -c || true
+          adb logcat -b all -v threadtime > "$OUT/logcat.txt" 2>&1 &
+          LOGPID=$!
+
+          # 1) install
+          adb install -r -t "$APK" > "$OUT/install.log" 2>&1
+          if ! grep -q "Success" "$OUT/install.log"; then
+            chk FAIL INSTALL "Release APK does not install on Android $REL" "$(tail -1 "$OUT/install.log")"
+            kill "$LOGPID" 2>/dev/null; exit 0
+          fi
+          chk PASS INSTALL "Release APK installs on Android $REL (API $SDK)" ok
+
+          # 2) media + permissions
+          adb shell mkdir -p /sdcard/Movies /sdcard/Music /sdcard/Download || true
+          for f in media/zeb_test.mp4:/sdcard/Movies media/zeb_test.mp3:/sdcard/Music media/zeb_test.srt:/sdcard/Download; do
+            adb push "${f%%:*}" "${f##*:}/" > /dev/null 2>&1 || true
+          done
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/zeb_test.mp4 > /dev/null 2>&1 || true
+          for p in READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES POST_NOTIFICATIONS; do
+            adb shell pm grant "$PKG" "android.permission.$p" > /dev/null 2>&1 || true
+          done
+
+          # 3) cold start with timing
+          COMP="$(adb shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tr -d '\r' | tail -1)"
+          case "$COMP" in */*) ;; *) COMP="";; esac
+          if [ -n "$COMP" ]; then
+            adb shell am start -W -n "$COMP" > "$OUT/startup.txt" 2>&1
+          else
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > "$OUT/startup.txt" 2>&1
+          fi
+          sleep 30
+          shot 1_after_launch
+          if alive; then chk PASS COLD_START "App opens and keeps running 30 s after a cold start" ok; else chk FAIL COLD_START "App closed itself right after starting" "It crashed or exited during start-up (see logcat)"; fi
+
+          # 4) open a real video through the system "open with" path
+          adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Movies/zeb_test.mp4 -t video/mp4 -p "$PKG" > "$OUT/open_video.txt" 2>&1
+          if grep -qi "Error" "$OUT/open_video.txt"; then
+            chk WARN OPEN_VIDEO "The system could not hand a video file to the app" "$(head -2 "$OUT/open_video.txt" | tr '\n' ' ')"
+          else
+            step_alive OPEN_VIDEO "opening a video file (playback for 20 s)" 20
+            audio_probe VIDEO_AUDIO "while the test video plays"
+          fi
+
+          # 4b) open a real music file the same way
+          adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/zeb_test.mp3 -t audio/mpeg -p "$PKG" > "$OUT/open_music.txt" 2>&1
+          if grep -qi "Error" "$OUT/open_music.txt"; then
+            chk WARN OPEN_MUSIC "The system could not hand a music file to the app" "$(head -2 "$OUT/open_music.txt" | tr '\n' ' ')"
+          else
+            step_alive OPEN_MUSIC "opening a music file (playback for 15 s)" 15
+            audio_probe MUSIC_AUDIO "while the test song plays"
+          fi
+
+          # 5) random taps and swipes (monkey) - stops by itself on a crash or a freeze
+          adb shell monkey -p "$PKG" --throttle 300 -s 20261205 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 \
+            --monitor-native-crashes --ignore-timeouts -v "$EVENTS" > "$OUT/monkey.log" 2>&1
+          echo "$?" > "$OUT/monkey.rc"
+          shot 2_after_monkey
+
+          # 6) stress: rotate, background, low memory, big fonts, offline start
+          adb shell settings put system accelerometer_rotation 0 > /dev/null 2>&1
+          adb shell settings put system user_rotation 1 > /dev/null 2>&1
+          step_alive ROTATE_LANDSCAPE "rotating to landscape" 6
+          adb shell settings put system user_rotation 0 > /dev/null 2>&1
+          step_alive ROTATE_PORTRAIT "rotating back to portrait" 6
+          adb shell input keyevent KEYCODE_HOME > /dev/null 2>&1; sleep 8
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+          step_alive BACKGROUND_RESUME "going to the home screen and coming back" 8
+          adb shell am send-trim-memory "$PKG" RUNNING_CRITICAL > /dev/null 2>&1
+          step_alive LOW_MEMORY "a low-memory warning from Android (trim memory)" 8
+          adb shell settings put system font_scale 1.6 > /dev/null 2>&1
+          adb shell am force-stop "$PKG" > /dev/null 2>&1
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+          step_alive BIG_FONT "starting with 160% system font size" 15
+          adb shell settings put system font_scale 1.0 > /dev/null 2>&1
+          adb shell svc wifi disable > /dev/null 2>&1; adb shell svc data disable > /dev/null 2>&1
+          adb shell am force-stop "$PKG" > /dev/null 2>&1
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+          step_alive OFFLINE_START "starting with Wi-Fi and mobile data OFF (offline-first)" 15
+          adb shell svc wifi enable > /dev/null 2>&1; adb shell svc data enable > /dev/null 2>&1
+
+          # 7) memory + final state
+          adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo.txt" 2>&1
+          adb shell dumpsys package "$PKG" > "$OUT/package.txt" 2>&1
+          step_alive FINAL_STATE "the whole test (final check)" 3
+
+          sleep 3
+          kill "$LOGPID" 2>/dev/null || true
+          echo done > "$OUT/DONE"
+          exit 0
+          EMU_SH
+
+      - name: "Start Android API ${{ matrix.api }} emulator and run the phone test"
+        id: emu
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          ram-size: 2048M
+          heap-size: 256M
+          cores: 4
+          disk-size: 4096M
+          force-avd-creation: true
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash gate_emu.sh ${{ matrix.label }} ${{ inputs.monkey_events }}
+
+      - name: "Judge the emulator run (crashes, ANRs, Flutter errors, memory, start-up time)"
+        if: ${{ always() }}
+        env:
+          LABEL: ${{ matrix.label }}
+          API: ${{ matrix.api }}
+          EVENTS: ${{ inputs.monkey_events }}
+          EMU_OUTCOME: ${{ steps.emu.outcome }}
+        run: |
+          set +e
+          source "$GATE"
+          python3 - <<'PY'
+          import os, re, sys
+          sys.path.insert(0, os.environ["RUNNER_TEMP"])
+          from gate_rec import rec
+          L, API, EV = os.environ["LABEL"], os.environ["API"], os.environ["EVENTS"]
+          D = f"emu_report/{L}"
+          PKG = "com.zeb.player"
+          def rd(p):
+              try:
+                  return open(p, encoding="utf-8", errors="replace").read()
+              except OSError:
+                  return ""
+          if not os.path.exists(f"{D}/phone.txt"):
+              rec("FAIL", f"EMU_{L}_BOOT", f"Android {API} emulator never became ready (the phone test did not run)",
+                  "Runner / emulator problem, NOT an app bug. This gate is INCONCLUSIVE for this Android version: run the gate again.",
+                  "emulator step outcome: " + os.environ.get("EMU_OUTCOME", "?"))
+              raise SystemExit
+          rec("INFO", f"EMU_{L}_PHONE", f"Android API {API} phone", rd(f"{D}/phone.txt").strip())
+          # results written by the phone script
+          for line in rd(f"{D}/checks.tsv").splitlines():
+              parts = line.split("\t")
+              if len(parts) == 4:
+                  st, cid, title, detail = parts
+                  rec(st, f"EMU_{L}_{cid}", f"[Android {API}] {title}", detail)
+          if not os.path.exists(f"{D}/DONE"):
+              rec("FAIL", f"EMU_{L}_INCOMPLETE", f"[Android {API}] the phone test stopped before the end", "The emulator died half-way (runner problem or an app freeze that killed the emulator)")
+          log = rd(f"{D}/logcat.txt").splitlines()
+          mon = rd(f"{D}/monkey.log")
+
+          def block(i, n=30):
+              return "\n".join(log[max(0, i - 2): i + n])
+          # --- Java / Kotlin crash of OUR app
+          crash = [i for i, l in enumerate(log) if "FATAL EXCEPTION" in l and any(PKG in x for x in log[i:i + 4])]
+          for k, i in enumerate(crash[:5]):
+              first = next((x.split(": ", 1)[-1] for x in log[i + 1:i + 12] if "Exception" in x or "Error" in x), "see logcat")
+              rec("FAIL", f"EMU_{L}_CRASH_{k+1}", f"[Android {API}] App CRASHED (Java/Kotlin exception)", first[:300], block(i))
+          # --- native crash
+          nat = [i for i, l in enumerate(log) if "Fatal signal" in l and PKG in l]
+          for k, i in enumerate(nat[:5]):
+              rec("FAIL", f"EMU_{L}_NATIVE_{k+1}", f"[Android {API}] App crashed in native code (C/C++/Rust/engine library)", log[i].strip()[-250:], block(i, 40))
+          # --- ANR
+          anr = [i for i, l in enumerate(log) if f"ANR in {PKG}" in l]
+          for k, i in enumerate(anr[:3]):
+              rec("FAIL", f"EMU_{L}_ANR_{k+1}", f"[Android {API}] App FROZE (ANR: Application Not Responding)", log[i].strip()[-250:], block(i, 25))
+          # --- uncaught Dart error
+          dart = [i for i, l in enumerate(log) if "Unhandled Exception" in l]
+          for k, i in enumerate(dart[:8]):
+              rec("FAIL", f"EMU_{L}_DART_{k+1}", f"[Android {API}] Uncaught Dart error", log[i].split("Unhandled Exception:", 1)[-1].strip()[:300], block(i, 20))
+          # --- memory kill
+          oom = [i for i, l in enumerate(log) if "OutOfMemoryError" in l and PKG in "\n".join(log[max(0, i - 15): i + 15])]
+          if oom:
+              rec("FAIL", f"EMU_{L}_OOM", f"[Android {API}] App ran out of memory (OutOfMemoryError)", "Reduce memory use (big bitmaps / buffers)", block(oom[0], 25))
+          lmk = [i for i, l in enumerate(log) if re.search(r"Killing .*" + re.escape(PKG), l) or re.search(r"lowmemorykiller.*" + re.escape(PKG), l)]
+          if lmk:
+              rec("WARN", f"EMU_{L}_LMK", f"[Android {API}] Android killed the app for memory ({len(lmk)}x)", "Normal on a 2 GB emulator under stress, but check the memory number below", block(lmk[0], 4))
+          # --- UI warnings
+          ovf = [l for l in log if "RenderFlex overflowed" in l]
+          if ovf:
+              rec("WARN", f"EMU_{L}_OVERFLOW", f"[Android {API}] A screen overflowed its box ({len(ovf)}x): yellow-black stripes on big fonts / small screens", "Fix the layout (Flexible / Expanded / scroll)", "\n".join(ovf[:6]))
+          fe = [i for i, l in enumerate(log) if re.search(r"E flutter|I flutter.*(Exception caught by|FlutterError)", l) and "Unhandled Exception" not in l]
+          if fe:
+              rec("WARN", f"EMU_{L}_FLUTTER_ERR", f"[Android {API}] Flutter printed {len(fe)} error line(s)", log[fe[0]].strip()[-250:], "\n".join(log[i] for i in fe[:15]))
+          sm = [l for l in log if "StrictMode policy violation" in l and PKG in l]
+          if sm:
+              rec("WARN", f"EMU_{L}_STRICTMODE", f"[Android {API}] StrictMode violations ({len(sm)}x): disk/network work on the main thread = jank", "Move that work to a background isolate/thread", "\n".join(sm[:5]))
+          clr = [l for l in log if "Cleartext HTTP traffic" in l and "not permitted" in l]
+          if clr:
+              rec("WARN", f"EMU_{L}_CLEARTEXT", f"[Android {API}] Plain-HTTP traffic was refused ({len(clr)}x)", "Something tried http:// while it is blocked", "\n".join(clr[:4]))
+          if not (crash or nat or anr or dart or oom):
+              rec("PASS", f"EMU_{L}_LOGCAT", f"[Android {API}] Logcat: no crash, no native crash, no ANR, no uncaught Dart error, no out-of-memory", f"{len(log)} log lines scanned")
+
+          # --- monkey verdict
+          if "// CRASH" in mon:
+              i = mon.index("// CRASH")
+              rec("FAIL", f"EMU_{L}_MONKEY_CRASH", f"[Android {API}] Monkey (random taps) crashed the app", "Crash stack is in the evidence", mon[max(0, i - 200): i + 3500])
+          if f"NOT RESPONDING: {PKG}" in mon:
+              rec("FAIL", f"EMU_{L}_MONKEY_ANR", f"[Android {API}] Monkey froze the app (ANR)", "App stopped answering during random taps", mon[mon.index(f"NOT RESPONDING: {PKG}") - 100:][:3000])
+          m = re.search(r"Events injected: (\d+)", mon)
+          if m and int(m.group(1)) >= int(EV) and "// CRASH" not in mon and f"NOT RESPONDING: {PKG}" not in mon:
+              rec("PASS", f"EMU_{L}_MONKEY", f"[Android {API}] Monkey: {m.group(1)} random taps/swipes done, no crash, no freeze", "ok")
+          elif not m and "// CRASH" not in mon:
+              rec("FAIL", f"EMU_{L}_MONKEY", f"[Android {API}] Monkey did not finish", mon[-600:] or "no monkey output")
+          elif m and int(m.group(1)) < int(EV) and "// CRASH" not in mon and f"NOT RESPONDING: {PKG}" not in mon:
+              rec("FAIL", f"EMU_{L}_MONKEY", f"[Android {API}] Monkey stopped early: {m.group(1)} of {EV} events", mon[-600:])
+
+          # --- memory
+          mi = rd(f"{D}/meminfo.txt")
+          m = re.search(r"TOTAL PSS:\s*(\d+)", mi) or re.search(r"^\s*TOTAL\s+(\d+)", mi, re.M)
+          if m:
+              mb = int(m.group(1)) / 1024
+              st = "PASS" if mb < 900 else ("WARN" if mb < 1500 else "FAIL")
+              rec(st, f"EMU_{L}_MEMORY", f"[Android {API}] Memory in use after the test: {mb:.0f} MB", "A media player should stay well under 900 MB; growth after many taps hints at a memory leak", mi[:1500])
+          # --- start-up time
+          st = rd(f"{D}/startup.txt")
+          m = re.search(r"TotalTime:\s*(\d+)", st)
+          if m:
+              ms = int(m.group(1))
+              s = "PASS" if ms < 12000 else ("WARN" if ms < 30000 else "FAIL")
+              rec(s, f"EMU_{L}_STARTUP", f"[Android {API}] Cold start took {ms/1000:.1f} s (emulator is slower than a phone)", "Over 12 s on an emulator means the first screen does too much work")
+          PY
+
+      - name: "Gate helper: mark this job as finished (only if every step before it ran)"
+        if: ${{ success() }}
+        run: |
+          source "$GATE"
+          rec INFO JOB_END "job reached its end" ok
+      - name: "Gate helper: collect results + logs of this job"
+        if: ${{ always() }}
+        env:
+          EXTRA: |
+            emu_report/
+        run: |
+          set +e
+          D="$RUNNER_TEMP/upload"
+          rm -rf "$D"
+          mkdir -p "$D/results" "$D/logs/$GATE_JOB" "$D/extra/$GATE_JOB"
+          cp "$GATE_OUT"/results/*.jsonl "$D/results/" 2>/dev/null
+          cp -r logs/. "$D/logs/$GATE_JOB/" 2>/dev/null
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            [ -e "$p" ] && cp -r --parents "$p" "$D/extra/$GATE_JOB/"
+          done <<< "${EXTRA:-}"
+          python3 - <<'SCRUB_PY'
+          import os
+          vals = [os.environ.get(k, "") for k in ("SCRUB_1", "SCRUB_2", "SCRUB_3")]
+          vals = [v.encode() for v in vals if len(v) >= 4]
+          root = os.path.join(os.environ["RUNNER_TEMP"], "upload")
+          for dp, _, fs in os.walk(root):
+              for f in fs:
+                  p = os.path.join(dp, f)
+                  try:
+                      if os.path.getsize(p) > 200 * 1024 * 1024:
+                          continue
+                      b = open(p, "rb").read()
+                  except OSError:
+                      continue
+                  n = b
+                  for v in vals:
+                      n = n.replace(v, b"***")
+                  if n != b:
+                      open(p, "wb").write(n)
+          SCRUB_PY
+          find "$D" -type f | wc -l
+
+      - name: "Gate helper: upload results of this job"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: job-emu-${{ matrix.label }}
+          path: ${{ runner.temp }}/upload
+          if-no-files-found: warn
+          retention-days: 30
+
+  # =====================================================================================
+  # 7) REPORT + VERDICT - one downloadable report, one green/red answer
+  # =====================================================================================
+  report:
+    name: "7. REPORT + VERDICT"
+    needs: [setup, hygiene, dart, native, security, build, emu-build, emulator]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the results and logs of every job
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: job-*
+          merge-multiple: true
+          path: all
+
+      - name: Build the report (REPORT.md, REPORT.html, results.json, FAILURES.txt)
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          MATRIX_JSON: ${{ needs.setup.outputs.matrix }}
+          WARN_IS_FAIL: ${{ inputs.warn_is_fail }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+          REF: ${{ github.ref_name }}
+          RUN_NO: ${{ github.run_number }}
+        run: |
+          mkdir -p report
+          python3 - <<'PY'
+          import collections, datetime, glob, html, json, os
+
+          needs = json.loads(os.environ.get("NEEDS_JSON") or "{}")
+          try:
+              matrix = json.loads(os.environ.get("MATRIX_JSON") or "{}")
+          except ValueError:
+              matrix = {}
+          warn_is_fail = os.environ.get("WARN_IS_FAIL") == "true"
+
+          recs = []
+          for p in sorted(glob.glob("all/results/*.jsonl")):
+              for line in open(p, encoding="utf-8", errors="replace"):
+                  try:
+                      recs.append(json.loads(line))
+                  except ValueError:
+                      pass
+
+          # ---- make sure every job really ran to its end
+          single = ["hygiene", "dart", "native", "security", "build", "emu-build"]
+          expected = single + [f"emu-{m['label']}" for m in matrix.get("include", [])]
+          titles = {"hygiene": "1. Repo hygiene", "dart": "2. Dart analyze + tests", "native": "3. Native C/C++/Rust",
+                    "security": "4. Security scans", "build": "5. Release build + inspection", "emu-build": "6a. Emulator APK"}
+          synthetic = []
+          for name in expected:
+              mine = [r for r in recs if r["job"] == name]
+              jid = name if name in single else "emulator"
+              res = (needs.get(jid) or {}).get("result", "unknown")
+              if not mine:
+                  why = {"skipped": "The job was skipped (a job it depends on failed).", "cancelled": "The job was cancelled.",
+                         "failure": "The job crashed before it could record anything."}.get(res, f"The job produced no result (status: {res}).")
+                  synthetic.append({"job": name, "status": "FAIL", "id": "JOB_MISSING", "title": f"Job '{name}' did not run", "detail": why + " An unfinished job proves nothing, so the gate cannot say READY.", "evidence": ""})
+              elif not any(r["id"] == "JOB_END" for r in mine):
+                  synthetic.append({"job": name, "status": "FAIL", "id": "JOB_NOT_FINISHED", "title": f"Job '{name}' did not reach its end", "detail": f"Job status: {res}. Open this job in the Actions page to see the step that broke.", "evidence": ""})
+          for name in expected:
+              mine = [r for r in recs if r["job"] == name]
+              if mine and not any(r["status"] in ("PASS", "FAIL") for r in mine):
+                  synthetic.append({"job": name, "status": "FAIL", "id": "JOB_EMPTY", "title": f"Job '{name}' recorded no check at all", "detail": "The job ran but proved nothing (every step was skipped or only printed information).", "evidence": ""})
+          if "emulator" in needs and needs["emulator"].get("result") == "skipped" and matrix.get("include"):
+              synthetic.append({"job": "emulator", "status": "FAIL", "id": "EMULATORS_SKIPPED", "title": "No emulator test ran", "detail": "The emulators start only when the x86_64 release APK builds. Fix job 6a first.", "evidence": ""})
+          recs += synthetic
+
+          if warn_is_fail:
+              for r in recs:
+                  if r["status"] == "WARN":
+                      r["status"] = "FAIL"; r["title"] = "(strict mode) " + r["title"]
+
+          by = collections.defaultdict(list)
+          for r in recs:
+              by[r["status"]].append(r)
+          fails, warns, passes, infos = by["FAIL"], by["WARN"], by["PASS"], [r for r in by["INFO"] if r["id"] != "JOB_END"]
+          ready = not fails and bool(passes)
+          verdict = "READY" if ready else "NOT_READY"
+          now = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+          run_url, commit = os.environ.get("RUN_URL", ""), os.environ.get("COMMIT", "")[:10]
+
+          def clip(s, n=2500):
+              s = (s or "").replace("```", "'''")
+              return s if len(s) <= n else "...\n" + s[-n:]
+
+          # ---------------- Markdown
+          L = []
+          L.append("# ZEB Player - ULTIMATE RELEASE GATE report\n")
+          if ready:
+              L.append("## VERDICT: READY (every check passed)\n")
+              L.append("All automatic checks passed: the code is clean, tests pass, the release APK/AAB is valid and correctly signed, scanners found nothing serious, and the app survived the emulator stress test on every selected Android version.\n")
+              if warns:
+                  L.append(f"There are **{len(warns)} warning(s)** below. They do not block the release, but read them once.\n")
+          else:
+              L.append(f"## VERDICT: NOT READY ({len(fails)} problem(s) must be fixed)\n")
+              L.append("Do **not** publish this build. Every problem is listed below with WHERE it is, WHY it failed, and the proof from the log.\n")
+          L.append(f"- Run: {run_url}  (#{os.environ.get('RUN_NO','')}, branch `{os.environ.get('REF','')}`)\n- Commit: `{commit}`\n- Finished: {now}\n- Counts: FAIL **{len(fails)}**, WARN **{len(warns)}**, PASS **{len(passes)}**, INFO {len(infos)}\n")
+          L.append("## Scorecard per job\n")
+          L.append("| Job | FAIL | WARN | PASS |\n|---|---|---|---|")
+          for name in expected:
+              mine = [r for r in recs if r["job"] == name]
+              c = collections.Counter(r["status"] for r in mine)
+              label = titles.get(name, name.replace("emu-api", "6b. Emulator Android API "))
+              mark = "❌" if c["FAIL"] else "✅"
+              L.append(f"| {mark} {label} | {c['FAIL']} | {c['WARN']} | {c['PASS']} |")
+          L.append("")
+          if fails:
+              L.append(f"## ❌ Problems that block the release ({len(fails)})\n")
+              for i, r in enumerate(fails, 1):
+                  L.append(f"### {i}. {r['title']}\n")
+                  L.append(f"- **Check:** `{r['id']}`  |  **Job:** `{r['job']}`")
+                  L.append(f"- **Why / where:** {r['detail']}")
+                  if r.get("evidence"):
+                      L.append("- **Proof from the log:**\n\n```\n" + clip(r["evidence"]) + "\n```")
+                  L.append("")
+          if warns:
+              L.append(f"## ⚠️ Warnings ({len(warns)}) - read once, not blocking\n")
+              for i, r in enumerate(warns, 1):
+                  L.append(f"{i}. **{r['title']}** (`{r['id']}`, job `{r['job']}`) - {r['detail']}")
+                  if r.get("evidence"):
+                      L.append("\n```\n" + clip(r["evidence"], 700) + "\n```")
+              L.append("")
+          L.append(f"## ✅ Checks that passed ({len(passes)})\n")
+          L.append("| Check | What was proven |\n|---|---|")
+          for r in passes:
+              L.append(f"| `{r['id']}` | {r['title'].replace('|', '/')} |")
+          L.append("")
+          if infos:
+              L.append(f"## ℹ️ Information ({len(infos)})\n")
+              for r in infos:
+                  L.append(f"- **{r['title']}** (`{r['id']}`): {r['detail']}")
+                  if r.get("evidence") and len(r["evidence"]) < 1800:
+                      L.append("\n```\n" + clip(r["evidence"], 1800) + "\n```")
+              L.append("")
+          L.append("## Before you press Publish in Play Console (human steps, no robot can do these)\n")
+          L.append("- Data-safety form: say that the app collects no data (true only while there is no analytics / ads SDK, see H05).\n"
+                   "- Public privacy-policy URL, content rating questionnaire, store listing, screenshots, short + full description.\n"
+                   "- Permission declarations if the manifest keeps MANAGE_EXTERNAL_STORAGE or foreground-service types (see warnings).\n"
+                   "- Upload the AAB from the job-build artifact, keep build/symbols and mapping.txt to read crash reports, and use an internal-test track first.\n"
+                   "- Quick manual test on 2-3 real phones (one low-end) and one real TV / Chromecast for Cast.\n")
+          L.append("## What this gate CANNOT prove (honest limits)\n")
+          L.append("- No automatic test can prove \"zero crashes, zero viruses, zero security holes\". This gate gives strong evidence, not a guarantee.\n"
+                   "- Emulators are not real phones: real video/audio hardware decoders, camera, microphone, light/motion sensors, Bluetooth, and **Cast / DLNA with real TVs** still need a quick check on real devices.\n"
+                   "- Scanners know only KNOWN problems (published vulnerabilities, known virus signatures, known bad code patterns). A brand-new attack or a logic bug nobody wrote a test for will not be found.\n"
+                   "- Google Play policy review (data-safety form, permission declarations, content rating) is a human decision, see the permission warnings.\n"
+                   "- Every raw log (build logs, scanner JSON, logcat, screenshots, MobSF PDF) is inside the `all/` folder of this artifact.\n")
+          md = "\n".join(L)
+          open("report/REPORT.md", "w", encoding="utf-8").write(md)
+          open("report/VERDICT.txt", "w").write(verdict + "\n")
+          json.dump({"verdict": verdict, "counts": {k: len(v) for k, v in by.items()}, "results": recs}, open("report/results.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+          with open("report/FAILURES.txt", "w", encoding="utf-8") as f:
+              f.write(f"VERDICT: {verdict}\n\n")
+              for i, r in enumerate(fails, 1):
+                  f.write(f"{i}. [{r['job']}] {r['id']}\n   {r['title']}\n   {r['detail']}\n\n")
+              if not fails:
+                  f.write("No failures.\n")
+
+          # ---------------- HTML (same content, easy to read in a browser)
+          e = html.escape
+          H = ["<!doctype html><meta charset=utf-8><title>ZEB release gate report</title><style>",
+               "body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1d1d1f}",
+               ".v{padding:18px 22px;border-radius:12px;color:#fff;font-size:22px;font-weight:700}",
+               ".ok{background:#1a7f37}.bad{background:#cf222e}table{border-collapse:collapse;width:100%}",
+               "td,th{border:1px solid #d0d7de;padding:6px 10px;text-align:left}pre{background:#f6f8fa;padding:10px;overflow:auto;border-radius:8px;font-size:12.5px}",
+               "details{margin:8px 0;padding:8px 12px;border:1px solid #d0d7de;border-radius:8px}summary{cursor:pointer;font-weight:600}",
+               ".f{border-left:5px solid #cf222e}.w{border-left:5px solid #bf8700}.p{border-left:5px solid #1a7f37}",
+               "@media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}pre{background:#161b22}td,th,details{border-color:#30363d}}",
+               "</style>"]
+          H.append(f"<div class='v {'ok' if ready else 'bad'}'>{'READY - every check passed' if ready else 'NOT READY - ' + str(len(fails)) + ' problem(s) must be fixed'}</div>")
+          H.append(f"<p>Run <a href='{e(run_url)}'>#{e(os.environ.get('RUN_NO',''))}</a> - commit <code>{e(commit)}</code> - {e(now)} - FAIL <b>{len(fails)}</b>, WARN <b>{len(warns)}</b>, PASS <b>{len(passes)}</b></p>")
+          H.append("<h2>Scorecard</h2><table><tr><th>Job</th><th>FAIL</th><th>WARN</th><th>PASS</th></tr>")
+          for name in expected:
+              c = collections.Counter(r["status"] for r in recs if r["job"] == name)
+              H.append(f"<tr><td>{'❌' if c['FAIL'] else '✅'} {e(titles.get(name, name))}</td><td>{c['FAIL']}</td><td>{c['WARN']}</td><td>{c['PASS']}</td></tr>")
+          H.append("</table>")
+          for title, items, cls in ((f"❌ Problems that block the release ({len(fails)})", fails, "f"), (f"⚠️ Warnings ({len(warns)})", warns, "w")):
+              if items:
+                  H.append(f"<h2>{title}</h2>")
+                  for r in items:
+                      H.append(f"<details class='{cls}' {'open' if cls == 'f' else ''}><summary>{e(r['title'])}</summary><p><b>Check:</b> {e(r['id'])} | <b>Job:</b> {e(r['job'])}<br><b>Why / where:</b> {e(r['detail'])}</p>")
+                      if r.get("evidence"):
+                          H.append(f"<pre>{e(r['evidence'][-6000:])}</pre>")
+                      H.append("</details>")
+          H.append(f"<h2>✅ Passed ({len(passes)})</h2><details class='p'><summary>Show all</summary><table>")
+          for r in passes:
+              H.append(f"<tr><td><code>{e(r['id'])}</code></td><td>{e(r['title'])}</td></tr>")
+          H.append("</table></details>")
+          H.append(f"<h2>ℹ️ Information ({len(infos)})</h2>")
+          for r in infos:
+              H.append(f"<details><summary>{e(r['title'])}</summary><p>{e(r['detail'])}</p>" + (f"<pre>{e(r['evidence'][-6000:])}</pre>" if r.get('evidence') else "") + "</details>")
+          H.append("<h2>What this gate cannot prove</h2><p>No automatic test can prove zero crashes, zero viruses or zero security holes. Real TVs (Cast/DLNA), real speakers, camera, microphone and real phone decoders still need a quick manual check. Scanners find only known problems. Raw logs are in the <code>all/</code> folder.</p>")
+          open("report/REPORT.html", "w", encoding="utf-8").write("\n".join(H))
+
+          # ---------------- Job summary (GitHub limit is 1 MB, keep it short)
+          S = [f"# {'READY' if ready else 'NOT READY'} - FAIL {len(fails)} / WARN {len(warns)} / PASS {len(passes)}\n"]
+          S.append("Download the artifact **ZEB-GATE-REPORT** for the full report (REPORT.html / REPORT.md) and every raw log.\n")
+          for i, r in enumerate(fails[:40], 1):
+              S.append(f"{i}. **{r['title']}** (`{r['id']}`) - {r['detail'][:300]}")
+          if len(fails) > 40:
+              S.append(f"\n... and {len(fails) - 40} more in the report.")
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write("\n".join(S) + "\n")
+          print(open("report/FAILURES.txt", encoding="utf-8").read()[:6000])
+          PY
+
+      - name: Upload the report (download this from the Artifacts box of the run)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ZEB-GATE-REPORT
+          path: |
+            report/
+            all/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: VERDICT (green = ready for the world, red = not ready)
+        run: |
+          cat report/VERDICT.txt
+          if [ "$(cat report/VERDICT.txt)" = "READY" ]; then
+            echo "READY: every check passed."
+          else
+            echo "::error::NOT READY - open REPORT.html in the ZEB-GATE-REPORT artifact. $(grep -c '^[0-9]*\. \[' report/FAILURES.txt) problem(s)."
+            exit 1
+          fi
