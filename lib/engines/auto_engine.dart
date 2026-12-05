@@ -40,7 +40,8 @@ class VideoProfile {
 /// 3. If an engine fails or stalls, the player moves to the next one and
 ///    the result is remembered, so the next play starts on a working engine.
 class AutoEngine {
-  static const int _maxRememberedFiles = 128;
+  // Music libraries are big: 128 was too few, older songs were forgotten and lost their engine.
+  static const int _maxRememberedFiles = 2000;
   static const _legacyMime = [
     'mp4v',
     'wmv',

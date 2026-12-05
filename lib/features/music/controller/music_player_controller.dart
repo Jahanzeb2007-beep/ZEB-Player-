@@ -295,12 +295,15 @@ class MusicPlayerController extends ChangeNotifier {
           _listenAccumulated.inSeconds < 20 &&
           _duration.inSeconds > 30 &&
           _position < _duration - const Duration(seconds: 15);
-      await library.recordPlayEvent(
-        mediaKey: _currentSong!.mediaKey,
-        listenedMs: _listenAccumulated.inMilliseconds,
-        completed: !wasSkipped,
-        skipped: wasSkipped,
-        lastPositionMs: _position.inMilliseconds,
+      // Not awaited: saving the play history must never delay the next song.
+      unawaited(
+        library.recordPlayEvent(
+          mediaKey: _currentSong!.mediaKey,
+          listenedMs: _listenAccumulated.inMilliseconds,
+          completed: !wasSkipped,
+          skipped: wasSkipped,
+          lastPositionMs: _position.inMilliseconds,
+        ),
       );
     }
 
@@ -335,7 +338,11 @@ class MusicPlayerController extends ChangeNotifier {
       isNetworkStream: isNetworkStream,
       crossfadeRequested: _crossfade.enabled,
       platformAudioEffectSupported: _platformAudioEffectsSupported,
-      rememberedGood: ZebEngine.lastGoodFor(song.uri),
+      // Memory first, then the saved memory of earlier app runs (so a song that needed a
+      // special engine starts on it straight away, even after the app was closed).
+      rememberedGood:
+          ZebEngine.lastGoodFor(song.uri) ??
+          await ZebEngine.savedGoodFor(song.uri),
       knownBad: ZebEngine.badFor(song.uri),
     );
 
@@ -370,6 +377,8 @@ class MusicPlayerController extends ChangeNotifier {
         ? started.duration
         : Duration(milliseconds: song.durationMs);
     _playing = true;
+    // The sound is already running: show it at once, then do the slower bookkeeping.
+    notifyListeners();
 
     await _engine!.setSpeed(currentSpeed);
     await _syncPlaybackNotification();
@@ -471,7 +480,7 @@ class MusicPlayerController extends ChangeNotifier {
     while (sw.elapsed < limit) {
       if (e.failed) return false;
       if (e.ready || e.playing) return true;
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await Future<void>.delayed(const Duration(milliseconds: 15));
     }
     return last && !e.failed;
   }
@@ -504,7 +513,8 @@ class MusicPlayerController extends ChangeNotifier {
           await candidate.setPlaying(true);
           if (!candidate.failed) {
             _activeEngineKind = kind;
-            await ZebEngine.remember(v, kind);
+            // Saved in the background: the song is already playing.
+            unawaited(ZebEngine.remember(v, kind));
             unawaited(_ensureSoundStarted(candidate));
             return candidate;
           }

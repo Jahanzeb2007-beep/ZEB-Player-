@@ -128,7 +128,13 @@ abstract class PlayerEngine {
   };
 
   /// Native engines that are really present in this build (checked at run time).
+  /// Engines do not appear or disappear while the app runs, so the phone is asked only once
+  /// (every song used to ask again). A failed answer is not kept: it is asked again next time.
+  static Set<EngineKind>? _availableMemo;
+
   static Future<Set<EngineKind>> available() async {
+    final memo = _availableMemo;
+    if (memo != null) return Set<EngineKind>.of(memo);
     final out = <EngineKind>{
       EngineKind.media3,
       EngineKind.libvlc,
@@ -136,14 +142,13 @@ abstract class PlayerEngine {
       EngineKind.mpv,
     };
     try {
-      final names =
-          await const MethodChannel(
-            'zeb/native_engine',
-          ).invokeListMethod<String>('available') ??
-          [];
+      final names = await const MethodChannel(
+        'zeb/native_engine',
+      ).invokeListMethod<String>('available');
       for (final k in EngineKind.values) {
-        if (names.contains(k.name)) out.add(k);
+        if (names != null && names.contains(k.name)) out.add(k);
       }
+      if (names != null) _availableMemo = Set<EngineKind>.of(out);
     } on Object catch (caught) {
       ignoredError('player_engine.available', caught);
     }

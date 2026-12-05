@@ -170,6 +170,29 @@ class ZebEngine {
   static Set<EngineKind> badFor(String uri) =>
       _bad[uri] ?? const <EngineKind>{};
 
+  /// The engine that worked for this song in an EARLIER app run (saved by [AutoEngine.remember]).
+  /// The in-memory answer is used when there is one. Never throws. Only "worked before" is read
+  /// here: a failure is NOT carried over between runs, so one slow moment cannot demote a good
+  /// engine for ever.
+  static Future<EngineKind?> savedGoodFor(String uri) async {
+    final known = _lastGood[uri];
+    if (known != null) return known;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString('auto:$uri');
+      if (name == null) return null;
+      for (final k in EngineKind.values) {
+        if (k.name == name) {
+          _lastGood[uri] = k;
+          return k;
+        }
+      }
+    } on Object catch (_) {
+      // No saved memory: the normal order is used.
+    }
+    return null;
+  }
+
   static Future<void> remember(Video v, EngineKind k) {
     _lastGood[v.uri] = k;
     return AutoEngine.remember(v, k);

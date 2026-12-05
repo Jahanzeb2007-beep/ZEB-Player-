@@ -4,6 +4,7 @@
 // multi-value Artist/Genre splitting, FTS-style search, playlists, Vault, Health.
 // =============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -487,7 +488,7 @@ class MusicLibraryController extends ChangeNotifier {
           lastPositionMs: lastPositionMs,
         ),
       );
-      await MusicPersistenceStore.saveSongsCache(_songs);
+      _scheduleHistorySave();
     }
     _playLogs.add(
       PlayLogEntry(
@@ -498,8 +499,33 @@ class MusicLibraryController extends ChangeNotifier {
         skipped: skipped,
       ),
     );
-    await MusicPersistenceStore.savePlayLogs(_playLogs);
+    _scheduleHistorySave();
     notifyListeners();
+  }
+
+  // The whole song list and the whole play history were written to disk (and turned into text)
+  // every time a song changed, right before the next song started. Now the write waits until
+  // the changes stop for a moment, and happens once.
+  Timer? _historySaveTimer;
+
+  void _scheduleHistorySave() {
+    _historySaveTimer?.cancel();
+    _historySaveTimer = Timer(const Duration(seconds: 3), _flushHistorySave);
+  }
+
+  void _flushHistorySave() {
+    _historySaveTimer = null;
+    unawaited(MusicPersistenceStore.saveSongsCache(_songs));
+    unawaited(MusicPersistenceStore.savePlayLogs(_playLogs));
+  }
+
+  @override
+  void dispose() {
+    if (_historySaveTimer?.isActive ?? false) {
+      _historySaveTimer!.cancel();
+      _flushHistorySave();
+    }
+    super.dispose();
   }
 
   Future<void> addBookmark(
