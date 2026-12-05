@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../engines/player_engine.dart';
 import '../player/player_screen.dart';
 import 'buffer_policy.dart';
-import 'channels_screen.dart';
 import 'link_repair.dart';
 import 'link_safety.dart';
 import 'm3u_parser.dart';
+import 'playlist_screen.dart';
 import 'stream_history.dart';
 import 'stream_models.dart';
 import 'stream_prober.dart';
@@ -29,7 +29,7 @@ class StreamOpener {
     Map<String, String> extraHeaders = const {},
     void Function(String status)? onStatus,
 
-    /// true for a channel of the built-in list: it is held to the STRICT security rules.
+    /// Kept for old callers. The built-in channel list is gone, so nothing passes true any more.
     bool fromCatalog = false,
   }) async {
     final s = StreamingStrings.of(context);

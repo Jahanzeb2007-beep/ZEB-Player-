@@ -36,16 +36,6 @@ List<_Stream> _loadStreams() {
     const _Stream('local file path', '/storage/emulated/0/Movies/a.mp4', 'other', false),
     const _Stream('content uri', 'content://media/external/video/1', 'other', false),
   ];
-  for (final String f in <String>['assets/streaming/channels.json', 'assets/streaming/world_channels.json']) {
-    final File file = File(f);
-    if (!file.existsSync()) continue;
-    final Map<String, dynamic> j = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-    for (final dynamic c in (j['channels'] as List<dynamic>? ?? <dynamic>[])) {
-      final Map<String, dynamic> m = c as Map<String, dynamic>;
-      final String url = '${m['url']}';
-      out.add(_Stream('channel ${m['name']}', url, url.toLowerCase().contains('.m3u8') ? 'hls' : url.toLowerCase().contains('.mpd') ? 'dash' : 'mp4', true));
-    }
-  }
   return out;
 }
 
@@ -74,20 +64,6 @@ void main() {
         if (s.kind == 'dash' && !mime.contains('dash')) report.add('rule', '${s.label} MIME', 'fail', mime);
       });
     }
-    test('channel list rules (3 gates) in the JSON files', () {
-      for (final String f in <String>['assets/streaming/channels.json', 'assets/streaming/world_channels.json']) {
-        final File file = File(f);
-        if (!file.existsSync()) continue;
-        final Map<String, dynamic> j = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-        for (final dynamic c in (j['channels'] as List<dynamic>? ?? <dynamic>[])) {
-          final Map<String, dynamic> m = c as Map<String, dynamic>;
-          final bool gates = m['licensed'] == true && m['publicFree'] == true && m['legalClear'] == true;
-          final bool https = '${m['url']}'.startsWith('https://');
-          report.add('channels', '${m['name']}', gates && https ? 'ok' : 'fail',
-              'licensed=${m['licensed']} publicFree=${m['publicFree']} legalClear=${m['legalClear']} https=$https');
-        }
-      }
-    });
   });
 
   // 2) Every virtual TV: send three kinds of stream and see what the TV does.

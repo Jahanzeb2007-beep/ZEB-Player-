@@ -24,6 +24,21 @@ rm -f lib/data/services/smart_playlists.dart lib/features/security/app_lock.dart
       tree_sitter_dart-*.whl .github/workflows/streaming-check.yml.txt \
       .github/workflows/zeb-remove-dead-code.yml
 
+# The old built-in channel list system (catalogue, rules, compliance, watcher, JSON lists and the
+# Python tools / samples that checked them). Replaced by the live Channels screen that reads
+# live_now.json from the zeb-live-hub- repo. The 3 old streaming-*.yml workflows must be deleted
+# by hand on GitHub (a workflow cannot delete workflow files).
+rm -rf assets/streaming
+rm -f lib/features/streaming/channels_screen.dart lib/features/streaming/channel_catalog.dart \
+      lib/features/streaming/channel_compliance.dart lib/features/streaming/channel_rules.dart \
+      lib/features/streaming/channel_watcher.dart lib/features/streaming/streaming_about.dart \
+      test/features/streaming/channel_rules_test.dart test/features/streaming/channel_watcher_test.dart \
+      test/features/streaming/remote_channel_list_test.dart test/features/streaming/channel_compliance_test.dart \
+      tool/streaming_channels_check.dart tool/streaming_security.py tool/streaming_fix.py \
+      tool/streaming_world.py tool/streaming_compliance.py tool/streaming_check_report.py \
+      tool/test_streaming_world.py tool/test_streaming_security.py tool/test_streaming_fix.py \
+      tool/test_streaming_check_report.py tool/compliance_samples.json tool/security_samples.json
+
 # Their tests too (these were the 2 failing tests: they import files that no longer exist)
 rm -f test/auto_subtitle_srt_test.dart test/auto_subtitle_audio_enhancer_test.dart \
       test/subtitle_languages_test.dart test/subtitle_translator_test.dart test/subtitle_test.dart \

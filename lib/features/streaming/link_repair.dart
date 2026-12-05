@@ -12,7 +12,7 @@ class RepairResult {
   final StreamSource? source;
   final RepairError? error;
 
-  /// Keys of what was fixed: 'scheme', 'extracted', 'spaces', 'https', 'trailing', 'headers'.
+  /// Keys of what was fixed: 'scheme', 'extracted', 'spaces', 'https', 'trailing', 'headers', 'cloud'.
   final List<String> notes;
   bool get ok => source != null;
 }
@@ -101,6 +101,11 @@ class LinkRepair {
     if (trimmed != candidate) notes.add('trailing');
     candidate = trimmed.replaceAll('&amp;', '&');
     candidate = _encodeUnsafe(candidate);
+    final direct = _directLink(candidate);
+    if (direct != candidate) {
+      candidate = direct;
+      notes.add('cloud');
+    }
 
     final uri = Uri.tryParse(candidate);
     if (uri == null || !uri.hasAuthority || uri.host.isEmpty || !supportedSchemes.contains(uri.scheme.toLowerCase())) {
@@ -141,6 +146,46 @@ class LinkRepair {
     final first = Uri.tryParse(parts.first);
     final firstIsComplete = first != null && first.host.contains('.') && !RegExp(r'[-./_~%=&?:]$').hasMatch(parts.first);
     return firstIsComplete ? t : joined;
+  }
+
+  /// Every link inside a pasted message, in order, without repeats. A whole chat message
+  /// with five links gives five entries (the single-link repair above only needs the first).
+  static List<String> extractLinks(String raw) {
+    final text = raw.replaceAll(_zeroWidth, '');
+    final seen = <String>{};
+    final out = <String>[];
+    for (final m in _finder.allMatches(text)) {
+      final link = m.group(0)!.replaceAll(RegExp(r'[),.;\]]+$'), '');
+      if (link.isNotEmpty && seen.add(link)) out.add(link);
+    }
+    return out;
+  }
+
+  /// Share links that open a web page are turned into the link of the file itself:
+  /// Dropbox (?dl=0 -> ?dl=1), Google Drive (/file/d/ID/view) and GitHub (/blob/ -> raw).
+  static String _directLink(String link) {
+    final u = Uri.tryParse(link);
+    if (u == null || !u.hasAuthority) return link;
+    final host = u.host.toLowerCase();
+    if (host == 'dropbox.com' || host == 'www.dropbox.com') {
+      final q = Map<String, String>.of(u.queryParameters);
+      q['dl'] = '1';
+      return u.replace(queryParameters: q).toString();
+    }
+    if (host == 'drive.google.com') {
+      final segs = u.pathSegments;
+      String? id;
+      if (segs.length >= 3 && segs[0] == 'file' && segs[1] == 'd') id = segs[2];
+      if (id == null && u.path == '/open') id = u.queryParameters['id'];
+      if (id != null && id.isNotEmpty) return 'https://drive.google.com/uc?export=download&id=$id';
+    }
+    if (host == 'github.com' || host == 'www.github.com') {
+      final segs = u.pathSegments;
+      if (segs.length >= 5 && segs[2] == 'blob') {
+        return 'https://raw.githubusercontent.com/${segs[0]}/${segs[1]}/${segs[3]}/${segs.sublist(4).join('/')}';
+      }
+    }
+    return link;
   }
 
   static StreamKind kindOf(Uri u) {

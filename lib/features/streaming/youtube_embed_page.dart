@@ -1,10 +1,13 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../../core/theme/zeb_theme.dart';
+
 /// YouTube links play in YouTube's own official player, inside a ZEB screen. ZEB never
 /// extracts or downloads the video stream, which keeps this within YouTube's terms.
-/// (Needs the `youtube_player_iframe` package, see docs/STREAMING_INTEGRATION.md.)
+/// (Needs the `youtube_player_iframe` package.)
 class YoutubeEmbedPage extends StatefulWidget {
   const YoutubeEmbedPage({super.key, required this.videoId, this.title = ''});
   final String videoId;
@@ -23,7 +26,7 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
     _controller = YoutubePlayerController.fromVideoId(
       videoId: widget.videoId,
       autoPlay: true,
-      params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true),
+      params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true, showControls: true),
     );
   }
 
@@ -35,11 +38,22 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
 
   @override
   Widget build(BuildContext context) {
-    return YoutubePlayerScaffold(
-      controller: _controller,
-      builder: (context, player) => Scaffold(
-        appBar: AppBar(title: Text(widget.title.isEmpty ? 'YouTube' : widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        body: Center(child: player),
+    return Theme(
+      data: ZebTheme.dark(),
+      child: Builder(
+        builder: (context) {
+          final cs = Theme.of(context).colorScheme;
+          return YoutubePlayerScaffold(
+            controller: _controller,
+            builder: (context, player) => Scaffold(
+              backgroundColor: cs.surface,
+              appBar: AppBar(
+                title: Text(widget.title.isEmpty ? 'YouTube' : widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              body: Align(alignment: Alignment.topCenter, child: player),
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,0 +1,21 @@
+Delete by hand on GitHub (a workflow cannot delete workflow files, and zips only add files):
+  .github/workflows/streaming-check.yml
+  .github/workflows/streaming-check.yml.txt
+  .github/workflows/streaming-fixer.yml
+  .github/workflows/streaming-world.yml
+
+Removed automatically by tool/clean_removed_features.sh at the next build:
+  assets/streaming/ (channels.json, world_channels.json, official_broadcasters.json)
+  lib/features/streaming/channels_screen.dart  (PlaylistScreen moved to playlist_screen.dart)
+  lib/features/streaming/channel_catalog.dart
+  lib/features/streaming/channel_compliance.dart
+  lib/features/streaming/channel_rules.dart
+  lib/features/streaming/channel_watcher.dart
+  lib/features/streaming/streaming_about.dart
+  test/features/streaming/channel_rules_test.dart
+  test/features/streaming/channel_watcher_test.dart
+  test/features/streaming/remote_channel_list_test.dart
+  test/features/streaming/channel_compliance_test.dart
+  tool/streaming_channels_check.dart, streaming_security.py, streaming_fix.py, streaming_world.py,
+  tool/streaming_compliance.py, streaming_check_report.py, test_streaming_*.py (4),
+  tool/compliance_samples.json, tool/security_samples.json

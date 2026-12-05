@@ -51,6 +51,5 @@ flutter:
     - shaders/edge_glow.frag
   assets:
     - assets/branding/zeb_logo_1024.png
-    # Streaming: channel list (only channels with proof of an official free stream are shown).
-    - assets/streaming/channels.json
-    - assets/streaming/world_channels.json
+    # Live channels: bundled copy of live_now.json, shown only when offline on the very first start.
+    - assets/live/live_fallback.json
