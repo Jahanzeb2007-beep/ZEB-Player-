@@ -171,6 +171,12 @@ def patch_gradle():
     sub(r'compileSdk\s*=\s*[^\n]+', 'compileSdk = 36')
     sub(r'ndkVersion\s*=\s*[^\n]+', 'ndkVersion = "27.0.12077973"')
     sub(r'minSdk\s*=\s*[^\n]+', f'minSdk = {MIN_SDK}')
+    # Google Play: new apps and updates must target API 36 (Android 16). Flutter's template may or may
+    # not have a targetSdk line, so replace it when present and add it after minSdk when not.
+    text, n_target = re.subn(r'targetSdk\s*=\s*[^\n]+', 'targetSdk = 36', text, count=1)
+    if n_target == 0:
+        text = re.sub(r'(minSdk\s*=\s*[^\n]+)', lambda m: m.group(1) + '\n        targetSdk = 36',
+                      text, count=1)
     abis = ", ".join(f'"{a}"' for a in ABIS)
     sub(r'defaultConfig\s*\{',
         lambda m: m.group(0) + f"\n        if (!zebSplitPerAbi) {{\n            ndk {{ abiFilters += listOf({abis}) }}\n        }}")

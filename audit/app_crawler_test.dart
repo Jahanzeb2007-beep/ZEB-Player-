@@ -432,6 +432,10 @@ void main() {
           .setMockMethodCallHandler(MethodChannel(c), (MethodCall call) async {
             // The pretend phone runs Android 13, so pages that need Android 10+ are really walked.
             if (c == 'zeb/system' && call.method == 'sdk') return 33;
+            // Switches that need the microphone ask the phone first. This test has no phone, so the
+            // pretend phone says "already allowed"; otherwise the switch stays off and a working
+            // switch would be reported as dead. The permission screen itself is checked on a device.
+            if (c == 'zeb/smart' && call.method == 'permissionStatus') return true;
             return null;
           });
     }

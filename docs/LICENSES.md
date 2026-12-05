@@ -25,3 +25,9 @@ No new library and no new licence. The volume boost (up to 400 %), peak limiter,
 ## Owner decision (30 Nov 2026): no GPL, repository stays private for ever
 - Nothing GPL may be added or shipped. The libVLC component list/screen from v5 was removed again; the app shows no per-library "what it does" text. About text is only in the English Privacy Policy ("About ZEB Player").
 - OPEN RISK: the libVLC that flutter_vlc_player pulls in may contain GPL parts (libmpeg2, liba52, libdca, libpostproc, x264, x265). Check the built APK's libvlc .so before any release. If it is GPL, libVLC must be replaced by an LGPL-only build or removed (owner approval needed - libVLC is one of the three mandatory engines).
+
+## Decision (5 Dec 2026): LGPL-only, source stays private
+- Chosen path: LGPL libraries only, app source private (same as the 28 Nov and 30 Nov owner rules). GPL is not an option because it would force the source to be published.
+- Added `LICENSE` (proprietary, all rights reserved) and `THIRD_PARTY_NOTICES.md` at the repo root.
+- The ULTIMATE RELEASE GATE flagged `libvlc.so` (it contains the text `--enable-gpl`). A text match is a strong signal, not proof. Run the check at the end of `THIRD_PARTY_NOTICES.md` on the built APK. If it is confirmed, libVLC has to go.
+

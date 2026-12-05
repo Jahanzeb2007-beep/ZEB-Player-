@@ -23,3 +23,11 @@ Cost is 1 unit per 50 videos (free quota is 10,000 units/day).
 * `ZebPlayerFrame`: box never below 200 x 200; autoplay only when at least half of the player is on screen,
   the page is on top and the app is in front.
 * Error messages (`PlayerErrorPanel`) appear **under** the player, never over it.
+
+## Status (5 Dec 2026)
+Not used for now: with no `ZEB_YT_API_KEY` the code does nothing and makes no network call.
+The privacy policy therefore has no sentence about the YouTube API. If a key is added later,
+add this to "Online links and YouTube" in all three languages first: the app asks the YouTube API
+Services for public video details (video id only); the Google Privacy Policy
+(https://policies.google.com/privacy) and the YouTube Terms of Service (https://www.youtube.com/t/terms) apply.
+

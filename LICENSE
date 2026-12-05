@@ -1,0 +1,23 @@
+ZEB Player - Proprietary Licence
+
+Copyright (c) 2026 Muhammad Jahanzeb. All rights reserved.
+
+The source code, design, text and artwork of ZEB Player ("the Software") are private and are
+NOT open source. No one may copy, publish, modify, redistribute or sell the source code or the
+app without written permission from the copyright holder. The compiled app may be installed and
+used for personal, non-commercial viewing of the user's own media files.
+
+THIRD-PARTY COMPONENTS
+ZEB Player contains third-party software (for example FFmpeg, libVLC, libmpv, AndroidX Media3
+and Flutter packages). Each of those components stays under its own licence, listed in
+THIRD_PARTY_NOTICES.md and in the app under Settings > "Open source licenses". Nothing in this
+file limits your rights under those licences. In particular, the libraries that are licensed
+under the GNU LGPL are shipped as separate shared libraries (.so files) and may be replaced by
+the user with a modified version of the same library, and reverse engineering of those libraries
+for that purpose is not forbidden by this licence.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE
+COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM ITS USE.
+
+(This is a technical notice, not legal advice. The name above was filled in from the book author
+name; change it if the app should be published under another name.)
