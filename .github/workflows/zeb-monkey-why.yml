@@ -17,6 +17,12 @@ name: "ZEB Player - MONKEY WHY (Android 6 / 8.1 / tablet crash ki wajah ek page 
 #       MONKEY_STOPPED | APP_GONE_NO_TRACE | NO_PROBLEM
 #     saath me crash ki lines, aakhri tap, aur RAM ka graph jaisa data
 #
+# v2 changes: (a) tests the RELEASE build by default (what real users get; debug/JIT uses far more RAM),
+#             (b) KILLED_BY_SYSTEM no longer fires on force-stop/clear noise, (c) a system_server crash is retried once
+#             and reported as EMULATOR noise (never fails the run), (d) app RAM first/max/last printed per seed,
+#             (e) extra 3 GB Android 8.1 run to separate "phone too small" from "real leak", (f) tablet job lighter
+#             (smaller screen, 3 GB, 2 cores) because the 4 GB / 2560x1800 emulator died with exit 255.
+#
 # Chalana: Actions > "ZEB Player - MONKEY WHY" > Run workflow
 # Koi Google / Firebase / secret nahi chahiye.
 
@@ -36,6 +42,11 @@ on:
         description: "Do tap ke beech milisecond (pehle wale test me 300 tha)"
         type: string
         default: "300"
+      mode:
+        description: "release = jo asli users ko milta hai (default). debug = developer build (zyada RAM leta hai)"
+        type: choice
+        options: [release, debug]
+        default: release
 
 concurrency:
   group: zeb-monkey-why-${{ github.ref }}
@@ -77,13 +88,13 @@ jobs:
         run: flutter pub get
 
       - name: Build test APK (x86_64)
-        run: flutter build apk --debug --target-platform android-x64
+        run: flutter build apk --${{ inputs.mode }} --target-platform android-x64
 
       - name: Upload test APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: zeb-monkey-why-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-${{ inputs.mode }}.apk
           retention-days: 3
 
   monkey:
@@ -101,6 +112,7 @@ jobs:
             ram: 2048M
             heap: 256M
             cores: 4
+            extra: ""
           - label: a8-api27
             api: "27"
             target: default
@@ -108,13 +120,23 @@ jobs:
             ram: 2048M
             heap: 256M
             cores: 4
+            extra: ""
+          - label: a8-api27-3g
+            api: "27"
+            target: default
+            profile: Nexus 5X
+            ram: 3072M
+            heap: 256M
+            cores: 4
+            extra: ""
           - label: tablet-api30
             api: "30"
             target: default
             profile: pixel_c
-            ram: 4096M
+            ram: 3072M
             heap: 512M
-            cores: 4
+            cores: 2
+            extra: "-skin 1280x800"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -190,7 +212,8 @@ jobs:
             done
           }
 
-          if ! adb install -r -t apk/app-debug.apk > "$OUT/install.log" 2>&1 || ! grep -q "Success" "$OUT/install.log"; then
+          APK_FILE="$(ls apk/*.apk | head -1)"
+          if ! adb install -r -t "$APK_FILE" > "$OUT/install.log" 2>&1 || ! grep -q "Success" "$OUT/install.log"; then
             cat "$OUT/install.log"
             echo "| - | INSTALL_FAILED | - | - |" > "$OUT/rows.txt"
             echo "App install hi nahi hui: $(tail -1 "$OUT/install.log")" > "$OUT/SUMMARY.md"
@@ -205,7 +228,7 @@ jobs:
           BAD=0
           : > "$OUT/rows.txt"
 
-          run_seed() {
+          run_seed_once() {
             S="$1"
             P="$OUT/seed_${S}"
             mkdir -p "$P"
@@ -226,7 +249,7 @@ jobs:
               while true; do
                 T="$(date +%H:%M:%S)"
                 PIDN="$(app_pid)"
-                PSS="$(adb shell dumpsys meminfo "$PKG" 2> /dev/null | tr -d '\r' | awk '/TOTAL/ {print $2; exit}')"
+                PSS="$(adb shell dumpsys meminfo "$PKG" 2> /dev/null | tr -d '\r' | awk '$1=="TOTAL" && $2 ~ /^[0-9]+$/ {print $2; exit}')"
                 FREE="$(adb shell grep -E 'MemFree|MemAvailable' /proc/meminfo 2> /dev/null | tr -d '\r' | awk '{printf "%s%s ", $1, $2}')"
                 echo "$T pid=${PIDN:-DEAD} app_pss_kb=${PSS:-?} ${FREE}" >> "$P/sampler.txt"
                 sleep 10
@@ -265,7 +288,7 @@ jobs:
               CAUSE="NATIVE_CRASH"
             elif grep -qE "ANR in ${PKG}|NOT RESPONDING: ${PKG}" "$P/logcat.txt" "$P/monkey.log"; then
               CAUSE="ANR"
-            elif grep -E "lowmemorykiller|am_kill|am_proc_died|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | grep -qiv "force stop"; then
+            elif grep -E "lowmemorykiller|am_kill|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | grep -qviE "force stop|stop $PKG|clear|remove task|from pid|crash"; then
               CAUSE="KILLED_BY_SYSTEM"
             elif grep -q "// CRASH" "$P/monkey.log"; then
               CAUSE="MONKEY_CRASH_NO_TRACE"
@@ -274,10 +297,12 @@ jobs:
             elif [ -z "$PIDEND" ]; then
               CAUSE="APP_GONE_NO_TRACE"
             fi
-            [ "$CAUSE" != "NO_PROBLEM" ] && BAD=1
+            case "$CAUSE" in NO_PROBLEM|SYSTEM_SERVER_CRASH|EMULATOR_DIED) ;; *) BAD=1 ;; esac
 
             {
               echo "### Seed $S: **$CAUSE**  (monkey exit=$MEXIT, adb=$STATE, app aakhir me: ${PIDEND:-BAND})"
+              echo
+              awk '{for(i=1;i<=NF;i++) if($i ~ /^app_pss_kb=/){v=substr($i,12)+0; if(v>0){ if(!f)f=v; if(v>m)m=v; l=v}}} END{if(f) printf "App RAM (PSS): shuru=%d MB, sabse zyada=%d MB, aakhir=%d MB. Lagatar badhta hai to leak.\n", f/1024,m/1024,l/1024; else print "App RAM: koi sample nahi mila"}' "$P/sampler.txt" 2> /dev/null
               echo
               case "$CAUSE" in
                 JAVA_EXCEPTION)
@@ -291,7 +316,7 @@ jobs:
                   echo '```'; grep -m1 -B2 -A30 -E "ANR in ${PKG}|NOT RESPONDING: ${PKG}" "$P/logcat.txt" | head -50; echo '```' ;;
                 KILLED_BY_SYSTEM)
                   echo "App ko Android ne RAM kam hone se maara. Ye 2 GB phone par expected ho sakta hai: sampler me app_pss_kb badhta dikhe to memory leak, flat dikhe to phone chhota hai."
-                  echo '```'; grep -E "lowmemorykiller|am_kill|am_proc_died|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | head -8; echo '```' ;;
+                  echo '```'; grep -E "lowmemorykiller|am_kill|Out of memory|Killing" "$P/logcat.txt" | grep "$PKG" | grep -viE "force stop|stop $PKG|clear|remove task" | head -8; echo '```' ;;
                 MONKEY_CRASH_NO_TRACE)
                   echo "Monkey ne '// CRASH' likha par logcat me stack nahi mila (yahi B-01 ki asli pehchan). Dropbox / tombstone files artifact me dekhiye."
                   echo '```'; grep -m1 -B3 -A12 "// CRASH" "$P/monkey.log" | head -30; echo '```'
@@ -318,6 +343,16 @@ jobs:
             } > "$P/verdict.md"
             echo "| $S | $CAUSE | $MEXIT | ${PIDEND:-BAND} |" >> "$OUT/rows.txt"
             echo "seed $S -> $CAUSE"
+          }
+
+          run_seed() {
+            S="$1"
+            run_seed_once "$S"
+            if [ "$CAUSE" = "SYSTEM_SERVER_CRASH" ] && [ "$(adb get-state 2>&1 | tr -d '\r')" = "device" ]; then
+              echo "seed $S: system_server crash (emulator noise) -> ek baar dobara"
+              mv "$OUT/seed_${S}" "$OUT/seed_${S}_try1_system_crash" || true
+              run_seed_once "$S"
+            fi
           }
 
           for S in $(printf '%s' "$SEEDS" | tr ',' ' '); do
@@ -364,7 +399,7 @@ jobs:
           disk-size: 4096M
           force-avd-creation: true
           emulator-boot-timeout: 1800
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none ${{ matrix.extra }}
           disable-animations: true
           script: bash monkey_why.sh "$WHY_LABEL" "$WHY_EVENTS" "$WHY_SEEDS" "$WHY_THROTTLE"
 
@@ -437,7 +472,7 @@ jobs:
             echo "- **KILLED_BY_SYSTEM**: RAM. Agar app_pss_kb lagatar badhta hai to memory leak, warna kam RAM wala phone."
             echo "- **ANR**: UI thread atka. Stack me jo kaam main thread par hai use background me karein."
             echo "- **MONKEY_CRASH_NO_TRACE**: crash hua par stack nahi mila. Artifact ke dropbox_*.txt aur tombstones/ dekhein."
-            echo "- **SYSTEM_SERVER_CRASH / EMULATOR_DIED**: emulator ki dikkat, app ka error nahi (tablet exit 255 aksar yahi hota hai)."
+            echo "- **SYSTEM_SERVER_CRASH / EMULATOR_DIED**: emulator ki dikkat, app ka error nahi (tablet exit 255 aksar runner ki RAM khatam hone se hota hai). Ye ab run ko fail nahi karte."
             echo "- **NO_PROBLEM sab seed par**: crash seed/timing par depend karta hai. Seeds badha kar (jaise 10 seed) dobara chalayein."
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$MONKEY_RESULT" = "success" ]
