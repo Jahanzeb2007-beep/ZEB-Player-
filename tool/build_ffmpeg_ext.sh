@@ -12,7 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MEDIA3_TAG="${MEDIA3_TAG:-1.8.0}"        # must equal MEDIA3 in tool/prepare_android.py
-FFMPEG_BRANCH="${FFMPEG_BRANCH:-release/6.0}"
+FFMPEG_COMMIT="${FFMPEG_COMMIT:-573f2b81ebd97da81def2ba762e81b0328547004}"   # release/6.0, pinned (LGPL source must match)
 MIN_API=21
 OUT="$ROOT/third_party/zebffmpeg"
 WORK="${RUNNER_TEMP:-/tmp}/zebff"
@@ -48,7 +48,9 @@ cat > "$OUT/src/main/AndroidManifest.xml" <<'XML'
 XML
 
 # ---- FFmpeg itself (LGPL) ----
-git clone --quiet --depth 1 --branch "$FFMPEG_BRANCH" https://github.com/FFmpeg/FFmpeg.git "$OUT/src/main/jni/ffmpeg"
+git init --quiet "$OUT/src/main/jni/ffmpeg"
+git -C "$OUT/src/main/jni/ffmpeg" fetch --quiet --depth 1 https://github.com/FFmpeg/FFmpeg.git "$FFMPEG_COMMIT"
+git -C "$OUT/src/main/jni/ffmpeg" checkout --quiet --detach FETCH_HEAD
 cd "$OUT/src/main/jni/ffmpeg"
 
 COMMON=(
@@ -92,7 +94,7 @@ done
 
 # Record exactly what was built (for the licence notice screen / audit).
 cat > "$OUT/BUILDINFO.txt" <<INFO
-FFmpeg branch: $FFMPEG_BRANCH   (LGPL, --disable-gpl --disable-nonfree)
+FFmpeg commit: $FFMPEG_COMMIT   (LGPL, --disable-gpl --disable-nonfree)
 Media3 extension: $MEDIA3_TAG   (Apache-2.0)
 Decoders: ${DECODERS[*]}
 INFO

@@ -75,7 +75,7 @@ class ZebText {
           'Subtitles from files on your phone, gesture controls and background playback.',
       'f8':
           '96 languages, with right-to-left layout for Urdu, Arabic and more.',
-      'f9': 'No ads, no account, no analytics and no tracking.',
+      'f9': 'No ads, no account, and no analytics code of our own.',
     },
     'ur': <String, String>{
       'softwareUpdate': 'سافٹ ویئر اپڈیٹ',
@@ -135,7 +135,7 @@ class ZebText {
           'ویڈیو بہتر بنانے اور سمارٹ فیچرز: Sleep-Smart Playback، Noise-Adaptive Audio، Replay-Loop Learning اور Mood-Sync Edge Glow۔',
       'f7': 'فون کی فائلوں سے سب ٹائٹل، اشاروں سے کنٹرول اور بیک گراؤنڈ پلے۔',
       'f8': '96 زبانیں، اردو، عربی وغیرہ کے لیے دائیں سے بائیں لے آؤٹ کے ساتھ۔',
-      'f9': 'کوئی اشتہار، اکاؤنٹ، اینالیٹکس یا ٹریکنگ نہیں۔',
+      'f9': 'کوئی اشتہار یا اکاؤنٹ نہیں، اور ہمارا اپنا کوئی اینالیٹکس کوڈ نہیں۔',
     },
     'hi': <String, String>{
       'softwareUpdate': 'सॉफ़्टवेयर अपडेट',
@@ -195,7 +195,7 @@ class ZebText {
           'वीडियो बेहतर बनाने और स्मार्ट फ़ीचर: Sleep-Smart Playback, Noise-Adaptive Audio, Replay-Loop Learning और Mood-Sync Edge Glow।',
       'f7': 'फ़ोन की फ़ाइलों से सबटाइटल, इशारों से कंट्रोल और बैकग्राउंड प्ले।',
       'f8': '96 भाषाएँ, उर्दू, अरबी आदि के लिए दाएँ-से-बाएँ लेआउट के साथ।',
-      'f9': 'कोई विज्ञापन, अकाउंट, एनालिटिक्स या ट्रैकिंग नहीं।',
+      'f9': 'कोई विज्ञापन या अकाउंट नहीं, और हमारा अपना कोई एनालिटिक्स कोड नहीं।',
     },
   };
 }

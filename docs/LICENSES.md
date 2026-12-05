@@ -26,6 +26,13 @@ No new library and no new licence. The volume boost (up to 400 %), peak limiter,
 - Nothing GPL may be added or shipped. The libVLC component list/screen from v5 was removed again; the app shows no per-library "what it does" text. About text is only in the English Privacy Policy ("About ZEB Player").
 - OPEN RISK: the libVLC that flutter_vlc_player pulls in may contain GPL parts (libmpeg2, liba52, libdca, libpostproc, x264, x265). Check the built APK's libvlc .so before any release. If it is GPL, libVLC must be replaced by an LGPL-only build or removed (owner approval needed - libVLC is one of the three mandatory engines).
 
+## libVLC replaced by an LGPL-only build (5 Dec 2026)
+- `org.videolan.android:libvlc-all` is swapped for ZEB's own build (`tool/libvlc_lgpl/`, workflow `zeb-libvlc-lgpl.yml`, setup `tool/libvlc_lgpl_setup.py`). The engine stays; version 3.7.0.
+- Release builds are blocked while that build is missing. Debug builds still use VideoLAN's binary: never share a debug APK.
+- Lost compared with VideoLAN's binary: DVD playback, Lua web-page parsers, teletext through zvbi, yadif deinterlacing (linear instead), a few video/audio filters, libVLC renderer discovery.
+- libVLC as built is LGPL-3.0-or-later (keeps https). This replaces the "LGPL-2.1" in the table above.
+- The "OPEN RISK" and "Decision" notes in this file are history once a release is built with the LGPL AAR and passes the checks.
+
 ## Decision (5 Dec 2026): LGPL-only, source stays private
 - Chosen path: LGPL libraries only, app source private (same as the 28 Nov and 30 Nov owner rules). GPL is not an option because it would force the source to be published.
 - Added `LICENSE` (proprietary, all rights reserved) and `THIRD_PARTY_NOTICES.md` at the repo root.

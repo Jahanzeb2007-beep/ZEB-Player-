@@ -7,7 +7,7 @@ import 'legal_document_view.dart';
 class TermsOfUseScreen extends StatelessWidget {
   const TermsOfUseScreen({super.key});
 
-  static const String lastUpdated = '2026-12-04';
+  static const String lastUpdated = '2026-12-05';
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +53,7 @@ const Map<String, _Terms> _terms = <String, _Terms>{
     ),
     (
       'Fair use',
-      'Please do not copy, resell or re-publish the app under another name, and do not use it for anything illegal. Open-source parts inside the app stay under their own licenses, which are listed in Settings > About > Open-source libraries.',
+      'Please do not copy, resell or re-publish the app under another name, and do not use it for anything illegal. Open-source parts inside the app stay under their own licenses, which are listed in Settings > About > Open-source libraries. Nothing in these terms limits your rights under those licenses; for the libraries under the GNU LGPL this includes replacing them with a modified version and reverse engineering needed to debug such changes.',
     ),
     (
       'No warranty',
@@ -87,7 +87,7 @@ const Map<String, _Terms> _terms = <String, _Terms>{
     ),
     (
       'منصفانہ استعمال',
-      'براہِ کرم ایپ کی نقل، دوبارہ فروخت یا کسی دوسرے نام سے اشاعت نہ کریں اور اسے کسی غیر قانونی کام کے لیے استعمال نہ کریں۔ ایپ میں شامل اوپن سورس حصے اپنے اپنے لائسنس کے تحت ہیں جو سیٹنگز > ہمارے بارے میں > اوپن سورس لائبریریاں میں درج ہیں۔',
+      'براہِ کرم ایپ کی نقل، دوبارہ فروخت یا کسی دوسرے نام سے اشاعت نہ کریں اور اسے کسی غیر قانونی کام کے لیے استعمال نہ کریں۔ ایپ میں شامل اوپن سورس حصے اپنے اپنے لائسنس کے تحت ہیں جو سیٹنگز > ہمارے بارے میں > اوپن سورس لائبریریاں میں درج ہیں۔ یہ شرائط ان لائسنسوں کے تحت آپ کے حقوق کو محدود نہیں کرتیں؛ GNU LGPL والی لائبریریوں کے لیے ان حقوق میں انہیں ترمیم شدہ ورژن سے بدلنا اور ایسی تبدیلیوں کی خرابی دور کرنے کے لیے ریورس انجینئرنگ شامل ہے۔',
     ),
     (
       'کوئی ضمانت نہیں',
@@ -121,7 +121,7 @@ const Map<String, _Terms> _terms = <String, _Terms>{
     ),
     (
       'उचित उपयोग',
-      'कृपया ऐप की नक़ल, दोबारा बिक्री या किसी और नाम से प्रकाशन न करें और इसे किसी ग़ैर-क़ानूनी काम में इस्तेमाल न करें। ऐप में शामिल ओपन-सोर्स हिस्से अपने-अपने लाइसेंस के तहत हैं, जो सेटिंग्स > About > ओपन-सोर्स लाइब्रेरी में दिए हैं।',
+      'कृपया ऐप की नक़ल, दोबारा बिक्री या किसी और नाम से प्रकाशन न करें और इसे किसी ग़ैर-क़ानूनी काम में इस्तेमाल न करें। ऐप में शामिल ओपन-सोर्स हिस्से अपने-अपने लाइसेंस के तहत हैं, जो सेटिंग्स > About > ओपन-सोर्स लाइब्रेरी में दिए हैं। ये शर्तें उन लाइसेंसों के तहत आपके अधिकार सीमित नहीं करतीं; GNU LGPL वाली लाइब्रेरी के लिए इनमें उन्हें बदले हुए वर्ज़न से बदलना और ऐसे बदलावों की खामी दूर करने के लिए रिवर्स इंजीनियरिंग शामिल है।',
     ),
     (
       'कोई वारंटी नहीं',

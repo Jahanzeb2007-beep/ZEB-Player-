@@ -23,3 +23,5 @@ key.properties
 
 # Built in CI by tool/build_ffmpeg_ext.sh (own FFmpeg decoders) - never commit
 /third_party/zebffmpeg/
+# LGPL libVLC, downloaded by tool/libvlc_lgpl_setup.py - never commit
+/third_party/libvlc-lgpl/

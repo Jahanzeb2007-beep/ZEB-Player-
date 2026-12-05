@@ -11,10 +11,10 @@ THIRD-PARTY COMPONENTS
 ZEB Player contains third-party software (for example FFmpeg, libVLC, libmpv, AndroidX Media3
 and Flutter packages). Each of those components stays under its own licence, listed in
 THIRD_PARTY_NOTICES.md and in the app under Settings > "Open source licenses". Nothing in this
-file limits your rights under those licences. In particular, the libraries that are licensed
-under the GNU LGPL are shipped as separate shared libraries (.so files) and may be replaced by
-the user with a modified version of the same library, and reverse engineering of those libraries
-for that purpose is not forbidden by this licence.
+file limits your rights under those licences, and where this file and such a licence differ, the
+component's licence applies to that component. In particular, for the parts licensed under the
+GNU LGPL you may modify them, replace them in the app package with your modified version for your
+own use, and reverse engineer the app as far as needed to debug those modifications.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE
 COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM ITS USE.

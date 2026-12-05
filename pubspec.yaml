@@ -53,3 +53,5 @@ flutter:
     - assets/branding/zeb_logo_1024.png
     # Live channels: bundled copy of live_now.json, shown only when offline on the very first start.
     - assets/live/live_fallback.json
+    # Full licence texts shown in the in-app licence page.
+    - assets/licenses/

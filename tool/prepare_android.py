@@ -37,6 +37,9 @@ APP_ID = "com.zeb.player"
 MIN_SDK = 21          # May need to rise if a plugin requires more (the build will say so).
 # ZEB_ABIS (comma separated) is only for the free emulator test build, e.g. ZEB_ABIS=x86_64. Normal builds: arm only.
 ABIS = [a.strip() for a in os.environ.get("ZEB_ABIS", "armeabi-v7a,arm64-v8a").split(",") if a.strip()]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import libvlc_lgpl_setup  # noqa: E402
+
 MARKER = "// ZEB-PATCHED"
 DEPS_BEGIN = "// ZEB-DEPS-BEGIN"
 DEPS_END = "// ZEB-DEPS-END"
@@ -336,6 +339,7 @@ def main():
     patch_settings(ff)
     patch_dependencies(extras, ff)
     patch_gradle_properties()
+    libvlc_lgpl_setup.apply(ANDROID, libvlc_lgpl_setup.fetch())
     run_codegen()
     print("\nAndroid project is ready. Next: flutter pub get && flutter build apk --debug")
 

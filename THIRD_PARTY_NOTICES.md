@@ -1,43 +1,33 @@
 # Third-party notices - ZEB Player
 
 ZEB Player's own code is proprietary (see `LICENSE`). It uses the open-source components below.
-The complete licence text of every Flutter / Dart package is shown inside the app under
-**Settings > Open source licenses** (Flutter builds that page from the real packages).
+The app shows these notices and the licence texts under **Settings > Open source licenses**.
 This file is a technical summary, not legal advice.
 
-## Libraries under the GNU LGPL (used as separate, replaceable shared libraries)
+## GNU LGPL libraries
 
-| Component | Licence | Where to get the source and the licence text |
+| Component | Licence | Source |
 |---|---|---|
-| FFmpeg (libavcodec, libavformat, libavutil ...) - ZEB's own audio-decoder build and the one used by media_kit | LGPL-2.1 or later | https://ffmpeg.org |
-| libVLC (via flutter_vlc_player) | LGPL-2.1 or later | https://www.videolan.org |
-| libmpv (via media_kit) | LGPL-2.1 or later (LGPL configuration) | https://mpv.io and https://github.com/media-kit/media-kit |
+| libVLC 3.7.0, ZEB's LGPL-only build (via flutter_vlc_player) | LGPL-3.0-or-later (as a whole) | Release page below |
+| FFmpeg inside ZEB's audio decoders (`libffmpegJNI.so`, linked statically) | LGPL-2.1-or-later | Release page below (source + rebuild kit) |
+| FFmpeg and libmpv from media_kit | LGPL | https://github.com/media-kit/libmpv-android-video-build |
 
-How these libraries are used, as the LGPL asks:
-- They are separate shared libraries inside the app package (`lib/<cpu>/libvlc.so`, `libmpv.so`,
-  `libav*.so`), not compiled into ZEB Player's own code.
-- A user may replace any of them with a modified build of the same library.
-- `LICENSE` does not forbid reverse engineering of these libraries for that purpose.
-- The source of each library is available from the addresses in the table.
+Release page: https://github.com/Jahanzeb2007-beep/zeb-player-info/releases/tag/libvlc-lgpl-3.7.0-zeb1
 
-## Apache-2.0
+Licence texts: `assets/licenses/`. ZEB Player's own code is not part of any of these libraries.
 
-AndroidX Media3 / ExoPlayer (https://github.com/androidx/media), Google ML Kit face detection
-(used offline for the optional Sleep-Smart eye check; ML Kit's own terms apply).
+## Attribution
 
-## Other
+* Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.
+* This software is based in part on the work of the Independent JPEG Group.
+* SQLCipher, Copyright (c) Zetetic LLC (BSD-style licence, `assets/licenses/SQLCipher.txt`).
+* AndroidX Media3 / ExoPlayer: Apache-2.0.
+* Google ML Kit face detection: proprietary, Google's ML Kit Terms apply. It sends technical data to Google (see the Privacy Policy).
+* Flutter and the Dart packages in `pubspec.yaml`: their own licences, listed in the app.
+* YouTube videos play in YouTube's embedded player under the YouTube Terms of Service.
 
-Flutter and the Dart packages listed in `pubspec.yaml` are under their own permissive licences
-(BSD, MIT or Apache-2.0); their texts are in the in-app licence page.
-YouTube videos are played in YouTube's own embedded player and stay under the YouTube Terms of
-Service (https://www.youtube.com/t/terms).
+## Before every release
 
-## Open check before release
-
-The libVLC build that flutter_vlc_player brings may contain GPL-only codec parts. Before every
-release run, on the built APK:
-
-    unzip -p app-release.apk lib/arm64-v8a/libvlc.so | strings | grep -m5 -i -e "--enable-gpl" -e x264 -e liba52 -e libdca
-
-If this prints anything, libVLC must be replaced (or removed) because ZEB Player's source is
-kept private and may not be combined with GPL code.
+1. The release page above exists and belongs to the libVLC that is inside the APK.
+2. The ULTIMATE RELEASE GATE reports no GPL text (`--enable-gpl`, x264, x265) in any `.so`.
+3. If `media_kit_libs_video` changed version, check its libraries again and keep a copy of its source.

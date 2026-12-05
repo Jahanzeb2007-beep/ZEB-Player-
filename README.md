@@ -1,7 +1,7 @@
 # ZEB Player
 
 A free, private, offline-first Android media player (Flutter).
-No ads, no accounts, no analytics. Package name: `com.zeb.player`.
+No ads, no accounts, no analytics code of our own (Google ML Kit, used for the optional eye check, sends technical data to Google). Package name: `com.zeb.player`.
 
 **Status: Part 4B** (3 Drift databases, 96 languages, on top of 4A) (ZebEngine router, auto engine, own FFmpeg engine, power tuning,
 Audio Studio, subtitles, gestures). IjkPlayer and Vitamio were removed in 4A.

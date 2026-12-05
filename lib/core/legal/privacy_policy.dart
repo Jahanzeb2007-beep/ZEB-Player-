@@ -10,7 +10,7 @@ import 'legal_document_view.dart';
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
-  static const String lastUpdated = '2026-12-04';
+  static const String lastUpdated = '2026-12-05';
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +40,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'In short',
-      'ZEB Player is a free media player. It has no ads, no account, no sign-in and no analytics or tracking. Your videos, settings and private files stay on your phone. Nothing is uploaded to the developer.',
+      'ZEB Player is a free media player. It has no ads, no account, no sign-in, and no analytics or tracking code of its own. One Google component, ML Kit (see “Camera eye check”), sends technical data to Google. Your videos, settings and private files stay on your phone. Nothing is uploaded to the developer.',
     ),
     (
       'What the app stores on your phone',
@@ -49,6 +49,10 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     (
       'Permissions',
       'Video access (or storage access on older Android) lets the app list the videos on your phone and play them. On the first-run pages the app also asks, optionally, for “Allow access to manage all files” (Android 11 and newer) so it can find videos in unusual folders. You can say no, or turn it off later in Android settings; it is never used to upload anything. If you insert an SD card, the app asks whether to add it to your library. Notifications are used only to show the “playing” controls when background playback is on. Biometrics are optional and only unlock the Vault on your device; the app never receives your fingerprint or face data. Internet is used when you open an online video link or a YouTube page yourself, and for the update check described below. The microphone is asked for only if you switch on the optional microphone signal of Sleep-Smart Playback, or Noise-Adaptive Audio (Settings > Advanced). It is used only inside the app while a video is playing, measures loudness only, and nothing is recorded, saved or sent anywhere. Mood-Sync Edge Glow needs no permission: it only reads the colours of the video picture inside the app, on your phone.',
+    ),
+    (
+      'Camera eye check (Google ML Kit)',
+      'The camera is asked for only if you switch on the optional eye check of Sleep-Smart Playback. Pictures are processed on your phone by Google ML Kit and are not saved or uploaded. ML Kit itself sends Google technical data for diagnostics and usage analytics, such as device model, Android version, app package name and version, a per-installation identifier, performance figures and error codes. Details: https://developers.google.com/ml-kit/android-data-disclosure',
     ),
     (
       'Update check',
@@ -60,7 +64,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'Sharing',
-      'The developer does not sell, share or collect your personal data. The app does not contain advertising or analytics code.',
+      'The developer does not sell or collect your personal data. The app contains no advertising code. The only third-party component that reports technical data is Google ML Kit, described under “Camera eye check”.',
     ),
     (
       'Private Vault and Recovery Key',
@@ -86,7 +90,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
   'ur': _Policy('رازداری کی پالیسی', 'آخری تازہ کاری', [
     (
       'خلاصہ',
-      'ZEB Player ایک مفت میڈیا پلیئر ہے۔ اس میں کوئی اشتہار، اکاؤنٹ، سائن اِن، اینالیٹکس یا ٹریکنگ نہیں ہے۔ آپ کی ویڈیوز، سیٹنگز اور نجی فائلیں آپ کے فون ہی میں رہتی ہیں۔ ڈویلپر کو کچھ اپلوڈ نہیں ہوتا۔',
+      'ZEB Player ایک مفت میڈیا پلیئر ہے۔ اس میں کوئی اشتہار، اکاؤنٹ یا سائن اِن نہیں، اور اس کا اپنا کوئی اینالیٹکس یا ٹریکنگ کوڈ نہیں۔ گوگل کا ایک جزو ML Kit (دیکھیں “کیمرے سے آنکھوں کی جانچ”) گوگل کو تکنیکی ڈیٹا بھیجتا ہے۔ آپ کی ویڈیوز، سیٹنگز اور نجی فائلیں آپ کے فون ہی میں رہتی ہیں۔ ڈویلپر کو کچھ اپلوڈ نہیں ہوتا۔',
     ),
     (
       'ایپ آپ کے فون پر کیا محفوظ کرتی ہے',
@@ -95,6 +99,10 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     (
       'اجازتیں',
       'ویڈیو تک رسائی (پرانے اینڈرائیڈ پر اسٹوریج کی رسائی) سے ایپ آپ کے فون کی ویڈیوز کی فہرست بناتی اور انہیں چلاتی ہے۔ نوٹیفکیشن صرف تب استعمال ہوتے ہیں جب بیک گراؤنڈ پلے آن ہو۔ بایومیٹرکس اختیاری ہیں اور صرف آپ کے فون پر والٹ کھولتے ہیں؛ ایپ کو آپ کی انگلی یا چہرے کا ڈیٹا کبھی نہیں ملتا۔ انٹرنیٹ تب استعمال ہوتا ہے جب آپ خود کوئی آن لائن ویڈیو لنک یا YouTube صفحہ کھولیں، اور نیچے بیان کی گئی اپڈیٹ کی جانچ کے لیے۔',
+    ),
+    (
+      'کیمرے سے آنکھوں کی جانچ (Google ML Kit)',
+      'کیمرے کی اجازت صرف تب مانگی جاتی ہے جب آپ Sleep-Smart Playback کی اختیاری آنکھوں کی جانچ آن کریں۔ تصویریں آپ کے فون پر ہی Google ML Kit سے پرکھی جاتی ہیں اور نہ محفوظ ہوتی ہیں نہ اپلوڈ۔ ML Kit خود تشخیص اور استعمال کے تجزیے کے لیے گوگل کو تکنیکی ڈیٹا بھیجتا ہے، جیسے فون کا ماڈل، اینڈرائیڈ ورژن، ایپ کا پیکیج نام اور ورژن، ہر انسٹالیشن کی شناخت، کارکردگی کے اعداد اور ایرر کوڈ۔ تفصیل: https://developers.google.com/ml-kit/android-data-disclosure',
     ),
     (
       'اپڈیٹ کی جانچ',
@@ -106,7 +114,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'شیئرنگ',
-      'ڈویلپر آپ کا ذاتی ڈیٹا نہ بیچتا ہے، نہ شیئر کرتا ہے اور نہ جمع کرتا ہے۔ ایپ میں اشتہارات یا اینالیٹکس کا کوئی کوڈ نہیں ہے۔',
+      'ڈویلپر آپ کا ذاتی ڈیٹا نہ بیچتا ہے اور نہ جمع کرتا ہے۔ ایپ میں اشتہارات کا کوئی کوڈ نہیں۔ تکنیکی ڈیٹا بھیجنے والا واحد بیرونی جزو Google ML Kit ہے، جس کی تفصیل “کیمرے سے آنکھوں کی جانچ” میں ہے۔',
     ),
     (
       'پرائیویٹ والٹ اور ریکوری کی',
@@ -132,7 +140,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
   'hi': _Policy('गोपनीयता नीति', 'अंतिम अपडेट', [
     (
       'संक्षेप में',
-      'ZEB Player एक मुफ़्त मीडिया प्लेयर है। इसमें कोई विज्ञापन, अकाउंट, साइन-इन, एनालिटिक्स या ट्रैकिंग नहीं है। आपके वीडियो, सेटिंग्स और निजी फ़ाइलें आपके फ़ोन में ही रहती हैं। डेवलपर को कुछ अपलोड नहीं होता।',
+      'ZEB Player एक मुफ़्त मीडिया प्लेयर है। इसमें कोई विज्ञापन, अकाउंट या साइन-इन नहीं, और इसका अपना कोई एनालिटिक्स या ट्रैकिंग कोड नहीं है। गूगल का एक घटक ML Kit (देखें “कैमरे से आँखों की जाँच”) गूगल को तकनीकी डेटा भेजता है। आपके वीडियो, सेटिंग्स और निजी फ़ाइलें आपके फ़ोन में ही रहती हैं। डेवलपर को कुछ अपलोड नहीं होता।',
     ),
     (
       'ऐप आपके फ़ोन पर क्या सेव करता है',
@@ -141,6 +149,10 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     (
       'अनुमतियाँ',
       'वीडियो एक्सेस (पुराने एंड्रॉइड पर स्टोरेज एक्सेस) से ऐप आपके फ़ोन के वीडियो की सूची बनाता और उन्हें चलाता है। नोटिफ़िकेशन सिर्फ़ तब इस्तेमाल होते हैं जब बैकग्राउंड प्ले चालू हो। बायोमेट्रिक वैकल्पिक है और सिर्फ़ आपके फ़ोन पर वॉल्ट खोलता है; ऐप को आपकी उँगली या चेहरे का डेटा कभी नहीं मिलता। इंटरनेट तब इस्तेमाल होता है जब आप ख़ुद कोई ऑनलाइन वीडियो लिंक या YouTube पेज खोलें, और नीचे बताई गई अपडेट की जाँच के लिए।',
+    ),
+    (
+      'कैमरे से आँखों की जाँच (Google ML Kit)',
+      'कैमरे की अनुमति सिर्फ़ तब माँगी जाती है जब आप Sleep-Smart Playback की वैकल्पिक आँखों की जाँच चालू करें। तस्वीरें आपके फ़ोन पर ही Google ML Kit से परखी जाती हैं और न सेव होती हैं, न अपलोड। ML Kit ख़ुद जाँच-पड़ताल और उपयोग विश्लेषण के लिए गूगल को तकनीकी डेटा भेजता है, जैसे फ़ोन का मॉडल, एंड्रॉइड वर्ज़न, ऐप का पैकेज नाम और वर्ज़न, हर इंस्टॉलेशन की पहचान, प्रदर्शन के आँकड़े और एरर कोड। विवरण: https://developers.google.com/ml-kit/android-data-disclosure',
     ),
     (
       'अपडेट की जाँच',
@@ -152,7 +164,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'साझा करना',
-      'डेवलपर आपका निजी डेटा न बेचता है, न साझा करता है और न इकट्ठा करता है। ऐप में विज्ञापन या एनालिटिक्स का कोई कोड नहीं है।',
+      'डेवलपर आपका निजी डेटा न बेचता है और न इकट्ठा करता है। ऐप में विज्ञापन का कोई कोड नहीं है। तकनीकी डेटा भेजने वाला अकेला बाहरी घटक Google ML Kit है, जिसका विवरण “कैमरे से आँखों की जाँच” में है।',
     ),
     (
       'प्राइवेट वॉल्ट और रिकवरी की',
