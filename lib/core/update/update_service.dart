@@ -105,6 +105,7 @@ class ZebUpdateService extends ChangeNotifier {
       final PackageInfo p = await PackageInfo.fromPlatform();
       installedName = p.version;
       installedBuild = int.tryParse(p.buildNumber) ?? 0;
+      await _cleanOldApks();
     } on Object catch (caught) {
       ignoredError('update_service.loadInstalled', caught);
     }
@@ -152,10 +153,40 @@ class ZebUpdateService extends ChangeNotifier {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on TimeoutException {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
+    } on HandshakeException {
+      _set(ZebUpdateState.error, e: ZebUpdateError.network);
+    } on HttpException {
+      _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on Object catch (_) {
       _set(ZebUpdateState.error, e: ZebUpdateError.failed);
     } finally {
       _busy = false;
+    }
+  }
+
+  /// Deletes downloaded update files that are not needed any more (an APK is 100 MB or more).
+  /// Anything for a build that is already installed, and any half-finished download, goes.
+  Future<void> _cleanOldApks({int? keepBuild}) async {
+    try {
+      final Directory dir = await getTemporaryDirectory();
+      final RegExp name = RegExp(r'^zeb_player_(\d+)\.apk(\.part)?$');
+      await for (final FileSystemEntity e in dir.list()) {
+        if (e is! File) continue;
+        final RegExpMatch? m = name.firstMatch(e.uri.pathSegments.last);
+        if (m == null) continue;
+        final int build = int.tryParse(m.group(1) ?? '') ?? 0;
+        final bool partial = m.group(2) != null;
+        final bool stale = build <= installedBuild;
+        if (stale || (build != keepBuild && keepBuild != null) || partial) {
+          try {
+            await e.delete();
+          } on Object catch (caught) {
+            ignoredError('update_service.cleanOldApks', caught);
+          }
+        }
+      }
+    } on Object catch (caught) {
+      ignoredError('update_service.cleanOldApks', caught);
     }
   }
 
@@ -179,6 +210,7 @@ class ZebUpdateService extends ChangeNotifier {
     if (i == null || _busy) return;
     _busy = true;
     try {
+      await _cleanOldApks(keepBuild: i.buildNumber);
       final File apk = await _apkFile(i);
       bool have = await apk.exists() && await _hashOk(apk, i.sha256);
       if (!have) {
@@ -252,9 +284,16 @@ class ZebUpdateService extends ChangeNotifier {
       } else {
         _set(ZebUpdateState.error, e: ZebUpdateError.failed);
       }
+    } on FileSystemException {
+      // Phone storage full or not writable: this is not a network problem.
+      _set(ZebUpdateState.error, e: ZebUpdateError.failed);
     } on SocketException {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on TimeoutException {
+      _set(ZebUpdateState.error, e: ZebUpdateError.network);
+    } on HandshakeException {
+      _set(ZebUpdateState.error, e: ZebUpdateError.network);
+    } on HttpException {
       _set(ZebUpdateState.error, e: ZebUpdateError.network);
     } on Object catch (_) {
       _set(ZebUpdateState.error, e: ZebUpdateError.failed);

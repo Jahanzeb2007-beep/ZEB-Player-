@@ -33,6 +33,9 @@ class ZebText {
       'badFile':
           'The downloaded file did not pass the safety check, so it was deleted. Please try again.',
       'failed': 'The update did not finish. Please try again.',
+      'installHelpTitle': 'Install help',
+      'installHelpBody':
+          'If Android says “Blocked by Play Protect” or the install is cancelled: tap “More details”, then “Install anyway”. If it asks, allow “Install unknown apps” for ZEB Player. An update installs only when it is signed with the same developer key as the app already on your phone.',
       'tryAgain': 'Try again',
       'later': 'Later',
       'autoCheck': 'Check when the app opens',
@@ -54,7 +57,6 @@ class ZebText {
       'whatItDoes': 'What ZEB Player does',
       'documents': 'Documents',
       'developer': 'Developer',
-      'developerName': 'Muhammad Jahanzeb',
       'groupPlayback': 'Playback',
       'groupPersonal': 'Personalise',
       'groupPrivacy': 'Privacy and security',
@@ -93,6 +95,9 @@ class ZebText {
       'badFile':
           'ڈاؤنلوڈ کی ہوئی فائل حفاظتی جانچ میں پوری نہیں اتری، اس لیے مٹا دی گئی۔ براہِ کرم دوبارہ کوشش کریں۔',
       'failed': 'اپڈیٹ مکمل نہیں ہوئی۔ براہِ کرم دوبارہ کوشش کریں۔',
+      'installHelpTitle': 'انسٹال میں مدد',
+      'installHelpBody':
+          'اگر اینڈرائیڈ “Play Protect نے بلاک کیا” دکھائے یا انسٹال کینسل ہو جائے تو “More details” دبائیں، پھر “Install anyway”۔ اگر اجازت مانگے تو ZEB Player کے لیے “نامعلوم ایپس انسٹال کریں” کی اجازت دیں۔ اپڈیٹ صرف اسی صورت انسٹال ہوتی ہے جب وہ فون پر موجود ایپ والی ہی ڈویلپر کی (سائننگ) سے سائن ہو۔',
       'tryAgain': 'دوبارہ کوشش کریں',
       'later': 'بعد میں',
       'autoCheck': 'ایپ کھلتے ہی چیک کریں',
@@ -114,7 +119,6 @@ class ZebText {
       'whatItDoes': 'ZEB Player کیا کرتا ہے',
       'documents': 'دستاویزات',
       'developer': 'ڈویلپر',
-      'developerName': 'محمد جہانزیب',
       'groupPlayback': 'پلے بیک',
       'groupPersonal': 'اپنی پسند',
       'groupPrivacy': 'رازداری اور حفاظت',
@@ -151,6 +155,9 @@ class ZebText {
       'badFile':
           'डाउनलोड की गई फ़ाइल सुरक्षा जाँच में पूरी नहीं उतरी, इसलिए हटा दी गई। कृपया दोबारा कोशिश करें।',
       'failed': 'अपडेट पूरा नहीं हुआ। कृपया दोबारा कोशिश करें।',
+      'installHelpTitle': 'इंस्टॉल में मदद',
+      'installHelpBody':
+          'अगर एंड्रॉइड “Play Protect ने ब्लॉक किया” दिखाए या इंस्टॉल कैंसिल हो जाए तो “More details” दबाएँ, फिर “Install anyway”। अगर इजाज़त माँगे तो ZEB Player के लिए “अनजान ऐप्स इंस्टॉल करें” की इजाज़त दें। अपडेट तभी इंस्टॉल होता है जब वह फ़ोन में मौजूद ऐप वाली ही डेवलपर की (साइनिंग) से साइन हो।',
       'tryAgain': 'दोबारा कोशिश करें',
       'later': 'बाद में',
       'autoCheck': 'ऐप खुलते ही जाँचें',
@@ -172,7 +179,6 @@ class ZebText {
       'whatItDoes': 'ZEB Player क्या करता है',
       'documents': 'दस्तावेज़',
       'developer': 'डेवलपर',
-      'developerName': 'मुहम्मद जहांज़ेब',
       'groupPlayback': 'प्लेबैक',
       'groupPersonal': 'अपनी पसंद',
       'groupPrivacy': 'गोपनीयता और सुरक्षा',

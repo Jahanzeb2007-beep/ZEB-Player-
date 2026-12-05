@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'legal_document_view.dart';
+
 /// Privacy Policy of ZEB Player. Written in English, Urdu and Hindi; every other
 /// language shows the English text.
 ///
@@ -14,26 +16,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final code = Localizations.localeOf(context).languageCode;
     final p = _policies[code] ?? _policies['en']!;
-    final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(p.title)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            Text('ZEB Player', style: text.headlineSmall),
-            const SizedBox(height: 4),
-            Text('${p.updated}: $lastUpdated', style: text.bodySmall),
-            const SizedBox(height: 16),
-            for (final s in p.sections) ...[
-              Text(s.$1, style: text.titleMedium),
-              const SizedBox(height: 6),
-              Text(s.$2, style: text.bodyMedium?.copyWith(height: 1.5)),
-              const SizedBox(height: 18),
-            ],
-          ],
-        ),
-      ),
+    return LegalDocumentView(
+      title: p.title,
+      updatedLabel: p.updated,
+      updatedDate: lastUpdated,
+      sections: p.sections,
     );
   }
 }
@@ -95,7 +82,6 @@ const Map<String, _Policy> _policies = <String, _Policy>{
       'Changes',
       'If the app’s behaviour changes, this policy will be updated in the app before the new version is released.',
     ),
-    ('Contact', 'Developer: Muhammad Jahanzeb. YouTube: @movexcinema.'),
   ]),
   'ur': _Policy('رازداری کی پالیسی', 'آخری تازہ کاری', [
     (
@@ -142,7 +128,6 @@ const Map<String, _Policy> _policies = <String, _Policy>{
       'تبدیلیاں',
       'اگر ایپ کا طرزِ عمل بدلا تو نیا ورژن جاری ہونے سے پہلے یہ پالیسی ایپ میں اپ ڈیٹ کر دی جائے گی۔',
     ),
-    ('رابطہ', 'ڈویلپر: Muhammad Jahanzeb۔ YouTube: @movexcinema۔'),
   ]),
   'hi': _Policy('गोपनीयता नीति', 'अंतिम अपडेट', [
     (
@@ -189,6 +174,5 @@ const Map<String, _Policy> _policies = <String, _Policy>{
       'बदलाव',
       'अगर ऐप का व्यवहार बदला तो नया वर्ज़न जारी होने से पहले यह नीति ऐप में अपडेट कर दी जाएगी।',
     ),
-    ('संपर्क', 'डेवलपर: Muhammad Jahanzeb। YouTube: @movexcinema।'),
   ]),
 };

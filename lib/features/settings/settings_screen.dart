@@ -20,7 +20,6 @@ import '../security/biometric_vault_auth.dart';
 import '../security/change_pin_screen.dart';
 import '../security/new_recovery_key_screen.dart';
 import '../security/vault_access.dart';
-import 'engine_tile.dart';
 import 'player_settings.dart';
 
 /// Settings home: a short, clean list of groups. Nothing is open on this page; every group opens
@@ -237,13 +236,6 @@ class _SettingsHeroState extends State<_SettingsHero> {
                       fontSize: 12.5,
                     ),
                   ),
-                  if (widget.settings.showPakistanBadge) ...<Widget>[
-                    const SizedBox(height: 8),
-                    const Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: _OnDarkBadge(),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -455,16 +447,6 @@ class _AppearancePage extends StatelessWidget {
                 ],
                 selected: {settings.themeMode},
                 onSelectionChanged: (s) => settings.setThemeMode(s.first),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Card(
-              child: SwitchListTile(
-                secondary: const PakistanFlag(width: 30),
-                title: Text(ZebText.of(context).t('showPkBadge')),
-                subtitle: Text(ZebText.of(context).t('showPkBadgeSub')),
-                value: settings.showPakistanBadge,
-                onChanged: settings.setShowPakistanBadge,
               ),
             ),
           ],
@@ -835,22 +817,27 @@ class _AboutPageState extends State<_AboutPage> {
                 ),
               ),
             ),
-            item(_SectionLabel(x.t('developer'))),
             item(
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.person_outline_rounded),
-                        title: Text(x.t('developerName')),
-                        subtitle: Text(x.t('madeInPk')),
-                        trailing: const PakistanFlag(width: 28),
+              Padding(
+                padding: const EdgeInsets.only(top: 22, bottom: 4),
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      '© 2026 ZEB Player',
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                      const EngineSettings(),
+                    ),
+                    if (version.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        'v$version',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),

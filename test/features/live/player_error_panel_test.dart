@@ -4,9 +4,12 @@ import 'package:zeb_player/features/live/player_error_panel.dart';
 
 // Tests the error screen on its own. The real YouTube player needs a phone's web view, so the two
 // player pages themselves can only be tried on a device (see docs/LIVE_CHANNELS.md).
+// The phone's supported languages must be listed, otherwise MaterialApp falls back to English
+// and the Hindi test could never see Hindi. The box is tall enough that all buttons are on screen.
 Widget _wrap(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   locale: locale,
-  home: Scaffold(body: SizedBox(width: 400, height: 300, child: child)),
+  supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+  home: Scaffold(body: SizedBox(width: 400, height: 700, child: child)),
 );
 
 void main() {

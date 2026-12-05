@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'legal_document_view.dart';
+
 /// Terms of Use of ZEB Player (English, Urdu, Hindi; every other language shows English).
 /// Keep it true to what the app really does, like the privacy policy.
 class TermsOfUseScreen extends StatelessWidget {
@@ -11,26 +13,11 @@ class TermsOfUseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final String code = Localizations.localeOf(context).languageCode;
     final _Terms p = _terms[code] ?? _terms['en']!;
-    final TextTheme text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(p.title)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: <Widget>[
-            Text('ZEB Player', style: text.headlineSmall),
-            const SizedBox(height: 4),
-            Text('${p.updated}: $lastUpdated', style: text.bodySmall),
-            const SizedBox(height: 16),
-            for (final (String, String) s in p.sections) ...<Widget>[
-              Text(s.$1, style: text.titleMedium),
-              const SizedBox(height: 6),
-              Text(s.$2, style: text.bodyMedium?.copyWith(height: 1.5)),
-              const SizedBox(height: 18),
-            ],
-          ],
-        ),
-      ),
+    return LegalDocumentView(
+      title: p.title,
+      updatedLabel: p.updated,
+      updatedDate: lastUpdated,
+      sections: p.sections,
     );
   }
 }
@@ -76,7 +63,6 @@ const Map<String, _Terms> _terms = <String, _Terms>{
       'Changes',
       'These terms may change when the app changes. The new text will be in the app before the new version is released.',
     ),
-    ('Contact', 'Developer: Muhammad Jahanzeb. YouTube: @movexcinema.'),
   ]),
   'ur': _Terms('استعمال کی شرائط', 'آخری تازہ کاری', <(String, String)>[
     (
@@ -111,7 +97,6 @@ const Map<String, _Terms> _terms = <String, _Terms>{
       'تبدیلیاں',
       'ایپ بدلنے پر یہ شرائط بدل سکتی ہیں۔ نیا ورژن جاری ہونے سے پہلے نیا متن ایپ میں آ جائے گا۔',
     ),
-    ('رابطہ', 'ڈویلپر: Muhammad Jahanzeb۔ YouTube: @movexcinema۔'),
   ]),
   'hi': _Terms('उपयोग की शर्तें', 'अंतिम अपडेट', <(String, String)>[
     (
@@ -146,6 +131,5 @@ const Map<String, _Terms> _terms = <String, _Terms>{
       'बदलाव',
       'ऐप बदलने पर ये शर्तें बदल सकती हैं। नया वर्ज़न जारी होने से पहले नया टेक्स्ट ऐप में आ जाएगा।',
     ),
-    ('संपर्क', 'डेवलपर: Muhammad Jahanzeb। YouTube: @movexcinema।'),
   ]),
 };

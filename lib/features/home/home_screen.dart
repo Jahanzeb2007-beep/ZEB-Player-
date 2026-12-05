@@ -2,7 +2,6 @@ import '../onboarding/onboarding_text.dart';
 import '../onboarding/storage_choices.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/branding/pakistan_badge.dart';
 import '../../core/branding/zeb_logo.dart';
 import '../../core/update/update_ui.dart';
 import '../../core/l10n/app_strings.dart';
@@ -79,18 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: ZebBrand(onSevenTaps: _openOwnerInfo),
-        actions: <Widget>[
-          ListenableBuilder(
-            listenable: widget.settings,
-            builder: (BuildContext context, _) =>
-                widget.settings.showPakistanBadge
-                ? const Padding(
-                    padding: EdgeInsetsDirectional.only(end: 14),
-                    child: PakistanBadge(compact: true),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
       ),
       body: SafeArea(
         child: IndexedStack(index: _index, children: pages),

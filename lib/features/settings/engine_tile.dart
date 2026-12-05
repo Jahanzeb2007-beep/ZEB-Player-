@@ -25,12 +25,6 @@ class EngineSettings extends StatelessWidget {
           leading: const Icon(Icons.check_circle_outline, size: 18),
           title: Text(k.name),
         ),
-      const ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(Icons.smart_display_outlined),
-        title: Text('YouTube'),
-        subtitle: SelectableText('https://youtube.com/@movexcinema'),
-      ),
     ],
   );
 }
