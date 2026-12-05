@@ -163,8 +163,15 @@ Future<LiveCheckResult> runLiveCheck({
         add(CheckState.warn, 'Robot is alive', 'No generated_at time in the file');
       } else {
         final age = DateTime.now().toUtc().difference(gen.toUtc()).inMinutes;
-        add(age <= maxAgeMinutes ? CheckState.ok : CheckState.fail, 'Robot is alive',
-            'File was written $age min ago (limit $maxAgeMinutes min)${age <= maxAgeMinutes ? '' : ' - the hourly/30-min workflow in the hub repo has stopped or is failing'}');
+        // GitHub does not promise to start scheduled workflows on time (gaps of several hours
+        // happen), so a late file is only a warning. It fails only when the robot has been
+        // silent for a long time (12 hours).
+        const failAfterMinutes = 720;
+        final state = age <= maxAgeMinutes
+            ? CheckState.ok
+            : (age <= failAfterMinutes ? CheckState.warn : CheckState.fail);
+        add(state, 'Robot is alive',
+            'File was written $age min ago (normal limit $maxAgeMinutes min)${age <= maxAgeMinutes ? '' : ' - GitHub ran the hub schedule late, or the workflow in the hub repo has stopped or is failing'}');
       }
 
       // the app's own parser
