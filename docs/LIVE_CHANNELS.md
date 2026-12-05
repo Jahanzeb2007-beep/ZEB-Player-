@@ -38,3 +38,6 @@ ZEB Player کے repo میں **کچھ نہیں** ڈالنا۔ اپنی **zeb-live
 
 ## جو سسٹم ہٹایا گیا
 پرانی IPTV/چینل لسٹ (catalogue، rules، compliance، watcher، 3 JSON فہرستیں) اور ان کے Python ٹولز۔ `tool/clean_removed_features.sh` بلڈ کے وقت انہیں خود ہٹا دیتا ہے۔ تین workflow فائلیں (`streaming-check.yml`، `streaming-fixer.yml`، `streaming-world.yml`) اور `streaming-check.yml.txt` GitHub پر ہاتھ سے delete کریں۔
+
+## جانچ کا workflow
+Actions میں **ZEB Player - LIVE CHANNELS CHECK** چلائیں (فائل `.github/workflows/zeb-live-channels-check.yml`، اسے GitHub پر ہاتھ سے بنانا ہے کیونکہ zip workflow فائلیں نہیں بدلتی)۔ یہ اصل live_now.json ڈاؤن لوڈ کر کے ایپ کے اصل کوڈ سے پڑھتا ہے، روبوٹ کا زندہ ہونا، master کی spelling اور تصویریں دیکھتا ہے، اور آخر میں ✅ OK یا ❌ FAIL دیتا ہے۔ پوری رپورٹ run کے Summary میں اور `live-channels-report` artifact میں ملتی ہے۔
