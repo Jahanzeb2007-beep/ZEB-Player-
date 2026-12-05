@@ -162,15 +162,29 @@ jobs:
       - name: Gradle lint (debug)
         id: lint
         # Lint has abortOnError=false, so a finding never fails this step. It fails only if the lint tool itself
-        # crashes, and that must STOP the release (it is not hidden any more). The full log is saved below, so the
-        # real crash line can be read from the "android-lint-report" artifact.
+        # crashes, and that must STOP the release (it is not hidden). The log of EVERY attempt is saved below
+        # in the "android-lint-report" artifact.
+        #
+        # The crash seen before: ":app:lintReportDebug ... Lint model .../flutter_vlc_player/.../generateDebugUnitTestLintModel
+        # does not exist" -> "Unexpected lint invalid arguments". The old init script switched those plugin test-model tasks off,
+        # but :app's lint still looks for them. So now:
+        #   attempt 1 = plain lint with Jetifier off (the byte-buddy / Java 24 problem that the init script was written for
+        #               came from Jetifier, which is already off here; if that is true, no trick is needed)
+        #   attempt 2 = the old init script, only if attempt 1 fails
         working-directory: android
         run: |
           set -o pipefail
           chmod +x ./gradlew
-          # The plugins' own unit-test / android-test lint models pull in byte-buddy (Java 24 classes), so they are
-          # skipped for every project EXCEPT :app. :app must make its own models: its lint run reads them and fails
-          # with "Lint model ... does not exist" when they are skipped too.
+          LOG="$GITHUB_WORKSPACE/lint-gradle.log"
+          : > "$LOG"
+
+          echo "=== ATTEMPT 1: plain lint (Jetifier off, no init script) ===" | tee -a "$LOG"
+          if ./gradlew --no-daemon --stacktrace -Pandroid.enableJetifier=false :app:lintDebug 2>&1 | tee -a "$LOG"; then
+            echo "Lint finished OK on attempt 1." | tee -a "$LOG"
+            exit 0
+          fi
+
+          echo "=== ATTEMPT 2: skip the plugins' test lint models (old init script) ===" | tee -a "$LOG"
           cat > "$RUNNER_TEMP/zeb-lint.init.gradle" <<'GRADLE'
           allprojects { p ->
             p.tasks.configureEach { t ->
@@ -179,9 +193,6 @@ jobs:
                 t.enabled = false
               }
             }
-            // :app's lint must not look for the plugins' (disabled) test lint models: that was the
-            // "Lint model .../flutter_vlc_player/.../generateDebugUnitTestLintModel does not exist"
-            // -> "Unexpected lint invalid arguments" crash. Main sources are still linted.
             p.afterEvaluate {
               if (p.path == ':app' && p.extensions.findByName('android') != null) {
                 p.extensions.getByName('android').lint.with {
@@ -193,7 +204,7 @@ jobs:
             }
           }
           GRADLE
-          ./gradlew --no-daemon --stacktrace -Pandroid.enableJetifier=false -I "$RUNNER_TEMP/zeb-lint.init.gradle" :app:lintDebug 2>&1 | tee "$GITHUB_WORKSPACE/lint-gradle.log"
+          ./gradlew --no-daemon --stacktrace -Pandroid.enableJetifier=false -I "$RUNNER_TEMP/zeb-lint.init.gradle" :app:lintDebug 2>&1 | tee -a "$LOG"
 
       - name: Upload lint report
         if: always()
