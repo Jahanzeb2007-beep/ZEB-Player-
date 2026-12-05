@@ -66,6 +66,32 @@ Future<bool> _imageOk(String url) async {
   }
 }
 
+/// 'ok' (can be embedded), 'noembed' (owner switched embedding off), 'gone' (removed/private),
+/// or 'unknown' (YouTube did not give a clear answer, e.g. rate limit). Uses YouTube's public
+/// oEmbed endpoint, so no API key is needed. 401 normally means "embedding not allowed".
+Future<String> _embedState(String videoId) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final uri = Uri.https('www.youtube.com', '/oembed', {
+      'url': 'https://www.youtube.com/watch?v=$videoId',
+      'format': 'json',
+    });
+    final req = await client.getUrl(uri).timeout(const Duration(seconds: 12));
+    final res = await req.close().timeout(const Duration(seconds: 12));
+    await res.drain<void>();
+    return switch (res.statusCode) {
+      200 => 'ok',
+      401 || 403 => 'noembed',
+      404 => 'gone',
+      _ => 'unknown',
+    };
+  } on Object catch (_) {
+    return 'unknown';
+  } finally {
+    client.close(force: true);
+  }
+}
+
 String _flag(String iso) => iso.isEmpty ? '\u{1F310}' : LiveGeo.flagEmoji(iso);
 String _cell(String s) => s.replaceAll('|', '/').replaceAll('\n', ' ');
 String _list(Iterable<String> items, {int max = 12}) {
@@ -82,6 +108,7 @@ Future<LiveCheckResult> runLiveCheck({
   String? statusUrl,
   int maxAgeMinutes = 120,
   int thumbSample = 20,
+  int embedSample = 30,
 }) async {
   final checks = <LiveCheck>[];
   void add(CheckState s, String name, String detail) => checks.add(LiveCheck(s, name, detail));
@@ -150,6 +177,10 @@ Future<LiveCheckResult> runLiveCheck({
         } else {
           add(CheckState.ok, 'App reads every entry', 'All $rawCount entries were understood');
         }
+        if (snap.skipped.isNotEmpty) {
+          add(CheckState.warn, 'Skipped entries (not shown to people)',
+              _list(snap.skipped.map((e) => '${e.name} (${e.reason})'), max: 8));
+        }
       } on Object catch (e) {
         add(CheckState.fail, 'App reads every entry', 'The app code crashed on this file: $e');
       }
@@ -181,6 +212,35 @@ Future<LiveCheckResult> runLiveCheck({
       add(CheckState.warn, 'Country flags', 'No flag for: ${_list(unknownCountries)} (shown with a globe). Fix the spelling in master_channels.json if it is a real country');
     } else if (channels.isNotEmpty) {
       add(CheckState.ok, 'Country flags', 'Every country has its flag');
+    }
+  }
+
+  // ---- 2b) kids channels
+  if (live.ok && parsed && channels.isNotEmpty) {
+    final kids = channels.where((c) => c.treatAsKids).toList();
+    final flagged = kids.where((c) => c.madeForKids).length;
+    add(CheckState.ok, 'Kids channels',
+        '${kids.length} kids channel(s) among ${channels.length} ($flagged marked made_for_kids in the file). Kids channels do not auto-play.');
+    final unflagged = kids.where((c) => !c.madeForKids).map((c) => c.name).toList();
+    if (unflagged.isNotEmpty) {
+      add(CheckState.warn, 'Kids flag in file',
+          'In the Kids category but without made_for_kids:true: ${_list(unflagged)}. The app still treats them as kids (no auto-play); let the hub robot write the flag.');
+    }
+  }
+
+  // ---- 2c) can YouTube embed every live video? (oEmbed, no API key)
+  if (embedSample > 0 && channels.isNotEmpty) {
+    final pick = channels.take(embedSample).toList();
+    final states = await Future.wait(pick.map((c) => _embedState(c.videoId)));
+    final noEmbed = <String>[for (var i = 0; i < pick.length; i++) if (states[i] == 'noembed') pick[i].name];
+    final gone = <String>[for (var i = 0; i < pick.length; i++) if (states[i] == 'gone') pick[i].name];
+    final unknown = states.where((e) => e == 'unknown').length;
+    if (noEmbed.isEmpty && gone.isEmpty) {
+      add(CheckState.ok, 'YouTube embedding',
+          '${pick.length - unknown} of ${pick.length} checked videos can be embedded${unknown > 0 ? ' ($unknown gave no clear answer)' : ''}');
+    } else {
+      add(CheckState.warn, 'YouTube embedding',
+          '${noEmbed.length} embedding switched off${noEmbed.isEmpty ? '' : ': ${_list(noEmbed, max: 6)}'}; ${gone.length} removed or private${gone.isEmpty ? '' : ': ${_list(gone, max: 6)}'}. People would see the error screen on these');
     }
   }
 

@@ -118,4 +118,49 @@ void main() {
       expect(LiveSnapshot.parse(null).channels, isEmpty);
     });
   });
+
+  group('kids, switched-off and skipped entries', () {
+    final data = jsonDecode('''
+    {"channels":[
+      {"name":"K1","url":"https://www.youtube.com/@k1","video_id":"KKKKKKKKKKK","category":"kids","made_for_kids":true,"country":"pakistan"},
+      {"name":"K2","url":"https://www.youtube.com/@k2","video_id":"LLLLLLLLLLL","category":"cartoons","country":"india"},
+      {"name":"N1","url":"https://www.youtube.com/@n1","video_id":"NNNNNNNNNNN","category":"news","made_for_kids":"false"},
+      {"name":"Off","url":"https://www.youtube.com/@off","video_id":"OOOOOOOOOOO","enabled":false},
+      {"name":"Off2","url":"https://www.youtube.com/@off2","video_id":"PPPPPPPPPPP","active":"false"},
+      {"name":"HandleOnly","url":"https://www.youtube.com/@handle"},
+      {"name":"Twin","url":"https://www.youtube.com/@twin","video_id":"KKKKKKKKKKK"}
+    ]}''');
+    final snap = LiveSnapshot.parse(data);
+
+    test('made_for_kids flag is read; the Kids category counts as kids too', () {
+      final k1 = snap.channels.firstWhere((c) => c.name == 'K1');
+      final k2 = snap.channels.firstWhere((c) => c.name == 'K2');
+      final n1 = snap.channels.firstWhere((c) => c.name == 'N1');
+      expect(k1.madeForKids, isTrue);
+      expect(k1.treatAsKids, isTrue);
+      expect(k2.madeForKids, isFalse);
+      expect(k2.treatAsKids, isTrue); // category kids, flag missing
+      expect(n1.madeForKids, isFalse); // the text "false" is false
+      expect(n1.treatAsKids, isFalse);
+    });
+
+    test('switched-off entries are not shown', () {
+      final names = snap.channels.map((c) => c.name).toSet();
+      expect(names, {'K1', 'K2', 'N1'});
+    });
+
+    test('nothing is dropped silently: every skipped entry has a reason', () {
+      final byName = {for (final e in snap.skipped) e.name: e.reason};
+      expect(byName.keys.toSet(), {'Off', 'Off2', 'HandleOnly', 'Twin'});
+      expect(byName['Off'], contains('switched off'));
+      expect(byName['HandleOnly'], contains('no YouTube video id'));
+      expect(byName['Twin'], contains('twice'));
+    });
+
+    test('an empty list is a normal, working result (zero live channels)', () {
+      final empty = LiveSnapshot.parse(jsonDecode('{"channels":[]}'));
+      expect(empty.channels, isEmpty);
+      expect(empty.skipped, isEmpty);
+    });
+  });
 }

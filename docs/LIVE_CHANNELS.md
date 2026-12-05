@@ -41,3 +41,12 @@ ZEB Player کے repo میں **کچھ نہیں** ڈالنا۔ اپنی **zeb-live
 
 ## جانچ کا workflow
 Actions میں **ZEB Player - LIVE CHANNELS CHECK** چلائیں (فائل `.github/workflows/zeb-live-channels-check.yml`، اسے GitHub پر ہاتھ سے بنانا ہے کیونکہ zip workflow فائلیں نہیں بدلتی)۔ یہ اصل live_now.json ڈاؤن لوڈ کر کے ایپ کے اصل کوڈ سے پڑھتا ہے، روبوٹ کا زندہ ہونا، master کی spelling اور تصویریں دیکھتا ہے، اور آخر میں ✅ OK یا ❌ FAIL دیتا ہے۔ پوری رپورٹ run کے Summary میں اور `live-channels-report` artifact میں ملتی ہے۔
+
+## Kids चैनल और YouTube error (नया)
+- **Kids चैनल** master में आम चैनल की तरह डालें (`"category": "kids"`)। hub का robot चाहे तो live_now.json में `"made_for_kids": true` लिख सकता है। ऐसे चैनल और Kids कैटेगरी के सारे चैनल ऐप में **अपने-आप शुरू नहीं होते**, यूज़र को play दबाना पड़ता है। (YouTube की Made for Kids नीति आप एक बार ख़ुद पढ़ लें।)
+- **बंद चैनल**: live_now.json की किसी entry में `"enabled": false` (या `active: false`, `off: true`) हो तो ऐप उसे नहीं दिखाता। असल में तय robot करता है कि क्या live_now.json में जाए।
+- **Error screen**: अगर YouTube वीडियो न चलाए (embed बंद, उम्र की पाबंदी, हटा हुआ), तो प्लेयर पर साफ़ संदेश आता है, साथ में "दोबारा कोशिश", "अगला लाइव चैनल" और "YouTube लिंक कॉपी" बटन।
+- **ख़ाली स्क्रीन के दो मतलब अब अलग हैं**: "अभी कोई चैनल लाइव नहीं" (सूची मिली, live 0) और "चैनल की सूची लोड नहीं हो सकी" (इंटरनेट/फ़ाइल की दिक्कत)।
+- **छूटी हुई entries**: जिस entry में सिर्फ़ @handle या channel लिंक हो और video_id न हो, ऐप उसे नहीं दिखा सकता। अब LIVE CHANNELS CHECK की रिपोर्ट में उनके नाम और वजह लिखी आती है।
+- **LIVE CHANNELS CHECK** में नए जाँच-बिंदु: Kids चैनलों की गिनती, छूटी entries, और YouTube oEmbed से जाँच कि live वीडियो embed हो सकते हैं या नहीं।
+- Player पेज (`live_player_page.dart`, `youtube_embed_page.dart`) असली वेब-व्यू माँगते हैं, इसलिए उनकी जाँच सिर्फ़ असली फ़ोन पर हो सकती है।

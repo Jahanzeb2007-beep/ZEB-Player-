@@ -107,6 +107,16 @@ class StreamingStrings {
       'openError': 'This channel could not be opened.',
       'channelsCount': '{n} channels',
       'watchingIn': 'ZEB Live',
+      'playerErrTitle': 'This video could not be played here',
+      'playerErrBody':
+          'The owner may have switched off playing outside YouTube, the video may be removed or private, or it may have an age limit.',
+      'retry': 'Try again',
+      'nextChannel': 'Next live channel',
+      'copyLink': 'Copy YouTube link',
+      'linkCopied': 'Link copied. Open it in YouTube.',
+      'loadFailTitle': 'The channel list could not be loaded',
+      'loadFailBody':
+          'Check your internet and tap Refresh. This is not the same as "nothing is live".',
     },
     'ur': {
       'title': 'سٹریم نیٹ ورک',
@@ -190,6 +200,16 @@ class StreamingStrings {
       'openError': 'یہ چینل نہیں کھل سکا۔',
       'channelsCount': '{n} چینلز',
       'watchingIn': 'ZEB لائیو',
+      'playerErrTitle': 'یہ ویڈیو یہاں نہیں چل سکی',
+      'playerErrBody':
+          'ہو سکتا ہے مالک نے YouTube کے باہر چلانا بند کیا ہو، ویڈیو ہٹ گئی ہو یا پرائیویٹ ہو، یا اس پر عمر کی پابندی ہو۔',
+      'retry': 'دوبارہ کوشش کریں',
+      'nextChannel': 'اگلا لائیو چینل',
+      'copyLink': 'YouTube لنک کاپی کریں',
+      'linkCopied': 'لنک کاپی ہو گیا۔ YouTube میں کھولیں۔',
+      'loadFailTitle': 'چینلز کی فہرست لوڈ نہیں ہو سکی',
+      'loadFailBody':
+          'انٹرنیٹ چیک کریں اور ریفریش دبائیں۔ یہ "ابھی کچھ لائیو نہیں" سے الگ بات ہے۔',
     },
     'hi': {
       'title': 'स्ट्रीम नेटवर्क',
@@ -273,6 +293,16 @@ class StreamingStrings {
       'openError': 'यह चैनल नहीं खुल सका।',
       'channelsCount': '{n} चैनल',
       'watchingIn': 'ZEB लाइव',
+      'playerErrTitle': 'यह वीडियो यहाँ नहीं चल सका',
+      'playerErrBody':
+          'हो सकता है मालिक ने YouTube के बाहर चलाना बंद किया हो, वीडियो हट गया हो या प्राइवेट हो, या उस पर उम्र की पाबंदी हो।',
+      'retry': 'दोबारा कोशिश करें',
+      'nextChannel': 'अगला लाइव चैनल',
+      'copyLink': 'YouTube लिंक कॉपी करें',
+      'linkCopied': 'लिंक कॉपी हो गया। YouTube में खोलें।',
+      'loadFailTitle': 'चैनल की सूची लोड नहीं हो सकी',
+      'loadFailBody':
+          'इंटरनेट देखें और रीफ़्रेश दबाएँ। यह \"अभी कुछ लाइव नहीं\" से अलग बात है।',
     },
   };
 }

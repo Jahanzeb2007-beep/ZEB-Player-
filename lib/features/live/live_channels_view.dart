@@ -225,8 +225,9 @@ class _LiveChannelsViewState extends State<LiveChannelsView>
           child: _emptyState(
             context,
             s,
-            'emptyTitle',
-            'emptyBody',
+            // Offline with nothing saved is a different problem from "nothing is live".
+            _hub.offline ? 'loadFailTitle' : 'emptyTitle',
+            _hub.offline ? 'loadFailBody' : 'emptyBody',
             showRefresh: true,
           ),
         ),

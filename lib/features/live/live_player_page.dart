@@ -8,6 +8,7 @@ import '../streaming/streaming_strings.dart';
 import 'live_channel.dart';
 import 'live_service.dart';
 import 'live_widgets.dart';
+import 'player_error_panel.dart';
 
 /// Plays a live channel in YouTube's own official player, wrapped in ZEB's own look:
 /// dark screen, LIVE tag, flag, category logo, favourite heart and more channels below.
@@ -41,7 +42,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     super.initState();
     _controller = YoutubePlayerController.fromVideoId(
       videoId: widget.channel.videoId,
-      autoPlay: true,
+      // Kids content never starts by itself: the person taps play.
+      autoPlay: !widget.channel.treatAsKids,
       params: const YoutubePlayerParams(
         showFullscreenButton: true,
         strictRelatedVideos: true,
@@ -54,6 +56,15 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void dispose() {
     unawaited(_controller.close());
     super.dispose();
+  }
+
+  /// The channel the "Next live channel" button plays (null when there is no other one).
+  LiveChannel? get _next {
+    final c = widget.channel;
+    for (final e in widget.related) {
+      if (e.id != c.id) return e;
+    }
+    return null;
   }
 
   void _switchTo(LiveChannel other) {
@@ -121,7 +132,12 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   return ListView(
                     padding: EdgeInsets.zero,
                     children: [
-                      player,
+                      PlayerErrorGuard(
+                        controller: _controller,
+                        player: player,
+                        videoId: c.videoId,
+                        onNext: _next == null ? null : () => _switchTo(_next!),
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 8, 6),
                         child: Row(

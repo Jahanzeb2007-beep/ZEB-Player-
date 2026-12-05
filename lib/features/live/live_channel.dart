@@ -21,6 +21,7 @@ class LiveChannel {
     required this.availableIn,
     required this.showIn,
     required this.hideIn,
+    this.madeForKids = false,
   });
 
   final String id;
@@ -39,6 +40,13 @@ class LiveChannel {
   final double score;
   final String language;
   final Set<String> blockedIn, availableIn, showIn, hideIn;
+
+  /// `made_for_kids: true` in live_now.json (the hub robot reads it from YouTube).
+  final bool madeForKids;
+
+  /// Kids content is never auto-played. Also true for the "Kids" category even when the robot
+  /// did not set the flag, because guessing wrong in that direction is the safe mistake.
+  bool get treatAsKids => madeForKids || category.key == 'kids';
 
   String get flag => iso.isEmpty ? '\u{1F310}' : LiveGeo.flagEmoji(iso);
   String get categoryKey => category.key;
@@ -75,6 +83,18 @@ class LiveChannel {
     return int.tryParse('$v') ?? 0;
   }
 
+  static bool _bool(Object? v) {
+    if (v is bool) return v;
+    final t = '$v'.trim().toLowerCase();
+    return t == 'true' || t == '1' || t == 'yes';
+  }
+
+  /// An entry the hub switched off (`enabled: false`, `active: false` or `off: true`).
+  static bool isSwitchedOff(Map<String, dynamic> m) {
+    bool no(Object? v) => v != null && !_bool(v);
+    return no(m['enabled']) || no(m['active']) || _bool(m['off']);
+  }
+
   static double _double(Object? v) {
     if (v is num) return v.toDouble();
     return double.tryParse('$v') ?? 0;
@@ -85,6 +105,7 @@ class LiveChannel {
     Map<String, dynamic> m, {
     String groupCountry = '',
   }) {
+    if (isSwitchedOff(m)) return null;
     final name = '${m['name'] ?? ''}'.trim();
     final url = '${m['url'] ?? ''}'.trim();
 
@@ -124,6 +145,7 @@ class LiveChannel {
       availableIn: _codes(m['available_in']),
       showIn: _codes(m['show_in']),
       hideIn: _codes(m['hide_in']),
+      madeForKids: _bool(m['made_for_kids'] ?? m['madeForKids']),
     );
   }
 
@@ -143,9 +165,20 @@ class LiveChannel {
   }
 }
 
+/// An entry of `live_now.json` that the app did not show, and why (for the check report and logs).
+class LiveSkip {
+  const LiveSkip(this.name, this.reason);
+  final String name;
+  final String reason;
+}
+
 /// The whole list, read from `live_now.json`.
 class LiveSnapshot {
-  const LiveSnapshot({required this.channels, required this.generatedAt});
+  const LiveSnapshot({
+    required this.channels,
+    required this.generatedAt,
+    this.skipped = const <LiveSkip>[],
+  });
 
   static const LiveSnapshot empty = LiveSnapshot(
     channels: [],
@@ -155,18 +188,34 @@ class LiveSnapshot {
   final List<LiveChannel> channels;
   final DateTime? generatedAt;
 
+  /// Entries that were left out. Nothing is hidden silently any more.
+  final List<LiveSkip> skipped;
+
   /// Reads both shapes: `{"countries":[{"country":..,"channels":[..]}]}` and `{"channels":[..]}`.
   /// Never throws: a broken entry is skipped, a broken file gives an empty list.
   static LiveSnapshot parse(Object? decoded) {
     final out = <LiveChannel>[];
+    final skipped = <LiveSkip>[];
     final seen = <String>{};
     void add(Object? raw, String group) {
       if (raw is! Map) return;
-      final c = LiveChannel.fromJson(
-        Map<String, dynamic>.from(raw),
-        groupCountry: group,
-      );
-      if (c != null && seen.add(c.id)) out.add(c);
+      final m = Map<String, dynamic>.from(raw);
+      final label = '${m['name'] ?? m['url'] ?? '?'}'.trim();
+      final c = LiveChannel.fromJson(m, groupCountry: group);
+      if (c == null) {
+        skipped.add(
+          LiveSkip(
+            label,
+            LiveChannel.isSwitchedOff(m)
+                ? 'switched off in the file (enabled/active false)'
+                : 'no YouTube video id (only a channel or handle link)',
+          ),
+        );
+      } else if (seen.add(c.id)) {
+        out.add(c);
+      } else {
+        skipped.add(LiveSkip(label, 'same video appears twice'));
+      }
     }
 
     DateTime? when;
@@ -196,6 +245,6 @@ class LiveSnapshot {
       final c = a.countryName.compareTo(b.countryName);
       return c != 0 ? c : b.score.compareTo(a.score);
     });
-    return LiveSnapshot(channels: out, generatedAt: when);
+    return LiveSnapshot(channels: out, generatedAt: when, skipped: skipped);
   }
 }

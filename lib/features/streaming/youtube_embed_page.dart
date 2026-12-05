@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/theme/zeb_theme.dart';
+import '../live/player_error_panel.dart';
 
 /// YouTube links play in YouTube's own official player, inside a ZEB screen. ZEB never
 /// extracts or downloads the video stream, which keeps this within YouTube's terms.
@@ -58,7 +59,14 @@ class _YoutubeEmbedPageState extends State<YoutubeEmbedPage> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              body: Align(alignment: Alignment.topCenter, child: player),
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: PlayerErrorGuard(
+                  controller: _controller,
+                  player: player,
+                  videoId: widget.videoId,
+                ),
+              ),
             ),
           );
         },
