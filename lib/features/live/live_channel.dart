@@ -48,6 +48,28 @@ class LiveChannel {
   /// did not set the flag, because guessing wrong in that direction is the safe mistake.
   bool get treatAsKids => madeForKids || category.key == 'kids';
 
+  /// Same channel, marked as made for kids (so it never auto-plays).
+  LiveChannel withMadeForKids() => LiveChannel(
+    id: id,
+    name: name,
+    url: url,
+    videoId: videoId,
+    countryName: countryName,
+    countryKey: countryKey,
+    iso: iso,
+    category: category,
+    logo: logo,
+    subscribers: subscribers,
+    verified: verified,
+    score: score,
+    language: language,
+    blockedIn: blockedIn,
+    availableIn: availableIn,
+    showIn: showIn,
+    hideIn: hideIn,
+    madeForKids: true,
+  );
+
   String get flag => iso.isEmpty ? '\u{1F310}' : LiveGeo.flagEmoji(iso);
   String get categoryKey => category.key;
 

@@ -42,8 +42,9 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     super.initState();
     _controller = YoutubePlayerController.fromVideoId(
       videoId: widget.channel.videoId,
-      // Kids content never starts by itself: the person taps play.
-      autoPlay: !widget.channel.treatAsKids,
+      // The video is only loaded here. ZebPlayerFrame starts it once the player is really
+      // visible (and never for kids content: the person taps play).
+      autoPlay: false,
       params: const YoutubePlayerParams(
         showFullscreenButton: true,
         strictRelatedVideos: true,
@@ -136,6 +137,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                         controller: _controller,
                         player: player,
                         videoId: c.videoId,
+                        autoStart: !c.treatAsKids,
                         onNext: _next == null ? null : () => _switchTo(_next!),
                       ),
                       Padding(

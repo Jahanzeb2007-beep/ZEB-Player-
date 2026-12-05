@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../streaming/streaming_strings.dart';
+import '../streaming/zeb_player_frame.dart';
 
 /// The screen shown over the player when YouTube cannot play a video (embedding switched off,
 /// age-restricted, removed, private ...). Before this existed the person only saw YouTube's own
@@ -110,8 +111,9 @@ class PlayerErrorPanel extends StatelessWidget {
   }
 }
 
-/// Puts [PlayerErrorPanel] on top of the player as soon as YouTube reports an error, and
-/// leaves the player alone otherwise.
+/// Shows the player, and when YouTube reports an error shows [PlayerErrorPanel] UNDER it.
+/// Nothing is ever drawn over the player: YouTube's embedded-player rules do not allow an overlay
+/// on the player or its controls.
 class PlayerErrorGuard extends StatelessWidget {
   const PlayerErrorGuard({
     super.key,
@@ -119,6 +121,8 @@ class PlayerErrorGuard extends StatelessWidget {
     required this.player,
     required this.videoId,
     this.onNext,
+    this.autoStart = true,
+    this.blockedReason,
   });
 
   final YoutubePlayerController controller;
@@ -126,18 +130,33 @@ class PlayerErrorGuard extends StatelessWidget {
   final String videoId;
   final VoidCallback? onNext;
 
+  /// false = no automatic start (kids content).
+  final bool autoStart;
+
+  /// Set when the official YouTube API already says this video cannot play here
+  /// (for example embedding switched off). The panel then shows at once, with this as the code.
+  final String? blockedReason;
+
   @override
   Widget build(BuildContext context) {
     return YoutubeValueBuilder(
       controller: controller,
       builder: (context, value) {
-        return Stack(
+        final failed = value.hasError || blockedReason != null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            player,
-            if (value.hasError)
-              Positioned.fill(
+            ZebPlayerFrame(
+              controller: controller,
+              player: player,
+              autoStart: autoStart && blockedReason == null,
+            ),
+            if (failed)
+              SizedBox(
+                height: 240,
                 child: PlayerErrorPanel(
-                  code: '${value.error}',
+                  code: value.hasError ? '${value.error}' : blockedReason!,
                   link: 'https://www.youtube.com/watch?v=$videoId',
                   onNext: onNext,
                   onRetry: () =>

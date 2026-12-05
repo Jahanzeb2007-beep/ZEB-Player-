@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'live_channel.dart';
+import 'live_verifier.dart';
 
 /// Where the app reads the live list from. The live-hub robot rewrites this file every
 /// 30 minutes, so the app never needs a new APK to show new channels.
@@ -101,7 +102,9 @@ class LiveController extends ChangeNotifier {
     if (refreshing) return;
     refreshing = true;
     _notify();
-    final fresh = await _fetch();
+    var fresh = await _fetch();
+    // Ask the official YouTube Data API which streams are really live and playable here.
+    if (fresh != null) fresh = await LiveVerifier.verify(fresh, deviceCountry);
     if (fresh != null) {
       snapshot = fresh;
       offline = false;

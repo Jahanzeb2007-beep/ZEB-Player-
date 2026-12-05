@@ -56,7 +56,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'Online links and YouTube',
-      'When you play a network link or open YouTube inside the app, your phone connects directly to that website or server, and their own privacy policy applies. ZEB Player does not collect or forward that information.',
+      'When you play a network link or open YouTube inside the app, your phone connects directly to that website or server, and their own privacy policy applies. ZEB Player does not collect or forward that information. To check whether a live stream or video can be played, the app asks the YouTube API Services for public video details (video id only); this is covered by the Google Privacy Policy (https://policies.google.com/privacy) and the YouTube Terms of Service (https://www.youtube.com/t/terms).',
     ),
     (
       'Sharing',
@@ -102,7 +102,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'آن لائن لنک اور YouTube',
-      'جب آپ نیٹ ورک لنک چلاتے یا ایپ کے اندر YouTube کھولتے ہیں تو آپ کا فون براہِ راست اسی ویب سائٹ یا سرور سے جڑتا ہے اور ان کی اپنی پرائیویسی پالیسی لاگو ہوتی ہے۔ ZEB Player وہ معلومات نہ جمع کرتا ہے نہ آگے بھیجتا ہے۔',
+      'جب آپ نیٹ ورک لنک چلاتے یا ایپ کے اندر YouTube کھولتے ہیں تو آپ کا فون براہِ راست اسی ویب سائٹ یا سرور سے جڑتا ہے اور ان کی اپنی پرائیویسی پالیسی لاگو ہوتی ہے۔ ZEB Player وہ معلومات نہ جمع کرتا ہے نہ آگے بھیجتا ہے۔ یہ دیکھنے کے لیے کہ لائیو اسٹریم یا ویڈیو چل سکتی ہے یا نہیں، ایپ YouTube API Services سے ویڈیو کی عوامی تفصیل (صرف ویڈیو آئی ڈی) پوچھتی ہے؛ اس پر Google Privacy Policy (https://policies.google.com/privacy) اور YouTube Terms of Service (https://www.youtube.com/t/terms) لاگو ہیں۔',
     ),
     (
       'شیئرنگ',
@@ -148,7 +148,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'ऑनलाइन लिंक और YouTube',
-      'जब आप नेटवर्क लिंक चलाते या ऐप के अंदर YouTube खोलते हैं तो आपका फ़ोन सीधे उसी वेबसाइट या सर्वर से जुड़ता है और उनकी अपनी गोपनीयता नीति लागू होती है। ZEB Player वह जानकारी न इकट्ठा करता है, न आगे भेजता है।',
+      'जब आप नेटवर्क लिंक चलाते या ऐप के अंदर YouTube खोलते हैं तो आपका फ़ोन सीधे उसी वेबसाइट या सर्वर से जुड़ता है और उनकी अपनी गोपनीयता नीति लागू होती है। ZEB Player वह जानकारी न इकट्ठा करता है, न आगे भेजता है। यह जाँचने के लिए कि लाइव स्ट्रीम या वीडियो चल सकता है या नहीं, ऐप YouTube API Services से वीडियो की सार्वजनिक जानकारी (सिर्फ़ वीडियो आईडी) पूछता है; इस पर Google Privacy Policy (https://policies.google.com/privacy) और YouTube Terms of Service (https://www.youtube.com/t/terms) लागू हैं।',
     ),
     (
       'साझा करना',
