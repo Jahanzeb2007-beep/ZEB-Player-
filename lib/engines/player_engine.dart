@@ -113,16 +113,29 @@ class AudioTrackInfo {
 /// Every engine draws into the box it is given (it fills its constraints);
 /// the player screen decides the shape (fit / fill / 16:9 / reel).
 abstract class PlayerEngine {
-  static PlayerEngine create(EngineKind k, Video v, AudioFx fx) => switch (k) {
-    EngineKind.media3 => _Media3(v),
+  /// [audioOnly] is for ZEB Music: no picture is created (libmpv would otherwise wait for a video
+  /// surface that the music screen never shows), and Media3 keeps playing in the background.
+  static PlayerEngine create(
+    EngineKind k,
+    Video v,
+    AudioFx fx, {
+    bool audioOnly = false,
+  }) => switch (k) {
+    EngineKind.media3 => _Media3(v, audioOnly: audioOnly),
     EngineKind.libvlc => _Vlc(v, DecodePref.current),
     EngineKind.ffmpeg => _MediaKit(
       v,
       software: false,
       fx: fx,
       mode: DecodePref.current,
+      audioOnly: audioOnly,
     ),
-    EngineKind.mpv => _MediaKit(v, software: true, fx: fx),
+    EngineKind.mpv => _MediaKit(
+      v,
+      software: true,
+      fx: fx,
+      audioOnly: audioOnly,
+    ),
     EngineKind.zebff => _Native('zebff', v),
     EngineKind.system => _Native('system', v),
   };
@@ -196,6 +209,11 @@ abstract class PlayerEngine {
   bool get supportsEngineScreenshot => false;
   Future<Uint8List?> screenshot({bool withSubtitles = false}) async => null;
 
+  /// A small picture of the current frame for the saved-streams list (null when the engine
+  /// cannot give one).
+  Future<Uint8List?> snapshot() =>
+      supportsEngineScreenshot ? screenshot() : Future<Uint8List?>.value();
+
   /// Chapters stored inside the file (engines that can read them say so here).
   bool get supportsChapters => false;
   Future<List<ChapterInfo>> chapters() async => const <ChapterInfo>[];
@@ -232,13 +250,21 @@ abstract class PlayerEngine {
 }
 
 class _Media3 extends PlayerEngine {
-  _Media3(Video v)
+  _Media3(Video v, {bool audioOnly = false})
     : c = StreamRegistry.isNetwork(v.uri)
           ? VideoPlayerController.networkUrl(
               Uri.parse(v.uri),
               httpHeaders: StreamRegistry.headersFor(v.uri),
+              videoPlayerOptions: VideoPlayerOptions(
+                allowBackgroundPlayback: audioOnly,
+              ),
             )
-          : VideoPlayerController.contentUri(Uri.parse(v.uri)) {
+          : VideoPlayerController.contentUri(
+              Uri.parse(v.uri),
+              videoPlayerOptions: VideoPlayerOptions(
+                allowBackgroundPlayback: audioOnly,
+              ),
+            ) {
     unawaited(
       c
           .initialize()
@@ -351,6 +377,16 @@ class _Vlc extends PlayerEngine {
   }
 
   @override
+  Future<Uint8List?> snapshot() async {
+    if (_disposed || !c.value.isInitialized) return null;
+    try {
+      return await c.takeSnapshot();
+    } on Object catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<void> setEmbeddedSubtitles(bool on) async {
     try {
       await c.setSpuTrack(on ? 0 : -1);
@@ -426,15 +462,19 @@ class _MediaKit extends PlayerEngine {
     required this.software,
     required AudioFx fx,
     this.mode = DecodeMode.auto,
+    this.audioOnly = false,
   }) {
     mk.MediaKit.ensureInitialized(); // safe to call many times
     p = mk.Player();
-    _vc = mkv.VideoController(
-      p,
-      configuration: mkv.VideoControllerConfiguration(
-        enableHardwareAcceleration: !(software || mode == DecodeMode.software),
-      ),
-    );
+    _vc = audioOnly
+        ? null
+        : mkv.VideoController(
+            p,
+            configuration: mkv.VideoControllerConfiguration(
+              enableHardwareAcceleration:
+                  !(software || mode == DecodeMode.software),
+            ),
+          );
     _errorSubscription = p.stream.error.listen((_) {
       if (!ready && !_disposed) _error = true;
     });
@@ -458,8 +498,9 @@ class _MediaKit extends PlayerEngine {
 
   /// User's HW / SW choice. Software forces CPU decoding on this engine too.
   final DecodeMode mode;
+  final bool audioOnly;
   late final mk.Player p;
-  late final mkv.VideoController _vc;
+  late final mkv.VideoController? _vc;
   bool _error = false, _disposed = false;
   late final StreamSubscription<dynamic> _errorSubscription;
 
@@ -493,6 +534,11 @@ class _MediaKit extends PlayerEngine {
     if (_native != null) {
       // Volume never goes above 100 % inside mpv; the Audio Studio boost has its own limiter.
       await _set('volume-max', '100');
+      if (audioOnly) {
+        // Music: ignore cover pictures inside the file, play the sound only.
+        await _set('vid', 'no');
+        await _set('audio-display', 'no');
+      }
       // 5.1 / 7.1 films played on phone speakers: mixing down WITHOUT normalising clips the
       // sound ("torn" / crackling voice). Mix down to stereo and normalise the level.
       await _set('audio-channels', 'stereo');
@@ -544,11 +590,15 @@ class _MediaKit extends PlayerEngine {
   }
 
   @override
-  Widget get view => mkv.Video(
-    controller: _vc,
-    controls: (mkv.VideoState state) => const SizedBox.shrink(),
-    fit: BoxFit.fill,
-  );
+  Widget get view {
+    final mkv.VideoController? vc = _vc;
+    if (vc == null) return const SizedBox.shrink();
+    return mkv.Video(
+      controller: vc,
+      controls: (mkv.VideoState state) => const SizedBox.shrink(),
+      fit: BoxFit.fill,
+    );
+  }
   @override
   bool get ready => p.state.duration > Duration.zero;
   @override
@@ -911,6 +961,12 @@ class _Native extends PlayerEngine {
     unawaited(_open(v.uri));
   }
   static const _ch = MethodChannel('zeb/native_engine');
+
+  /// Android keeps ONE native player. Only the object that created the current one may
+  /// control or release it; otherwise disposing the previous song would silence the new one.
+  static _Native? _owner;
+  bool get _mine => identical(_owner, this);
+
   final String name;
   int? _id;
   Map<dynamic, dynamic> _s = {};
@@ -921,13 +977,16 @@ class _Native extends PlayerEngine {
 
   Future<void> _open(String uri) async {
     try {
+      _owner = this;
       _id = await _ch.invokeMethod<int>('create', {'engine': name, 'uri': uri});
       if (_closed) {
         await _disposeNativeOnce();
         return;
       }
-      while (!_closed) {
-        _s = await _ch.invokeMethod<Map<dynamic, dynamic>>('state') ?? {};
+      while (!_closed && _mine) {
+        final next = await _ch.invokeMethod<Map<dynamic, dynamic>>('state');
+        if (!_mine) break;
+        _s = next ?? {};
         await Future.delayed(
           const Duration(
             milliseconds: PlaybackTuningConstants.nativeStatePollMs,
@@ -954,14 +1013,23 @@ class _Native extends PlayerEngine {
   Duration get duration =>
       Duration(milliseconds: (_s['duration'] as num?)?.toInt() ?? 0);
   @override
-  Future<void> setPlaying(bool p) => _ch.invokeMethod(p ? 'play' : 'pause');
+  Future<void> setPlaying(bool p) async {
+    if (_mine) await _ch.invokeMethod(p ? 'play' : 'pause');
+  }
+
   @override
-  Future<void> seek(Duration to) =>
-      _ch.invokeMethod('seek', {'ms': to.inMilliseconds});
+  Future<void> seek(Duration to) async {
+    if (_mine) await _ch.invokeMethod('seek', {'ms': to.inMilliseconds});
+  }
+
   @override
-  Future<void> setSpeed(double s) => _ch.invokeMethod('speed', {'speed': s});
+  Future<void> setSpeed(double s) async {
+    if (_mine) await _ch.invokeMethod('speed', {'speed': s});
+  }
+
   @override
   Future<void> setVolume(double v) async {
+    if (!_mine) return;
     try {
       await _ch.invokeMethod('volume', {'volume': v});
     } on Object catch (caught) {
@@ -973,7 +1041,7 @@ class _Native extends PlayerEngine {
   bool get supportsNativeGain => name == 'zebff' || name == 'system';
   @override
   Future<void> setNativeGain(double db) async {
-    if (_closed || _disposed) return;
+    if (_closed || _disposed || !_mine) return;
     try {
       await _ch.invokeMethod('loudness', {'db': db});
     } on Object catch (caught) {
@@ -982,8 +1050,9 @@ class _Native extends PlayerEngine {
   }
 
   Future<void> _disposeNativeOnce() async {
-    if (_nativeDisposed || _id == null) return;
+    if (_nativeDisposed || _id == null || !_mine) return;
     _nativeDisposed = true;
+    _owner = null;
     try {
       await _ch.invokeMethod('dispose');
     } on Object catch (caught) {

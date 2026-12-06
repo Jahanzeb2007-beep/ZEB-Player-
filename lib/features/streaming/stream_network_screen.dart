@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -135,7 +136,7 @@ class _StreamLinkViewState extends State<StreamLinkView> {
   String? _status;
   String? _error;
   _Detected? _detected;
-  List<String> _recent = const <String>[];
+  List<StreamEntry> _recent = const <StreamEntry>[];
 
   @override
   void initState() {
@@ -150,7 +151,7 @@ class _StreamLinkViewState extends State<StreamLinkView> {
   }
 
   Future<void> _loadRecent() async {
-    final list = await StreamHistory.load();
+    final list = await StreamHistory.entries();
     if (mounted) setState(() => _recent = list);
   }
 
@@ -191,7 +192,11 @@ class _StreamLinkViewState extends State<StreamLinkView> {
   }
 
   /// [raw] is set when one specific link is chosen (a recent one, or one picked from several).
-  Future<void> _play([String? raw]) async {
+  Future<void> _play(
+    [String? raw,
+    Map<String, String> headers = const <String, String>{},
+    String? title]
+  ) async {
     if (_busy) return;
     FocusScope.of(context).unfocus();
     final s = StreamingStrings.of(context);
@@ -231,6 +236,8 @@ class _StreamLinkViewState extends State<StreamLinkView> {
       message = await StreamOpener.openRaw(
         context,
         text,
+        extraHeaders: headers,
+        title: title,
         onStatus: (st) {
           if (mounted) setState(() => _status = st);
         },
@@ -245,6 +252,12 @@ class _StreamLinkViewState extends State<StreamLinkView> {
       _error = message;
     });
     unawaited(_loadRecent());
+    // A channel picture from the web arrives a moment later.
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 4), () {
+        if (mounted) unawaited(_loadRecent());
+      }),
+    );
   }
 
   Future<void> _chooseLink(List<String> links) async {
@@ -366,12 +379,12 @@ class _StreamLinkViewState extends State<StreamLinkView> {
   Future<void> _forget(String url) async {
     await StreamHistory.remove(url);
     if (mounted)
-      setState(() => _recent = _recent.where((e) => e != url).toList());
+      setState(() => _recent = _recent.where((e) => e.url != url).toList());
   }
 
   Future<void> _clearAll() async {
     await StreamHistory.clear();
-    if (mounted) setState(() => _recent = const <String>[]);
+    if (mounted) setState(() => _recent = const <StreamEntry>[]);
   }
 
   @override
@@ -718,16 +731,62 @@ class _StreamLinkViewState extends State<StreamLinkView> {
             ),
           )
         else
-          for (final url in _recent) _recentTile(url, s, cs),
+          for (final e in _recent) _recentTile(e, s, cs),
       ],
     );
   }
 
-  Widget _recentTile(String url, StreamingStrings s, ColorScheme cs) {
+  Future<void> _rename(StreamEntry e, StreamingStrings s) async {
+    final ctl = TextEditingController(text: e.name);
+    final String? v = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(s.t('renameTitle')),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          maxLength: 60,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (String x) => Navigator.of(ctx).pop(x),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctl.text),
+            child: Text(s.t('save')),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (v == null || v.trim().isEmpty) return;
+    await StreamHistory.rename(e.url, v);
+    await _loadRecent();
+  }
+
+  Widget _recentTile(StreamEntry e, StreamingStrings s, ColorScheme cs) {
+    final String url = e.url;
     final r = LinkRepair.repair(url);
     final kind = r.ok ? r.source!.kind : StreamKind.unknown;
     final host = r.ok ? r.source!.host : url;
-    final title = r.ok && r.source!.title.isNotEmpty ? r.source!.title : host;
+    final Widget thumb = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 72,
+        height: 48,
+        child: e.thumbPath != null
+            ? Image.file(
+                File(e.thumbPath!),
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => _thumbPlaceholder(kind),
+              )
+            : _thumbPlaceholder(kind),
+      ),
+    );
     return Dismissible(
       key: ValueKey<String>(url),
       direction: DismissDirection.endToStart,
@@ -749,12 +808,9 @@ class _StreamLinkViewState extends State<StreamLinkView> {
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: _kindColor(kind).withValues(alpha: 0.15),
-              child: Icon(_kindIcon(kind), color: _kindColor(kind), size: 20),
-            ),
+            leading: thumb,
             title: Text(
-              title,
+              e.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -765,12 +821,20 @@ class _StreamLinkViewState extends State<StreamLinkView> {
               overflow: TextOverflow.ellipsis,
             ),
             trailing: Icon(Icons.play_circle_fill_rounded, color: cs.primary),
-            onTap: _busy ? null : () => unawaited(_play(url)),
+            onTap: _busy
+                ? null
+                : () => unawaited(_play(url, e.headers, e.name)),
+            onLongPress: () => unawaited(_rename(e, s)),
           ),
         ),
       ),
     );
   }
+
+  Widget _thumbPlaceholder(StreamKind kind) => ColoredBox(
+    color: _kindColor(kind).withValues(alpha: 0.15),
+    child: Icon(_kindIcon(kind), color: _kindColor(kind), size: 22),
+  );
 }
 
 class _TypeChip extends StatelessWidget {

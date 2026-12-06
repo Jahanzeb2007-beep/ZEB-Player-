@@ -40,7 +40,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
     ),
     (
       'In short',
-      'ZEB Player is a free media player. It has no ads, no account, no sign-in, and no analytics or tracking code of its own. One Google component, ML Kit (see “Camera eye check”), sends technical data to Google. Your videos, settings and private files stay on your phone. Nothing is uploaded to the developer.',
+      'ZEB Player is a free media player. It has no ads, no account, no sign-in, and no analytics or tracking code of its own. One Google component, ML Kit (see “Camera eye check”), sends technical data to Google. Your videos, settings and private files stay on your phone. Nothing is uploaded to the developer. Links you watch in Streaming are saved on your phone only, with their name and a small picture (taken from the video or the link’s own website); you can delete them any time.',
     ),
     (
       'What the app stores on your phone',
@@ -90,7 +90,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
   'ur': _Policy('رازداری کی پالیسی', 'آخری تازہ کاری', [
     (
       'خلاصہ',
-      'ZEB Player ایک مفت میڈیا پلیئر ہے۔ اس میں کوئی اشتہار، اکاؤنٹ یا سائن اِن نہیں، اور اس کا اپنا کوئی اینالیٹکس یا ٹریکنگ کوڈ نہیں۔ گوگل کا ایک جزو ML Kit (دیکھیں “کیمرے سے آنکھوں کی جانچ”) گوگل کو تکنیکی ڈیٹا بھیجتا ہے۔ آپ کی ویڈیوز، سیٹنگز اور نجی فائلیں آپ کے فون ہی میں رہتی ہیں۔ ڈویلپر کو کچھ اپلوڈ نہیں ہوتا۔',
+      'ZEB Player ایک مفت میڈیا پلیئر ہے۔ اس میں کوئی اشتہار، اکاؤنٹ یا سائن اِن نہیں، اور اس کا اپنا کوئی اینالیٹکس یا ٹریکنگ کوڈ نہیں۔ گوگل کا ایک جزو ML Kit (دیکھیں “کیمرے سے آنکھوں کی جانچ”) گوگل کو تکنیکی ڈیٹا بھیجتا ہے۔ آپ کی ویڈیوز، سیٹنگز اور نجی فائلیں آپ کے فون ہی میں رہتی ہیں۔ ڈویلپر کو کچھ اپلوڈ نہیں ہوتا۔ اسٹریمنگ میں جو لنک آپ دیکھتے ہیں وہ نام اور چھوٹی تصویر (ویڈیو یا لنک کی اپنی ویب سائٹ سے) کے ساتھ صرف آپ کے فون میں محفوظ ہوتے ہیں؛ آپ انہیں کبھی بھی ہٹا سکتے ہیں۔',
     ),
     (
       'ایپ آپ کے فون پر کیا محفوظ کرتی ہے',
@@ -140,7 +140,7 @@ const Map<String, _Policy> _policies = <String, _Policy>{
   'hi': _Policy('गोपनीयता नीति', 'अंतिम अपडेट', [
     (
       'संक्षेप में',
-      'ZEB Player एक मुफ़्त मीडिया प्लेयर है। इसमें कोई विज्ञापन, अकाउंट या साइन-इन नहीं, और इसका अपना कोई एनालिटिक्स या ट्रैकिंग कोड नहीं है। गूगल का एक घटक ML Kit (देखें “कैमरे से आँखों की जाँच”) गूगल को तकनीकी डेटा भेजता है। आपके वीडियो, सेटिंग्स और निजी फ़ाइलें आपके फ़ोन में ही रहती हैं। डेवलपर को कुछ अपलोड नहीं होता।',
+      'ZEB Player एक मुफ़्त मीडिया प्लेयर है। इसमें कोई विज्ञापन, अकाउंट या साइन-इन नहीं, और इसका अपना कोई एनालिटिक्स या ट्रैकिंग कोड नहीं है। गूगल का एक घटक ML Kit (देखें “कैमरे से आँखों की जाँच”) गूगल को तकनीकी डेटा भेजता है। आपके वीडियो, सेटिंग्स और निजी फ़ाइलें आपके फ़ोन में ही रहती हैं। डेवलपर को कुछ अपलोड नहीं होता। Streaming में जो लिंक आप देखते हैं वे नाम और छोटी तस्वीर (वीडियो या लिंक की अपनी वेबसाइट से) के साथ सिर्फ़ आपके फ़ोन में सेव होते हैं; आप उन्हें कभी भी हटा सकते हैं।',
     ),
     (
       'ऐप आपके फ़ोन पर क्या सेव करता है',

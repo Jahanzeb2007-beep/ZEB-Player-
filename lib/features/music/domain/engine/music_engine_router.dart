@@ -101,6 +101,8 @@ class MusicEngineRouter {
           EngineKind.media3,
           EngineKind.ffmpeg,
           EngineKind.mpv,
+          EngineKind.zebff,
+          EngineKind.system,
         ];
         reason =
             'Light EQ routed to Media3 hardware path with Android platform AudioEffect session.';
@@ -175,7 +177,20 @@ class MusicEngineRouter {
         )
         .toList();
 
+    // A normal local song always starts on the instant Android decoder: an old "libmpv/libVLC
+    // worked" memory must not put a slower engine in front of it.
+    final bool ignoreMemory =
+        !fx.active &&
+        !isNetworkStream &&
+        !needsFfmpegCodec &&
+        _media3NativeExtensions.contains(ext) &&
+        decodePref != DecodePref.preferSoftware &&
+        (rememberedGood == EngineKind.ffmpeg ||
+            rememberedGood == EngineKind.mpv ||
+            rememberedGood == EngineKind.libvlc);
+
     if (rememberedGood != null &&
+        !ignoreMemory &&
         availableEngines.contains(rememberedGood) &&
         !knownBad.contains(rememberedGood) &&
         (!fx.active ||

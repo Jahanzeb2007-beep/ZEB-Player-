@@ -29,6 +29,10 @@ class StreamOpener {
     Map<String, String> extraHeaders = const {},
     void Function(String status)? onStatus,
 
+    /// A channel name and picture address when the caller knows them (M3U lists).
+    String? title,
+    String? imageUrl,
+
     /// Kept for old callers. The built-in channel list is gone, so nothing passes true any more.
     bool fromCatalog = false,
   }) async {
@@ -41,6 +45,10 @@ class StreamOpener {
       };
     }
     var source = repaired.source!;
+    final String? givenName = (title != null && title.trim().isNotEmpty)
+        ? title.trim()
+        : null;
+    if (givenName != null) source = source.copyWith(title: givenName);
     if (extraHeaders.isNotEmpty) {
       source = source.copyWith(headers: {...extraHeaders, ...source.headers});
     }
@@ -55,7 +63,12 @@ class StreamOpener {
     if (source.kind == StreamKind.youtube) {
       if (source.youtubeId == null) return s.t('errYoutube');
       if (!context.mounted) return null;
-      await StreamHistory.add(source.url);
+      await StreamHistory.add(
+        source.url,
+        name: givenName,
+        imageUrl: imageUrl,
+        headers: source.headers,
+      );
       if (!context.mounted) return null;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -112,7 +125,12 @@ class StreamOpener {
             StreamSecurity.vetUri(u).allowed;
       }).toList();
       if (entries.isEmpty) return s.t('errNoLink');
-      await StreamHistory.add(source.url);
+      await StreamHistory.add(
+        source.url,
+        name: givenName,
+        imageUrl: imageUrl,
+        headers: source.headers,
+      );
       if (!context.mounted) return null;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -122,7 +140,12 @@ class StreamOpener {
       return null;
     }
 
-    await StreamHistory.add(source.url);
+    await StreamHistory.add(
+        source.url,
+        name: givenName,
+        imageUrl: imageUrl,
+        headers: source.headers,
+      );
     if (!context.mounted) return null;
     await _play(context, source, probe);
     return null;

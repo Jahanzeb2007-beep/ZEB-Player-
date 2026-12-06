@@ -29,6 +29,28 @@ void main() {
     );
   });
 
+  test('A normal song ignores an old libmpv memory and starts on Media3', () {
+    const SongItem song = SongItem(
+      mediaKey: 'k',
+      uri: 'content://media/1',
+      path: '/music/a.mp3',
+      fileName: 'a.mp3',
+      folderPath: '/music',
+      folderName: 'music',
+      title: 'A',
+      container: 'mp3',
+      codec: 'mp3',
+    );
+    final MusicEngineDecision d = MusicEngineRouter.plan(
+      song: song,
+      fx: const AudioFx(),
+      availableEngines: EngineKind.values.toSet(),
+      power: const PowerSnapshot(),
+      rememberedGood: EngineKind.mpv,
+    );
+    expect(d.order.first, EngineKind.media3);
+  });
+
   test('Streams go to libVLC first and never to a removed engine', () {
     const SongItem song = SongItem(
       mediaKey: 'k',

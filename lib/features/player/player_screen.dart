@@ -21,6 +21,8 @@ import 'gesture_actions.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_ui.dart';
 import '../streaming/stream_cast.dart';
+import '../streaming/stream_history.dart';
+import '../streaming/stream_registry.dart';
 import '../streaming/stream_plan_hook.dart';
 import '../video_sharpen/smart_sharpen_panel.dart';
 import '../video_sharpen/smart_sharpen_settings.dart';
@@ -82,6 +84,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _loudBoost = 100;
   bool _loudBusy = false;
   Timer? _loudTimer;
+  Timer? _thumbTimer;
+  int _thumbTries = 0;
   SmartSharpenSettings sharpenSettings = const SmartSharpenSettings();
   VideoDenoiseSettings denoiseSettings = const VideoDenoiseSettings();
   VideoDebandingSettings debandingSettings = const VideoDebandingSettings();
@@ -255,6 +259,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
       const Duration(milliseconds: 700),
       (_) => _autoLoudTick(),
     );
+    _startThumbnailWatch();
+  }
+
+  /// A saved stream gets a picture from what is really playing (a few tries, then it stops).
+  void _startThumbnailWatch() {
+    final String url = widget.video.uri;
+    if (!StreamRegistry.isNetwork(url)) return;
+    _thumbTimer = Timer.periodic(const Duration(seconds: 6), (Timer t) async {
+      _thumbTries++;
+      if (_thumbTries > 8 || !mounted) {
+        t.cancel();
+        return;
+      }
+      try {
+        final PlayerEngine? e = engine;
+        if (e == null || !e.ready || !e.playing) return;
+        if (await StreamHistory.hasThumbnail(url)) {
+          t.cancel(); // it already has a picture
+          return;
+        }
+        final bytes = await e.snapshot();
+        if (bytes == null || bytes.isEmpty) return;
+        if (await StreamHistory.saveThumbnail(url, bytes, rejectDark: true)) {
+          t.cancel();
+        }
+      } on Object catch (_) {
+        // The picture is a bonus: never disturb the video.
+      }
+    });
   }
 
   /// Phone settings the player needs; started at once and never blocks the video.
@@ -644,6 +677,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(CrashBreaker.clear());
     timer?.cancel();
     _loudTimer?.cancel();
+    _thumbTimer?.cancel();
     sleepTimer?.cancel();
     hudTimer?.cancel();
     _lockIconTimer?.cancel();

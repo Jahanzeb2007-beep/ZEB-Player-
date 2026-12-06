@@ -56,7 +56,8 @@ class MusicPlayerController extends ChangeNotifier {
   DecodePref _decodePref = DecodePref.auto;
 
   CrossfadeConfig _crossfade = const CrossfadeConfig();
-  ReplayGainMode _replayGainMode = ReplayGainMode.track;
+  // Off by default: any gain forces the slower libmpv path. Selectable in the Equalizer screen.
+  ReplayGainMode _replayGainMode = ReplayGainMode.off;
   double _replayGainPreampDb = 0.0;
   bool _replayGainPreventClipping = true;
 
@@ -154,9 +155,11 @@ class MusicPlayerController extends ChangeNotifier {
     return p;
   }
 
+  /// Flat until the user chooses something: a song then starts at once on Android's own decoder.
+  /// (The "ZEB Boombox" sound is a preset in the Equalizer screen.)
   DeviceEqProfile get activeEqProfile {
     return _eqProfiles[_audioRoute.deviceKey] ??
-        DeviceEqProfile.boombox(
+        DeviceEqProfile(
           deviceKey: _audioRoute.deviceKey,
           deviceLabel: _audioRoute.deviceLabel,
           routeType: _audioRoute.routeType,
@@ -283,11 +286,55 @@ class MusicPlayerController extends ChangeNotifier {
     }
   }
 
+  // Only the newest "play this" request may finish: quick taps must never leave two players on.
+  int _openGeneration = 0;
+  bool _opening = false;
+  // Engines already found silent for the current song, and whether sound has really started.
+  final Set<EngineKind> _silentEngines = <EngineKind>{};
+  bool _soundStarted = false;
+
   Future<void> playSong(
     SongItem song, {
     bool resetPosition = false,
     Duration? startPosition,
     bool isNetworkStream = false,
+  }) async {
+    _silentEngines.clear();
+    await _startSong(
+      song,
+      resetPosition: resetPosition,
+      startPosition: startPosition,
+      isNetworkStream: isNetworkStream,
+    );
+  }
+
+  Future<void> _startSong(
+    SongItem song, {
+    bool resetPosition = false,
+    Duration? startPosition,
+    bool isNetworkStream = false,
+  }) async {
+    final int generation = ++_openGeneration;
+    _opening = true;
+    try {
+      await _openSong(
+        generation,
+        song,
+        resetPosition: resetPosition,
+        startPosition: startPosition,
+        isNetworkStream: isNetworkStream,
+      );
+    } finally {
+      if (generation == _openGeneration) _opening = false;
+    }
+  }
+
+  Future<void> _openSong(
+    int generation,
+    SongItem song, {
+    required bool resetPosition,
+    required Duration? startPosition,
+    required bool isNetworkStream,
   }) async {
     _statusNotice = null;
     if (_currentSong != null && _currentSong!.mediaKey != song.mediaKey) {
@@ -337,7 +384,9 @@ class MusicPlayerController extends ChangeNotifier {
       decodePref: _decodePref,
       isNetworkStream: isNetworkStream,
       crossfadeRequested: _crossfade.enabled,
-      platformAudioEffectSupported: _platformAudioEffectsSupported,
+      // The Android effect session is not wired to the players yet, so that route would play
+      // WITHOUT the chosen EQ. Effects therefore use libmpv, with plain engines as fallback.
+      platformAudioEffectSupported: false,
       // Memory first, then the saved memory of earlier app runs (so a song that needed a
       // special engine starts on it straight away, even after the app was closed).
       rememberedGood:
@@ -354,17 +403,40 @@ class MusicPlayerController extends ChangeNotifier {
 
     await _disposeEngine(_fadeOutEngine);
     _fadeOutEngine = null;
+    // The old song stops at once, while the new one opens.
+    try {
+      await _engine?.setPlaying(false);
+    } on Object catch (caught) {
+      ignoredError('music_player_controller.pauseOld', caught);
+    }
+
+    // libVLC only starts when its video view is on screen, which music never shows.
+    final List<EngineKind> order =
+        (await _loudOrder(decision.order, fx, isNetworkStream))
+            .where(
+              (EngineKind k) =>
+                  k != EngineKind.libvlc && !_silentEngines.contains(k),
+            )
+            .toList();
+    if (generation != _openGeneration) return;
 
     final PlayerEngine? started = await _openWithFallback(
+      generation,
       song,
       fx,
-      await _loudOrder(decision.order, fx, isNetworkStream),
+      order,
       resumeTarget,
     );
+    if (generation != _openGeneration) {
+      await _disposeEngine(started);
+      return;
+    }
     if (started == null) {
+      await _disposeEngine(_engine);
+      _engine = null;
+      _currentSong = song;
       _playing = false;
-      _statusNotice =
-          'Unable to decode ${song.fileName} with any available engine.';
+      _statusNotice = _cannotPlayText(song);
       notifyListeners();
       return;
     }
@@ -377,6 +449,13 @@ class MusicPlayerController extends ChangeNotifier {
         ? started.duration
         : Duration(milliseconds: song.durationMs);
     _playing = true;
+    _soundStarted = false;
+    _silenceSongKey = null;
+    if (fx.active &&
+        _activeEngineKind != EngineKind.ffmpeg &&
+        _activeEngineKind != EngineKind.mpv) {
+      _statusNotice = 'Playing without Equalizer effects on this phone.';
+    }
     // The sound is already running: show it at once, then do the slower bookkeeping.
     notifyListeners();
 
@@ -485,7 +564,11 @@ class MusicPlayerController extends ChangeNotifier {
     return last && !e.failed;
   }
 
+  String _cannotPlayText(SongItem song) =>
+      'Could not play ${song.fileName} on this phone.';
+
   Future<PlayerEngine?> _openWithFallback(
+    int generation,
     SongItem song,
     AudioFx fx,
     List<EngineKind> order,
@@ -493,10 +576,11 @@ class MusicPlayerController extends ChangeNotifier {
   ) async {
     final Video v = song.toVideo();
     for (int i = 0; i < order.length; i++) {
+      if (generation != _openGeneration) return null;
       final EngineKind kind = order[i];
       PlayerEngine? candidate;
       try {
-        candidate = PlayerEngine.create(kind, v, fx);
+        candidate = PlayerEngine.create(kind, v, fx, audioOnly: true);
         await candidate.applyPowerTuning();
         if (candidate.supportsAudioFx && fx.active) {
           await candidate.applyAudio(fx);
@@ -505,6 +589,10 @@ class MusicPlayerController extends ChangeNotifier {
           candidate,
           last: i == order.length - 1,
         );
+        if (generation != _openGeneration) {
+          await candidate.dispose();
+          return null;
+        }
         if (opened) {
           if (startAt > Duration.zero) {
             await candidate.seek(startAt);
@@ -513,8 +601,6 @@ class MusicPlayerController extends ChangeNotifier {
           await candidate.setPlaying(true);
           if (!candidate.failed) {
             _activeEngineKind = kind;
-            // Saved in the background: the song is already playing.
-            unawaited(ZebEngine.remember(v, kind));
             unawaited(_ensureSoundStarted(candidate));
             return candidate;
           }
@@ -584,6 +670,7 @@ class MusicPlayerController extends ChangeNotifier {
       await playSong(_currentSong!, startPosition: _position);
       return;
     }
+    if (_opening) return;
     _pausedByHeadsetRoute = false;
     _playing = !_playing;
     await _engine!.setPlaying(_playing);
@@ -707,6 +794,8 @@ class MusicPlayerController extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _openGeneration++; // cancels a song that is still opening
+    _opening = false;
     _playing = false;
     await _engine?.setPlaying(false);
     await _disposeEngine(_fadeOutEngine);
@@ -857,7 +946,12 @@ class MusicPlayerController extends ChangeNotifier {
             _activeEngineKind == EngineKind.system)
         ? EngineKind.media3
         : (_activeEngineKind ?? EngineKind.media3);
-    final PlayerEngine deckB = PlayerEngine.create(kind, song.toVideo(), fx);
+    final PlayerEngine deckB = PlayerEngine.create(
+      kind,
+      song.toVideo(),
+      fx,
+      audioOnly: true,
+    );
     await deckB.applyPowerTuning();
     await deckB.setVolume(_deckCrossfader.clamp(0.0, 1.0));
     await deckB.setPlaying(true);
@@ -1051,9 +1145,9 @@ class MusicPlayerController extends ChangeNotifier {
   int _silenceFixes = 0;
   String? _silenceSongKey;
 
-  /// If the engine position does not move for about 4 seconds while the app says "playing", the sound
-  /// did not really start. Step 1: press play again. Step 2: mark this engine bad for this file and open
-  /// the song with the next engine. Step 3: stop showing "playing" and say so on screen.
+  /// "Playing" must really be playing. Until sound has started on an engine: after 3 seconds press
+  /// play again, after 3 more try the next engine, until every engine has had its turn. Once sound
+  /// has started, engines are never switched (a phone call or buffering also stops the position).
   Future<void> _watchForSilence(Duration engPos, Duration dt) async {
     final PlayerEngine? e = _engine;
     final SongItem? s = _currentSong;
@@ -1065,16 +1159,30 @@ class MusicPlayerController extends ChangeNotifier {
       _silenceLastPos = engPos;
       return;
     }
-    final bool moving = engPos != _silenceLastPos;
+    final bool moving = engPos > _silenceLastPos;
     _silenceLastPos = engPos;
     if (moving && e.playing) {
       _silenceMs = 0;
+      if (!_soundStarted) {
+        _soundStarted = true;
+        final EngineKind? k = _activeEngineKind;
+        // Remember only an engine that really produced sound.
+        if (k != null) unawaited(ZebEngine.remember(s.toVideo(), k));
+      }
       return;
     }
     _silenceMs += dt.inMilliseconds;
-    if (_silenceMs < 4000) return;
+    if (_silenceMs < 3000) return;
     _silenceMs = 0;
-    // Facts for the logs: which engine, what it reports. Without this a "position stays 0" report cannot be traced.
+    if (_soundStarted) {
+      // Paused from outside (another app took the sound): show the true state.
+      if (!e.playing) {
+        _playing = false;
+        await _syncPlaybackNotification();
+        notifyListeners();
+      }
+      return;
+    }
     debugPrint(
       'ZEB silence-watch step=$_silenceFixes engine=$_activeEngineKind playing=${e.playing} ready=${e.ready} '
       'failed=${e.failed} pos=${engPos.inMilliseconds}ms dur=${e.duration.inMilliseconds}ms file=${s.fileName}',
@@ -1084,24 +1192,27 @@ class MusicPlayerController extends ChangeNotifier {
         _silenceFixes = 1;
         await e.setVolume(1.0);
         await e.setPlaying(true);
-      } else if (_silenceFixes == 1) {
-        _silenceFixes = 2;
-        final EngineKind? k = _activeEngineKind;
-        if (k != null) await ZebEngine.markBad(s.toVideo(), k);
-        await playSong(s, startPosition: _position);
-        _silenceSongKey = s.mediaKey;
-        _silenceFixes = 2;
-      } else if (_silenceFixes == 2) {
-        _silenceFixes = 3;
-        _playing = false;
-        _statusNotice =
-            'No sound could be started for ${s.fileName}. The file may be empty or damaged. '
-            '(engine=$_activeEngineKind playing=${e.playing} pos=${engPos.inMilliseconds}ms dur=${e.duration.inMilliseconds}ms)';
-        notifyListeners();
+      } else {
+        await _tryNextEngine(s);
       }
     } on Object catch (_) {
       // The watchdog must never disturb the music.
     }
+  }
+
+  /// The current engine gave no sound for [s]: open the song with one that has not been tried.
+  Future<void> _tryNextEngine(SongItem s) async {
+    final EngineKind? k = _activeEngineKind;
+    if (k == null || _silentEngines.contains(k)) {
+      _playing = false;
+      _statusNotice = _cannotPlayText(s);
+      await _engine?.setPlaying(false);
+      notifyListeners();
+      return;
+    }
+    _silentEngines.add(k);
+    await ZebEngine.markBad(s.toVideo(), k);
+    await _startSong(s, startPosition: _position);
   }
 
   Future<void> _onTick() async {
@@ -1109,9 +1220,15 @@ class MusicPlayerController extends ChangeNotifier {
     final Duration dt = now.difference(_lastTickAt);
     _lastTickAt = now;
 
-    if (!_playing || _engine == null || _currentSong == null) return;
+    if (_opening || !_playing || _engine == null || _currentSong == null) {
+      return;
+    }
 
     if (_engine!.failed) {
+      if (!_soundStarted && !_currentSong!.uri.startsWith('http')) {
+        await _tryNextEngine(_currentSong!);
+        return;
+      }
       await next(userInitiated: false);
       return;
     }
@@ -1211,12 +1328,18 @@ class MusicPlayerController extends ChangeNotifier {
         kind,
         nextSong.toVideo(),
         fx,
+        audioOnly: true,
       );
+      final int generation = _openGeneration;
       await incoming.setVolume(0.05);
       await incoming.setPlaying(true);
 
       _fadeOutEngine = _engine;
       _engine = incoming;
+      _activeEngineKind = kind;
+      _silentEngines.clear();
+      _soundStarted = false;
+      _silenceSongKey = null;
       _currentSong = nextSong;
       _position = Duration.zero;
       _duration = incoming.duration.inMilliseconds > 0
@@ -1236,6 +1359,7 @@ class MusicPlayerController extends ChangeNotifier {
         1000,
       );
       for (int i = 1; i <= steps; i++) {
+        if (generation != _openGeneration) return; // another song was chosen
         final double t = i / steps;
         await incoming.setVolume(t);
         await _fadeOutEngine?.setVolume(1.0 - t);

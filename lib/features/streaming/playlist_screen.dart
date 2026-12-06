@@ -39,7 +39,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     final offline = StreamingStrings.of(context).t('errOffline');
     String? msg;
     try {
-      msg = await StreamOpener.openRaw(context, e.url, extraHeaders: e.headers);
+      msg = await StreamOpener.openRaw(
+        context,
+        e.url,
+        extraHeaders: e.headers,
+        title: e.name,
+        imageUrl: e.logo,
+      );
     } on Object catch (_) {
       msg = offline;
     }
