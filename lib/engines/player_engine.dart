@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import '../core/power/power_tuner.dart';
 import '../core/stability/playback_tuning_constants.dart';
 import 'audio_fx.dart';
+import '../features/player/player_extras.dart';
 import '../features/video_sharpen/smart_sharpen_settings.dart';
 import '../features/video_denoise/video_denoise_settings.dart';
 import '../features/video_debanding/video_debanding_settings.dart';
@@ -534,6 +535,9 @@ class _MediaKit extends PlayerEngine {
     if (_native != null) {
       // Volume never goes above 100 % inside mpv; the Audio Studio boost has its own limiter.
       await _set('volume-max', '100');
+      if (!audioOnly && await PlayerExtras.deinterlace()) {
+        await _set('deinterlace', 'yes');
+      }
       if (audioOnly) {
         // Music: ignore cover pictures inside the file, play the sound only.
         await _set('vid', 'no');

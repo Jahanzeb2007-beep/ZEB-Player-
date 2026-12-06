@@ -20,17 +20,17 @@ class ZebColors {
 class ZebTheme {
   ZebTheme._();
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData light({Color? accent}) => _build(Brightness.light, accent);
+  static ThemeData dark({Color? accent}) => _build(Brightness.dark, accent);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, [Color? accent]) {
     final isDark = brightness == Brightness.dark;
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: ZebColors.indigo,
+          seedColor: accent ?? ZebColors.indigo,
           brightness: brightness,
         ).copyWith(
-          primary: isDark ? ZebColors.violet : ZebColors.indigo,
+          primary: accent ?? (isDark ? ZebColors.violet : ZebColors.indigo),
           onPrimary: Colors.white,
           secondary: isDark ? ZebColors.cyan : const Color(0xFF00A88F),
           surface: isDark ? ZebColors.oled : ZebColors.paper,

@@ -63,7 +63,6 @@ class MusicPlayerController extends ChangeNotifier {
 
   AudioRouteInfo _audioRoute = AudioRouteInfo.speaker();
   final Map<String, DeviceEqProfile> _eqProfiles = <String, DeviceEqProfile>{};
-  bool _platformAudioEffectsSupported = false;
 
   AbLoopState _abLoop = const AbLoopState();
   List<double> _currentWaveformPeaks = const <double>[];
@@ -220,8 +219,6 @@ class MusicPlayerController extends ChangeNotifier {
     );
 
     _audioRoute = await MusicChannel.getAudioOutputRoute();
-    _platformAudioEffectsSupported =
-        await MusicChannel.checkPlatformAudioEffectSupport();
 
     _nativeEventSub = MusicChannel.events().listen(_handleNativeEvent);
 

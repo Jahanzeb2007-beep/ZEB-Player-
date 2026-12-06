@@ -12,6 +12,7 @@ import '../../data/app_databases.dart';
 import '../../data/services/video_library_service.dart';
 import '../../engines/zeb_engine.dart';
 import 'player_text.dart';
+import 'player_extras.dart';
 import 'seek_preview.dart';
 import 'chapter_tools.dart';
 import 'zeb_auto_rotate.dart';
@@ -84,6 +85,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _loudBoost = 100;
   bool _loudBusy = false;
   Timer? _loudTimer;
+  int _hideSecs = 4, _seekStep = 10;
+  bool _kidsLock = false;
+  Offset _pan = Offset.zero;
   Timer? _thumbTimer;
   int _thumbTries = 0;
   SmartSharpenSettings sharpenSettings = const SmartSharpenSettings();
@@ -198,6 +202,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (widget.startAtMs != null && widget.startAtMs! >= 0) {
       resume = Duration(milliseconds: widget.startAtMs!);
     }
+    _hideSecs = await PlayerExtras.hideSeconds();
+    _seekStep = await PlayerExtras.seekSeconds();
+    _kidsLock = await PlayerExtras.kidsLock();
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
     gmap = GestureMap.load(p);
     gZoom = p.getBool('g_zoom') ?? true;
     bgPlay = p.getBool('bg_play') ?? false;
@@ -660,7 +668,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
       if (controls &&
           !menuOpen &&
-          DateTime.now().difference(_touched).inSeconds >= 4 &&
+          _hideSecs > 0 &&
+          DateTime.now().difference(_touched).inSeconds >= _hideSecs &&
           e.playing)
         controls = false;
       setState(() {});
@@ -673,6 +682,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void dispose() {
     _remote.setMethodCallHandler(null);
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     StabilityRuntime.onMemoryPressure = null;
     unawaited(CrashBreaker.clear());
     timer?.cancel();
@@ -1178,7 +1188,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null || !e.ready) return;
     if (d.pointerCount >= 2) {
-      if (gZoom) setState(() => zoom = (_baseZoom * d.scale).clamp(1.0, 4.0));
+      if (gZoom) {
+        setState(() {
+          zoom = (_baseZoom * d.scale).clamp(1.0, 4.0);
+          if (zoom <= 1.0) {
+            _pan = Offset.zero;
+          } else {
+            _pan = _clampPan(_pan, s);
+          }
+        });
+      }
+      return;
+    }
+    if (zoom > 1.0 && gZoom) {
+      // Zoomed in: one finger moves the picture (pan) instead of seeking or changing volume.
+      setState(() => _pan = _clampPan(_pan + d.focalPointDelta, s));
       return;
     }
     _gDx += d.focalPointDelta.dx;
@@ -1219,6 +1243,59 @@ class _PlayerScreenState extends State<PlayerScreen> {
       default:
         break;
     }
+  }
+
+  Offset _clampPan(Offset o, Size s) {
+    final double mx = s.width * (zoom - 1) / 2;
+    final double my = s.height * (zoom - 1) / 2;
+    return Offset(o.dx.clamp(-mx, mx), o.dy.clamp(-my, my));
+  }
+
+  /// Keyboard and TV remote. With the controls hidden the arrows seek and change the volume;
+  /// with them shown the arrows keep moving focus between buttons.
+  bool _onHardwareKey(KeyEvent ev) {
+    if (!mounted || ev is KeyUpEvent) return false;
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
+    final LogicalKeyboardKey k = ev.logicalKey;
+    final bool first = ev is KeyDownEvent;
+    if (locked) return false;
+    if (isPlayPauseKey(k) ||
+        (!controls &&
+            (k == LogicalKeyboardKey.enter ||
+                k == LogicalKeyboardKey.select ||
+                k == LogicalKeyboardKey.numpadEnter))) {
+      if (first) _runTapAction(GestureAction.playPause);
+      _touch();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.mediaFastForward ||
+        (!controls && k == LogicalKeyboardKey.arrowRight)) {
+      _seekRel(_seekStep);
+      _showHud('+$_seekStep s');
+      _touch();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.mediaRewind ||
+        (!controls && k == LogicalKeyboardKey.arrowLeft)) {
+      _seekRel(-_seekStep);
+      _showHud('-$_seekStep s');
+      _touch();
+      return true;
+    }
+    if (!controls &&
+        (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown)) {
+      volume = (volume + (k == LogicalKeyboardKey.arrowUp ? 0.05 : -0.05))
+          .clamp(0.0, 1.0);
+      _muted = false;
+      unawaited(_sys.invokeMethod('setVolume', {'v': volume}));
+      _showHud(_volumeText());
+      return true;
+    }
+    if (first && k == LogicalKeyboardKey.keyM) {
+      _toggleMute();
+      return true;
+    }
+    return false;
   }
 
   void _onScaleEnd(ScaleEndDetails d) {
@@ -1265,9 +1342,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         );
       case GestureAction.back10:
-        _seekRel(-10);
+        _seekRel(-_seekStep);
       case GestureAction.fwd10:
-        _seekRel(10);
+        _seekRel(_seekStep);
       case GestureAction.back30:
         _seekRel(-30);
       case GestureAction.fwd30:
@@ -2450,7 +2527,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   // Mood-Sync Edge Glow sits behind the picture and shows in the empty space around it.
                   _glowLayer(size, isPip),
                   if (e != null && e.ready)
-                    Transform.scale(scale: zoom, child: _video(size)),
+                    Transform.translate(
+                      offset: _pan,
+                      child: Transform.scale(scale: zoom, child: _video(size)),
+                    ),
                   // Eye Comfort shade: one flat colour layer over the picture, under the controls.
                   if (e != null && e.ready && !isPip)
                     Positioned.fill(
@@ -2518,7 +2598,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 color: Colors.black54,
                                 shape: const CircleBorder(),
                                 child: InkResponse(
-                                  onTap: _unlock,
+                                  onTap: _kidsLock ? null : _unlock,
+                                  onLongPress: _kidsLock ? _unlock : null,
                                   radius: 40,
                                   child: const Padding(
                                     padding: EdgeInsets.all(18),

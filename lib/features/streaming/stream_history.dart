@@ -32,7 +32,7 @@ class StreamNames {
   StreamNames._();
   static const Set<String> _generic = <String>{
     'index', 'master', 'main', 'playlist', 'live', 'chunklist', 'stream',
-    'streams', 'video', 'mono', 'hls', 'dash', 'manifest', 'play', 'playlist',
+    'streams', 'video', 'mono', 'hls', 'dash', 'manifest', 'play',
     'media', 'source', 'hd', 'sd', 'm3u8', 'mpd', 'ts', 'channel', 'tv',
     'get', 'watch', 'embed', 'cdn', 'out', 'v1', 'v2', 'v3',
   };

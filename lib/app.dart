@@ -20,8 +20,8 @@ class ZebApp extends StatelessWidget {
         return MaterialApp(
           title: 'ZEB Player',
           debugShowCheckedModeBanner: false,
-          theme: ZebTheme.light(),
-          darkTheme: ZebTheme.dark(),
+          theme: ZebTheme.light(accent: settings.accent),
+          darkTheme: ZebTheme.dark(accent: settings.accent),
           themeMode: settings.themeMode,
           // null = follow the device language (falls back to English).
           locale: settings.locale,

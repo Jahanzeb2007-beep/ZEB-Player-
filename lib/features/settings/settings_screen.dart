@@ -7,6 +7,7 @@ import '../../core/legal/terms_of_use.dart';
 import '../../core/theme/zeb_motion.dart';
 import '../../core/theme/zeb_theme.dart';
 import '../../core/update/update_service.dart';
+import '../player/player_extras.dart';
 import '../../core/update/update_ui.dart';
 import '../advanced/advanced_video_screen.dart';
 import '../vault/vault_media_screen.dart';
@@ -74,6 +75,24 @@ class SettingsScreen extends StatelessWidget {
                   _SubPage(
                     title: t.playerH,
                     child: const PlayerSettings(section: PlayerSection.player),
+                  ),
+                ),
+              ),
+            ),
+            item(
+              _GroupTile(
+                icon: Icons.touch_app_rounded,
+                color: const Color(0xFF8E24AA),
+                title: Localizations.localeOf(context).languageCode == 'ur'
+                    ? 'مزید پلیئر آپشنز'
+                    : (Localizations.localeOf(context).languageCode == 'hi'
+                          ? 'और प्लेयर विकल्प'
+                          : 'More player options'),
+                onTap: () => _open(
+                  context,
+                  const _SubPage(
+                    title: 'ZEB Player',
+                    child: PlayerExtrasSettings(),
                   ),
                 ),
               ),
@@ -448,6 +467,53 @@ class _AppearancePage extends StatelessWidget {
                 selected: {settings.themeMode},
                 onSelectionChanged: (s) => settings.setThemeMode(s.first),
               ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              Localizations.localeOf(context).languageCode == 'ur'
+                  ? 'ایپ کا رنگ'
+                  : (Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'ऐप का रंग'
+                        : 'App colour'),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: <Widget>[
+                for (final Color? c in <Color?>[
+                  null,
+                  const Color(0xFF1E88E5),
+                  const Color(0xFF00897B),
+                  const Color(0xFF43A047),
+                  const Color(0xFFEF6C00),
+                  const Color(0xFFE53935),
+                  const Color(0xFFD81B60),
+                  const Color(0xFF8E24AA),
+                  const Color(0xFF546E7A),
+                ])
+                  GestureDetector(
+                    onTap: () => settings.setAccent(c),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: c ?? const Color(0xFF7C5CFF),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          width: 3,
+                          color: (settings.accent?.toARGB32() == c?.toARGB32())
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: (settings.accent?.toARGB32() == c?.toARGB32())
+                          ? const Icon(Icons.check, color: Colors.white)
+                          : null,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

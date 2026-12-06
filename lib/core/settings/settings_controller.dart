@@ -8,6 +8,7 @@ class SettingsController extends ChangeNotifier {
   static const _kOnboarded = 'language_onboarded';
   static const _kAutoUpdate = 'auto_update_check';
   static const _kPkBadge = 'show_pk_badge';
+  static const _kAccent = 'accent_color';
 
   SharedPreferences? _prefs;
   ThemeMode _themeMode = ThemeMode.system;
@@ -15,6 +16,21 @@ class SettingsController extends ChangeNotifier {
   bool _onboarded = false;
   bool _autoUpdateCheck = true;
   bool _showPakistanBadge = true;
+
+  int? _accent;
+
+  /// A colour the person picked for the app (null = the ZEB violet).
+  Color? get accent => _accent == null ? null : Color(_accent!);
+
+  Future<void> setAccent(Color? c) async {
+    _accent = c?.toARGB32();
+    notifyListeners();
+    if (c == null) {
+      await _prefs?.remove(_kAccent);
+    } else {
+      await _prefs?.setInt(_kAccent, c.toARGB32());
+    }
+  }
 
   ThemeMode get themeMode => _themeMode;
 
@@ -44,6 +60,7 @@ class SettingsController extends ChangeNotifier {
     _onboarded = prefs.getBool(_kOnboarded) ?? false;
     _autoUpdateCheck = prefs.getBool(_kAutoUpdate) ?? true;
     _showPakistanBadge = prefs.getBool(_kPkBadge) ?? true;
+    _accent = prefs.getInt(_kAccent);
   }
 
   Future<void> completeLanguageOnboarding() async {
