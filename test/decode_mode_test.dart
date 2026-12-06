@@ -64,6 +64,20 @@ void main() {
     expect(DecodePref.parse(null), DecodeMode.auto);
   });
 
+  test('HW+ orders engines like hardware and keeps every engine', () {
+    final hw = DecodePref.apply(base, DecodeMode.hardware);
+    final plus = DecodePref.apply(base, DecodeMode.hardwarePlus);
+    expect(plus, hw);
+    expect(DecodeMode.hardwarePlus.prefersHardware, isTrue);
+    expect(DecodeMode.software.prefersHardware, isFalse);
+  });
+
+  test('HW+ is saved and read back', () async {
+    await DecodePref.save(DecodeMode.hardwarePlus);
+    expect(await DecodePref.load(), DecodeMode.hardwarePlus);
+    await DecodePref.save(DecodeMode.auto);
+  });
+
   test('texts exist for every mode and language', () {
     for (final l in ['en', 'ur', 'hi', 'de']) {
       expect(DecodeText.title(l), isNotEmpty);

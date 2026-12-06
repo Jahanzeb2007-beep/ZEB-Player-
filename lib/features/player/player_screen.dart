@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../engines/audio_fx.dart';
+import '../../engines/decode_mode.dart';
+import '../library/share_video.dart';
 import '../../engines/auto_loud.dart';
 import '../../engines/auto_engine.dart' show VideoProfile;
 import '../../engines/player_engine.dart';
@@ -87,6 +89,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Timer? _loudTimer;
   int _hideSecs = 4, _seekStep = 10;
   bool _kidsLock = false;
+  // Two-finger speed: '' = not decided yet, 'zoom' = pinch, 'speed' = two fingers sliding.
+  bool _twoSpeedOn = true;
+  String _twoMode = '';
+  double _twoDy = 0;
+  int _twoBase = 0;
+  // Picture-in-Picture buttons (set in Settings > Player > More player options).
+  String _pipLayout = 'seek';
+  bool? _pipSentPlaying;
   Offset _pan = Offset.zero;
   Timer? _thumbTimer;
   int _thumbTries = 0;
@@ -205,6 +215,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _hideSecs = await PlayerExtras.hideSeconds();
     _seekStep = await PlayerExtras.seekSeconds();
     _kidsLock = await PlayerExtras.kidsLock();
+    _twoSpeedOn = await PlayerExtras.twoFingerSpeed();
+    _pipLayout = await PlayerExtras.pipLayout();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     gmap = GestureMap.load(p);
     gZoom = p.getBool('g_zoom') ?? true;
@@ -245,6 +257,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
           );
         case 'stop':
           if (mounted) unawaited(Navigator.of(context).maybePop());
+        case 'pipSeek':
+          final int sec = (call.arguments as num?)?.toInt() ?? 0;
+          if (sec != 0) _seekRel(sec);
+        case 'pipQueue':
+          final int step = (call.arguments as num?)?.toInt() ?? 0;
+          if (step != 0) _moveInQueue(step);
       }
     });
     prof = await profFuture;
@@ -501,6 +519,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _tick() {
     final e = engine;
     if (e == null || switching || !mounted) return;
+    _syncPip(e.playing);
     try {
       if (e.ready) {
         if (!_applied) {
@@ -1170,6 +1189,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // ---------- gestures ----------
   void _onScaleStart(ScaleStartDetails d, double w) {
     _baseZoom = zoom;
+    _twoMode = '';
+    _twoDy = 0;
     _g = null;
     _gDx = 0;
     _gDy = 0;
@@ -1188,6 +1209,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final e = engine;
     if (e == null || !e.ready) return;
     if (d.pointerCount >= 2) {
+      // Two fingers: a pinch zooms (as before); two fingers sliding up or down together
+      // change the speed. The first movement decides which one this gesture is.
+      if (_twoMode.isEmpty) {
+        _twoDy += d.focalPointDelta.dy;
+        if ((d.scale - 1).abs() > 0.06 || !_twoSpeedOn) {
+          _twoMode = 'zoom';
+        } else if (_twoDy.abs() > 28) {
+          _twoMode = 'speed';
+          _twoBase = _gSpeedBase;
+          _twoDy = 0;
+        } else {
+          return; // still deciding
+        }
+      }
+      if (_twoMode == 'speed') {
+        _twoDy += d.focalPointDelta.dy;
+        final int i = (_twoBase + (-_twoDy / 40).round()).clamp(
+          0,
+          gestureSpeedSteps.length - 1,
+        );
+        final double target = gestureSpeedSteps[i];
+        if (target != speed) unawaited(_setSpeed(target));
+        _showHud('${target}x');
+        return;
+      }
       if (gZoom) {
         setState(() {
           zoom = (_baseZoom * d.scale).clamp(1.0, 4.0);
@@ -1446,6 +1492,58 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       );
+
+  /// Change the decoding (Auto / HW / HW+ / SW) while the film plays: the same film restarts
+  /// from where it was, with the engines ordered for the new choice.
+  void _decodeSheet() => _sheet((set) {
+    final String lang = Localizations.localeOf(context).languageCode;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(DecodeText.title(lang)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final m in DecodeMode.values)
+              ChoiceChip(
+                label: Text(DecodeText.label(m, lang)),
+                selected: DecodePref.current == m,
+                onSelected: (_) {
+                  unawaited(_applyDecode(m));
+                  set(() {});
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          DecodeText.sub(DecodePref.current, lang),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  });
+
+  Future<void> _applyDecode(DecodeMode m) async {
+    if (m == DecodePref.current || switching) return;
+    await DecodePref.save(m);
+    if (!mounted) return;
+    final e = engine;
+    if (e != null && e.ready && e.position > Duration.zero) {
+      _goodPos = e.position; // the film restarts from here
+    }
+    _attemptedEngines.clear();
+    queue = await ZebEngine.plan(
+      widget.video,
+      prof,
+      _planFx(),
+      videoFilters: _videoFiltersWanted,
+    );
+    if (mounted) await _next();
+  }
+
+  void _shareVideo() => unawaited(ShareVideo.send(context, widget.video));
 
   void _speedSheet() => _sheet(
     (set) => Column(
@@ -2432,11 +2530,35 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return Duration(seconds: sec);
   }
 
+  /// Keeps the Picture-in-Picture buttons in step with play / pause (also for auto-PiP).
+  void _syncPip(bool playing) {
+    if (_pipSentPlaying == playing) return;
+    _pipSentPlaying = playing;
+    unawaited(() async {
+      try {
+        await _sys.invokeMethod('pipConfig', {
+          'layout': _pipLayout,
+          'playing': playing,
+          'step': _seekStep,
+          'hasPrev': _hasPrevious,
+          'hasNext': _hasNext,
+        });
+      } on Object catch (caught) {
+        ignoredError('player_screen._syncPip', caught);
+      }
+    }());
+  }
+
   Future<void> _pip() async {
     try {
       await _sys.invokeMethod('pip', {
         'w': prof.displayAspect >= 1 ? 16 : 9,
         'h': prof.displayAspect >= 1 ? 9 : 16,
+        'layout': _pipLayout,
+        'playing': engine?.playing ?? true,
+        'step': _seekStep,
+        'hasPrev': _hasPrevious,
+        'hasNext': _hasNext,
       });
     } on Object catch (caught) {
       ignoredError('player_screen._pip', caught);
@@ -2731,6 +2853,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   switch (v) {
                     case 'speed':
                       _speedSheet();
+                    case 'decode':
+                      _decodeSheet();
+                    case 'share':
+                      _shareVideo();
                     case 'sleep':
                       _sleepSheet();
                     case 'advanced':
@@ -2796,6 +2922,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   final t = UiStrings.of(context);
                   return [
                     PopupMenuItem(value: 'speed', child: Text(t.speed)),
+                    PopupMenuItem(
+                      value: 'decode',
+                      child: Text(
+                        DecodeText.title(
+                          Localizations.localeOf(context).languageCode,
+                        ),
+                      ),
+                    ),
+                    if (ShareVideo.canShare(widget.video))
+                      PopupMenuItem(
+                        value: 'share',
+                        child: Text(ShareVideo.menuLabel(context)),
+                      ),
                     PopupMenuItem(value: 'sleep', child: Text(t.sleepTimer)),
                     PopupMenuItem(value: 'lock', child: Text(t.childLock)),
                     PopupMenuItem(

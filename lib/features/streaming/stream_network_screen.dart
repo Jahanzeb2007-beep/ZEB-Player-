@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../live/live_channels_view.dart';
+import '../network/dlna_browser.dart';
 import 'link_repair.dart';
 import 'm3u_parser.dart';
 import 'playlist_screen.dart';
@@ -25,6 +26,7 @@ class StreamNetworkScreen extends StatefulWidget {
 class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
   int _tab = 0;
   bool _channelsOpened = false;
+  bool _dlnaOpened = false;
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +50,17 @@ class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
                   icon: const Icon(Icons.live_tv_rounded),
                   label: Text(s.t('tabChannels')),
                 ),
+                const ButtonSegment<int>(
+                  value: 2,
+                  icon: Icon(Icons.dns_outlined),
+                  label: Text('DLNA'),
+                ),
               ],
               selected: <int>{_tab},
               onSelectionChanged: (v) => setState(() {
                 _tab = v.first;
                 if (_tab == 1) _channelsOpened = true;
+                if (_tab == 2) _dlnaOpened = true;
               }),
             ),
           ),
@@ -64,6 +72,10 @@ class _StreamNetworkScreenState extends State<StreamNetworkScreen> {
               const StreamLinkView(),
               if (_channelsOpened)
                 const LiveChannelsView()
+              else
+                const SizedBox.shrink(),
+              if (_dlnaOpened)
+                const DlnaBrowserView()
               else
                 const SizedBox.shrink(),
             ],

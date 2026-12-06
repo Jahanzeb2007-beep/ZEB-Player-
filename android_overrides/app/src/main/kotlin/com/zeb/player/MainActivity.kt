@@ -109,6 +109,97 @@ class MainActivity : FlutterActivity() {
         get() = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO
         else Manifest.permission.READ_EXTERNAL_STORAGE
 
+    // ---------- Picture-in-Picture buttons ----------
+    // Layout comes from Settings > Player > More player options: seek | queue | play | none.
+    private var pipLayout = "seek"
+    private var pipPlaying = true
+    private var pipStepSecs = 10
+    private var pipHasPrev = false
+    private var pipHasNext = false
+    private var pipW = 16
+    private var pipH = 9
+    private var pipReceiver: android.content.BroadcastReceiver? = null
+    private val pipActionName = "com.zeb.player.PIP_ACTION"
+
+    @android.annotation.TargetApi(26)
+    private fun pipButton(code: String, title: String, icon: Int, req: Int): android.app.RemoteAction {
+        val i = Intent(pipActionName).setPackage(packageName).putExtra("code", code)
+        val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0)
+        val pi = android.app.PendingIntent.getBroadcast(this, req, i, flags)
+        return android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, icon), title, title, pi)
+    }
+
+    @android.annotation.TargetApi(26)
+    private fun buildPipParams(): PictureInPictureParams {
+        val b = PictureInPictureParams.Builder().setAspectRatio(Rational(pipW, pipH))
+        val acts = ArrayList<android.app.RemoteAction>()
+        val play = pipButton(
+            "toggle",
+            if (pipPlaying) "Pause" else "Play",
+            if (pipPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+            3
+        )
+        when (pipLayout) {
+            "seek" -> {
+                acts.add(pipButton("back", "Back", android.R.drawable.ic_media_rew, 1))
+                acts.add(play)
+                acts.add(pipButton("fwd", "Forward", android.R.drawable.ic_media_ff, 5))
+            }
+            "queue" -> {
+                if (pipHasPrev) acts.add(pipButton("prev", "Previous", android.R.drawable.ic_media_previous, 2))
+                acts.add(play)
+                if (pipHasNext) acts.add(pipButton("next", "Next", android.R.drawable.ic_media_next, 4))
+            }
+            "play" -> acts.add(play)
+            else -> {}
+        }
+        if (acts.isNotEmpty()) b.setActions(acts)
+        return b.build()
+    }
+
+    private fun pipReadConfig(call: MethodCall) {
+        pipLayout = call.argument<String>("layout") ?: pipLayout
+        pipPlaying = call.argument<Boolean>("playing") ?: pipPlaying
+        pipStepSecs = call.argument<Int>("step") ?: pipStepSecs
+        pipHasPrev = call.argument<Boolean>("hasPrev") ?: pipHasPrev
+        pipHasNext = call.argument<Boolean>("hasNext") ?: pipHasNext
+    }
+
+    private fun pipRegister() {
+        if (pipReceiver != null) return
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val code = intent?.getStringExtra("code") ?: return
+                when (code) {
+                    "toggle" -> remoteChannel?.invokeMethod("toggle", null)
+                    "back" -> remoteChannel?.invokeMethod("pipSeek", -pipStepSecs)
+                    "fwd" -> remoteChannel?.invokeMethod("pipSeek", pipStepSecs)
+                    "prev" -> remoteChannel?.invokeMethod("pipQueue", -1)
+                    "next" -> remoteChannel?.invokeMethod("pipQueue", 1)
+                }
+            }
+        }
+        pipReceiver = r
+        try {
+            val f = IntentFilter(pipActionName)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED)
+            else registerReceiver(r, f)
+        } catch (_: Throwable) { pipReceiver = null }
+    }
+
+    private fun pipUnregister() {
+        val r = pipReceiver ?: return
+        pipReceiver = null
+        try { unregisterReceiver(r) } catch (_: Throwable) {}
+    }
+
+    @android.annotation.TargetApi(26)
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) pipRegister() else pipUnregister()
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         val m = engine.dartExecutor.binaryMessenger
@@ -288,6 +379,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        pipUnregister()
         cancelBiometricAuthentication()
         appOrientationListener?.disable()
         appOrientationListener = null
@@ -1159,11 +1251,35 @@ class MainActivity : FlutterActivity() {
                 "autoPip" -> { autoPip = call.argument<Boolean>("on") == true; result.success(null) }
                 "pip" -> {
                     if (Build.VERSION.SDK_INT >= 26) {
-                        val w = call.argument<Int>("w") ?: 16
-                        val h = call.argument<Int>("h") ?: 9
-                        enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(w, h)).build())
+                        pipW = call.argument<Int>("w") ?: 16
+                        pipH = call.argument<Int>("h") ?: 9
+                        pipReadConfig(call)
+                        try { enterPictureInPictureMode(buildPipParams()) } catch (e: Exception) {}
                     }
                     result.success(null)
+                }
+                "pipConfig" -> {
+                    pipReadConfig(call)
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        try { setPictureInPictureParams(buildPipParams()) } catch (e: Exception) {}
+                    }
+                    result.success(null)
+                }
+                "shareVideo" -> {
+                    try {
+                        val raw = call.argument<String>("uri") ?: ""
+                        val name = call.argument<String>("name") ?: ""
+                        val uri = Uri.parse(raw)
+                        val mime = contentResolver.getType(uri) ?: "video/*"
+                        val send = Intent(Intent.ACTION_SEND).setType(mime)
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        send.clipData = android.content.ClipData.newRawUri(name, uri)
+                        startActivity(Intent.createChooser(send, name))
+                        result.success(true)
+                    } catch (e: Throwable) {
+                        result.success(false)
+                    }
                 }
                 "bgStart" -> {
                     val i = Intent(this, PlaybackService::class.java).putExtra("title", call.argument<String>("title"))
@@ -1223,7 +1339,7 @@ class MainActivity : FlutterActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (autoPip && Build.VERSION.SDK_INT >= 26) {
-            try { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) } catch (e: Exception) {}
+            try { enterPictureInPictureMode(buildPipParams()) } catch (e: Exception) {}
         }
     }
 

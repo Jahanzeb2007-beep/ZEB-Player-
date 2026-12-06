@@ -6,6 +6,9 @@ import 'player_engine.dart' show EngineKind;
 /// One simple choice for the user instead of an engine list:
 ///  - auto:     ZEB decides per video (default, exactly the old behaviour).
 ///  - hardware: use the phone's video chip (MediaCodec). Cool, low battery.
+///  - hardwarePlus (HW+): hardware first, and the picture stays on the video chip all the way
+///              to the screen (zero-copy) where the phone allows it. If a phone cannot do that,
+///              mpv falls back to normal hardware, then to software, by itself.
 ///  - software: decode on the CPU. Slower and warmer, but fixes green / black /
 ///              broken pictures on phones whose chip decoder misbehaves.
 ///
@@ -13,7 +16,13 @@ import 'player_engine.dart' show EngineKind;
 /// are tried and how libVLC / FFmpeg are started. If the preferred way fails,
 /// the player still moves on to the next engine, so nothing stops playing.
 /// No engine is removed.
-enum DecodeMode { auto, hardware, software }
+enum DecodeMode { auto, hardware, hardwarePlus, software }
+
+extension DecodeModeX on DecodeMode {
+  /// HW and HW+ both prefer the phone's video chip.
+  bool get prefersHardware =>
+      this == DecodeMode.hardware || this == DecodeMode.hardwarePlus;
+}
 
 class DecodePref {
   static const prefKey = 'decode_mode';
@@ -56,7 +65,7 @@ class DecodePref {
     if (mode == DecodeMode.auto || liveStream) return order;
     if (fxActive) {
       // Audio Studio needs libmpv (FFmpeg / mpv engines): only choose between those two.
-      final pair = mode == DecodeMode.hardware
+      final pair = mode.prefersHardware
           ? const [EngineKind.ffmpeg, EngineKind.mpv]
           : const [EngineKind.mpv, EngineKind.ffmpeg];
       return [
@@ -65,7 +74,7 @@ class DecodePref {
       ];
     }
     final List<EngineKind> rank;
-    if (mode == DecodeMode.hardware) {
+    if (mode.prefersHardware) {
       // AC3 / DTS audio: zebff / FFmpeg engines keep the sound AND use the video chip.
       rank = softAudio
           ? const [
@@ -126,6 +135,11 @@ class DecodeText {
     'ur': 'HW (ہارڈویئر)',
     'hi': 'HW (हार्डवेयर)',
   };
+  static const _hwPlus = {
+    'en': 'HW+',
+    'ur': 'HW+ (زیرو کاپی)',
+    'hi': 'HW+ (ज़ीरो-कॉपी)',
+  };
   static const _sw = {
     'en': 'SW',
     'ur': 'SW (سافٹ ویئر)',
@@ -141,6 +155,14 @@ class DecodeText {
     'ur': 'ہارڈویئر: فون کی ویڈیو چپ استعمال ہوتی ہے۔ کم گرم، بیٹری کی بچت۔',
     'hi':
         'हार्डवेयर: फ़ोन की वीडियो चिप इस्तेमाल होती है। कम गर्म, बैटरी की बचत।',
+  };
+  static const _subHwPlus = {
+    'en':
+        'HW+: hardware decoding with the picture kept on the video chip to the screen (zero-copy). Smoothest and coolest on phones that support it; if not, ZEB drops back to normal hardware by itself.',
+    'ur':
+        'HW+: ہارڈویئر ڈی کوڈنگ، اور تصویر ویڈیو چپ ہی میں رہ کر اسکرین تک جاتی ہے (زیرو کاپی)۔ جن فونز میں یہ چلتا ہے وہاں سب سے ہموار اور ٹھنڈا؛ نہ چلے تو ZEB خود عام ہارڈویئر پر آ جاتا ہے۔',
+    'hi':
+        'HW+: हार्डवेयर डिकोडिंग, और तस्वीर वीडियो चिप में ही रहकर स्क्रीन तक जाती है (ज़ीरो-कॉपी)। जिन फ़ोन में चलता है वहाँ सबसे स्मूद और ठंडा; न चले तो ZEB खुद सामान्य हार्डवेयर पर आ जाता है।',
   };
   static const _subSw = {
     'en':
@@ -163,11 +185,13 @@ class DecodeText {
   static String label(DecodeMode m, String c) => switch (m) {
     DecodeMode.auto => _auto[_l(c)]!,
     DecodeMode.hardware => _hw[_l(c)]!,
+    DecodeMode.hardwarePlus => _hwPlus[_l(c)]!,
     DecodeMode.software => _sw[_l(c)]!,
   };
   static String sub(DecodeMode m, String c) => switch (m) {
     DecodeMode.auto => _subAuto[_l(c)]!,
     DecodeMode.hardware => _subHw[_l(c)]!,
+    DecodeMode.hardwarePlus => _subHwPlus[_l(c)]!,
     DecodeMode.software => _subSw[_l(c)]!,
   };
   static String note(String c) => _note[_l(c)]!;

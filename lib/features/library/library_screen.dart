@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/l10n/ui_strings.dart';
 import '../../data/app_databases.dart';
@@ -18,6 +19,7 @@ import '../player/player_screen.dart';
 import 'folder_card.dart';
 import '../../core/theme/zeb_motion.dart';
 import 'video_thumb.dart';
+import 'share_video.dart';
 import 'video_library_hub.dart';
 import 'stats_screen.dart';
 import '../player/player_text.dart';
@@ -251,56 +253,218 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 }
 
-class _FolderList extends StatelessWidget {
+class _FolderList extends StatefulWidget {
   const _FolderList({required this.videos, this.onChanged});
   final List<Video> videos;
   final Future<void> Function()? onChanged;
 
   @override
+  State<_FolderList> createState() => _FolderListState();
+}
+
+class _FolderListState extends State<_FolderList> {
+  static const String _orderKey = 'lib_folder_order';
+  List<String> _saved = <String>[];
+  bool _arranging = false;
+  List<String> _draft = <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadOrder());
+  }
+
+  Future<void> _loadOrder() async {
+    try {
+      final SharedPreferences p = await SharedPreferences.getInstance();
+      final List<String> v = p.getStringList(_orderKey) ?? <String>[];
+      if (mounted) setState(() => _saved = v);
+    } on Object catch (caught) {
+      ignoredError('library_screen._loadOrder', caught);
+    }
+  }
+
+  Future<void> _saveOrder(List<String> v) async {
+    try {
+      final SharedPreferences p = await SharedPreferences.getInstance();
+      if (v.isEmpty) {
+        await p.remove(_orderKey);
+      } else {
+        await p.setStringList(_orderKey, v);
+      }
+    } on Object catch (caught) {
+      ignoredError('library_screen._saveOrder', caught);
+    }
+  }
+
+  static String _tr(BuildContext c, String en, String ur, String hi) {
+    final String code = Localizations.localeOf(c).languageCode;
+    return code == 'ur' ? ur : (code == 'hi' ? hi : en);
+  }
+
+  /// Folders in the order the person chose; new folders come after, newest first.
+  List<String> _orderedKeys(Map<String, List<Video>> folders) {
+    final List<String> keys = folders.keys.toList();
+    if (_saved.isEmpty) return keys;
+    return <String>[
+      for (final String k in _saved)
+        if (folders.containsKey(k)) k,
+      for (final String k in keys)
+        if (!_saved.contains(k)) k,
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = UiStrings.of(context);
-    // Folders keep the order of their newest video (the list arrives newest first).
+    // By default folders keep the order of their newest video (the list arrives newest first).
     final folders = <String, List<Video>>{};
-    for (final v in videos) {
+    for (final v in widget.videos) {
       folders.putIfAbsent(v.folderKey, () => <Video>[]).add(v);
     }
-    final keys = folders.keys.toList();
-    return GridView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 210,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 14,
-        childAspectRatio: 0.9,
-      ),
-      itemCount: keys.length,
-      itemBuilder: (context, i) {
-        final list = folders[keys[i]]!;
-        final raw = list.first.folderName;
-        final name = raw.isEmpty ? t.storage : raw;
-        return ZebReveal(
-          index: i,
-          child: ZebPressable(
-            child: FolderCard(
-              name: name,
-              subtitle: t.videosCount(list.length),
-              cover: list.first,
-              count: list.length,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => FolderScreen(
-                    title: name,
-                    videos: list,
-                    onChanged: onChanged,
-                  ),
+    final keys = _orderedKeys(folders);
+    String nameOf(String k) {
+      final raw = folders[k]!.first.folderName;
+      return raw.isEmpty ? t.storage : raw;
+    }
+
+    final Widget bar = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 8, 0),
+      child: Row(
+        children: [
+          if (_arranging)
+            Expanded(
+              child: Text(
+                _tr(
+                  context,
+                  'Hold and drag a folder to move it',
+                  'فولڈر کو دبا کر کھینچیں اور جگہ بدلیں',
+                  'फ़ोल्डर को दबाकर खींचें और जगह बदलें',
                 ),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
+            )
+          else
+            const Spacer(),
+          if (_arranging)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _saved = <String>[];
+                  _draft = folders.keys.toList();
+                });
+              },
+              child: Text(_tr(context, 'Reset', 'ری سیٹ', 'रीसेट')),
+            ),
+          TextButton.icon(
+            icon: Icon(_arranging ? Icons.check : Icons.swap_vert, size: 18),
+            label: Text(
+              _arranging
+                  ? _tr(context, 'Done', 'مکمل', 'पूरा')
+                  : _tr(context, 'Arrange folders', 'فولڈر ترتیب دیں', 'फ़ोल्डर सजाएँ'),
+            ),
+            onPressed: () {
+              if (_arranging) {
+                unawaited(_saveOrder(_saved));
+                setState(() => _arranging = false);
+              } else {
+                setState(() {
+                  _draft = List<String>.of(keys);
+                  _arranging = true;
+                });
+              }
+            },
+          ),
+        ],
+      ),
+    );
+
+    if (_arranging) {
+      // Keep the draft in step with the folders that exist now.
+      final List<String> draft = <String>[
+        for (final String k in _draft)
+          if (folders.containsKey(k)) k,
+        for (final String k in keys)
+          if (!_draft.contains(k)) k,
+      ];
+      return Column(
+        children: [
+          bar,
+          Expanded(
+            child: ReorderableListView.builder(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+              itemCount: draft.length,
+              onReorder: (int from, int to) {
+                setState(() {
+                  final List<String> l = List<String>.of(draft);
+                  if (to > from) to -= 1;
+                  final String moved = l.removeAt(from);
+                  l.insert(to, moved);
+                  _draft = l;
+                  _saved = l;
+                });
+              },
+              itemBuilder: (context, i) {
+                final String k = draft[i];
+                return ListTile(
+                  key: ValueKey<String>(k),
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text(nameOf(k), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(t.videosCount(folders[k]!.length)),
+                  trailing: ReorderableDragStartListener(
+                    index: i,
+                    child: const Icon(Icons.drag_handle),
+                  ),
+                );
+              },
             ),
           ),
-        );
-      },
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        bar,
+        Expanded(
+          child: GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 210,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              childAspectRatio: 0.9,
+            ),
+            itemCount: keys.length,
+            itemBuilder: (context, i) {
+              final list = folders[keys[i]]!;
+              final name = nameOf(keys[i]);
+              return ZebReveal(
+                index: i,
+                child: ZebPressable(
+                  child: FolderCard(
+                    name: name,
+                    subtitle: t.videosCount(list.length),
+                    cover: list.first,
+                    count: list.length,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FolderScreen(
+                          title: name,
+                          videos: list,
+                          onChanged: widget.onChanged,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -399,17 +563,32 @@ class VideoList extends StatelessWidget {
   /// Long-press menu: hide the video in the Private Vault (asks for the Vault PIN first).
   Future<void> _hideMenu(BuildContext context, Video v) async {
     final t = UiStrings.of(context);
-    final go = await showModalBottomSheet<bool>(
+    final go = await showModalBottomSheet<String>(
       context: context,
       builder: (sheet) => SafeArea(
-        child: ListTile(
-          leading: const Icon(Icons.lock_outline),
-          title: Text(t.hideVault),
-          onTap: () => Navigator.pop(sheet, true),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (ShareVideo.canShare(v))
+              ListTile(
+                leading: const Icon(Icons.share_outlined),
+                title: Text(ShareVideo.menuLabel(context)),
+                onTap: () => Navigator.pop(sheet, 'share'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: Text(t.hideVault),
+              onTap: () => Navigator.pop(sheet, 'hide'),
+            ),
+          ],
         ),
       ),
     );
-    if (go != true || !context.mounted) return;
+    if (go == 'share' && context.mounted) {
+      await ShareVideo.send(context, v);
+      return;
+    }
+    if (go != 'hide' || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final db = await VaultAccess.unlock(context);

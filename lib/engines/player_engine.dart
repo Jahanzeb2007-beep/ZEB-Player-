@@ -328,6 +328,7 @@ class _Vlc extends PlayerEngine {
   // User's HW / SW choice (Settings > Player > Video decoding); auto = libVLC decides.
   static HwAcc _hwFor(DecodeMode mode) => switch (mode) {
     DecodeMode.hardware => HwAcc.full,
+    DecodeMode.hardwarePlus => HwAcc.full,
     DecodeMode.software => HwAcc.disabled,
     DecodeMode.auto => HwAcc.auto,
   };
@@ -552,6 +553,9 @@ class _MediaKit extends PlayerEngine {
         // (the heavy 'gpu-hq' profile was removed: it starved the audio thread on weak phones)
       } else if (mode == DecodeMode.software) {
         await _set('hwdec', 'no');
+      } else if (mode == DecodeMode.hardwarePlus) {
+        // HW+: zero-copy MediaCodec first, then copy-back MediaCodec, then any safe decoder.
+        await _set('hwdec', 'mediacodec,mediacodec-copy,auto-safe');
       } else if (mode == DecodeMode.hardware) {
         await _set('hwdec', 'auto-safe');
       }

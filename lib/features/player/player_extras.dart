@@ -10,6 +10,13 @@ class PlayerExtras {
   static const _kSeek = 'px_seek_secs';
   static const _kKids = 'px_kids_lock';
   static const _kDeint = 'px_deinterlace';
+  static const _kTwoSpeed = 'px_two_finger_speed';
+  static const _kPip = 'px_pip_layout';
+
+  /// Buttons shown inside the Picture-in-Picture window:
+  /// 'seek' = back / play-pause / forward, 'queue' = previous / play-pause / next,
+  /// 'play' = play-pause only, 'none' = no buttons.
+  static const List<String> pipChoices = <String>['seek', 'queue', 'play', 'none'];
 
   static const List<int> hideChoices = <int>[2, 4, 6, 10, 20, 0]; // 0 = never
   static const List<int> seekChoices = <int>[5, 10, 15, 20, 30, 60];
@@ -22,6 +29,13 @@ class PlayerExtras {
       (await SharedPreferences.getInstance()).getBool(_kKids) ?? false;
   static Future<bool> deinterlace() async =>
       (await SharedPreferences.getInstance()).getBool(_kDeint) ?? false;
+  static Future<bool> twoFingerSpeed() async =>
+      (await SharedPreferences.getInstance()).getBool(_kTwoSpeed) ?? true;
+  static Future<String> pipLayout() async {
+    final String v =
+        (await SharedPreferences.getInstance()).getString(_kPip) ?? 'seek';
+    return pipChoices.contains(v) ? v : 'seek';
+  }
 
   static Future<void> setHideSeconds(int v) async =>
       (await SharedPreferences.getInstance()).setInt(_kHide, v);
@@ -31,12 +45,23 @@ class PlayerExtras {
       (await SharedPreferences.getInstance()).setBool(_kKids, v);
   static Future<void> setDeinterlace(bool v) async =>
       (await SharedPreferences.getInstance()).setBool(_kDeint, v);
+  static Future<void> setTwoFingerSpeed(bool v) async =>
+      (await SharedPreferences.getInstance()).setBool(_kTwoSpeed, v);
+  static Future<void> setPipLayout(String v) async =>
+      (await SharedPreferences.getInstance()).setString(_kPip, v);
 }
 
 String _tr(BuildContext c, String en, String ur, String hi) {
   final String code = Localizations.localeOf(c).languageCode;
   return code == 'ur' ? ur : (code == 'hi' ? hi : en);
 }
+
+String _pipLabel(BuildContext c, String v) => switch (v) {
+  'seek' => _tr(c, 'Back / Play / Forward', 'پیچھے / پلے / آگے', 'पीछे / प्ले / आगे'),
+  'queue' => _tr(c, 'Previous / Next', 'پچھلی / اگلی', 'पिछला / अगला'),
+  'play' => _tr(c, 'Play-pause only', 'صرف پلے پاز', 'सिर्फ़ प्ले-पॉज़'),
+  _ => _tr(c, 'No buttons', 'کوئی بٹن نہیں', 'कोई बटन नहीं'),
+};
 
 /// Settings > Player > More player options.
 class PlayerExtrasSettings extends StatefulWidget {
@@ -47,7 +72,8 @@ class PlayerExtrasSettings extends StatefulWidget {
 
 class _PlayerExtrasSettingsState extends State<PlayerExtrasSettings> {
   int hide = 4, seek = 10;
-  bool kids = false, deint = false, loaded = false;
+  bool kids = false, deint = false, twoSpeed = true, loaded = false;
+  String pip = 'seek';
 
   @override
   void initState() {
@@ -57,12 +83,16 @@ class _PlayerExtrasSettingsState extends State<PlayerExtrasSettings> {
       final int s = await PlayerExtras.seekSeconds();
       final bool k = await PlayerExtras.kidsLock();
       final bool d = await PlayerExtras.deinterlace();
+      final bool ts = await PlayerExtras.twoFingerSpeed();
+      final String pl = await PlayerExtras.pipLayout();
       if (mounted) {
         setState(() {
           hide = h;
           seek = s;
           kids = k;
           deint = d;
+          twoSpeed = ts;
+          pip = pl;
           loaded = true;
         });
       }
@@ -163,6 +193,55 @@ class _PlayerExtrasSettingsState extends State<PlayerExtrasSettings> {
             setState(() => deint = v);
             PlayerExtras.setDeinterlace(v);
           },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            _tr(
+              context,
+              'Two-finger speed',
+              'دو انگلیوں سے رفتار',
+              'दो उंगलियों से स्पीड',
+            ),
+          ),
+          subtitle: Text(
+            _tr(
+              context,
+              'Slide two fingers up or down together to change the playback speed. Pinching still zooms.',
+              'دو انگلیاں ساتھ اوپر یا نیچے سرکائیں تو پلے بیک کی رفتار بدلتی ہے۔ چٹکی سے زوم پہلے کی طرح چلتا ہے۔',
+              'दो उंगलियाँ साथ ऊपर या नीचे सरकाएँ तो प्लेबैक स्पीड बदलती है। चुटकी से ज़ूम पहले की तरह चलता है।',
+            ),
+          ),
+          value: twoSpeed,
+          onChanged: (bool v) {
+            setState(() => twoSpeed = v);
+            PlayerExtras.setTwoFingerSpeed(v);
+          },
+        ),
+        const SizedBox(height: 12),
+        Text(
+          _tr(
+            context,
+            'Picture-in-Picture buttons',
+            'پکچر اِن پکچر کے بٹن',
+            'पिक्चर-इन-पिक्चर के बटन',
+          ),
+          style: tt.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            for (final String v in PlayerExtras.pipChoices)
+              ChoiceChip(
+                label: Text(_pipLabel(context, v)),
+                selected: pip == v,
+                onSelected: (_) {
+                  setState(() => pip = v);
+                  PlayerExtras.setPipLayout(v);
+                },
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Text(
