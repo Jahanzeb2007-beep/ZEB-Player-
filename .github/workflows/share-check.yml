@@ -1,0 +1,75 @@
+name: ZEB Player - SHARE CHECK
+
+# ZEB Share (फोन से फोन तेज़ ट्रांसफ़र) की जाँच: analyzer + सारे test (protocol, PIN, टूटा कनेक्शन, resume,
+# खराब chunk, 300 छोटी फाइलें, speed). कोड में कुछ बदलता नहीं. फोन या secret की ज़रूरत नहीं.
+# चलाना: Actions > "ZEB Player - SHARE CHECK" > Run workflow (या हर push पर अपने-आप)
+# नतीजा: Summary पेज पर + share_report.txt Artifacts में. कुछ फेल हुआ तो run लाल दिखेगा.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "lib/features/share/**"
+      - "test/share/**"
+      - ".github/workflows/share-check.yml"
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.32.8"
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: 1) Analyzer (share files only)
+        run: |
+          mkdir -p share_report
+          set +e
+          flutter analyze lib/features/share test/share 2>&1 | tee share_report/analyze.txt
+          echo "ANALYZE_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: 2) Share tests (real TCP transfers on the runner)
+        run: |
+          set +e
+          flutter test test/share --reporter expanded 2>&1 | tee share_report/tests.txt
+          echo "TEST_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: 3) Report
+        if: always()
+        run: |
+          {
+            echo "## ZEB Share check"
+            echo "- Analyzer exit code: ${ANALYZE_EXIT:-unknown}"
+            echo "- Tests exit code: ${TEST_EXIT:-unknown}"
+            echo
+            echo '```'
+            tail -n 25 share_report/tests.txt || true
+            echo '```'
+          } | tee share_report/share_report.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: share-report
+          path: share_report/
+
+      - name: Fail the run if anything failed
+        if: always()
+        run: |
+          if [ "${ANALYZE_EXIT:-1}" != "0" ] || [ "${TEST_EXIT:-1}" != "0" ]; then
+            echo "Share check FAILED - see the report above."
+            exit 1
+          fi
