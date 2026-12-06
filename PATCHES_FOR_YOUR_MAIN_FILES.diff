@@ -1,0 +1,132 @@
+--- a/lib/features/library/library_screen.dart
++++ b/lib/features/library/library_screen.dart
+@@ -24,6 +24,8 @@
+ import 'stats_screen.dart';
+ import '../player/player_text.dart';
+ import '../../core/stability/ignored_error.dart';
++import '../share/share_screen.dart';
++import '../share/share_text.dart';
+ 
+ /// Library: folders first (like a file-manager style player), then the videos of a folder
+ /// with a wide picture, the name, the length and the size. Typing in the search box
+@@ -575,6 +577,12 @@
+                 title: Text(ShareVideo.menuLabel(context)),
+                 onTap: () => Navigator.pop(sheet, 'share'),
+               ),
++            if (ShareVideo.canShare(v))
++              ListTile(
++                leading: const Icon(Icons.bolt),
++                title: Text(ShareText.of(context, 'menu')),
++                onTap: () => Navigator.pop(sheet, 'zebshare'),
++              ),
+             ListTile(
+               leading: const Icon(Icons.lock_outline),
+               title: Text(t.hideVault),
+@@ -588,6 +596,12 @@
+       await ShareVideo.send(context, v);
+       return;
+     }
++    if (go == 'zebshare' && context.mounted) {
++      await Navigator.of(context).push(MaterialPageRoute<void>(
++        builder: (_) => ShareScreen(initial: <({String uri, String name})>[(uri: v.uri, name: v.name)]),
++      ));
++      return;
++    }
+     if (go != 'hide' || !context.mounted) return;
+     final messenger = ScaffoldMessenger.of(context);
+     try {
+--- a/lib/features/settings/settings_screen.dart
++++ b/lib/features/settings/settings_screen.dart
+@@ -22,6 +22,8 @@
+ import '../security/new_recovery_key_screen.dart';
+ import '../security/vault_access.dart';
+ import 'player_settings.dart';
++import '../share/share_screen.dart';
++import '../share/share_text.dart';
+ 
+ /// Settings home: a short, clean list of groups. Nothing is open on this page; every group opens
+ /// on its own page, so each option sits in its proper place.
+@@ -114,6 +116,15 @@
+               ),
+             ),
+             item(
++              _GroupTile(
++                icon: Icons.bolt,
++                color: const Color(0xFF039BE5),
++                title: ShareText.of(context, 'title'),
++                subtitle: ShareText.of(context, 'settingsSub'),
++                onTap: () => _open(context, const ShareScreen()),
++              ),
++            ),
++            item(
+               _GroupTile(
+                 icon: Icons.auto_fix_high,
+                 color: const Color(0xFF3949AB),
+--- a/android_overrides/app/src/main/kotlin/com/zeb/player/MainActivity.kt
++++ b/android_overrides/app/src/main/kotlin/com/zeb/player/MainActivity.kt
+@@ -92,6 +92,7 @@
+     private var lightNative: AmbientLightNative? = null
+     private var remoteChannel: MethodChannel? = null
+     private var systemChannel: MethodChannel? = null
++    private var shareNative: ShareNative? = null
+     private var orientationChannel: MethodChannel? = null
+     private var appAutoRotateEnabled = false   // true while the sensor listener is running
+     private var savedRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+@@ -214,6 +215,7 @@
+         smartCamera = SmartCameraNative(this)
+         smartSensors = SmartSensorsNative(this, engine, smartCamera, edgeColorNative)
+         lightNative = AmbientLightNative(this, engine) // room light for the automatic Eye Comfort shades
++        shareNative = ShareNative(this, m) // ZEB Share: fast phone-to-phone transfer (Wi-Fi Direct, file access)
+ 
+         // ZEB Adaptive: fits the app to this phone (RAM, CPU, Android version, heat, battery, frame timing).
+         // Guarded: if anything in it fails the app simply runs with its normal settings.
+@@ -379,6 +381,7 @@
+     }
+ 
+     override fun onDestroy() {
++        try { shareNative?.dispose() } catch (_: Throwable) {}
+         pipUnregister()
+         cancelBiometricAuthentication()
+         appOrientationListener?.disable()
+@@ -1467,6 +1470,10 @@
+             castNative?.onPermission(perms, grants)
+             return
+         }
++        if (code == ShareNative.REQ) {
++            shareNative?.onPermission(perms, grants)
++            return
++        }
+         if (code == SmartCameraNative.REQUEST_CODE) {
+             // Smart features: camera permission answer.
+             smartCamera?.onRequestPermissionsResult(code)
+--- a/android_overrides/app/src/main/AndroidManifest.xml
++++ b/android_overrides/app/src/main/AndroidManifest.xml
+@@ -54,6 +54,15 @@
+          network (TV discovery). Harmless on phones that do not know this permission. -->
+     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:ignore="UnusedAttribute" />
+ 
++    <!-- ZEB Share (fast phone-to-phone transfer): Wi-Fi Direct, and a data-sync foreground service so a
++         long transfer is not stopped when the screen turns off. No internet is used for sharing. -->
++    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
++    <uses-permission
++        android:name="android.permission.ACCESS_FINE_LOCATION"
++        android:maxSdkVersion="32" />
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
++    <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
++
+     <application
+         android:name="${applicationName}"
+         android:label="ZEB Player"
+@@ -105,6 +114,12 @@
+             android:exported="false"
+             android:foregroundServiceType="mediaPlayback" />
+ 
++        <!-- ZEB Share: keeps a file transfer running in the background. -->
++        <service
++            android:name=".ShareService"
++            android:exported="false"
++            android:foregroundServiceType="dataSync" />
++
+         <!-- ===== ZEB Music (Android Auto, lock screen browser, 4 home-screen widgets) ===== -->
+         <!-- ======================================================================= -->
+         <!-- ZEB Music Module — AndroidManifest.xml additions (insert inside <application>) -->

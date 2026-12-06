@@ -92,6 +92,7 @@ class MainActivity : FlutterActivity() {
     private var lightNative: AmbientLightNative? = null
     private var remoteChannel: MethodChannel? = null
     private var systemChannel: MethodChannel? = null
+    private var shareNative: ShareNative? = null
     private var orientationChannel: MethodChannel? = null
     private var appAutoRotateEnabled = false   // true while the sensor listener is running
     private var savedRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -214,6 +215,7 @@ class MainActivity : FlutterActivity() {
         smartCamera = SmartCameraNative(this)
         smartSensors = SmartSensorsNative(this, engine, smartCamera, edgeColorNative)
         lightNative = AmbientLightNative(this, engine) // room light for the automatic Eye Comfort shades
+        shareNative = ShareNative(this, m) // ZEB Share: fast phone-to-phone transfer (Wi-Fi Direct, file access)
 
         // ZEB Adaptive: fits the app to this phone (RAM, CPU, Android version, heat, battery, frame timing).
         // Guarded: if anything in it fails the app simply runs with its normal settings.
@@ -379,6 +381,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        try { shareNative?.dispose() } catch (_: Throwable) {}
         pipUnregister()
         cancelBiometricAuthentication()
         appOrientationListener?.disable()
@@ -1465,6 +1468,10 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(code, perms, grants)
         if (code == CastNative.REQ) {
             castNative?.onPermission(perms, grants)
+            return
+        }
+        if (code == ShareNative.REQ) {
+            shareNative?.onPermission(perms, grants)
             return
         }
         if (code == SmartCameraNative.REQUEST_CODE) {

@@ -22,6 +22,8 @@ import '../security/change_pin_screen.dart';
 import '../security/new_recovery_key_screen.dart';
 import '../security/vault_access.dart';
 import 'player_settings.dart';
+import '../share/share_screen.dart';
+import '../share/share_text.dart';
 
 /// Settings home: a short, clean list of groups. Nothing is open on this page; every group opens
 /// on its own page, so each option sits in its proper place.
@@ -111,6 +113,15 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            ),
+            item(
+              _GroupTile(
+                icon: Icons.bolt,
+                color: const Color(0xFF039BE5),
+                title: ShareText.of(context, 'title'),
+                subtitle: ShareText.of(context, 'settingsSub'),
+                onTap: () => _open(context, const ShareScreen()),
               ),
             ),
             item(

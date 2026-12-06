@@ -54,6 +54,15 @@
          network (TV discovery). Harmless on phones that do not know this permission. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:ignore="UnusedAttribute" />
 
+    <!-- ZEB Share (fast phone-to-phone transfer): Wi-Fi Direct, and a data-sync foreground service so a
+         long transfer is not stopped when the screen turns off. No internet is used for sharing. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
+
     <application
         android:name="${applicationName}"
         android:label="ZEB Player"
@@ -104,6 +113,12 @@
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- ZEB Share: keeps a file transfer running in the background. -->
+        <service
+            android:name=".ShareService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- ===== ZEB Music (Android Auto, lock screen browser, 4 home-screen widgets) ===== -->
         <!-- ======================================================================= -->

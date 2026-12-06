@@ -24,6 +24,8 @@ import 'video_library_hub.dart';
 import 'stats_screen.dart';
 import '../player/player_text.dart';
 import '../../core/stability/ignored_error.dart';
+import '../share/share_screen.dart';
+import '../share/share_text.dart';
 
 /// Library: folders first (like a file-manager style player), then the videos of a folder
 /// with a wide picture, the name, the length and the size. Typing in the search box
@@ -575,6 +577,12 @@ class VideoList extends StatelessWidget {
                 title: Text(ShareVideo.menuLabel(context)),
                 onTap: () => Navigator.pop(sheet, 'share'),
               ),
+            if (ShareVideo.canShare(v))
+              ListTile(
+                leading: const Icon(Icons.bolt),
+                title: Text(ShareText.of(context, 'menu')),
+                onTap: () => Navigator.pop(sheet, 'zebshare'),
+              ),
             ListTile(
               leading: const Icon(Icons.lock_outline),
               title: Text(t.hideVault),
@@ -586,6 +594,12 @@ class VideoList extends StatelessWidget {
     );
     if (go == 'share' && context.mounted) {
       await ShareVideo.send(context, v);
+      return;
+    }
+    if (go == 'zebshare' && context.mounted) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ShareScreen(initial: <({String uri, String name})>[(uri: v.uri, name: v.name)]),
+      ));
       return;
     }
     if (go != 'hide' || !context.mounted) return;
